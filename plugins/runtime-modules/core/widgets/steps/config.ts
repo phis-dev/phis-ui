@@ -23,7 +23,15 @@ export type PhiStepsWidgetConfig = Omit<PhiStackChoiceControlConfig, "presentati
   stepMarker?: "number" | "dot";
   /** Whether a step can be pressed to go to it. Off, the steps only show where the sequence stands. */
   navigable?: boolean;
+  /**
+   * Which steps a navigable row lets go to: `all`, or only the steps `past` the one in progress -- a wizard
+   * whose later steps need what the earlier ones ask, where a step not reached yet cannot be pressed.
+   */
+  navigableSteps?: PhiStepsNavigableSteps;
 };
+
+export const PHI_STEPS_NAVIGABLE_STEPS = ["all", "past"] as const;
+export type PhiStepsNavigableSteps = (typeof PHI_STEPS_NAVIGABLE_STEPS)[number];
 
 function parsePhiStepsWidgetConfig(config: Record<string, unknown>): PhiStepsWidgetConfig {
   const { presentation: _choicePresentation, ...choice } = parsePhiStackChoiceControlConfig(config);
@@ -32,6 +40,7 @@ function parsePhiStepsWidgetConfig(config: Record<string, unknown>): PhiStepsWid
     orientation: readString(config.orientation) === "vertical" ? "vertical" : "horizontal",
     stepMarker: readString(config.stepMarker) === "dot" ? "dot" : "number",
     navigable: readBoolean(config.navigable) ?? false,
+    navigableSteps: readString(config.navigableSteps) === "past" ? "past" : "all",
   };
 }
 
@@ -72,6 +81,16 @@ export const PHI_STEPS_WIDGET_DEFINITION = {
       ],
     },
     { key: "navigable", type: "boolean", label: "Navigable" },
+    {
+      key: "navigableSteps",
+      type: "choice",
+      label: "Navigable steps",
+      options: [
+        { value: "all", label: "All" },
+        { value: "past", label: "Past only" },
+      ],
+      visibleWhen: { field: "navigable", equals: true },
+    },
     ...PHI_CHOICE_CONTROL_CONFIG_FIELDS,
   ],
   defaultConfig: {
@@ -81,6 +100,7 @@ export const PHI_STEPS_WIDGET_DEFINITION = {
     orientation: "horizontal",
     stepMarker: "number",
     navigable: false,
+    navigableSteps: "all",
     value: "step1",
     options: [
       { value: "step1", label: "Step 1" },
