@@ -192,7 +192,10 @@ Widgets and Controllers consume only the Site runtime's same-origin `/api/auth/*
 maps that facade to canonical `@phis/server` `/api/v1/auth/*`, injects trusted Site/server context, and keeps
 server tokens and provider secrets outside the browser.
 
-Successful login navigation resolves an explicit `next` path inside the server-selected user Area. Every
+Successful login navigation resolves an explicit `next` path inside the Area it names (`/app/...` stays in
+the App) and, where it names none, inside the server-selected user Area -- an administrator's is `admin`, so a
+target of the App re-placed there would be no page and send them to the Admin's front page. Where the target
+is not there for the viewer, the user Area's root stands. Every
 client reader of such a path (`normalizeLoginRedirectTarget`, the Core Runtime Controller's `path`
 navigation, the internal route handlers) applies phis-server's rule through `helpers/internal-path.ts`:
 one leading slash, no second slash or backslash after it, no control characters. The
