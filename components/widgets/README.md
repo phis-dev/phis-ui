@@ -419,6 +419,22 @@ record's source text instead of its localized version.
   title, the Editor canvas the segment. `pathLabel` replaces all the segments by one fixed text
   of its own. A folder segment is a link only when its folder address resolves to a Page; the last one, the
   Page itself, is never a link (`plugins/runtime-modules/core/widgets/breadcrumb/`).
+- **A trail a Module states.** With `source: "provider"` the Breadcrumb draws, after the root and the Area,
+  the steps a `record` Provider answers instead of the path segments; the Provider is the binding in
+  `trail` (`{ providerKey, params }`, any record Provider, chosen in the Inspector). Its answer is a
+  `PhiBreadcrumbTrail` (`@phis/ui/module/records`): a list of `{ label, target }`, `label` finished words in
+  the page's language, `target` a link target -- a Page by its reference, with the route's `params` where it
+  has any, or an external address, never a path -- or `null` for a step that leads nowhere, as the Page
+  itself usually does. The answer is read strictly (`readPhiBreadcrumbTrail`): anything else, a Provider that
+  cannot be read, or no binding is the Foundation's failure card for Staff and nothing for a visitor; no
+  record (`null`) is the root and the Area alone. The read is the memoised record read; the steps' Page
+  targets are resolved in one round trip, and one that does not resolve is text. On a Public Page with an
+  absolute base (`site.publicUrl`, else `config/site-runtime.json`) the server render also writes the steps
+  as schema.org `BreadcrumbList` JSON-LD -- a `<script type="application/ld+json">` beside the Widget, the
+  way the Markdown Widget writes its FAQ (phis-ui has no head channel for structured data) -- each step a
+  `ListItem` with its absolute address as `item` where it leads somewhere. `showPath` and `pathLabel` do
+  not apply. The Builder's canvas has no record and draws the root and the Area. The shop's category and
+  product Pages are the first users (MODULES.md, "A trail a Module states").
 - A Widget that shows a picture draws it with `PhiImageControl`, handing it the answer of
   `resolvePhiImagePresentation` -- never `next/image` or an `<img>` of its own. The Control decides how the
   picture arrives: `next/image` for an Asset (and for a URL a Preset marked `trusted`), the Asset's blur

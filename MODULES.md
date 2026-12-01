@@ -833,6 +833,17 @@ serve every record: its Widgets name a *field of the page record*, never the rec
   be read (missing, unavailable, no such field) leaves the segment -- the trail never fails for it. The
   Widget adds no read: it is the memoised read the title came from. The Builder's Preview with a sample
   record shows the sample's title; the Editor canvas, with no record, shows the segment.
+- **A trail a Module states.** Where a Page's place is not its path -- a product under its category under the
+  categories above it -- the Module that knows the place answers it, and the Breadcrumb draws it: the
+  Widget's `source: "provider"` with `trail` bound to a `record` Provider of the Module whose resolver
+  answers a `PhiBreadcrumbTrail` (`@phis/ui/module/records`), `[{ label, target }]`, finished words and a
+  link target each (a Page reference with route `params`, never a path; `null` for the Page itself). The
+  Provider is an ordinary record Provider -- descriptor `kind: "record"`, server half in `recordProviders`,
+  parameters as `settingsFields` -- and may read the record the Page is about from `context.runtime.page.record`
+  so a template's binding needs no parameter of its own. The Widget reads it once per request, resolves the
+  targets in one round trip and writes the trail as `BreadcrumbList` JSON-LD on Public
+  ([components/widgets/README.md](./components/widgets/README.md#content-widgets)). No Module draws a
+  breadcrumb of its own.
 - **Reading a field.** A Server Widget reads with `resolvePhiPageRecordFields({ registry, runtime })`
   (`@phis/ui/module/records`): the same memoised read as every other binding to that record, so the Page
   costs its Provider one answer. The answer is `{ status: "ok", fields }` with `fields` a

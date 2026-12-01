@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { readPhiAreaMeta } from "../helpers/cms-area-config";
 import { buildPhiAreaPageMetadata } from "../helpers/phi-metadata";
-import { resolvePhiSitePublicBase } from "../helpers/phi-seo";
+import { resolvePhiSitePublicBase } from "../helpers/site-public-base";
 import { readPhiSiteRuntimeConfigSync } from "../helpers/site-runtime";
 import { readPhiServerApiCredentials } from "../helpers/phis-server-credentials";
 import { readPhiMediaDeliveryAssetId, resolvePhiLinkPreviewImage } from "../server-helpers/link-preview-image";

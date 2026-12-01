@@ -21,9 +21,18 @@ export type PhiBreadcrumbWidgetProps = PhiClientBlockBaseProps<
   linkedFolderPaths?: readonly string[];
   /** The title of the record the Page is about, finished text, where the server found one: the trail's last item. */
   pageTitle?: string | null;
+  /**
+   * With `source: "provider"`: the steps the trail Provider answered, each resolved on the server -- `href` where
+   * its target leads to a Page that resolves or an external address. Absent where nothing was read (the
+   * Builder's canvas), and then the trail is the root and the Area alone.
+   */
+  trail?: readonly PhiBreadcrumbTrailStepView[];
 };
 
-export function PhiBreadcrumbWidget({ config, runtime, pagePath, linkedFolderPaths, pageTitle }: PhiBreadcrumbWidgetProps) {
+/** One step of a Provider's trail as the server resolved it. */
+export type PhiBreadcrumbTrailStepView = { label: string; href: string | null };
+
+export function PhiBreadcrumbWidget({ config, runtime, pagePath, linkedFolderPaths, pageTitle, trail }: PhiBreadcrumbWidgetProps) {
   const pathname = usePhiPathname();
   const head = [
     { title: config?.rootLabel?.trim() || runtime?.site.name?.trim() || runtime?.site.key || "Site" },
@@ -31,7 +40,11 @@ export function PhiBreadcrumbWidget({ config, runtime, pagePath, linkedFolderPat
   ].filter(Boolean) as PhiBreadcrumbControlItem[];
 
   let tail: PhiBreadcrumbControlItem[] = [];
-  if (config?.showPath !== false) {
+  if (config?.source === "provider") {
+    tail = (trail ?? []).map((step, index) => (step.href
+      ? { key: `trail-${index}`, title: step.label, href: step.href }
+      : { key: `trail-${index}`, title: step.label }));
+  } else if (config?.showPath !== false) {
     tail = config?.pathLabel?.trim() || !pagePath || pagePath === "/"
       ? [{ title: config?.pathLabel?.trim() || pathname || "/" }]
       : buildPhiBreadcrumbPathItems(pathname, pagePath, linkedFolderPaths ?? [], pageTitle);

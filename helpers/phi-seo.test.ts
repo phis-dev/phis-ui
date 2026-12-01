@@ -7,8 +7,8 @@ import {
   renderPhiSitemapDocuments,
   renderPhiSitemapIndexXml,
   renderPhiSitemapXml,
-  resolvePhiSitePublicBase,
 } from "./phi-seo";
+import { resolvePhiSitePublicBase } from "./site-public-base";
 
 describe("the Site's public base", () => {
   it("takes the first absolute http(s) URL, without a trailing slash", () => {

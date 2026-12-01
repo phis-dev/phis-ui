@@ -7,7 +7,7 @@ import { localizePath } from "./locale";
  * reciprocal -- so both build it here, from the same inputs, rather than each assembling its own.
  */
 export type PhiPublicPageAddress = {
-  /** The Site's absolute base, from `resolvePhiSitePublicBase`. Without one nothing absolute can be said. */
+  /** The Site's absolute base, from `resolvePhiSitePublicBase` (`helpers/site-public-base.ts`). Without one nothing absolute can be said. */
   publicBase: string | null;
   /** The Area-relative path, locale-neutral: `/` or `/terms-and-conditions`. */
   path: string;
@@ -24,32 +24,6 @@ export type PhiPublicPageAlternates = {
 
 const PHI_HREFLANG_DEFAULT_KEY = "x-default";
 
-/**
- * The first of the given values that is an absolute http(s) URL, without a trailing slash.
- *
- * A Site without one is a configuration that has not been finished, not a vocabulary that was
- * violated: it still renders, it just cannot name its own addresses. Callers answer `null` by saying
- * nothing absolute -- no canonical, no alternates, no sitemap -- rather than by guessing a host.
- */
-export function resolvePhiSitePublicBase(...candidates: ReadonlyArray<string | null | undefined>): string | null {
-  for (const candidate of candidates) {
-    const value = candidate?.trim();
-    if (!value) {
-      continue;
-    }
-    let url: URL;
-    try {
-      url = new URL(value);
-    } catch {
-      continue;
-    }
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      continue;
-    }
-    return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
-  }
-  return null;
-}
 
 /** The absolute URL of one Public path in one locale. */
 function buildPhiPublicPageUrl(publicBase: string, locale: string, path: string) {

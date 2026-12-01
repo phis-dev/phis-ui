@@ -11,6 +11,9 @@
  * one of them by kind, and `resolvePhiWidgetRecordField` is the whole step a bound Widget takes -- the
  * same one Core's own Widgets take.
  *
+ * A Provider that states a Page's place for the Breadcrumb Widget (`source: "provider"`) answers a
+ * `PhiBreadcrumbTrail`: its steps, each `PhiBreadcrumbTrailItem` -- finished words and a link target.
+ *
  * `PhiWidgetFailureServer` is what such a Widget renders when that read, or its binding, fails: the error
  * card in the Builder, nothing on a live page, and the `cms.widget.unavailable` warning either way. It is
  * here rather than in a shared barrel because it is Server-only; its browser twin, `PhiWidgetFailure`, is
@@ -35,6 +38,7 @@ export type {
   PhiRuntimeRecordSamplesReader,
 } from "./types/record-provider";
 export { resolvePhiRecordSource, type PhiRecordSourceResult } from "./server-helpers/record-source";
+export type { PhiBreadcrumbTrail, PhiBreadcrumbTrailItem } from "./types/breadcrumb-trail";
 export {
   readPhiPageRecordField,
   resolvePhiPageRecordFields,

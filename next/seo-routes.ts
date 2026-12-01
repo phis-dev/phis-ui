@@ -14,9 +14,9 @@ import {
   renderPhiRobotsTxt,
   renderPhiSitemapDocuments,
   renderPhiSitemapIndexXml,
-  resolvePhiSitePublicBase,
   type PhiSitemapCandidate,
 } from "../helpers/phi-seo";
+import { resolvePhiSitePublicBase } from "../helpers/site-public-base";
 import { createPhiFingerprintCache } from "../helpers/phi-sitemap-cache";
 import { readPhiSiteRuntimeConfigSync } from "../helpers/site-runtime";
 import {

@@ -14,6 +14,7 @@ export const PHI_BREADCRUMB_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsBreadc
       key={`widget-${widget.id}`}
       runtime={runtime}
       registry={registry}
+      widgetId={widget.id}
       config={config}
     />
   )),
