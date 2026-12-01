@@ -17,14 +17,14 @@ describe("resolveSafePostLoginTarget", () => {
   beforeEach(() => requestPhiJson.mockReset());
 
   it("keeps the Area a target names: an administrator sent to sign in from an App page goes back to it", async () => {
-    answering({ app: ["/app/phis/shop/subscribe/phivoice-ai.monthly"] });
-    expect(await resolveSafePostLoginTarget("/app/phis/shop/subscribe/phivoice-ai.monthly", "de", "admin")).toBe("/app/phis/shop/subscribe/phivoice-ai.monthly");
+    answering({ app: ["/app/phis/shop/subscribe/phivoice-ai/monthly"] });
+    expect(await resolveSafePostLoginTarget("/app/phis/shop/subscribe/phivoice-ai/monthly", "de", "admin")).toBe("/app/phis/shop/subscribe/phivoice-ai/monthly");
     expect(requestPhiJson).toHaveBeenCalledWith(expect.stringContaining("area=app"));
   });
 
   it("falls back on the account's own Area root where the named page is not there for the viewer", async () => {
     answering({});
-    expect(await resolveSafePostLoginTarget("/app/phis/shop/subscribe/gone.monthly", "de", "admin")).toBe("/admin");
+    expect(await resolveSafePostLoginTarget("/app/phis/shop/subscribe/gone/monthly", "de", "admin")).toBe("/admin");
   });
 
   it("goes to the named Area's root without asking when the target is that root", async () => {

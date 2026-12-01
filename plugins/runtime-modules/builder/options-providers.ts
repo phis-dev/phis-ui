@@ -83,14 +83,17 @@ function collectPageOptions(area: PhiBuilderPageCatalogArea, nodes: PhiPresetPag
      * by an author, and either way it hides where the Page answers: "Zz Nw Test" is `/zz-nw-test`.
      */
     const address = node.storagePath ?? path;
-    // A list's entries are a kind, not one Page: named so beside their pattern, `Slug · /blog/:slug`.
-    const description = node.routeParameter ? `${humanizeRouteParameter(node.routeParameter)} · ${address}` : address;
+    // A list's entries are a kind, not one Page: named so beside their pattern, `Slug · /blog/:slug`,
+    // `L1 / L2 · /categories/:l1/:l2`.
+    const description = node.routeParameters
+      ? `${node.routeParameters.map(humanizeRouteParameter).join(" / ")} · ${address}`
+      : address;
     return [
       {
         value: path,
         label,
         ...(description !== label ? { description } : {}),
-        ...(node.routeParameter ? { icon: "antd:unordered-list" } : {}),
+        ...(node.routeParameters ? { icon: "antd:unordered-list" } : {}),
       },
       ...collectPageOptions(area, node.children ?? []),
     ];

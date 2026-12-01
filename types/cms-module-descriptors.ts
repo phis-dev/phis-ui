@@ -560,7 +560,8 @@ export type PhiCmsCompiledThemeDescriptors = Pick<
 export type PhiCmsCompiledRoutePattern = {
   descriptor: PhiCmsRoutePresetDescriptor;
   segments: readonly string[];
-  parameterName: string | null;
+  /** The names of the route's parameters in path order (`/categories/:l1/:l2` -> `l1`, `l2`); empty for an exact route. */
+  parameterNames: readonly string[];
 };
 
 export type PhiCmsCompiledDescriptorCatalog = {
@@ -603,5 +604,9 @@ export type PhiCmsActiveRouteTable = {
   /** By the Page identity the Builder carries: a hash of owner and preset key, so never contested. */
   byPageId: ReadonlyMap<PhiCmsInstanceId, PhiCmsRoutePresetDescriptor>;
   exactByPath: ReadonlyMap<string, PhiCmsRoutePresetDescriptor>;
+  /**
+   * The routes with parameters, in the order a path is matched against them: more literal segments
+   * first, then fewer parameters. An exact route is matched before all of them.
+   */
   dynamic: readonly PhiCmsCompiledRoutePattern[];
 };

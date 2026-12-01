@@ -124,13 +124,15 @@ for (const [area, definition] of catalog.areaDefinitions) {
     assert.equal(resolvePhiCmsNavigationOverlay(surface, null).surface, surface);
   }
   for (const pattern of catalog.routesByArea.get(area) ?? []) {
-    const concretePath = pattern.descriptor.path.replace(/:[^/]+/, "contract-test-id");
+    // Every parameter filled, each with a value of its own, so a swapped pair would show.
+    const concretePath = pattern.descriptor.path.replace(/:([^/]+)/g, "contract-test-$1");
     const binding = resolvePhiCmsRoutePreset(table, concretePath);
     assert(binding, `${area}:${concretePath} must resolve.`);
     assert.equal(binding.descriptor, pattern.descriptor);
-    if (pattern.parameterName) {
-      assert.equal(binding.params[pattern.parameterName], "contract-test-id");
-    }
+    assert.deepEqual(
+      binding.params,
+      Object.fromEntries(pattern.parameterNames.map((name) => [name, `contract-test-${name}`])),
+    );
   }
 }
 
@@ -609,9 +611,17 @@ const createTestRoute = (
   },
 });
 
+assert.deepEqual(
+  compilePhiCmsRoutePattern(createTestRoute("three", "/news/:year/:month/:id")).parameterNames,
+  ["year", "month", "id"],
+);
 assert.throws(
-  () => compilePhiCmsRoutePattern(createTestRoute("invalid", "/news/:year/:id")),
-  /at most one dynamic segment/,
+  () => compilePhiCmsRoutePattern(createTestRoute("invalid", "/news/:year/:month/:day/:id")),
+  /at most 3 parameters/,
+);
+assert.throws(
+  () => compilePhiCmsRoutePattern(createTestRoute("twice", "/news/:id/:id")),
+  /":id" is named twice/,
 );
 assert.throws(
   () => compilePhiCmsRoutePattern(createTestRoute("catch-all", "/news/*path")),
@@ -651,20 +661,21 @@ const precedenceTable = compilePhiCmsActiveRouteTable({
 });
 assert.equal(resolvePhiCmsRoutePreset(precedenceTable, "/news/archive")?.descriptor, exactRoute);
 assert.deepEqual(resolvePhiCmsRoutePreset(precedenceTable, "/news/42")?.params, { id: "42" });
-// Two active routes wanting one address is a state the write allowed; the read answers with the first
-// claim rather than refusing, and the second is simply not in the table.
-const contestedTable = compilePhiCmsActiveRouteTable({
-  catalog: buildTestCatalog([dynamicRoute, createTestRoute("article-slug", "/news/:slug")]),
-  area: "public",
-  activeModuleIds: activeTestModules,
-});
-assert.equal(resolvePhiCmsRoutePreset(contestedTable, "/news/42")?.descriptor, dynamicRoute);
+// Two routes with parameters that compete for a path are refused, never settled by declaration order.
+assert.throws(
+  () => compilePhiCmsActiveRouteTable({
+    catalog: buildTestCatalog([dynamicRoute, createTestRoute("article-slug", "/news/:slug")]),
+    area: "public",
+    activeModuleIds: activeTestModules,
+  }),
+  /"\/news\/:id" \(@test\/pkg\/modules\/routes\/article\) and "\/news\/:slug" \(@test\/pkg\/modules\/routes\/article-slug\)/,
+);
 assert.equal(
   resolvePhiCmsRoutePresetByPageId(
-    contestedTable,
-    createPhiPresetCmsPageId({ ownerModuleId: TEST_MODULE_ID, presetKey: "article-slug" }),
+    precedenceTable,
+    createPhiPresetCmsPageId({ ownerModuleId: TEST_MODULE_ID, presetKey: "article" }),
   )?.descriptor.presetKey,
-  "article-slug",
+  "article",
 );
 
 /*

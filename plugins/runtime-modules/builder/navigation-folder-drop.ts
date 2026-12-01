@@ -3,8 +3,8 @@ import type { PhiPresetPageNode } from "../../../helpers/cms-page-catalog";
 
 /** A Page the Navigation can point at: it has a stable reference and has not been deleted. */
 export function isPhiBuilderNavigablePage(node: PhiPresetPageNode) {
-  // A list's entries are no Page a link can name (`routeParameter`): a link names one entry.
-  return Boolean(node.reference) && node.tombstoned !== true && !node.routeParameter;
+  // A list's entries are no Page a link can name (`routeParameters`): a link names one entry.
+  return Boolean(node.reference) && node.tombstoned !== true && !node.routeParameters;
 }
 
 /** Whether a catalog node would give the Navigation anything: a live Page, or one somewhere beneath it. */

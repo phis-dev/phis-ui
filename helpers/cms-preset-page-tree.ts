@@ -70,16 +70,24 @@ export function insertPhiPresetPageTarget(
   /*
    * A segment is one node, whether a Page answers on it or it only holds what lies beneath: a folder
    * and a Page of the same address side by side read as two entries for one place. The one nesting
-   * routes may have is a list's entries beneath the list (`/blog/:slug` under `/blog`,
-   * `helpers/route-address-check.ts`), so they hang beneath the list's Page; whichever route comes
-   * first, the Page takes the folder's place and keeps what it held.
+   * routes may have is a route deeper than another only by parameter segments (`/blog/:slug` under
+   * `/blog`, `/categories/:l1/:l2` under `/categories/:l1`, `helpers/route-address-check.ts`), so it
+   * hangs beneath that Page; whichever route comes first, the Page takes the folder's place and keeps
+   * what it held.
+   *
+   * A parameter segment is never a folder: it names a family of entries, not a place. Where no route
+   * answers on it, what lies beneath it stands beside the family's siblings, marked by its parameters,
+   * and moves beneath the route that answers on it once that one arrives.
    */
   let siblings = roots;
   let folderPath = "";
   for (const segment of segments.slice(0, -1)) {
     folderPath = `${folderPath}/${segment}`;
-    let group = siblings.find((node) => node.catalogPath === folderPath)
-      ?? siblings.find((node) => node.key === segment && !node.storagePath);
+    const page = siblings.find((node) => node.catalogPath === folderPath);
+    if (!page && segment.startsWith(":")) {
+      continue;
+    }
+    let group = page ?? siblings.find((node) => node.key === segment && !node.storagePath);
     if (!group) {
       group = { key: segment, title: humanizePageKey(segment), children: [] };
       siblings.push(group);
@@ -91,6 +99,13 @@ export function insertPhiPresetPageTarget(
   const last = segments[segments.length - 1]!;
   const folderIndex = siblings.findIndex((node) => node.key === last && !node.storagePath);
   const held = folderIndex >= 0 ? siblings.splice(folderIndex, 1)[0]!.children ?? [] : [];
+  // What stood beside the family's siblings for want of this Page, deeper than it only by parameters.
+  for (let index = siblings.length - 1; index >= 0; index -= 1) {
+    if (siblings[index]!.catalogPath?.startsWith(`${treePath}/`)) {
+      held.unshift(siblings.splice(index, 1)[0]!);
+    }
+  }
+  const routeParameters = segments.filter((segment) => segment.startsWith(":")).map((segment) => segment.slice(1));
   siblings.push({
     key: pageId,
     title: target.title,
@@ -100,7 +115,7 @@ export function insertPhiPresetPageTarget(
     ...(target.defaultPageFlags ? { defaultPageFlags: target.defaultPageFlags } : {}),
     ...(target.landingPage ? { landingPage: true as const } : {}),
     ...(target.pageRecord ? { pageRecord: { providerKey: target.pageRecord.providerKey } } : {}),
-    ...(last.startsWith(":") ? { routeParameter: last.slice(1) } : {}),
+    ...(routeParameters.length > 0 ? { routeParameters } : {}),
     ...(held.length > 0 ? { children: held } : {}),
   });
 }

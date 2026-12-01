@@ -854,11 +854,13 @@ them, and a request for the folder is forwarded there. A Page on the same addres
 choice, the Builder's Page tree would show the Page and a folder of the same name side by side, and the
 Navigation editor would offer a target that can never apply.
 
-**One nesting is allowed: a list's entries directly beneath the list.** `/blog` and `/blog/:slug` stand
-together, because one route answers every entry and no Navigation links it -- a link names one entry,
-never the family. The Builder shows such a route beneath its list's Page, marked by its parameter
-(`Slug · /blog/:slug`). Nothing deeper: `/blog/:slug/edit` and `/blog/archive` are Pages beneath a Page
-again.
+**One nesting is allowed: a route that lies deeper than another only by parameter segments.** `/blog`
+and `/blog/:slug` stand together, and so do `/categories/:l1` and `/categories/:l1/:l2`, or
+`/subscribe/:slug` and `/subscribe/:slug/:plan`, because one route answers every entry and no Navigation
+links it -- a link names one entry, never the family. The Builder shows such a route beneath the Page it
+lies deeper than, marked by its parameters (`Slug · /blog/:slug`, `L1 / L2 · /categories/:l1/:l2`); a
+parameter segment is never drawn as a folder. A literal segment further down is a Page beneath a Page
+again: `/blog/:slug/edit` and `/blog/archive` are refused beside `/blog`.
 
 **An overview is a child like the others.** Put it beside the Pages it introduces and let the container
 name it with `folderTarget`, the itemKey of that direct child:
@@ -1890,8 +1892,13 @@ no route.
 - `path` is the Area-local path. Outside Public it is served under the package path (`/status` in
   `@acme/status` answers at `/app/acme/status/status` in the App Area); in Public it is applied for as
   written, and the Site settles a collision when the Module is enabled ([Addresses are granted, not
-  owned](#addresses-are-granted-not-owned)). A path is exact or has one whole-segment parameter
-  (`/incidents/:slug`), which reaches `loadTree` as `params`.
+  owned](#addresses-are-granted-not-owned)). A path is exact or has up to three whole-segment parameters,
+  each named once (`/incidents/:slug`, `/incidents/:year/:slug`), which reach `loadTree` as `params`. A
+  segment that may be absent is a route of its own (`/categories/:l1` and `/categories/:l1/:l2`);
+  catch-alls, `:slug?` and regexes are refused. An exact route answers before one with parameters, and
+  more literal segments before fewer; two routes of the Area that can answer the same path with equal
+  precedence (`/a/:x/b` and `/a/b/:y`, `/news/:id` and `/news/:slug`) are refused when the catalog is
+  compiled, whichever packages they come from ([MODULES.md](./MODULES.md#descriptor-identity-and-instantiation)).
 - `landingPage: true` on a Public route at `/` offers the Page as the Area's landing; it is an offer and
   not a claim ([MODULES.md](./MODULES.md#who-owns-an-address)).
 - `title` is the Page's name in the Builder's Page tree and in link pickers, and its document title
@@ -1913,7 +1920,8 @@ no route.
   ([section 8a](#8a-what-a-module-package-exports), Navigation). An entry names a preset, never a path.
   An entry with children is a container; `folderTarget` names the child its folder address leads to
   ([Addresses and folders](#addresses-and-folders)).
-- `path` lies beneath no other route of the same Area, a list's entries (`/blog/:slug`) excepted.
+- `path` lies beneath no other route of the same Area, a route deeper only by parameter segments
+  (`/blog/:slug`, `/categories/:l1/:l2`) excepted.
 - `loadTree` returns the Page tree. Import the builder lazily, as below: the descriptors go into every
   request's route table, the tree is needed only for the Page being drawn. The catalog checks what it
   returns -- every id a preset id, every parent and Region root present, no id twice. It receives `media`,
@@ -2449,8 +2457,9 @@ describe("every preset tree keeps the tree contract", () => {
   sees the most: ids, parents and roots resolve, dialogs keep the dialog's body, actions and width, and a
   dialog's Form stands in its body with no Layout of the package's own around it. On a live Site a finding
   is a 500.
-- No route beneath another of the same Area, except a list's entries (`/blog/:slug`) directly beneath
-  the list; an overview stands beside its Pages and the container names it with `folderTarget`
+- No route beneath another of the same Area, except one deeper only by parameter segments
+  (`/blog/:slug` beneath `/blog`, `/categories/:l1/:l2` beneath `/categories/:l1`); an overview stands
+  beside its Pages and the container names it with `folderTarget`
   ([Addresses and folders](#addresses-and-folders)). `checkPhiRouteAddresses` reports it.
 - Padding only on a Layout with a Surface, at `md`; the Region's edge is not repeated inside it.
 - No Layout whose only job is to give one Widget a background.

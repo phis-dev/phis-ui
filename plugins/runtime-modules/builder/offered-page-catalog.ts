@@ -372,7 +372,7 @@ export function resolvePhiBuilderShellPreviewPage(
   const pages = resolvePhiBuilderOfferedPageCatalog(state, area);
   const isPreviewablePage = (key: string | null) => {
     const page = key ? findPhiPageNodePath(pages, key)?.at(-1) : null;
-    if (!page?.storagePath || page.tombstoned || page.routeParameter) {
+    if (!page?.storagePath || page.tombstoned || page.routeParameters) {
       return false;
     }
     const path = normalizePhiBuilderCmsCatalogPath(page.storagePath);

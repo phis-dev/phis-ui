@@ -88,6 +88,8 @@ import type { PhiModuleMediaLoader } from "../../types/module-media";
 
 const PHI_CMS_REGION_TYPE_VALUES = new Set<number>(Object.values(PhiCmsRegionType));
 const PHI_ROUTE_PARAMETER_PATTERN = /^:[A-Za-z][A-Za-z0-9_]*$/;
+/** How many parameters one route path may have (MODULES.md, "Descriptor identity and instantiation"). */
+const PHI_ROUTE_MAX_PARAMETERS = 3;
 const PHI_NAVIGATION_ANCHORS = new Set<string>([
   "start",
   "main",
@@ -202,9 +204,17 @@ export function compilePhiCmsRoutePattern(
       throw new Error(`${descriptor.ownerModuleId}/${descriptor.presetKey}: ${tourErrors.join(" ")}`);
     }
   }
-  if (dynamicSegments.length > 1) {
+  if (dynamicSegments.length > PHI_ROUTE_MAX_PARAMETERS) {
     throw new Error(
-      `${descriptor.ownerModuleId}/${descriptor.presetKey}: a route may contain at most one dynamic segment.`,
+      `${descriptor.ownerModuleId}/${descriptor.presetKey}: a route may contain at most ` +
+      `${PHI_ROUTE_MAX_PARAMETERS} parameters, "${path}" has ${dynamicSegments.length}.`,
+    );
+  }
+  const parameterNames = dynamicSegments.map((segment) => segment.slice(1));
+  const repeated = parameterNames.find((name, index) => parameterNames.indexOf(name) !== index);
+  if (repeated !== undefined) {
+    throw new Error(
+      `${descriptor.ownerModuleId}/${descriptor.presetKey}: route parameter ":${repeated}" is named twice in "${path}".`,
     );
   }
   // The route's own meta is stated or left out, never stated empty.
@@ -216,7 +226,7 @@ export function compilePhiCmsRoutePattern(
   }
   // A page record is filled in from the address, so every route parameter it names has to be in the path.
   if (descriptor.pageRecord) {
-    const routeParams = new Set(dynamicSegments.map((segment) => segment.slice(1)));
+    const routeParams = new Set(parameterNames);
     const named = Object.values(descriptor.pageRecord.params);
     if (named.length === 0 || named.some((param) => !routeParams.has(param))) {
       throw new Error(
@@ -242,21 +252,80 @@ export function compilePhiCmsRoutePattern(
   return {
     descriptor,
     segments,
-    parameterName: dynamicSegments[0]?.slice(1) ?? null,
+    parameterNames,
   };
 }
 
-function routePatternsOverlap(
+/**
+ * The order a path is matched against an Area's routes with parameters: more literal segments first,
+ * then fewer parameters. An exact route is matched before any of them (`exactByPath`), so `/shop/cart`
+ * wins over `/shop/:slug`, and `/shop/p/:slug` over `/shop/:category/:slug`.
+ */
+function comparePhiCmsRoutePatternPrecedence(
   left: PhiCmsCompiledRoutePattern,
   right: PhiCmsCompiledRoutePattern,
 ) {
-  if (left.segments.length !== right.segments.length) {
+  const literals = (pattern: PhiCmsCompiledRoutePattern) => pattern.segments.length - pattern.parameterNames.length;
+  return literals(right) - literals(left) || left.parameterNames.length - right.parameterNames.length;
+}
+
+/**
+ * Whether two routes with parameters can answer the same path and precedence cannot choose between
+ * them: as many segments, as many literal ones, and at every position a parameter on one side or the
+ * same literal on both -- `/a/:x/b` and `/a/b/:y`, or two routes of the same shape.
+ */
+function routePatternsCompete(
+  left: PhiCmsCompiledRoutePattern,
+  right: PhiCmsCompiledRoutePattern,
+) {
+  if (
+    left.parameterNames.length === 0 ||
+    right.parameterNames.length === 0 ||
+    left.segments.length !== right.segments.length ||
+    left.parameterNames.length !== right.parameterNames.length
+  ) {
     return false;
   }
   return left.segments.every((segment, index) => {
     const other = right.segments[index]!;
     return segment.startsWith(":") || other.startsWith(":") || segment === other;
   });
+}
+
+/**
+ * Every pair of routes of one Area that compete for a path, as messages naming both Modules and routes.
+ *
+ * Which route answers is never left to the order the routes were declared or installed in: a pair the
+ * precedence cannot order is refused, by the catalog when it is compiled
+ * (`refusePhiCmsRoutePatternConflicts`) and by the route table should one reach it.
+ */
+function findPhiCmsRoutePatternConflicts(
+  area: PhiCmsAreaKey,
+  patterns: readonly PhiCmsCompiledRoutePattern[],
+): string[] {
+  const conflicts: string[] = [];
+  patterns.forEach((left, index) => {
+    for (const right of patterns.slice(index + 1)) {
+      if (!routePatternsCompete(left, right)) continue;
+      conflicts.push(
+        `"${left.descriptor.path}" (${left.descriptor.ownerModuleId}/${left.descriptor.presetKey}) and ` +
+        `"${right.descriptor.path}" (${right.descriptor.ownerModuleId}/${right.descriptor.presetKey}) ` +
+        `in Area "${area}" can answer the same path with equal precedence. ` +
+        "Give one of them a literal segment where the other has a parameter.",
+      );
+    }
+  });
+  return conflicts;
+}
+
+/** The catalog's half of the rule: throws naming every competing pair, whichever packages they come from. */
+export function refusePhiCmsRoutePatternConflicts(
+  routesByArea: ReadonlyMap<PhiCmsAreaKey, readonly PhiCmsCompiledRoutePattern[]>,
+): void {
+  const conflicts = [...routesByArea].flatMap(([area, patterns]) => findPhiCmsRoutePatternConflicts(area, patterns));
+  if (conflicts.length > 0) {
+    throw new Error(`Module routes compete for one address:\n- ${conflicts.join("\n- ")}`);
+  }
 }
 
 function collectNavigationItemKeys(
@@ -639,6 +708,8 @@ export function compilePhiCmsDescriptorCatalog({
 
   // A Page is never a folder, across every installed package (THIRD_PARTY_MODULES.md, "Addresses and folders").
   refusePhiCatalogRouteAddresses(routesByArea);
+  // Which route answers a path is decided by precedence, never by declaration order.
+  refusePhiCmsRoutePatternConflicts(routesByArea);
   const routeDescriptors = [...routesByArea.values()].flat().map(({ descriptor }) => descriptor);
   const injectionKeysByOwnerAndSurface = new Map<string, Set<string>>();
   const allInjectionKeysBySurface = new Map<string, Set<string>>();
@@ -1089,11 +1160,15 @@ export function compilePhiCmsActiveRouteTable({
     throw new Error(`Area "${area}" base module "${areaDefinition.baseModuleId}" is not active.`);
   }
   /*
-   * A read of what was written, and reads do not refuse. Two active routes wanting one address is a
-   * state the write that produced it had to allow -- enabling a Module asks for another path or does
-   * not enable it -- so here the address answers with the first claim and the second is simply not in
-   * the table. Its navigation entry then hides on its own, which is what an entry with nowhere to go
-   * should do.
+   * A read of what was written, and reads do not refuse an exact address. Two active routes wanting one
+   * is a state the write that produced it had to allow -- enabling a Module asks for another path or
+   * does not enable it -- so here the address answers with the first claim and the second is simply
+   * not in the table. Its navigation entry then hides on its own, which is what an entry with nowhere
+   * to go should do.
+   *
+   * Routes with parameters are another matter: no write settles them, so two that compete for a path
+   * are refused when the catalog is compiled (`refusePhiCmsRoutePatternConflicts`), and a table that
+   * meets such a pair anyway throws rather than drop one of them.
    */
   /*
    * Which application for `/` is answered, decided once before anything is compiled.
@@ -1160,16 +1235,19 @@ export function compilePhiCmsActiveRouteTable({
       }),
       pattern.descriptor,
     );
-    if (pattern.parameterName === null) {
+    if (pattern.parameterNames.length === 0) {
       if (!exactByPath.has(pattern.descriptor.path)) {
         exactByPath.set(pattern.descriptor.path, pattern.descriptor);
       }
       continue;
     }
-    if (!dynamic.some((candidate) => routePatternsOverlap(candidate, pattern))) {
-      dynamic.push(pattern);
-    }
+    dynamic.push(pattern);
   }
+  const conflicts = findPhiCmsRoutePatternConflicts(area, dynamic);
+  if (conflicts.length > 0) {
+    throw new Error(`Module routes compete for one address:\n- ${conflicts.join("\n- ")}`);
+  }
+  dynamic.sort(comparePhiCmsRoutePatternPrecedence);
   return { area, byPageId, exactByPath, dynamic };
 }
 

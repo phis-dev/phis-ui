@@ -25,6 +25,18 @@ describe("a Page is never a folder, among a Module's routes", () => {
     expect(checkPhiRouteAddresses([route("blog", "/blog"), route("archive", "/blog/archive")])).toHaveLength(1);
   });
 
+  it("lets a route stand beneath another that it lies deeper than only by parameters", () => {
+    expect(checkPhiRouteAddresses([
+      route("categories", "/categories"),
+      route("l1", "/categories/:a"),
+      route("l2", "/categories/:a/:b"),
+      route("l3", "/categories/:a/:b/:c"),
+    ])).toEqual([]);
+    expect(checkPhiRouteAddresses([route("subscribe", "/subscribe/:slug"), route("plan", "/subscribe/:slug/:plan")]))
+      .toEqual([]);
+    expect(checkPhiRouteAddresses([route("blog", "/blog"), route("edit", "/blog/:slug/:part/edit")])).toHaveLength(1);
+  });
+
   it("reads a parameter as a segment: a route beneath one is beneath it", () => {
     expect(checkPhiRouteAddresses([route("entry", "/docs/:slug"), route("edit", "/docs/:slug/edit")]))
       .toHaveLength(1);

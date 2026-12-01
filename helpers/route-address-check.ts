@@ -10,10 +10,12 @@ import type { PhiCmsAreaKey } from "../constants/cms-areas";
  * overview belongs beside the Pages it leads to (`/faq/overview` next to `/faq/hosting`), and the
  * container's `folderTarget` sends `/faq` to it.
  *
- * One nesting is allowed: a list's entries directly beneath the list, `/blog` and `/blog/:slug`. The
- * entries are not Pages of their own in a Navigation -- one route answers every entry -- so no
- * container is built of them and no folder address is shadowed. Anything further down is a Page beneath
- * a Page again: `/blog/:slug/edit` beneath `/blog`, `/blog/archive` beside `/blog/:slug`.
+ * One nesting is allowed: a route that lies deeper than another only by parameter segments -- a list's
+ * entries beneath the list, `/blog` and `/blog/:slug`, and a family beneath a family,
+ * `/categories/:l1/:l2` beneath `/categories/:l1`. The entries are not Pages of their own in a
+ * Navigation -- one route answers every entry -- so no container is built of them and no folder address
+ * is shadowed. A literal segment further down is a Page beneath a Page again: `/blog/:slug/edit` beneath
+ * `/blog` or `/blog/:slug`, `/blog/archive` beside `/blog/:slug`.
  *
  * Compared by segment, a parameter by its name like any other segment: `/shop/:slug` and `/shop/cart`
  * are siblings. `/` is the Area's root slot and no folder.
@@ -46,15 +48,15 @@ function segments(path: string) {
 
 /**
  * Whether `lowerPath` lies beneath `upperPath` so that the upper one would be a Page and a folder at once:
- * by segment, `/` never above anything, a list's entries -- one parameter directly beneath -- excepted.
+ * by segment, `/` never above anything, a route deeper only by parameter segments excepted.
  */
 export function isPhiRouteAddressBeneath(upperPath: string, lowerPath: string): boolean {
   const upper = segments(upperPath);
   const own = segments(lowerPath);
   if (upper.length === 0 || upper.length >= own.length) return false;
   if (!upper.every((segment, index) => segment === own[index])) return false;
-  // A list's entries, one parameter directly beneath it.
-  return !(own.length === upper.length + 1 && own[own.length - 1]!.startsWith(":"));
+  // A list's entries, or a family's: deeper only by parameter segments.
+  return !own.slice(upper.length).every((segment) => segment.startsWith(":"));
 }
 
 export function checkPhiRouteAddresses(routes: readonly PhiRouteAddressSubject[]): PhiRouteAddressFinding[] {

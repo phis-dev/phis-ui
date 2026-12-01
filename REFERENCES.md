@@ -82,12 +82,13 @@ outside `@phis/ui` takes the resolver from `@phis/ui/module/references`, a one-f
 round trip per call, so a Widget asks only for what the batch could not know -- a target the config does
 state is read from `links`.
 
-A Page whose route has a parameter (`/news/:slug`, MODULES.md) is a family of addresses, and a target
-names one of them with `params`: `{ kind: "page", reference, params: { slug: "launch" } }`. The resolver
+A Page whose route has parameters (`/news/:slug`, `/subscribe/:slug/:plan`, MODULES.md) is a family of
+addresses, and a target names one of them with `params`, one value per parameter:
+`{ kind: "page", reference, params: { slug: "launch" } }`. The resolver
 answers the route's pattern, and `resolvePhiLinkHref` fills it -- from the target's `params` and from what
 its caller adds, so a list that links each of its entries states the route once and the value per entry.
-Each value fills one segment and is encoded as one. A parameter nobody fills leaves no link, the same
-answer as a reference that does not resolve. Parameter values are not part of Page identity and are not
+Each value fills one segment and is encoded as one. A parameter nobody fills -- any one of several --
+leaves no link, the same answer as a reference that does not resolve. Parameter values are not part of Page identity and are not
 indexed.
 
 Changing a Site Page path therefore does not rewrite structured internal links. Navigation, Markdown,

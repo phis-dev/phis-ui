@@ -1135,11 +1135,25 @@ Builder addresses a Module Page by `createPhiPresetCmsPageId({ ownerModuleId, pr
 that pair: recomputable, unique across Modules, and unchanged when the path is reassigned. A Site Page is
 addressed by its path.
 
-- Route paths are exact or contain at most one whole-segment parameter (`/news/:slug`). The parameter
-  reaches the tree loader as `params`; a loader whose parameter names nothing calls `notFound()`, which
-  the request resolution raises before the shell flushes, so the route answers 404
-  ([CONTENT_ENTRIES.md](./CONTENT_ENTRIES.md), "The detail route"). Catch-alls,
-  optional segments, regexes, match callbacks, and several dynamic segments are rejected.
+- Route paths are exact or contain up to three whole-segment parameters (`/news/:slug`,
+  `/subscribe/:slug/:plan`), each named once within the path; a fourth parameter or a name given twice is
+  a compile error. The count is fixed: a route answers paths of exactly its own length. The parameters
+  reach the tree loader as `params`, one entry per name; a loader whose parameters name nothing calls
+  `notFound()`, which the request resolution raises before the shell flushes, so the route answers 404
+  ([CONTENT_ENTRIES.md](./CONTENT_ENTRIES.md), "The detail route"). Catch-alls, optional segments
+  (`:slug?`), regexes and match callbacks are rejected. A segment that may be absent is a route of its
+  own: a Module that answers one to three category levels declares `/categories/:l1`,
+  `/categories/:l1/:l2` and `/categories/:l1/:l2/:l3`.
+- **Which route answers a path.** An exact route before every route with parameters (`/shop/cart` before
+  `/shop/:slug`); among the routes with parameters, more literal segments before fewer
+  (`/shop/p/:slug` before `/shop/:category/:slug`), then fewer parameters. Declaration and install order
+  decide nothing: two routes of one Area that can answer the same path with equal precedence --
+  `/a/:x/b` and `/a/b/:y`, or two routes of the same shape such as `/news/:id` and `/news/:slug` -- are
+  refused when the catalog is compiled (`refusePhiCmsRoutePatternConflicts`), whichever packages they
+  come from, with a message naming both: `"/a/:x/b" (<module>/<preset>) and "/a/b/:y" (<module>/<preset>)
+  in Area "public" can answer the same path with equal precedence.` The cover of the Public base Module's
+  Pages ([Who owns an address](#who-owns-an-address)) is a rule for exact paths; the base Module declares
+  no route with parameters.
 - **When the tree is built.** A route's `loadTree` runs while the request is being resolved, before the
   Page's record is read (`resolvePhiCmsRequest`, `server-helpers/cms-request.ts`: the tree is loaded, then
   `resolvePhiCmsPageRecord` reads the record the route names). It is handed `page`, `runtime`, `catalog`,
@@ -1157,9 +1171,11 @@ addressed by its path.
   path before the runtime is built (`instantiatePhiRoutePresetPage`, `buildPhiRuntimePage`).
 - `compilePhiCmsDescriptorCatalog` validates the installed descriptor set -- ownership, versions, route
   syntax, navigation anchors, Theme identity, shell composition -- without running a tree loader.
-  `compilePhiCmsActiveRouteTable` builds one Area's active route table. Building it never refuses: where
-  two active routes want one address, the first claim answers and the second is absent, which hides its
-  navigation entry. Requests resolve the table by path; Builder targets resolve it by Page id. Navigation
+  `compilePhiCmsActiveRouteTable` builds one Area's active route table. Building it never refuses an exact
+  address: where two active routes want one, the first claim answers and the second is absent, which
+  hides its navigation entry. Two routes with parameters that compete for a path are not settled there:
+  the catalog refuses them (above), and a table that meets such a pair anyway throws rather than drop
+  one. Requests resolve the table by path; Builder targets resolve it by Page id. Navigation
   entries and Module Page references resolve their target through the same table
   (`resolvePhiCmsActiveNavigationSurfaces` takes it), so an entry links the address the Site assigned, and
   an entry whose route is not in the table hides -- never through the catalog, whose path is only what the

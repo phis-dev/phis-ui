@@ -22,5 +22,13 @@ describe("first-party routes", () => {
     const routesByArea = new Map([["public" as const, [route("docs", "/docs"), route("docs-api", "/docs/api"), route("blog-entry", "/blog/:slug"), route("blog", "/blog")]]]);
     expect(() => refusePhiCatalogRouteAddresses(routesByArea)).toThrow(/"\/docs\/api" lies beneath "\/docs"/u);
     expect(() => refusePhiCatalogRouteAddresses(new Map([["public" as const, [route("blog", "/blog"), route("blog-entry", "/blog/:slug")]]]))).not.toThrow();
+    expect(() => refusePhiCatalogRouteAddresses(new Map([["public" as const, [
+      route("categories", "/categories"),
+      route("pair", "/categories/:a/:b"),
+    ]]]))).not.toThrow();
+    expect(() => refusePhiCatalogRouteAddresses(new Map([["public" as const, [
+      route("pair", "/categories/:a/:b"),
+      route("edit", "/categories/:a/:b/edit"),
+    ]]]))).toThrow(/"\/categories\/:a\/:b\/edit" lies beneath "\/categories\/:a\/:b"/u);
   });
 });

@@ -21,13 +21,13 @@ function tree(...routes: ReturnType<typeof route>[]) {
 const shape = (nodes: readonly PhiPresetPageNode[]): unknown[] => nodes.map((node) => ({
   title: node.title,
   ...(node.storagePath ? {} : { folder: true }),
-  ...(node.routeParameter ? { routeParameter: node.routeParameter } : {}),
+  ...(node.routeParameters ? { routeParameters: node.routeParameters } : {}),
   ...(node.children?.length ? { children: shape(node.children) } : {}),
 }));
 
 describe("a list and its entries in the Builder's Page tree", () => {
   it("hangs the entries beneath the list's Page, as their kind, whichever route comes first", () => {
-    const expected = [{ title: "blog", children: [{ title: "post", routeParameter: "slug" }] }];
+    const expected = [{ title: "blog", children: [{ title: "post", routeParameters: ["slug"] }] }];
     expect(shape(tree(route("blog", "/blog"), route("post", "/blog/:slug")))).toEqual(expected);
     expect(shape(tree(route("post", "/blog/:slug"), route("blog", "/blog")))).toEqual(expected);
   });
@@ -38,8 +38,31 @@ describe("a list and its entries in the Builder's Page tree", () => {
       folder: true,
       children: [
         { title: "cart" },
-        { title: "Product", folder: true, children: [{ title: "product", routeParameter: "slug" }] },
+        { title: "Product", folder: true, children: [{ title: "product", routeParameters: ["slug"] }] },
       ],
+    }]);
+  });
+
+  it("hangs a family beneath the family it lies deeper than only by parameters, whichever comes first", () => {
+    const expected = [{
+      title: "categories",
+      children: [{
+        title: "l1",
+        routeParameters: ["l1"],
+        children: [{ title: "l2", routeParameters: ["l1", "l2"] }],
+      }],
+    }];
+    const routes = [route("categories", "/categories"), route("l1", "/categories/:l1"), route("l2", "/categories/:l1/:l2")];
+    expect(shape(tree(...routes))).toEqual(expected);
+    expect(shape(tree(routes[2]!, routes[1]!, routes[0]!))).toEqual(expected);
+    expect(shape(tree(routes[2]!, routes[0]!, routes[1]!))).toEqual(expected);
+  });
+
+  it("draws a parameter segment as a parameter of the route, never as a folder", () => {
+    expect(shape(tree(route("pair", "/categories/:a/:b")))).toEqual([{
+      title: "Categories",
+      folder: true,
+      children: [{ title: "pair", routeParameters: ["a", "b"] }],
     }]);
   });
 

@@ -51,12 +51,14 @@ export type PhiPresetPageNode = {
   pathLocked?: boolean;
   pathOwnershipReason?: string;
   /**
-   * A route that answers a family of Pages, by its parameter's name: `slug` for `/blog/:slug`. Every
+   * A route that answers a family of Pages, by its parameters' names in path order: `slug` for
+   * `/blog/:slug`, `l1`, `l2` for `/categories/:l1/:l2`. Absent on a route without parameters. Every
    * entry of a list answers on it, so it is shown as their kind ("Slug") rather than as one Page, and
-   * nothing links to it -- a link names one entry. It stands beneath its list's Page where there is one
-   * (`helpers/cms-preset-page-tree.ts`).
+   * nothing links to it -- a link names one entry. It stands beneath the Page that lies above it only by
+   * parameters where there is one (`helpers/cms-preset-page-tree.ts`); a parameter segment is never a
+   * folder.
    */
-  routeParameter?: string;
+  routeParameters?: readonly string[];
   children?: PhiPresetPageNode[];
 };
 

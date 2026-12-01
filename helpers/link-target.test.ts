@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createPhiPageReference,
+  fillPhiRouteParams,
   type PhiPageReference,
   type PhiResolvedLinkTargets,
 } from "../types/references";
@@ -135,5 +136,14 @@ describe("where a link target leads", () => {
     expect(resolvePhiLinkHref({ kind: "page", reference: PAGE }, routes, { slug: "a b/c" })?.href)
       .toBe("/en/news/a%20b%2Fc");
     expect(resolvePhiLinkHref({ kind: "page", reference: PAGE }, routes)).toBeNull();
+  });
+
+  it("fills a route with two parameters, and draws no link while one of them is open", () => {
+    const routes = resolved([[PAGE, "/app/acme/shop/subscribe/:slug/:plan"]]);
+    expect(resolvePhiLinkHref({ kind: "page", reference: PAGE, params: { slug: "phivoice" } }, routes, { plan: "pro year" })?.href)
+      .toBe("/app/acme/shop/subscribe/phivoice/pro%20year");
+    expect(resolvePhiLinkHref({ kind: "page", reference: PAGE, params: { slug: "phivoice" } }, routes)).toBeNull();
+    expect(fillPhiRouteParams("/categories/:l1/:l2/:l3", { l1: "a", l3: "c" })).toBeNull();
+    expect(fillPhiRouteParams("/categories/:l1/:l2/:l3", { l1: "a", l2: "b", l3: "c" })).toBe("/categories/a/b/c");
   });
 });
