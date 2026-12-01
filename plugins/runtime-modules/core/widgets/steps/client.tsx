@@ -46,6 +46,7 @@ export function PhiStepsWidget({
       }))}
       current={current}
       orientation={config?.orientation}
+      titlePlacement={config?.titlePlacement}
       presentation={config?.stepMarker === "dot" ? "dot" : "default"}
       size={config?.controlSize}
       onChange={navigable

@@ -348,7 +348,9 @@ Generic control Widgets reuse the capability sets in `signals/control-signal-cap
   progress. With `valueMode: "stack-slot-index"` they follow a Stack's active slot, and with `navigable`
   a pressed step activates its slot -- a wizard is a Stack with Steps beside it. `navigableSteps: "past"`
   lets only the steps before the one in progress be pressed, for a wizard whose later steps need the
-  earlier ones; the steps not reached yet are drawn disabled.
+  earlier ones; the steps not reached yet are drawn disabled. A horizontal row puts the titles `beside` the
+  markers or `below` them (`titlePlacement`), and cuts a title that does not fit short with an ellipsis
+  rather than breaking it inside a word.
 
 ### Options Providers
 

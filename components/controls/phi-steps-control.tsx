@@ -26,6 +26,11 @@ export type PhiStepsControlProps = {
   /** The index of the step in progress. Past the last, every step is done. */
   current: number;
   orientation?: "horizontal" | "vertical";
+  /**
+   * Where a step's title stands: `beside` its marker, or `below` it, centred in a column of its own -- the
+   * narrower row, for a sequence of several steps across a page that may be narrow (a checkout).
+   */
+  titlePlacement?: "beside" | "below";
   /** `dot` draws the steps as points on a line, for a sequence the eye only follows. */
   presentation?: "default" | "dot";
   size?: PhiControlSize;
@@ -49,6 +54,7 @@ export function PhiStepsControl({
   items,
   current,
   orientation = "horizontal",
+  titlePlacement = "beside",
   presentation = "default",
   size,
   ariaLabel,
@@ -59,6 +65,12 @@ export function PhiStepsControl({
       aria-label={ariaLabel}
       current={current}
       orientation={orientation}
+      titlePlacement={titlePlacement === "below" ? "vertical" : "horizontal"}
+      /*
+       * A row that runs out of width cuts a title short with an ellipsis rather than breaking it inside a word;
+       * a vertical sequence has the width it needs.
+       */
+      ellipsis={orientation === "horizontal"}
       type={presentation === "dot" ? "dot" : "default"}
       /* Steps knows no large; a large Control stands at the medium size beside it. */
       size={size === "small" ? "small" : "medium"}

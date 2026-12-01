@@ -20,6 +20,8 @@ import { PHI_SELECT_CONTROL_SIGNALS } from "../../../../../components/widgets/si
  */
 export type PhiStepsWidgetConfig = Omit<PhiStackChoiceControlConfig, "presentation"> & {
   orientation?: "horizontal" | "vertical";
+  /** Where a step's title stands in a horizontal row: beside its marker, or below it (`PhiStepsControl`). */
+  titlePlacement?: "beside" | "below";
   stepMarker?: "number" | "dot";
   /** Whether a step can be pressed to go to it. Off, the steps only show where the sequence stands. */
   navigable?: boolean;
@@ -38,6 +40,7 @@ function parsePhiStepsWidgetConfig(config: Record<string, unknown>): PhiStepsWid
   return {
     ...choice,
     orientation: readString(config.orientation) === "vertical" ? "vertical" : "horizontal",
+    titlePlacement: readString(config.titlePlacement) === "below" ? "below" : "beside",
     stepMarker: readString(config.stepMarker) === "dot" ? "dot" : "number",
     navigable: readBoolean(config.navigable) ?? false,
     navigableSteps: readString(config.navigableSteps) === "past" ? "past" : "all",
@@ -72,6 +75,16 @@ export const PHI_STEPS_WIDGET_DEFINITION = {
       ],
     },
     {
+      key: "titlePlacement",
+      type: "choice",
+      label: "Titles",
+      options: [
+        { value: "beside", label: "Beside" },
+        { value: "below", label: "Below" },
+      ],
+      visibleWhen: { field: "orientation", notEquals: "vertical" },
+    },
+    {
       key: "stepMarker",
       type: "choice",
       label: "Marker",
@@ -98,6 +111,7 @@ export const PHI_STEPS_WIDGET_DEFINITION = {
     valueMode: "raw",
     optionsProvider: null,
     orientation: "horizontal",
+    titlePlacement: "beside",
     stepMarker: "number",
     navigable: false,
     navigableSteps: "all",
