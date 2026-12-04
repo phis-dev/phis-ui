@@ -11,3 +11,17 @@ export const repositoryRoot = path.resolve(import.meta.dirname, "..", "..");
 export function fromRepositoryRoot(...segments) {
   return path.join(repositoryRoot, ...segments);
 }
+
+/**
+ * `file` with "/" as separator. Allowlists, vocabularies and messages in the validators are written with
+ * "/", while `path.relative` and `path.join` answer with "\" on Windows; every comparison with such a
+ * list goes through here. On a platform whose separator already is "/" this returns `file` unchanged.
+ */
+export function toPosixPath(file) {
+  return path.sep === "/" ? file : file.split(path.sep).join("/");
+}
+
+/** `path.relative(repositoryRoot, file)` with "/" as separator (see `toPosixPath`). */
+export function repositoryRelative(file) {
+  return toPosixPath(path.relative(repositoryRoot, file));
+}

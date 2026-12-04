@@ -31,7 +31,7 @@ import { forEachDescendant } from "./lib/ts-ast";
  */
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const resolve = (relativePath: string) => new URL(relativePath, new URL(packageRoot, "file:"));
+const resolve = (relativePath: string) => new URL(relativePath, new URL("..", import.meta.url));
 
 const SIGNAL_FAMILY = (path: string) =>
   path === "components/runtime/runtime-signal-bus.tsx" ||

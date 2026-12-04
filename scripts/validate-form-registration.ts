@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
 import { repositoryRoot } from "./lib/repo-root.mjs";
@@ -29,7 +30,7 @@ let named = 0;
 for (const directory of readdirSync(modulesRoot)) {
   const file = path.join(modulesRoot, directory, "forms.ts");
   if (!existsSync(file)) continue;
-  const exports = (await import(file)) as Record<string, unknown>;
+  const exports = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
   for (const [name, value] of Object.entries(exports)) {
     if (!/_FORM_IDS?$/u.test(name)) continue;
     const ids = typeof value === "string" ? [value] : Object.values(value ?? {});

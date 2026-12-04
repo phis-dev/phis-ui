@@ -1,11 +1,12 @@
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import ts from "typescript";
 
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
 import type { PhiCmsConfigField } from "../types/cms-plugins";
 import { writtenConfigPaths } from "./lib/config-field-keys";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot, toPosixPath } from "./lib/repo-root.mjs";
 import { forEachDescendant } from "./lib/ts-ast";
 
 /*
@@ -87,9 +88,9 @@ const tsconfig = ts.parseJsonConfigFileContent(
 );
 const program = ts.createProgram(tsconfig.fileNames, tsconfig.options);
 const checker = program.getTypeChecker();
-const relative = (fileName: string) => path.relative(repositoryRoot, fileName);
+const relative = (fileName: string) => repositoryRelative(fileName);
 const isOwn = (file: ts.SourceFile) =>
-  !file.isDeclarationFile && file.fileName.startsWith(`${repositoryRoot}/`) && !file.fileName.includes("/node_modules/");
+  !file.isDeclarationFile && file.fileName.startsWith(`${toPosixPath(repositoryRoot)}/`) && !file.fileName.includes("/node_modules/");
 const problems: string[] = [];
 
 // --- Files and imports ------------------------------------------------------------------------------
@@ -251,7 +252,7 @@ for (const file of program.getSourceFiles()) {
  */
 const widgetSources = new Map<string, WidgetSource>();
 for (const [registerFile, calls] of registeredCallsByRegister) {
-  const register = (await import(registerFile)) as {
+  const register = (await import(pathToFileURL(registerFile).href)) as {
     PHI_RUNTIME_MODULE_WIDGETS?: readonly { definition: { typeKey: string } }[];
   };
   const registered = (register.PHI_RUNTIME_MODULE_WIDGETS ?? []).map((widget) => widget.definition.typeKey);

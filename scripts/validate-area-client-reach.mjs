@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { readValueImportTargets, resolveSpecifier } from "./lib/module-resolution.mjs";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { readSourceSync, stripComments } from "./lib/text.mjs";
 
 // Which Client code a route ships is decided by its server graph, not by what it renders.
@@ -204,7 +204,7 @@ function collectEagerClientFiles(entries) {
 }
 
 function relative(file) {
-  return path.relative(repositoryRoot, file);
+  return repositoryRelative(file);
 }
 
 function formatChain(steps) {

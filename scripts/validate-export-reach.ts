@@ -4,7 +4,7 @@ import path from "node:path";
 
 import ts from "typescript";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot, toPosixPath } from "./lib/repo-root.mjs";
 
 /*
  * An `export` says somebody outside this file reads the name. Nothing else checked that it was true.
@@ -54,7 +54,7 @@ const config = ts.parseJsonConfigFileContent(
 const program = ts.createProgram(config.fileNames, config.options);
 const checker = program.getTypeChecker();
 const isOwn = (file: ts.SourceFile) =>
-  !file.isDeclarationFile && file.fileName.startsWith(`${repositoryRoot}/`) && !file.fileName.includes("/node_modules/");
+  !file.isDeclarationFile && file.fileName.startsWith(`${toPosixPath(repositoryRoot)}/`) && !file.fileName.includes("/node_modules/");
 const resolve = (symbol: ts.Symbol | undefined) =>
   symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
@@ -180,7 +180,7 @@ const pairedTypes = collectSignatureTypes(
 const unread: string[] = [];
 const staleUndecided = new Set(UNDECIDED);
 for (const [file, exports] of exportsByFile) {
-  const relative = path.relative(repositoryRoot, file.fileName);
+  const relative = repositoryRelative(file.fileName);
   if (OUT_OF_SCOPE(relative)) continue;
   for (const { exported, resolved } of exports) {
     const declaration = resolved.declarations![0]!;

@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { resolveSpecifier, readStaticImports as readStaticStatements } from "./lib/module-resolution.mjs";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listSourceFiles } from "./lib/source-files.mjs";
 import { readSource } from "./lib/text.mjs";
 
@@ -68,7 +68,7 @@ for (const manifestFile of await listSourceFiles(renderClientManifestDirectory))
   for (const match of source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) {
     const target = resolveSpecifier(match[1], manifestFile);
     if (target) {
-      registeredClients.set(target, path.relative(repositoryRoot, manifestFile));
+      registeredClients.set(target, repositoryRelative(manifestFile));
     }
   }
 }
@@ -101,9 +101,9 @@ for (const file of allSourceFiles) {
     }
     failures.push(
       [
-        `${path.relative(repositoryRoot, file)} imports a Layout client as a value:`,
+        `${repositoryRelative(file)} imports a Layout client as a value:`,
         `    ${statement}`,
-        `    -> ${path.relative(repositoryRoot, target)}`,
+        `    -> ${repositoryRelative(target)}`,
         '    Import the client as "import type" and render it through PhiRuntimeModuleRenderClientHost.',
         '    Note: "import { type X } from" still emits the import under verbatimModuleSyntax.',
       ].join("\n"),
@@ -117,10 +117,10 @@ for (const [client, referencedFrom] of layoutClientReferencedFrom) {
   }
   failures.push(
     [
-      `${path.relative(repositoryRoot, client)} is used outside components/layouts/clients/ but has no`,
+      `${repositoryRelative(client)} is used outside components/layouts/clients/ but has no`,
       "    Render-Client loader; PhiRuntimeModuleRenderClientHost would throw for its layout type.",
-      `    Referenced from: ${referencedFrom.map((f) => path.relative(repositoryRoot, f)).join(", ")}`,
-      `    Register it in ${path.relative(repositoryRoot, renderClientManifestDirectory)}/common.ts.`,
+      `    Referenced from: ${referencedFrom.map((f) => repositoryRelative(f)).join(", ")}`,
+      `    Register it in ${repositoryRelative(renderClientManifestDirectory)}/common.ts.`,
     ].join("\n"),
   );
 }
@@ -167,7 +167,7 @@ while (queue.length > 0) {
       hasUseClientDirective(targetSource) &&
       dynamicEdges.has(edge) &&
       !registeredClients.has(target) &&
-      !serverClientLoaderDebt.has(path.relative(repositoryRoot, current))
+      !serverClientLoaderDebt.has(repositoryRelative(current))
     ) {
       /*
        * A loader on the Server for Client code. The bundler follows `import()` in the server graph like any
@@ -177,9 +177,9 @@ while (queue.length > 0) {
        */
       failures.push(
         [
-          `${path.relative(repositoryRoot, current)} loads Client code from the Server:`,
+          `${repositoryRelative(current)} loads Client code from the Server:`,
           `    ${statement}`,
-          `    -> ${path.relative(repositoryRoot, target)}`,
+          `    -> ${repositoryRelative(target)}`,
           "    A dynamic import in the server graph still makes it a client reference of every route that",
           "    reaches this module. Put the loader in an Area's Client manifest and mount it from there.",
         ].join("\n"),
@@ -191,9 +191,9 @@ while (queue.length > 0) {
       if (registeredClients.has(target)) {
         failures.push(
           [
-            `${path.relative(repositoryRoot, target)} is registered as a Render Client in`,
+            `${repositoryRelative(target)} is registered as a Render Client in`,
             `    ${registeredClients.get(target)}, but a server module reaches it statically:`,
-            `    ${path.relative(repositoryRoot, current)}`,
+            `    ${repositoryRelative(current)}`,
             `    ${statement}`,
             "    That makes it a client reference of every route reaching this module -- a dynamic import",
             "    moves the chunk but keeps the manifest entry -- so the loader no longer holds it back",
@@ -251,13 +251,13 @@ while (clientQueue.length > 0) {
     if (moduleDefinitions.has(target)) {
       const chain = [];
       for (let step = current; step != null; step = clientReachedFrom.get(step) ?? null) {
-        chain.unshift(path.relative(repositoryRoot, step));
+        chain.unshift(repositoryRelative(step));
       }
       failures.push(
         [
-          `${path.relative(repositoryRoot, current)} reaches a Module definition from the Client graph:`,
+          `${repositoryRelative(current)} reaches a Module definition from the Client graph:`,
           `    ${statement}`,
-          `    -> ${path.relative(repositoryRoot, target)}`,
+          `    -> ${repositoryRelative(target)}`,
           `    Reached through: ${chain.join(" -> ")}`,
           "    A definition declares the whole Module, so the import carries its Providers, Forms and",
           "    everything they import into the browser bundle. Put what both halves read in its own",
@@ -303,7 +303,7 @@ async function checkLiveClientConfigImports(directory) {
         .filter((name) => name && !name.startsWith("type "));
       if (values.length > 0) {
         failures.push(
-          `${path.relative(repositoryRoot, entryPath)} takes ${values.join(", ")} from ./config as a value. ` +
+          `${repositoryRelative(entryPath)} takes ${values.join(", ")} from ./config as a value. ` +
           "A live client imports only types from its config; move the helper into a file of its own.",
         );
       }

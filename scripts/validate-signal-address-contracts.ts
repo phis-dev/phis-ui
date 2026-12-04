@@ -30,7 +30,7 @@ import { forEachDescendant, unwrapCallback } from "./lib/ts-ast";
  */
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const resolve = (relativePath: string) => new URL(relativePath, new URL(packageRoot, "file:"));
+const resolve = (relativePath: string) => new URL(relativePath, new URL("..", import.meta.url));
 
 /* The premise: delivery is gated on the registered listener count for the receiver's address. */
 assert.match(

@@ -17,7 +17,7 @@
 //   regularFilesOnly     default false; true keeps only Dirent.isFile() entries (no symlinks), false keeps
 //                        everything that is not a directory
 //   rootFiles            exact names that count in the walked directory itself whatever their extension
-//   relativeTo           return paths relative to this directory instead of absolute ones
+//   relativeTo           return paths relative to this directory ("/" separated on every platform) instead of absolute ones
 //   sort                 sort the result (plain string order)
 //   order                "depth" (default; a directory's files and subtrees in entry order) or
 //                        "recursive-readdir" (a directory's files first, then its subdirectories
@@ -28,7 +28,7 @@ import { readdirSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
-import { repositoryRoot } from "./repo-root.mjs";
+import { repositoryRoot, toPosixPath } from "./repo-root.mjs";
 
 /**
  * @typedef {object} SourceFileOptions
@@ -77,7 +77,7 @@ function createWalk(directory, options = {}) {
       && !(excludePattern && excludePattern.test(name));
   };
   const finish = (files) => {
-    const result = relativeTo === null ? files : files.map((file) => path.relative(relativeTo, file));
+    const result = relativeTo === null ? files : files.map((file) => toPosixPath(path.relative(relativeTo, file)));
     return sort ? result.sort() : result;
   };
   return { root, isSkipped, accepts, finish, order };

@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -12,7 +14,7 @@ describe("readPhiSiteBuildId", () => {
   it("returns the trimmed content of BUILD_ID in the given directory", () => {
     const readFile = vi.fn(() => "OQF9YHNQF81YLqk-X3mB9\n");
     expect(readPhiSiteBuildId({ directory: "/site/.next", readFile })).toBe("OQF9YHNQF81YLqk-X3mB9");
-    expect(readFile).toHaveBeenCalledWith("/site/.next/BUILD_ID");
+    expect(readFile).toHaveBeenCalledWith(path.join("/site/.next", "BUILD_ID"));
   });
 
   it("makes an id without error when the file is missing", () => {

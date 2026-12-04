@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listSourceFiles } from "./lib/source-files.mjs";
 
 // The Builder Inspector draws every field as a row of two columns: the words on the left, the control
@@ -30,7 +30,7 @@ const openingTag = new RegExp(`<(${fieldControls.join("|")})\\b((?:[^<>]|=>|<[^>
 
 const failures = [];
 for (const file of await listSourceFiles(path.join(repositoryRoot, scannedRoot))) {
-  const relative = path.relative(repositoryRoot, file);
+  const relative = repositoryRelative(file);
   const source = await readFile(file, "utf8");
   for (const match of source.matchAll(openingTag)) {
     if (/(?:^|\s)label=/.test(match[2])) {

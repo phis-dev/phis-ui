@@ -39,7 +39,7 @@ import { forEachDescendant, unwrapCallback } from "./lib/ts-ast";
  */
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const resolve = (relativePath: string) => new URL(relativePath, new URL(packageRoot, "file:"));
+const resolve = (relativePath: string) => new URL(relativePath, new URL("..", import.meta.url));
 
 /*
  * The premise the whole check rests on. If the bus rejected an uncorrelated signal, or left the field

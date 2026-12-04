@@ -829,7 +829,7 @@ const mentionedNames = new Set();
 
 for (const relativePath of styledSources) {
   const source = await readSource(relativePath);
-  const ownVocabulary = relativePath === path.join("theme", "phi-theme-tokens.ts");
+  const ownVocabulary = relativePath === "theme/phi-theme-tokens.ts";
 
   for (const match of source.matchAll(/--phi-[a-z0-9]+(?:-[a-z0-9]+)*/gu)) {
     const variable = match[0];

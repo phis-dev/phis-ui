@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 
 /*
  * A TODOS.md entry that asks for a Widget or a Form field type is gone stale the moment one by that key
@@ -44,7 +44,7 @@ lines.forEach((line, index) => {
   if (/^#/u.test(line)) entryTitle = "";
   const wants = /^\s*Wants:\s*(.*)$/u.exec(line);
   if (!wants) return;
-  const where = `${path.relative(repositoryRoot, file)}:${index + 1}`;
+  const where = `${repositoryRelative(file)}:${index + 1}`;
   const items = [...wants[1]!.matchAll(/\b(Widget|form field)\s+`([^`]+)`/gu)];
   if (items.length === 0) {
     problems.push(

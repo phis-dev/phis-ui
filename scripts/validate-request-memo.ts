@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import ts from "typescript";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { collectSourceFiles } from "./lib/source-files.mjs";
 import { forEachDescendant } from "./lib/ts-ast";
 
@@ -32,7 +31,7 @@ for (const file of collectSourceFiles(repositoryRoot, {
     if (!wrapped || !(ts.isArrowFunction(wrapped) || ts.isFunctionExpression(wrapped))) return;
     if (!wrapped.parameters.some((parameter) => ts.isObjectBindingPattern(parameter.name))) return;
     const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
-    offenders.push(`${path.relative(repositoryRoot, file)}:${line + 1}`);
+    offenders.push(`${repositoryRelative(file)}:${line + 1}`);
   });
 }
 

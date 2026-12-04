@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 
 /*
  * A Controller learns whom it answers into from the tree that holds the receivers.
@@ -72,7 +72,7 @@ assert.ok(files.length > 0, "No Module Controller files found; this validator re
 const failures: string[] = [];
 const excused = new Set<string>();
 for (const file of files) {
-  const relative = path.relative(repositoryRoot, file);
+  const relative = repositoryRelative(file);
   const source = readFileSync(file, "utf8");
   const hits = RECEIVER_ID_PATTERNS.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[0]));
   if (hits.length === 0) continue;

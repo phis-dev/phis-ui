@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listSourceFiles } from "./lib/source-files.mjs";
 
 // A static render reaches the Public tree through the proxy's rewrite, and `usePathname` answers the
@@ -22,7 +22,7 @@ for (const root of scannedRoots) {
     continue;
   }
   for (const file of files) {
-    const relative = path.relative(repositoryRoot, file);
+    const relative = repositoryRelative(file);
     if (allowed.has(relative)) {
       continue;
     }

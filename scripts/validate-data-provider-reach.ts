@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { PHI_CMS_AREA_KEYS, type PhiCmsAreaKey } from "../constants/cms-areas";
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
 import { createPhiDefaultAreaRuntimeModuleIds } from "../plugins/runtime-modules/area-module-defaults";
 import { isPhiRuntimeModuleSelectable } from "../plugins/runtime-modules/settings";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listPhiPresetTreeFiles } from "./preset-tree-files";
 
 /*
@@ -149,7 +150,7 @@ for (const moduleDirectory of readdirSync(runtimeModulesDirectory)) {
   } catch {
     continue;
   }
-  const loaded = await import(file) as Record<string, unknown>;
+  const loaded = await import(pathToFileURL(file).href) as Record<string, unknown>;
   for (const [name, value] of Object.entries(loaded)) {
     if (!Array.isArray(value)) {
       continue;
@@ -160,7 +161,7 @@ for (const moduleDirectory of readdirSync(runtimeModulesDirectory)) {
       assert.equal(
         typeof key,
         "string",
-        `${path.relative(repositoryRoot, file)} exports a definition in ${name} without a string key.`,
+        `${repositoryRelative(file)} exports a definition in ${name} without a string key.`,
       );
       keys.add(key as string);
     }
@@ -192,7 +193,7 @@ async function resolveProviderKeyExpression(presetFile: string, expression: stri
   }
   const specifier = importMatch[1];
   const resolved = specifier.startsWith(".")
-    ? path.resolve(path.dirname(presetFile), specifier)
+    ? pathToFileURL(path.resolve(path.dirname(presetFile), specifier)).href
     : specifier;
   let loaded: Record<string, unknown>;
   try {
@@ -270,7 +271,7 @@ for (const [name, file] of presetFilesByName) {
   if (expressions.size === 0) {
     continue;
   }
-  const relative = path.relative(repositoryRoot, file);
+  const relative = repositoryRelative(file);
   const areas = areasByPresetName.get(name);
   if (!areas || areas.size === 0) {
     problems.push(

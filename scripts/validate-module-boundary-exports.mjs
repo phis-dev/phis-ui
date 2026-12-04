@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { readValueImportTargets, resolveSpecifier } from "./lib/module-resolution.mjs";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { readSourceSync, stripComments } from "./lib/text.mjs";
 
 // Which of this package's doors a Module package may open from a file the browser reaches.
@@ -200,7 +200,7 @@ if (missing.length > 0 || stale.length > 0) {
   for (const subpath of missing) {
     const target = resolveExportTarget(manifest.exports[subpath]);
     const reach = findServerReach(path.join(repositoryRoot, target));
-    const via = reach.trail.slice(1, 3).map((file) => path.relative(repositoryRoot, file)).join(" -> ");
+    const via = reach.trail.slice(1, 3).map((file) => repositoryRelative(file)).join(" -> ");
     console.error(
       `  "${subpath}" reaches ${reach.mark}${via ? ` via ${via}` : ""} and is not recorded. A Module ` +
         "package importing it from a Client-reachable file breaks the Site at render.",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { PHI_Z_INDEX } from "../theme/phi-tokens";
 
@@ -43,7 +44,7 @@ async function* walk(directory: string): AsyncGenerator<string> {
   }
 }
 
-const componentsRoot = new URL("../components", import.meta.url).pathname;
+const componentsRoot = fileURLToPath(new URL("../components", import.meta.url));
 const offenders: string[] = [];
 for await (const file of walk(componentsRoot)) {
   const source = await readFile(file, "utf8");

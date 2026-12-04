@@ -5,7 +5,7 @@ import path from "node:path";
 import { PHI_ASSET_CONTROLLER_TYPE } from "../components/media/asset-controller-address";
 import { PHI_THREADS_CONTROLLER_TYPE } from "../constants/threads-controller-address";
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listPhiPresetTreeFiles } from "./preset-tree-files";
 
 /*
@@ -138,7 +138,7 @@ for (const file of listPhiPresetTreeFiles(repositoryRoot)) {
     if (statesSetting || demandsController) continue;
 
     failures.push([
-      `${path.relative(repositoryRoot, file)} wires signals to the "${owner.moduleId}" Controller,`,
+      `${repositoryRelative(file)} wires signals to the "${owner.moduleId}" Controller,`,
       `which is mounted on demand and which nothing in this tree mounts.`,
       `State it in the tree's \`controllerSettings\` with \`mountScope: "page"\`,`,
       `or have a Widget demand it (${[...PHI_CONTROLLER_DEMANDING_CAPABILITIES.keys()].join(", ")}).`,
@@ -181,7 +181,7 @@ function listSourceFiles(directory: string): string[] {
 
 const assetControllerAddressFiles = ["components", "plugins"]
   .flatMap((directory) => listSourceFiles(path.join(repositoryRoot, directory)))
-  .map((file) => path.relative(repositoryRoot, file))
+  .map((file) => repositoryRelative(file))
   .filter((file) =>
     !PHI_ASSET_CONTROLLER_ADDRESS_READERS.some((reader) => reader === file) &&
     !file.startsWith("plugins/runtime-modules/asset/"))

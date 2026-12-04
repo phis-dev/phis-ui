@@ -253,9 +253,30 @@ async function containsAntdRelevantChange(files) {
     /(?:from\s+|import\s*\()["'](?:antd|@ant-design\/)/u.test(content));
 }
 
+/*
+ * On Windows pnpm is `pnpm.cmd`, which Node starts only through a shell. The arguments are then read by
+ * cmd.exe, so one that it interprets is refused here instead of being run as something else. Everywhere
+ * else, and for every other command, nothing changes: no shell.
+ */
+const CMD_SPECIAL_CHARACTERS = /[\s^&|<>%"!()]/u;
+
+function needsWindowsShell(command, args) {
+  if (process.platform !== "win32" || command !== "pnpm") {
+    return false;
+  }
+  const unsafe = args.find((argument) => CMD_SPECIAL_CHARACTERS.test(argument));
+  if (unsafe !== undefined) {
+    throw new Error(`Argument ${JSON.stringify(unsafe)} of "${command}" holds a character cmd.exe interprets.`);
+  }
+  return true;
+}
+
 function runCaptured(command, args, env = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
+    const viaShell = needsWindowsShell(command, args);
+    // Arguments were checked above, so the line holds nothing cmd.exe reads; passing args with a shell is deprecated.
+    const child = spawn(viaShell ? [command, ...args].join(" ") : command, viaShell ? [] : args, {
+      shell: viaShell,
       cwd: repositoryRoot,
       env: {
         ...process.env,

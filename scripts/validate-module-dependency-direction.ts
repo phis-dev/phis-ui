@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { collectSourceFiles } from "./lib/source-files.mjs";
 
 /**
@@ -56,7 +56,7 @@ const moduleNames = new Set(
 
 function collectExportTargets(value: unknown, into: Set<string>) {
   if (typeof value === "string") {
-    into.add(path.normalize(value.replace(/^\.\//, "")));
+    into.add(path.posix.normalize(value.replace(/^\.\//, "")));
   } else if (value && typeof value === "object") {
     for (const entry of Object.values(value)) collectExportTargets(entry, into);
   }
@@ -127,15 +127,15 @@ for (const file of sourceFiles) {
     // A stylesheet the Site generates is reached by name on purpose: it lives in the Site, not here.
     if ((specifier === packageName || specifier.startsWith(`${packageName}/`)) && !specifier.endsWith(".css")) {
       problems.push(
-        `${path.relative(repositoryRoot, file)} -> ${specifier}: the package imports itself by name; ` +
+        `${repositoryRelative(file)} -> ${specifier}: the package imports itself by name; ` +
           "import the file relatively, so the dependency rule can see the edge.",
       );
       continue;
     }
     const target = resolveImport(file, specifier);
-    if (target !== null) targets.push(path.relative(repositoryRoot, target));
+    if (target !== null) targets.push(repositoryRelative(target));
   }
-  importsByFile.set(path.relative(repositoryRoot, file), targets);
+  importsByFile.set(repositoryRelative(file), targets);
 }
 
 /*
@@ -204,7 +204,7 @@ function findUiRuntimeReach(start: string): string | null {
     const file = queue.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
-    const relativePath = path.relative(repositoryRoot, file);
+    const relativePath = repositoryRelative(file);
     if (relativePath.startsWith("gateway/")) return relativePath;
     const edges = valueImportsOf(file);
     const offender = edges.externals.find((specifier) => uiRuntimeSpecifierPattern.test(specifier));
@@ -215,10 +215,10 @@ function findUiRuntimeReach(start: string): string | null {
 }
 
 for (const file of sourceFiles) {
-  const relativePath = path.relative(repositoryRoot, file);
+  const relativePath = repositoryRelative(file);
   if (!contractLayerPattern.test(relativePath)) continue;
   for (const target of valueImportsOf(file).locals) {
-    const targetPath = path.relative(repositoryRoot, target);
+    const targetPath = repositoryRelative(target);
     if (!uiLayerPattern.test(targetPath)) continue;
     const reach = findUiRuntimeReach(target);
     if (reach !== null) {

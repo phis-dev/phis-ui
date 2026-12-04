@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 
 /**
  * The doors a Module's Server half reads export no Client implementation as a value.
@@ -69,7 +69,7 @@ for (const door of SERVER_CONTRACT_DOORS) {
     if (isClient(file)) {
       failures.push(
         `${door} re-exports ${names.join(", ")} from the Client module ` +
-        `${path.relative(repositoryRoot, file)}. A Module's Server half reads this door; move the ` +
+        `${repositoryRelative(file)}. A Module's Server half reads this door; move the ` +
         "Client implementation into a door of its own.",
       );
     }

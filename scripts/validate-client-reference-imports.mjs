@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-import { repositoryRoot } from "./lib/repo-root.mjs";
+import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { listSourceFiles } from "./lib/source-files.mjs";
 
 // A server component that imports from a client barrel pins the barrel's whole module
@@ -66,7 +66,7 @@ for (const root of scannedRoots) {
       continue;
     }
     for (const statement of findRestrictedBarrelImports(source)) {
-      failures.push(`${path.relative(repositoryRoot, file)}: ${statement}`);
+      failures.push(`${repositoryRelative(file)}: ${statement}`);
     }
   }
 }
