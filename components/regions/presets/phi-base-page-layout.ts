@@ -5,6 +5,7 @@ import { PHI_SHARED_PACKAGE_NAME } from "../../../constants/package";
 import type { PhiCmsLayoutNode, PhiCmsPageNode, PhiCmsRegionNode } from "../../../types/cms";
 import { createPhiPresetCmsInstanceId } from "../../../types/cms-instance-id";
 import { resolvePhiPageInsetConfig } from "../../../helpers/page-inset";
+import { PHI_PAGE } from "../../../theme/antd-css-var-contract";
 
 /**
  * The shared content-region scaffold of the built-in page presets.
@@ -25,9 +26,11 @@ import { resolvePhiPageInsetConfig } from "../../../helpers/page-inset";
  * wash). The Landing never does: it has its own chrome.
  *
  * Version 3: the content Region no longer carries a reading width (`maxSize`); it spans the page.
+ * Version 4: the content Region stops at the Theme's Page width (`PHI_PAGE.max`, THEME.md "Page width"), as
+ * every Module's Page does, so the built-in pages end at the same edges as the rest of the Site.
  */
 
-export const PHI_BASE_PAGE_LAYOUT_VERSION = 3;
+export const PHI_BASE_PAGE_LAYOUT_VERSION = 4;
 
 /*
  * Owned by the Foundation, not by a Module: the scaffold is shared by the page presets of every Module
@@ -70,7 +73,7 @@ function resolvePhiBasePageRegionInset(page: PhiCmsPageNode): Record<string, unk
 
 /**
  * Content region rooted on the scaffold. The region keeps its per-page identity -- `regionId` stays the
- * preset's synthetic id -- and spans the full page width; the built-in pages set no reading width. It
+ * preset's synthetic id -- and stops at the Theme's Page width (`PHI_PAGE.max`), centred in the page. It
  * carries the Page's inset (`resolvePhiBasePageRegionInset`); a `regionConfig` the caller states wins.
  * Only the tree below the root is standardised.
  */
@@ -89,7 +92,7 @@ export function buildPhiBasePageContentScaffold({
       regionType: PhiCmsRegionType.Content,
       rootLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
       sortOrder: 30,
-      config: { ...resolvePhiBasePageRegionInset(page), ...regionConfig },
+      config: { maxSize: { width: PHI_PAGE.max }, ...resolvePhiBasePageRegionInset(page), ...regionConfig },
     }),
     layoutNode: buildPhiBasePageLayoutNode(page),
   };

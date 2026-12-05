@@ -542,7 +542,7 @@ Inside the shell page-content viewport, the page/layout renderer may define its 
 
 That inner structure is intentionally not part of `shell.css`.
 
-A content Region spans the full page width; the built-in page presets set no reading width on it. A Region that is given a maximum width (`maxSize.width` in its config) is a column in a full-width host and centres itself there, in the live shell and in the Builder canvas alike. Siders are exempt, they size from their own width. There is no separate `margin` or `centered` setting for this.
+A content Region spans the full page width unless its config gives it a maximum width; the built-in page presets give it the Theme's Page width (`PHI_PAGE.max`, [THEME.md](./THEME.md#page-width)), as every Module's Page does. A Region that is given a maximum width (`maxSize.width` in its config) is a column in a full-width host and centres itself there, in the live shell and in the Builder canvas alike. Siders are exempt, they size from their own width. There is no separate `margin` or `centered` setting for this.
 
 ## Where the Shell is not drawn
 
