@@ -78,9 +78,7 @@ export type PhiRenderableBlockGeometryInput = {
 };
 
 /** The three rooms a block may answer differently, smaller to larger. */
-const PHI_BLOCK_PROFILES = ["compact", "medium", "wide"] as const;
-
-type PhiBlockProfile = (typeof PHI_BLOCK_PROFILES)[number];
+type PhiBlockProfile = "compact" | "medium" | "wide";
 
 const EMPTY_AXIS: PhiResolvedBlockAxisGeometry = { size: null, min: null, max: null };
 

@@ -955,7 +955,7 @@ function readPhiTableSummaryValues(value: unknown) {
 
 export function readPhiTableProviderMutationResult(value: unknown): PhiTableProviderMutationResult | null {
   const allowedKeys = new Set([
-    "status", "invalidation", "canonicalValue", "rowPatch", "summaryPatch", "value", "errorCode", "message",
+    "status", "invalidation", "canonicalValue", "rowPatch", "summaryPatch", "value", "revealValue", "errorCode", "message",
   ]);
   const summaryPatch = value && isPhiRecord(value) && value.summaryPatch !== undefined
     ? readPhiTableSummaryValues(value.summaryPatch)
@@ -969,9 +969,11 @@ export function readPhiTableProviderMutationResult(value: unknown): PhiTableProv
     (value.value !== undefined && value.value !== null && !isPhiRecord(value.value)) ||
     (value.errorCode !== undefined && typeof value.errorCode !== "string") ||
     (value.message !== undefined && typeof value.message !== "string") ||
+    (value.revealValue !== undefined && (typeof value.revealValue !== "string" || !value.revealValue)) ||
     (value.status === "rejected" && (
       typeof value.errorCode !== "string" || !value.errorCode.trim() ||
-      value.canonicalValue !== undefined || value.rowPatch !== undefined || value.summaryPatch !== undefined || value.value !== undefined
+      value.canonicalValue !== undefined || value.rowPatch !== undefined || value.summaryPatch !== undefined || value.value !== undefined ||
+      value.revealValue !== undefined
     )) ||
     (value.status === "accepted" && value.errorCode !== undefined)) {
     return null;
@@ -983,6 +985,7 @@ export function readPhiTableProviderMutationResult(value: unknown): PhiTableProv
     rowPatch: value.rowPatch as Record<string, unknown> | undefined,
     summaryPatch: summaryPatch ?? undefined,
     value: value.value as Record<string, unknown> | null | undefined,
+    revealValue: value.revealValue as string | undefined,
     errorCode: value.errorCode as string | undefined,
     message: value.message as string | undefined,
   };

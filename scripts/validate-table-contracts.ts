@@ -405,6 +405,7 @@ assert.deepEqual(readPhiTableProviderMutationResult({ status: "accepted", invali
   rowPatch: undefined,
   summaryPatch: undefined,
   value: undefined,
+  revealValue: undefined,
   errorCode: undefined,
   message: undefined,
 });
