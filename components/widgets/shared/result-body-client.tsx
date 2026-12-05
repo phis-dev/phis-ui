@@ -42,7 +42,15 @@ export function PhiResultWidgetBody({
       title={renderedTitle}
       subTitle={subTitle}
       extra={config?.homeLink
-        ? <PhiButtonControl href={homeHref} label={homeLinkLabel} type="primary" />
+        /*
+         * `external` although home is on this Site: it makes the link a plain anchor, so the browser loads
+         * home as a fresh document instead of the client router navigating to it. A Result stands where a
+         * request was refused, and a 404, 403 or 401 is decided in the Area Layout: the router keeps that
+         * Layout for every address under the same root and fetches only what changes below it, so a client
+         * navigation from the 404 to the Area's home showed the 404 again under the new address. A document
+         * asks for the whole tree anew. An address on this Site wears no external mark.
+         */
+        ? <PhiButtonControl href={homeHref} external label={homeLinkLabel} type="primary" />
         : undefined}
     />
   );
