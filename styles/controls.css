@@ -1105,6 +1105,19 @@ input.ant-input.ant-input-lg {
   }
 }
 
+/* --- Steps -------------------------------------------------------------------------------------------- */
+
+/*
+ * A horizontal row of steps cuts its titles short with Ant Design's ellipsis (PhiStepsControl); the
+ * description under a title wraps instead, so the line that explains a step is never cut off unread.
+ */
+.phi-steps-control.ant-steps-ellipsis .ant-steps-item .ant-steps-item-content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
 /* --- External link mark --------------------------------------------------------------------------- */
 
 /*

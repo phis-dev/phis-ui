@@ -60,23 +60,27 @@ export function PhiStepsControl({
   ariaLabel,
   onChange,
 }: PhiStepsControlProps) {
+  const horizontal = orientation === "horizontal";
   return (
     <Steps
       aria-label={ariaLabel}
+      className="phi-steps-control"
       current={current}
       orientation={orientation}
       titlePlacement={titlePlacement === "below" ? "vertical" : "horizontal"}
       /*
-       * A row that runs out of width cuts a title short with an ellipsis rather than breaking it inside a word;
-       * a vertical sequence has the width it needs.
+       * A row that runs out of width cuts a title short with an ellipsis rather than breaking it inside a word,
+       * and the title says itself in full on hover. The description under it wraps instead: it is the line
+       * that explains the step and is read whole (`styles/controls.css`, "Steps"). A vertical sequence has
+       * the width it needs.
        */
-      ellipsis={orientation === "horizontal"}
+      ellipsis={horizontal}
       type={presentation === "dot" ? "dot" : "default"}
       /* Steps knows no large; a large Control stands at the medium size beside it. */
       size={size === "small" ? "small" : "medium"}
       items={items.map((item) => ({
         key: item.key,
-        title: item.title,
+        title: horizontal ? <span title={item.title}>{item.title}</span> : item.title,
         content: item.description,
         icon: item.icon ? <PhiIcon name={item.icon} size="inherit" /> : undefined,
         status: item.status,
