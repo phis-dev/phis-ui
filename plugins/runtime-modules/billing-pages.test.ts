@@ -17,6 +17,7 @@ import {
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./billing/data-providers";
 import { PHI_BILLING_RUNTIME_MODULE_DEFINITION } from "./billing/definition";
 import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID } from "./billing/ids";
+import { PHI_TAXES_RUNTIME_MODULE_ID } from "./taxes/ids";
 import { PHI_BILLING_RUNTIME_MODULE_ROUTES } from "./billing/presets";
 import { PHI_BILLING_RUNTIME_MODULE_FORMS } from "./billing/forms";
 import { createPhiDefaultAreaRuntimeModuleIds } from "./area-module-defaults";
@@ -107,9 +108,11 @@ describe("the Billing Module", () => {
   it("leaves Accounting's Settings container out while no Module hangs a page under it", () => {
     const entries = createPhiAccountingRuntimeModuleCatalog();
     const catalog = resolvePhiCmsDescriptorCatalog(entries);
+    // The Taxes Module hangs its Settings page there too, so it is left out with Billing.
     const sidebar = (withBilling: boolean) => {
       const activeModuleIds = new Set<PhiRuntimeModuleId>(
-        [...entries.keys()].filter((moduleId) => withBilling || moduleId !== PHI_BILLING_RUNTIME_MODULE_ID),
+        [...entries.keys()].filter((moduleId) => moduleId !== PHI_TAXES_RUNTIME_MODULE_ID &&
+          (withBilling || moduleId !== PHI_BILLING_RUNTIME_MODULE_ID)),
       );
       const surface = resolvePhiCmsActiveNavigationSurfaces({
         catalog,

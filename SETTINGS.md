@@ -75,7 +75,8 @@ re-renders visibly on every switch. Settings navigation must therefore stay in t
   placed `after` it stands behind the container and ahead of `end`.
 - The base Area Module's General page (section 5) is declared statically as the container's first
   child by the Area definition. Accounting's container has no page of the Area's own: it holds only what
-  Modules hang under it -- the Billing Module's number series first (owner, 2026-11-27) -- and hides while
+  Modules hang under it -- the Billing Module's number series first (owner, 2026-11-27), the Taxes Module's
+  rate sources (Admin only, owner, 2026-12-06) -- and hides while
   a viewer sees none of it. Every other Module reaches the container through the sidebar's
   `settings` anchor together with the `settings` mount -- `buildPhiSidebarRoutePresetDescriptor` with
   `anchor: "settings"` states both -- and is ordered after the static items. Ordering is owned by the

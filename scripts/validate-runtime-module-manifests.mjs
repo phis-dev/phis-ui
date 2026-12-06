@@ -589,6 +589,7 @@ const expectedExclusiveAreaEntries = [
   "PHI_CDN_RUNTIME_MODULE_ID:admin",
   "PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID:admin",
   "PHI_EDITOR_RUNTIME_MODULE_ID:editor",
+  "PHI_TAXES_RUNTIME_MODULE_ID:accounting",
 ];
 const dataProviderManifestFiles = readOwnerProjectionFiles("data-providers.ts");
 const dataProviderKeys = dataProviderManifestFiles.flatMap((file) => [
