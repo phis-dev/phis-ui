@@ -624,7 +624,7 @@ plan dialog and saved with the listing in one submit.
   `scripts/validate-form-field-rows.mjs` (in `runtime-modules:check`) refuses each of those shapes; the
   places that had one when it came stand in its temporary list until they are moved.
 - Core field providers: `text`, `email`, `password`, `textarea`, `hidden`, `honeypot`, `checkbox`,
-  `select`, `url`, `tel`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `switch`,
+  `select`, `url`, `tel`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `switch`,
   `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`, `color`,
   `money`, `country`, `address`, `flags`, `list`. The Asset Module
   owns `media-asset` (below); it is not part of the shared registry.
@@ -642,6 +642,13 @@ plan dialog and saved with the listing in one submit.
   them itself is not an alternative to a field Provider; it is the same work without the descriptor, the
   validation, the labels, or the reuse. If a kind is missing, say so and have it agreed
   ([AGENTS.md](./AGENTS.md), "Design rules").
+- `date` is one calendar day, no time and no zone: the value is `YYYY-MM-DD` as the reader picked it on the
+  calendar (`PhiDateFormControl`, `components/forms/datetime-form-control.tsx`), the day Core keeps in the
+  Site's time zone -- a rate's first day, a registration's end. `datetime` is the other thing: an instant.
+  With no day the field holds `null`, and a submit sends `null` for it whether nobody touched it or
+  somebody cleared it -- never absent and never `""` (`PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS`,
+  filled in `PhiFormControl`'s submit for a field the submit holds), so a handler reads "no day" one way.
+  Whether a day is required is the `required` rule.
 - `storage-size` is a byte count shown in megabytes. The value the form carries is bytes at every
   moment -- the Control converts on the way in and on the way out (`components/forms/storage-size.ts`),
   so a handler, a validator and an API payload see the unit a limit is stored and enforced in, and a
@@ -1076,7 +1083,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 | `submitOnEnter` | Whether Enter in a single-line field submits. Unstated, it is on in a dialog's body (a Modal Overlay) and off anywhere else: a dialog asks one question, while a second Form or a search on a page or in a Drawer gives Enter more than one meaning. A placement that states it wins either way. |
 | `controlSize` | `small` or `medium` (default). How large the Form draws its fields, their labels and its submit ([Size](#size)). |
 | `card` | `{ presentation, title, padding }` or absent. The box the Widget draws around the Form, its submit and its links: `card` on a Page of its own, `panel` for the smaller inset of chrome, `wash` for a ground without a frame. Absent is no box, no ground and no inset. |
-| `feedback` | `{ mode, successText? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing. Set, it moves the answer out of the Form rather than adding one. |
+| `feedback` | `{ mode, successText? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing -- a text, or a text with values of the answer in it (below). Set, it moves the answer out of the Form rather than adding one. |
 | `links` | `[{ key, href, requiresFeature? }]`, drawn below the submit. The text is `actions.<key>Label` of the Form's label set; a link whose `requiresFeature` is not published by an active Module is left out. |
 | `formConfig` | Placement config: `initialValues`, `initialValuesFromQuery`, values read by `config` text, and values an `optionsProvider` reads (see [Fields](#fields)). |
 | `execution` | `{ mode: "handler" \| "signal", phase: "submit" \| "confirm" }`, default `handler` / `submit`. |
@@ -1224,6 +1231,25 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   read as two things having happened. A success says the descriptor's own wording where it has some,
   otherwise the placement's `successText`; a failure says what the answer said, which is the only
   wording that exists for it. Field validation is unaffected -- it answers a field, not a submit.
+- **A success may name values of the answer**, as a refusal does ([Refusal values](#refusal-values)) and
+  by the same rules: `successText` is then `{ template, params, otherwise }`, each a text the placement has
+  translated already, as every text of this config is. `%1` to `%n` stand for `params` in order, each a
+  top-level field of the handler's answer body; they are filled in one pass after translation by the
+  refusal's resolver (`resolvePhiFormErrorText`), and a value missing, empty, or neither a string nor a
+  finite number makes it say `otherwise` -- so does a Form in `signal` mode, which has no answer. `0` is a
+  value. The Widget's config reads it strictly (`readPhiFormWidgetSuccessText`,
+  `components/forms/form-success-text.ts`): placeholders not exactly `%1` to `%n`, a param that is no
+  field name or repeats, an `otherwise` missing or holding a placeholder is refused. The descriptor's own
+  `success` stays a plain text: it is `@phis/contracts/forms`, and giving it values is a contracts change.
+
+  ```ts
+  // Core answers { change, openedRateId, recordedSince: 3 }:
+  feedback: { mode: "message", successText: {
+    template: labels.recorded_since,   // "Confirmed. %1 sales were recorded at the old row since that day: ..."
+    params: ["recordedSince"],
+    otherwise: labels.confirmed,       // "Confirmed."
+  } },
+  ```
 - A Form never navigates. A Controller that reads `submitSuccess` and knows where the visitor goes next
   asks the Site Core Runtime Controller on `path`/`activate` (see [SIGNALS.md](./SIGNALS.md)).
 

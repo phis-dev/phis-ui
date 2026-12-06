@@ -12,6 +12,7 @@ import {
 import { isPhiFormId, normalizePhiFormId, type PhiFormId } from "../../types/form-id";
 import { readPhiSignalRouteSet } from "../../types/signals";
 import { readPhiFormWidgetTitleFromRecord, type PhiFormWidgetTitleFromRecord } from "./form-record-title";
+import { readPhiFormWidgetSuccessText } from "./form-success-text";
 import {
   readRenderableBlockConfig,
   type PhiCmsWidgetConfigBase,
@@ -158,9 +159,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
     : null;
   const maxFormWidth = readPhiFormWidgetMaxFormWidth(rawConfig.maxFormWidth);
   const feedback = readRecord(rawConfig.feedback);
-  const feedbackSuccessText = typeof feedback.successText === "string" && feedback.successText.trim()
-    ? feedback.successText.trim()
-    : null;
+  const feedbackSuccessText = readPhiFormWidgetSuccessText(feedback.successText);
 
   return {
     ...renderableBlockConfig,

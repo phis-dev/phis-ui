@@ -48,6 +48,7 @@ import {
   PHI_FORM_FIELD_UNAVAILABLE_LABEL_KEY,
   PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS,
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
+  fillPhiFormNullWhenEmptyFields,
 } from "../forms/form-provider-contract";
 import {
   phiFormCellOpensColumn,
@@ -600,7 +601,10 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         const held = form.getFieldValue(key);
         return held === undefined ? [] : [[key, held]];
       }));
-      await onSubmit(omitPhiFormEmptyOptionFields(descriptor.fields, { ...kept, ...values }));
+      await onSubmit(fillPhiFormNullWhenEmptyFields(
+        descriptor.fields,
+        omitPhiFormEmptyOptionFields(descriptor.fields, { ...kept, ...values }),
+      ));
     } finally {
       setSubmitting(false);
       onSubmittingChange?.(false);

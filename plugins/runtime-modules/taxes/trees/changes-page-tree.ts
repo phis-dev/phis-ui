@@ -174,7 +174,9 @@ export async function buildPhiTaxesChangesPageTree({ page, runtime }: { page: Ph
         formId: PHI_TAXES_FORM_IDS.changeConfirm,
         submitLabel: labels.confirm_on_submit,
         cancelLabel: words.dialog_cancel,
-        record: { source, formWidgetId: IDS.overlayConfirmOnForm },
+        // What the plain Confirm says, with the count Core answers (`recordedSince`).
+        savedMessage: { template: labels.recorded_since, params: ["recordedSince"], otherwise: labels.confirmed },
+        record: { source },
         reloadTableId: IDS.widgetChanges,
       }),
       phiTaxesFormDialog({
@@ -184,7 +186,8 @@ export async function buildPhiTaxesChangesPageTree({ page, runtime }: { page: Ph
         formId: PHI_TAXES_FORM_IDS.changeReject,
         submitLabel: labels.reject_submit,
         cancelLabel: words.dialog_cancel,
-        record: { source, formWidgetId: IDS.overlayRejectForm },
+        savedMessage: labels.rejected,
+        record: { source },
         reloadTableId: IDS.widgetChanges,
       }),
     ],

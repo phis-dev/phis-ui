@@ -18,6 +18,7 @@ import { PHI_TAXES_RUNTIME_MODULE_DEFINITION } from "./taxes/definition";
 import { PHI_TAXES_FORM_IDS, PHI_TAXES_PAGE_PRESET_KEYS, PHI_TAXES_RUNTIME_MODULE_ID } from "./taxes/ids";
 import { PHI_TAXES_RUNTIME_MODULE_ROUTES } from "./taxes/presets";
 import { PHI_TAXES_RUNTIME_MODULE_FORMS } from "./taxes/forms";
+import { PHI_FORM_FIELD_PROVIDER_KEYS } from "../../components/forms/form-provider-contract";
 import { createPhiDefaultAreaRuntimeModuleIds } from "./area-module-defaults";
 import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
 import { checkPhiPresetTables } from "../../helpers/preset-table-check";
@@ -153,10 +154,41 @@ describe("the Taxes Module", () => {
     expect(settings.contentWidgets.map((widget) => widget.widgetType)).toEqual([PhiCmsWidgetType.SimpleText]);
   });
 
-  it("proposes closing a row and adds and ends registrations on Rates, in dialogs of its Forms", async () => {
+  it("proposes a new row, a change and closing a row and adds and ends registrations on Rates, in dialogs of its Forms", async () => {
     const tree = await loadTree(KEYS.rates, PhiBaseRole.Accountant);
     expect(widgetsOf(tree, PhiCmsWidgetType.Table)).toHaveLength(2);
-    expect(openKeys(tree)).toEqual(["close", "add", "end"]);
+    expect(openKeys(tree)).toEqual(["open", "replace", "close", "add", "end"]);
+    const rates = widgetsOf(tree, PhiCmsWidgetType.Table)[0]!.config as { features: { actions: { toolbar: { key: string }[]; row: { key: string }[] } } };
+    expect(rates.features.actions.toolbar.map((action) => action.key)).toEqual(["open"]);
+    expect(rates.features.actions.row.map((action) => action.key)).toEqual(["replace", "close"]);
+    // The change opens on the row's values, not its day; every dialog says what its save did.
+    const forms = widgetsOf(tree, PhiCmsWidgetType.Form).map((widget) => widget.config as {
+      formId: string;
+      source: { resourceKey: string } | null;
+      feedback: { successText?: unknown };
+    });
+    expect(forms.find((form) => form.formId === PHI_TAXES_FORM_IDS.changeReplace)!.source?.resourceKey).toBe("rate-change");
+    expect(forms.find((form) => form.formId === PHI_TAXES_FORM_IDS.changeClose)!.source?.resourceKey).toBe("rates");
+    expect(forms.every((form) => typeof form.feedback.successText === "string")).toBe(true);
+  });
+
+  it("sends a proposal only the fields Core takes for its kind, its days on the date field", () => {
+    // phis-server POST .../profiles/:key/changes refuses any other field; `profile` is the path's.
+    const taken = {
+      [PHI_TAXES_FORM_IDS.changeOpen]: ["kind", "country", "region", "category", "taxability", "rate", "jurisdiction", "label", "flags", "validFrom", "validTo"],
+      [PHI_TAXES_FORM_IDS.changeReplace]: ["kind", "rateId", "validFrom", "rate", "taxability", "label", "jurisdiction", "flags"],
+      [PHI_TAXES_FORM_IDS.changeClose]: ["kind", "rateId", "validTo"],
+    };
+    for (const [formId, fields] of Object.entries(taken)) {
+      const descriptor = PHI_TAXES_RUNTIME_MODULE_FORMS.find((form) => form.formId === formId)!.descriptor;
+      expect(descriptor.fields.map((field) => field.key).filter((key) => key !== "profile").sort()).toEqual([...fields].sort());
+      const flags = descriptor.fields.find((field) => field.key === "flags");
+      if (flags) expect(flags.fieldProviderKey).toBe(PHI_FORM_FIELD_PROVIDER_KEYS.checkboxGroup);
+    }
+    const days = PHI_TAXES_RUNTIME_MODULE_FORMS.flatMap((form) => form.descriptor.fields)
+      .filter((field) => ["validFrom", "validTo", "effectiveOn", "activeFrom", "expiresAt", "from"].includes(field.key));
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.every((field) => field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.date)).toBe(true);
   });
 
   it("confirms a change after asking, confirms it on another day and rejects it in dialogs", async () => {
@@ -167,6 +199,15 @@ describe("the Taxes Module", () => {
     expect(config.features.actions.row[0]!.confirm).toBeDefined();
     expect(config.features.filters.map((filter) => filter.key)).toEqual(["profile", "state"]);
     expect(openKeys(tree)).toEqual(["confirmOn", "reject"]);
+    // Confirming on another day says what the plain Confirm says, with the count Core answers.
+    const confirmOn = widgetsOf(tree, PhiCmsWidgetType.Form)
+      .map((widget) => widget.config as { formId: string; feedback: { successText?: unknown } })
+      .find((form) => form.formId === PHI_TAXES_FORM_IDS.changeConfirm)!;
+    expect(confirmOn.feedback.successText).toEqual({
+      template: "Confirmed. %1 sales were recorded at the old row since that day: correcting them is the accountant's decision.",
+      params: ["recordedSince"],
+      otherwise: "Confirmed.",
+    });
   });
 
   it("checks the sources now after asking, previews a preset's rows and imports it", async () => {

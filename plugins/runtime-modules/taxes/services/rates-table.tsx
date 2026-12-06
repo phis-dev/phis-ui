@@ -35,11 +35,16 @@ export function describePhiTaxesRate(row: Record<string, unknown>) {
 
 /**
  * One rate row as the Table and the close proposal read it: Core's fields, its bits and `silentSince` as
- * one tag each, and the proposal's own fields (`rateId`, `kind`, `summary`).
+ * one tag each, its bits as a proposal sends them (`flags`), and the proposals' own `rateId` and
+ * `summary`, the dialog's title.
  */
 export function toPhiTaxesRateRow(rate: Record<string, unknown>, profile: string): Record<string, unknown> {
   const flags = typeof rate.flags === "number" ? rate.flags : 0;
   const silentSince = readPhiTaxesText(rate.silentSince);
+  const proposed = [
+    ...((flags & PhisTaxRateFlag.ReverseChargeEligible) !== 0 ? ["reverse-charge"] : []),
+    ...((flags & PhisTaxRateFlag.Sourced) !== 0 ? ["sourced"] : []),
+  ];
   const row = {
     id: rate.id,
     profile,
@@ -52,15 +57,11 @@ export function toPhiTaxesRateRow(rate: Record<string, unknown>, profile: string
     label: rate.label,
     validFrom: rate.validFrom,
     validTo: readPhiTaxesText(rate.validTo),
-    marks: [
-      ...((flags & PhisTaxRateFlag.ReverseChargeEligible) !== 0 ? ["reverse-charge"] : []),
-      ...((flags & PhisTaxRateFlag.Sourced) !== 0 ? ["sourced"] : []),
-      ...(silentSince ? ["silent"] : []),
-    ],
+    marks: [...proposed, ...(silentSince ? ["silent"] : [])],
+    flags: proposed,
     checkedAt: readPhiTaxesText(rate.checkedAt),
     silentSince,
     rateId: rate.id,
-    kind: "close",
   };
   return { ...row, summary: describePhiTaxesRate(row) };
 }
@@ -115,12 +116,32 @@ async function queryRates(request: PhiTableProviderQueryRequest): Promise<PhiTab
   return { rows, ...resolvedQuery };
 }
 
+/**
+ * The proposal to change a row opens on its values and not on its day: the day the change applies from is
+ * the one the person picks, and the row's own first day would only stand in its way.
+ */
+export function toPhiTaxesRateChangeRecord(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    profile: row.profile,
+    rateId: row.rateId,
+    summary: row.summary,
+    taxability: row.taxability,
+    rate: row.rate,
+    jurisdiction: row.jurisdiction,
+    label: row.label,
+    flags: row.flags,
+  };
+}
+
 /** The row a dialog opens on: the one the Table answered last under that id. */
 async function readRateRecord({ resourceKey, rowIdentity }: PhiTableProviderRecordRequest) {
-  const prefix = resourceKey === RESOURCES.rates ? "rate" : resourceKey === RESOURCES.registrations ? "registration" : null;
+  const prefix = resourceKey === RESOURCES.rates || resourceKey === RESOURCES.rateChange
+    ? "rate"
+    : resourceKey === RESOURCES.registrations ? "registration" : null;
   const row = prefix && typeof rowIdentity === "string" ? rowsById.get(`${prefix}:${rowIdentity}`) : undefined;
   if (!row) throw new PhiTableProviderError("record-not-found", `No ${resourceKey} row ${String(rowIdentity)} was listed.`);
-  return row;
+  return resourceKey === RESOURCES.rateChange ? toPhiTaxesRateChangeRecord(row) : row;
 }
 
 // Its own descriptor by key, not by position: a Provider added to the list must not take its place.

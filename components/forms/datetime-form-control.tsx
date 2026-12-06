@@ -2,7 +2,7 @@
 
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 import { PhiDatePickerControl } from "../controls/phi-date-picker-control";
-import { isPhiTemporalSelection, type PhiTemporalSelection } from "../../types/calendar";
+import { isPhiIsoDate, isPhiTemporalSelection, type PhiTemporalSelection } from "../../types/calendar";
 import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../types/calendar-keys";
 
 const EMPTY_DATE_TIME_SELECTION: PhiTemporalSelection = { mode: "single", value: null };
@@ -72,6 +72,49 @@ export function PhiDateTimeFormControl({
           return;
         }
         onChange?.(readInstant(selection));
+      }}
+    />
+  );
+}
+
+function buildDaySelection(value: unknown): PhiTemporalSelection {
+  return isPhiIsoDate(value)
+    ? { mode: "single", value: { kind: "date", value: { calendar: "gregory", isoDate: value } } }
+    : EMPTY_DATE_TIME_SELECTION;
+}
+
+/**
+ * The shared `date` field provider Control: one calendar day. Its Form value is `YYYY-MM-DD` as picked,
+ * with no time and no zone to convert through, or `null` once cleared -- never `""` (FORMS.md).
+ */
+export function PhiDateFormControl({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  readOnly,
+  size,
+  getPopupContainer,
+}: PhiFormFieldProviderProps) {
+  return (
+    <PhiDatePickerControl
+      adapterKey={PHI_GREGORY_CALENDAR_ADAPTER_KEY}
+      selection={buildDaySelection(value)}
+      selectionMode="single"
+      precision="date"
+      // A day is not converted through a zone; the picker reads one only for an instant.
+      timeZone="UTC"
+      allowClear
+      controlSize={size}
+      getPopupContainer={getPopupContainer}
+      placeholder={placeholder}
+      disabled={disabled}
+      readOnly={readOnly}
+      onChange={(selection) => {
+        const day = isPhiTemporalSelection(selection) && selection.mode === "single" && selection.value?.kind === "date"
+          ? selection.value.value.isoDate
+          : null;
+        onChange?.(day);
       }}
     />
   );

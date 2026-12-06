@@ -27,6 +27,9 @@ const SYNTHETIC_REGION_ID = -601;
 const IDS = createPhiTaxesPageIds(PRESET_KEY, [
   "widgetRates",
   "widgetRegistrations",
+  "overlayOpen",
+  "overlayReplace",
+  "overlayReplaceForm",
   "overlayClose",
   "overlayCloseForm",
   "overlayAdd",
@@ -40,8 +43,9 @@ const IDS = createPhiTaxesPageIds(PRESET_KEY, [
  *
  * - Rates (`GET .../profiles/:key/rates`): the rows that apply on a day -- today unless another is named --
  *   or every row, with their marks: reverse charge, following the sources, no source answering. A row is
- *   never edited: Propose closing opens the close proposal on it, a change that waits for a person's
- *   confirmation on the Changes page.
+ *   never edited: `+` proposes a new row, a row's Propose a change and Propose closing propose replacing it
+ *   from a day and closing it (`POST .../changes`, `open`, `replace`, `close`), each a change that waits for
+ *   a person's confirmation on the Changes page.
  * - Registrations (`GET`, `POST .../registrations`, `POST .../registrations/:id/end`): Add opens a Form for
  *   one registration per jurisdiction named; End opens one for the row's last day, which Core refuses while
  *   a taxable row depends on it.
@@ -52,6 +56,7 @@ export async function buildPhiTaxesRatesPageTree({ page, runtime }: { page: PhiC
     loadPhiTaxesWords(runtime),
   ]);
   const rates = { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.rates, resourceKey: RESOURCES.rates };
+  const rateChange = { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.rates, resourceKey: RESOURCES.rateChange };
   const registrations = { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.rates, resourceKey: RESOURCES.registrations };
   const profileFilter = {
     key: "profile",
@@ -123,11 +128,19 @@ export async function buildPhiTaxesRatesPageTree({ page, runtime }: { page: PhiC
             sorting: { mode: "none" },
             tools: { mode: "self-contained", reload: true },
             actions: {
-              row: [{ key: "close", label: labels.action_close, icon: "stop", display: "icon", execution: "signal" }],
+              toolbar: [{ key: "open", label: labels.action_open, icon: "plus", display: "icon", mode: "primary", execution: "signal" }],
+              row: [
+                { key: "replace", label: labels.action_replace, icon: "edit", display: "icon", execution: "signal" },
+                { key: "close", label: labels.action_close, icon: "stop", display: "icon", execution: "signal" },
+              ],
             },
           },
           signalRoutes: {
+            // One announcement, every dialog and Form listening; each decides by the action's key.
             emits: [
+              phiTaxesTableActionRoute("taxes-rates-open-open", IDS.overlayOpen),
+              phiTaxesTableActionRoute("taxes-rates-open-replace", IDS.overlayReplace),
+              phiTaxesTableActionRoute("taxes-rates-record-replace", IDS.overlayReplaceForm),
               phiTaxesTableActionRoute("taxes-rates-open-close", IDS.overlayClose),
               phiTaxesTableActionRoute("taxes-rates-record-close", IDS.overlayCloseForm),
             ],
@@ -186,15 +199,35 @@ export async function buildPhiTaxesRatesPageTree({ page, runtime }: { page: PhiC
       },
     ],
     formDialogs: [
-      // A proposal changes nothing of the table, so the rates are not read again.
+      // A proposal changes nothing of the table, so the rates are not read again: it waits on Changes.
+      phiTaxesFormDialog({
+        nodeKey: "overlayOpen",
+        title: labels.open_title,
+        openActionKey: "open",
+        formId: PHI_TAXES_FORM_IDS.changeOpen,
+        submitLabel: labels.propose_submit,
+        cancelLabel: words.dialog_cancel,
+        savedMessage: labels.proposed_open,
+      }),
+      phiTaxesFormDialog({
+        nodeKey: "overlayReplace",
+        title: labels.replace_title,
+        openActionKey: "replace",
+        formId: PHI_TAXES_FORM_IDS.changeReplace,
+        submitLabel: labels.propose_submit,
+        cancelLabel: words.dialog_cancel,
+        savedMessage: labels.proposed_replace,
+        record: { source: rateChange },
+      }),
       phiTaxesFormDialog({
         nodeKey: "overlayClose",
         title: labels.close_title,
         openActionKey: "close",
         formId: PHI_TAXES_FORM_IDS.changeClose,
-        submitLabel: labels.close_submit,
+        submitLabel: labels.propose_submit,
         cancelLabel: words.dialog_cancel,
-        record: { source: rates, formWidgetId: IDS.overlayCloseForm },
+        savedMessage: labels.proposed_close,
+        record: { source: rates },
       }),
       phiTaxesFormDialog({
         nodeKey: "overlayAdd",
@@ -203,6 +236,8 @@ export async function buildPhiTaxesRatesPageTree({ page, runtime }: { page: PhiC
         formId: PHI_TAXES_FORM_IDS.registrationAdd,
         submitLabel: labels.add_submit,
         cancelLabel: words.dialog_cancel,
+        // Core answers the new ids, a list: nothing in it reads as a value of a sentence.
+        savedMessage: labels.registrations_added,
         reloadTableId: IDS.widgetRegistrations,
       }),
       phiTaxesFormDialog({
@@ -212,7 +247,8 @@ export async function buildPhiTaxesRatesPageTree({ page, runtime }: { page: PhiC
         formId: PHI_TAXES_FORM_IDS.registrationEnd,
         submitLabel: labels.end_submit,
         cancelLabel: words.dialog_cancel,
-        record: { source: registrations, formWidgetId: IDS.overlayEndForm },
+        savedMessage: labels.registration_ended,
+        record: { source: registrations },
         reloadTableId: IDS.widgetRegistrations,
       }),
     ],

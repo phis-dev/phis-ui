@@ -187,8 +187,10 @@ export async function buildPhiTaxesSourcesPageTree({ page, runtime }: { page: Ph
         openActionKey: "import",
         formId: PHI_TAXES_FORM_IDS.presetImport,
         submitLabel: labels.import_submit,
+        // Core answers the rows' ids, a list: nothing in it reads as a value of a sentence.
+        savedMessage: labels.imported,
         cancelLabel: words.dialog_cancel,
-        record: { source: presets, formWidgetId: IDS.overlayImportForm },
+        record: { source: presets },
       }),
     ],
     recordDialogs: [{

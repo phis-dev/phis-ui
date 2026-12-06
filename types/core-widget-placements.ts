@@ -325,8 +325,23 @@ export type PhiCmsFormWidgetLinkConfig = {
  */
 export type PhiCmsFormWidgetFeedbackConfig = {
   mode: "message" | "notification";
-  successText?: string;
+  successText?: PhiCmsFormWidgetSuccessText;
 };
+
+/**
+ * What a success says, translated by whoever placed it: a text, or a text with values of the handler's
+ * answer in it -- "Confirmed. 3 sales were recorded at the old row since that day.", `3` the
+ * `recordedSince` Core answered.
+ *
+ * The refusal's template (`PhiFormErrorTemplateDescriptor`, FORMS.md "Refusal values") by the same rules,
+ * with the words already in the reader's language as every text of this config is: `%1` to `%n` stand for
+ * `params` in order, each the name of a top-level field of the answer's body, filled in one pass after the
+ * text was translated; a value missing, empty, or neither a string nor a finite number makes it say
+ * `otherwise`, which holds no placeholder. Read strictly (`readPhiFormWidgetSuccessText`).
+ */
+export type PhiCmsFormWidgetSuccessText =
+  | string
+  | { template: string; params: readonly string[]; otherwise: string };
 
 /**
  * The box the Widget draws around its Form, or none at all.

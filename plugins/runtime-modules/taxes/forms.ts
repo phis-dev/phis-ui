@@ -14,15 +14,10 @@ import {
 } from "./ids";
 import { PHI_TAXES_FORM_HANDLER_KEYS } from "./form-providers";
 import { PHI_TAXES_REGISTRATION_KINDS } from "./data-providers";
+import type { PhisTaxRateTaxability } from "@phis/contracts/taxes";
+import type { PhisPaymentTaxCategory } from "@phis/contracts/payments";
 
 const LABEL_SET_KEY = "@phis/ui/modules/taxes/labels/forms" as const;
-
-/*
- * A day as Core takes it: `YYYY-MM-DD` in the Site's time zone. The Forms have no date-only field -- the
- * `datetime` field holds an instant -- so a day is typed and held to the shape here, and Core checks it
- * again.
- */
-const DAY_PATTERN = "^\\d{4}-\\d{2}-\\d{2}$";
 
 /** The kinds of registration Core knows (`PhisTaxRegistrationKind`), in English. */
 const REGISTRATION_KIND_TEXTS = {
@@ -34,6 +29,32 @@ const REGISTRATION_KIND_TEXTS = {
   other: "Other",
 } as const satisfies Record<(typeof PHI_TAXES_REGISTRATION_KINDS)[number], string>;
 
+/** What a rate row can be (`PhisTaxRateTaxability`), in English. */
+const RATE_TAXABILITY_TEXTS = {
+  taxable: "Taxable",
+  "zero-rated": "Zero-rated",
+  exempt: "Exempt",
+  "outside-scope": "Outside scope",
+} as const satisfies Record<PhisTaxRateTaxability, string>;
+
+/** The tax categories a row applies to (`PhisPaymentTaxCategory`), and `*` for all of them. */
+const RATE_CATEGORY_TEXTS = {
+  "*": "Every category",
+  general: "General",
+  "reduced-goods": "Reduced-rate goods",
+  "digital-goods": "Digital goods",
+  "digital-service": "Digital service",
+  service: "Service",
+  shipping: "Shipping",
+  exempt: "Exempt",
+} as const satisfies Record<PhisPaymentTaxCategory | "*", string>;
+
+/** The marks a row may carry, as Core takes them in a proposal (`flags`, string[]). */
+const RATE_FLAG_TEXTS = {
+  "reverse-charge": "Reverse charge for a business with a valid tax ID",
+  sourced: "Follow the rate sources",
+} as const;
+
 /** Shown and sent as it stands. */
 const FIXED = { disabled: true } as const;
 
@@ -43,23 +64,64 @@ const hidden = (key: string, initialValue?: string): PhiFormFieldDescriptor => (
   ...(initialValue === undefined ? {} : { initialValue }),
 });
 
+/**
+ * A day as Core takes it: `YYYY-MM-DD` in the Site's time zone, picked on the `date` field, which sends
+ * `null` for none -- the way Core reads an optional day.
+ */
 const day = (key: string, labelKey: string, text: string, hint: string, optional = false): PhiFormFieldDescriptor => ({
   key,
-  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
   label: label(labelKey, text),
   description: label(`${labelKey}_hint`, hint),
-  placeholder: label("day_placeholder", "YYYY-MM-DD"),
-  // An optional day Core takes as `null` when none is given, never as absent.
-  ...(optional ? { initialValue: null } : {}),
+  ...(optional ? {} : { validation: required("day_required", "Choose the day.") }),
+});
+
+const choice = <const TValue extends string>(texts: Record<TValue, string>, prefix: string) =>
+  (Object.entries(texts) as [TValue, string][]).map(([value, text]) => ({
+    value,
+    label: label(`${prefix}_${value === "*" ? "any" : value.replaceAll("-", "_")}`, text),
+  }));
+
+/** A rate as Core shows it: per cent, at most three decimals ("8.1"). */
+const rate = (optional: boolean): PhiFormFieldDescriptor => ({
+  key: "rate",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+  label: label("rate", "Rate"),
+  description: label("rate_hint", "Per cent, at most three decimals: 8.1. 0 for every taxability but taxable."),
   validation: [
-    ...(optional ? [] : required("day_required", "Enter the day.")),
+    ...(optional ? [] : required("rate_required", "Enter the rate.")),
     {
       providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.pattern,
-      message: label("day_pattern", "A day as YYYY-MM-DD."),
-      config: { source: DAY_PATTERN },
+      message: label("rate_pattern", "A number of per cent with at most three decimals: 8.1."),
+      config: { source: "^\\d{1,3}(\\.\\d{1,3})?$" },
     },
   ],
 });
+
+const taxability = (optional: boolean): PhiFormFieldDescriptor => ({
+  key: "taxability",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+  label: label("taxability", "Taxability"),
+  options: choice(RATE_TAXABILITY_TEXTS, "taxability"),
+  ...(optional ? {} : { initialValue: "taxable", validation: required("taxability_required", "Choose the taxability.") }),
+});
+
+const textField = (key: string, labelKey: string, fallback: string, hint: string, optional: boolean): PhiFormFieldDescriptor => ({
+  key,
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+  label: label(labelKey, fallback),
+  description: label(`${labelKey}_hint`, hint),
+  ...(optional ? {} : { validation: required(`${labelKey}_required`, `Enter the ${fallback.toLowerCase()}.`) }),
+});
+
+/** The row's marks as Core takes them: the list of `reverse-charge` and `sourced` that apply. */
+const flags: PhiFormFieldDescriptor = {
+  key: "flags",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.checkboxGroup,
+  label: label("flags", "Marks"),
+  options: choice(RATE_FLAG_TEXTS, "flag"),
+  initialValue: [],
+};
 
 /** The record's own line, shown so the dialog says which row, change or registration it acts on. */
 const summary = (key: string, labelKey: string, text: string): PhiFormFieldDescriptor => ({
@@ -81,10 +143,78 @@ const ratesProfile = (hintKey: string, hint: string): PhiFormFieldDescriptor => 
   validation: required("profile_required", "Choose a rates profile."),
 });
 
-/**
- * A close proposal of a rate row (`POST .../profiles/{profile}/changes` with `{ kind: "close", rateId,
- * validTo }`), opened on the row: nothing of the table changes until a person confirms it.
+/*
+ * The proposals of a rates profile's table (`POST .../profiles/{profile}/changes`), each a change that waits
+ * for a person's confirmation on the Changes page: nothing of the table changes before. Core takes flat
+ * fields and refuses any field a kind does not name, so these Forms hold no line naming the row: every
+ * field of a Form is sent, a disabled one too.
  */
+
+/**
+ * A new row (`{ kind: "open", country, region, category, taxability, rate, jurisdiction, label, flags,
+ * validFrom, validTo }`), proposed from the Rates table. An empty region is the whole country, which Core
+ * reads from `""` as from `null`.
+ */
+const CHANGE_OPEN_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_TAXES_FORM_IDS.changeOpen,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    ratesProfile("open_profile_hint", "The profile whose table the row is proposed for."),
+    hidden("kind", "open"),
+    {
+      ...textField("country", "country", "Country", "The customer's country, an ISO code: DE. * for every country.", false),
+      validation: [
+        ...required("country_required", "Enter the country."),
+        {
+          providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.pattern,
+          message: label("country_pattern", "An ISO code of two capitals, or *."),
+          config: { source: "^([A-Z]{2}|\\*)$" },
+        },
+      ],
+    },
+    textField("region", "region", "Region", "A subdivision with its country: US-CA. Empty for the whole country.", true),
+    {
+      key: "category",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("category", "Category"),
+      options: choice(RATE_CATEGORY_TEXTS, "category"),
+      initialValue: "general",
+      validation: required("category_required", "Choose the category."),
+    },
+    taxability(false),
+    rate(false),
+    textField("jurisdiction", "rate_jurisdiction", "Jurisdiction", "Who the tax is owed to, an ISO code with its region where it has one: DE, US-CA.", false),
+    textField("label", "rate_label", "Label", "As printed on invoices: MwSt., VAT.", false),
+    flags,
+    day("validFrom", "valid_from_row", "Valid from", "The first day the row applies."),
+    day("validTo", "valid_to_row", "Valid to", "The last day it applies. Leave it empty while it has no end.", true),
+  ],
+};
+
+/**
+ * A row replaced from a day (`{ kind: "replace", rateId, validFrom, rate?, taxability?, label?, jurisdiction?,
+ * flags? }`), opened on the row with its values: the row ends the day before, and a new one with what the
+ * Form says applies from that day. A value left as it was stays the row's.
+ */
+const CHANGE_REPLACE_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_TAXES_FORM_IDS.changeReplace,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    hidden("profile"),
+    hidden("kind", "replace"),
+    hidden("rateId"),
+    day("validFrom", "replace_from", "From", "The first day the changed row applies; the row ends the day before."),
+    taxability(true),
+    rate(true),
+    textField("jurisdiction", "rate_jurisdiction", "Jurisdiction", "Who the tax is owed to, an ISO code with its region where it has one: DE, US-CA.", true),
+    textField("label", "rate_label", "Label", "As printed on invoices: MwSt., VAT.", true),
+    flags,
+  ],
+};
+
+/** A row closed on a day (`{ kind: "close", rateId, validTo }`), opened on the row. */
 const CHANGE_CLOSE_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
   key: PHI_TAXES_FORM_IDS.changeClose,
@@ -93,7 +223,6 @@ const CHANGE_CLOSE_DESCRIPTOR: PhiFormDescriptor = {
     hidden("profile"),
     hidden("kind", "close"),
     hidden("rateId"),
-    summary("summary", "row", "Row"),
     day("validTo", "valid_to", "Last day", "The last day the row applies. The change waits for a person's confirmation."),
   ],
 };
@@ -276,6 +405,10 @@ const form = (
 });
 
 export const PHI_TAXES_RUNTIME_MODULE_FORMS = [
+  form(PHI_TAXES_FORM_IDS.changeOpen, CHANGE_OPEN_DESCRIPTOR, PHI_TAXES_FORM_HANDLER_KEYS.changeOpen,
+    "Propose a new tax rate row", "A new row of a rates profile, proposed for a person to confirm."),
+  form(PHI_TAXES_FORM_IDS.changeReplace, CHANGE_REPLACE_DESCRIPTOR, PHI_TAXES_FORM_HANDLER_KEYS.changeReplace,
+    "Propose a change of a tax rate row", "A rate row replaced from a day, proposed for a person to confirm."),
   form(PHI_TAXES_FORM_IDS.changeClose, CHANGE_CLOSE_DESCRIPTOR, PHI_TAXES_FORM_HANDLER_KEYS.changeClose,
     "Propose closing a tax rate row", "The last day a rate row applies, proposed for a person to confirm."),
   form(PHI_TAXES_FORM_IDS.changeConfirm, CHANGE_CONFIRM_DESCRIPTOR, PHI_TAXES_FORM_HANDLER_KEYS.changeConfirm,

@@ -1,4 +1,5 @@
 import type {
+  PhiFormFieldDescriptor,
   PhiFormFieldTypeProviderDescriptor,
   PhiFormProviderKey,
   PhiFormValidationProviderDescriptor,
@@ -38,6 +39,7 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   multiSelect: createPhiSharedFormProviderKey("field", "multi-select"),
   checkboxGroup: createPhiSharedFormProviderKey("field", "checkbox-group"),
   datetime: createPhiSharedFormProviderKey("field", "datetime"),
+  date: createPhiSharedFormProviderKey("field", "date"),
   switch: createPhiSharedFormProviderKey("field", "switch"),
   segmented: createPhiSharedFormProviderKey("field", "segmented"),
   cascader: createPhiSharedFormProviderKey("field", "cascader"),
@@ -55,6 +57,29 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   // Spelled beside its label keys, as the table field is.
   list: PHI_FORM_LIST_FIELD_PROVIDER_KEY,
 } as const;
+
+/**
+ * The field types whose empty value is `null`: the Form sends `null` for one that holds nothing -- never
+ * absent, never `""` -- so a handler reads "no day" the one way, whether nobody touched the field or
+ * somebody cleared it (`PhiFormControl`'s submit).
+ */
+const PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
+  PHI_FORM_FIELD_PROVIDER_KEYS.date,
+]);
+
+/**
+ * What a submit sends for those fields: `null` where the field is part of the submit and holds nothing
+ * (`undefined` or `""`). A field the submit leaves out -- one not drawn -- stays out.
+ */
+export function fillPhiFormNullWhenEmptyFields(
+  fields: readonly Pick<PhiFormFieldDescriptor, "key" | "fieldProviderKey">[],
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  const empty = fields.filter((field) => PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey) &&
+    Object.hasOwn(values, field.key) && (values[field.key] === undefined || values[field.key] === ""));
+  if (empty.length === 0) return values;
+  return { ...values, ...Object.fromEntries(empty.map((field) => [field.key, null])) };
+}
 
 /**
  * The field types whose value is several labelled parts, each drawn as a row of the Form's own template
@@ -416,6 +441,12 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
    * config is read by `readPhiFormListFieldConfig` (FORMS.md, "List values").
    */
   { key: PHI_FORM_FIELD_PROVIDER_KEYS.list, title: "List", valueType: "json", presentation: "control" },
+  /*
+   * A calendar day, no time and no zone: `YYYY-MM-DD` as the reader picked it, `null` when empty
+   * (`PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS`). A day Core keeps in the Site's time zone -- the first
+   * day a rate applies -- is this, not `datetime`, which holds an instant.
+   */
+  { key: PHI_FORM_FIELD_PROVIDER_KEYS.date, title: "Date", valueType: "string", presentation: "control" },
 ] as const satisfies readonly PhiSharedFormFieldTypeDescriptor[];
 
 export const PHI_SHARED_FORM_VALIDATION_PROVIDER_DESCRIPTORS = [

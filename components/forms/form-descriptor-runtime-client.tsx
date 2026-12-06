@@ -22,6 +22,7 @@ import { usePhiIntlLocale, usePhiIntlTimeZone } from "../root/phi-intl-locale";
 import { PhiFormControl, type PhiFormControlFormInstance, type PhiFormControlProps } from "../controls/phi-form-control";
 import { readPhiRuntimeFormValuesSignalValue } from "./runtime-form-state";
 import { resolvePhiFormErrorText, resolvePhiFormText } from "./form-descriptor-contract";
+import { resolvePhiFormWidgetSuccessText } from "./form-success-text";
 import { PHI_FORM_RECORD_TITLE_CAPABILITY, resolvePhiFormRecordTitle } from "./form-record-title";
 import { PhiFormWidgetSubmitOutlet, usePhiFormWidgetSubmit } from "./phi-form-widget-frame";
 import { usePhiRuntimeFormClient } from "./runtime-form-client";
@@ -518,11 +519,18 @@ export function PhiFormDescriptorRuntimeClient({
     showMessage({ level, content }, options);
   }, [feedback, showMessage, showNotification]);
 
-  const reportSuccess = useCallback((correlationId: string | null = null) => {
+  const successText = feedback?.successText;
+  const reportSuccess = useCallback((correlationId: string | null = null, answer: unknown = null) => {
     clearDraft();
+    /*
+     * The placement's text may name values of the answer (`recordedSince`), filled after it was
+     * translated exactly as a refusal's are; without the answer -- a Form that only signals -- it says
+     * its `otherwise`.
+     */
     report(
       "success",
-      (success ? resolvePhiFormText(success.title, labels) : null) ?? feedback?.successText ?? "",
+      (success ? resolvePhiFormText(success.title, labels) : null) ??
+        (successText ? resolvePhiFormWidgetSuccessText(successText, answer) : ""),
       correlationId,
     );
     if (!success) {
@@ -532,7 +540,7 @@ export function PhiFormDescriptorRuntimeClient({
     if (success.reset) {
       formRef.current?.resetFields();
     }
-  }, [clearDraft, feedback?.successText, labels, report, success]);
+  }, [clearDraft, successText, labels, report, success]);
 
   /*
    * Where the answer belongs is the placement's decision, and naming a place is choosing it: a Form
@@ -657,7 +665,7 @@ export function PhiFormDescriptorRuntimeClient({
               { ok: result.ok, status: result.status, payload: result.payload ?? null },
               correlationId,
             );
-            reportSuccess(correlationId);
+            reportSuccess(correlationId, result.payload);
             const rowIdentity = recordIdentityRef.current;
             if (source && (rowIdentity != null || !widgetConfig?.openActionKey)) {
               void loadRecord(rowIdentity, correlationId);

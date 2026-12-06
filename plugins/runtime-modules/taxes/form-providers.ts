@@ -3,6 +3,8 @@ import type { PhiFormHandlerProviderDescriptor } from "../../../types";
 import { PHI_TAXES_RUNTIME_MODULE_ID } from "./ids";
 
 export const PHI_TAXES_FORM_HANDLER_KEYS = {
+  changeOpen: "site.taxes.change-open",
+  changeReplace: "site.taxes.change-replace",
   changeClose: "site.taxes.change-close",
   changeConfirm: "site.taxes.change-confirm",
   changeReject: "site.taxes.change-reject",
@@ -30,6 +32,22 @@ const relay = {
 } as const;
 
 export const PHI_TAXES_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
+  {
+    ...relay,
+    key: createPhiSharedFormProviderKey("handler", "taxes-change-open"),
+    title: "Propose a new tax rate row",
+    handlerKey: PHI_TAXES_FORM_HANDLER_KEYS.changeOpen,
+    method: "POST",
+    upstreamPath: "/api/site/accounting/taxes/profiles/{profile}/changes",
+  },
+  {
+    ...relay,
+    key: createPhiSharedFormProviderKey("handler", "taxes-change-replace"),
+    title: "Propose a change of a tax rate row",
+    handlerKey: PHI_TAXES_FORM_HANDLER_KEYS.changeReplace,
+    method: "POST",
+    upstreamPath: "/api/site/accounting/taxes/profiles/{profile}/changes",
+  },
   {
     ...relay,
     key: createPhiSharedFormProviderKey("handler", "taxes-change-close"),

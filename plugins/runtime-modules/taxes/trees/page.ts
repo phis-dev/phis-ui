@@ -2,8 +2,8 @@ import { createPhiPresetCmsInstanceIdMap, type PhiCmsInstanceId } from "../../..
 import type { PhiRuntimeDataProviderKey } from "../../../../types/runtime-data-provider";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
-import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
-import { PHI_DIALOG_BODY_CONFIG, resolvePhiDialogFormGeometry } from "../../../../helpers/cms-dialog";
+import { createPhiCmsPresetNodes, type PhiCmsPresetPageNodes } from "../../../../helpers/cms-preset-nodes";
+import { PHI_DIALOG_BODY_CONFIG } from "../../../../helpers/cms-dialog";
 import type {
   PhiCmsContentWidgetNode,
   PhiCmsLayoutNode,
@@ -14,17 +14,18 @@ import type {
 import type { PhiBlockRuntime } from "../../../../types";
 import type { PhiRecordFieldDefinition } from "../../../../types/record-widget";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress, createPhiSignalSubcontrolAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import type { PhiFormId } from "../../../../types/form-id";
+import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-placements";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess, type PhiViewerAccessPolicy } from "../../../../types/access";
 import { PHI_TAXES_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_TAXES_RUNTIME_MODULE_FORMS } from "../forms";
 import { buildPhiTaxesValueMaps, getPhiTaxesWordLabels } from "../labels";
-import { buildPhiTaxesFormDialogNodes, type PhiTaxesFormDialog } from "./form-dialog";
 
 /*
  * What every Taxes Page is built from: the base scaffold with the Page's Tables in its slots, the
- * dialogs those Tables open -- a Form's (`form-dialog.ts`) or a record's -- and, for a viewer Core would
+ * dialogs those Tables open -- a Form's or a record's -- and, for a viewer Core would
  * refuse, one sentence instead of anything that reads.
  */
 
@@ -130,42 +131,147 @@ function descriptorOf(formId: string) {
 }
 
 /**
- * A Form dialog of a Taxes Page, as wide as its Form needs. Opened on a row (`record`), the Form reads the
- * row through the Table's Provider as the dialog opens; a saved dialog closes and the Table named reads
- * again.
+ * A Form dialog of a Taxes Page: a Form in a Modal, opened by a Table action. Opened on a row (`record`),
+ * the Form reads the row through the Table's Provider as the dialog opens; a saved dialog closes, says
+ * `savedMessage` and has the Table named read again.
+ *
+ * `nodeKey` names the whole dialog: the Overlay, its Body and Footer, the Form (`<nodeKey>Form`, which a
+ * Table that routes a row to it derives the same way) and the Footer's Command Toolbar.
  */
-export function phiTaxesFormDialog(input: {
+export type PhiTaxesFormDialog = {
   nodeKey: string;
   title: string;
   openActionKey: string;
-  formId: PhiTaxesFormDialog["formId"];
+  formId: PhiFormId;
   submitLabel: string;
   cancelLabel: string;
-  /** The row's Provider resource, and the Form's own id (`<nodeKey>Form`) the Table routes the row to. */
-  record?: { source: PhiTaxesSource; formWidgetId: PhiCmsInstanceId };
+  /**
+   * What a saved dialog says, translated: a text, or one with values of Core's answer in it
+   * (FORMS.md, "Form Widget", `feedback`).
+   */
+  savedMessage?: PhiCmsFormWidgetSuccessText;
+  /** The row's Provider resource, which the Form reads as the dialog opens on a row. */
+  record?: { source: PhiTaxesSource };
   reloadTableId?: PhiCmsInstanceId;
-}): PhiTaxesFormDialog {
-  const emits = input.reloadTableId ? [phiTaxesReloadOnSuccess(`${input.nodeKey}-success`, input.reloadTableId)] : [];
-  return {
-    nodeKey: input.nodeKey,
-    title: input.title,
-    openActionKey: input.openActionKey,
-    formId: input.formId,
-    label: input.title,
-    size: resolvePhiDialogFormGeometry(descriptorOf(input.formId)).size,
-    submitLabel: input.submitLabel,
-    cancelLabel: input.cancelLabel,
-    configOverrides: input.record
-      ? {
-        source: input.record.source,
-        openActionKey: input.openActionKey,
+};
+
+/** Declares one Form dialog of a Taxes Page (`PhiTaxesFormDialog`). */
+export function phiTaxesFormDialog(dialog: PhiTaxesFormDialog): PhiTaxesFormDialog {
+  return dialog;
+}
+
+/**
+ * The nodes of one Form dialog, built as every Module's dialog is: `dialog` on `createPhiCmsPresetNodes`
+ * gives the Overlay as wide as its Form, its Body and Footer and the Footer's Command Toolbar
+ * (THIRD_PARTY_MODULES.md, "Dialogs"); the Form in the Body is placed here.
+ *
+ * The Footer presses the Form through its `submit` capability, so the Form draws no button of its own.
+ * While it saves, its `submitting` keeps the dialog from being dismissed and shows on the Save button; a
+ * save closes the dialog, and the Table hears it on its reload input (OVERLAYS.md, "Runtime and signaling").
+ */
+function buildPhiTaxesFormDialogNodes(
+  nodes: PhiCmsPresetPageNodes,
+  presetKey: string,
+  dialog: PhiTaxesFormDialog,
+  sortOrder: number,
+) {
+  const key = dialog.nodeKey;
+  const ids = createPhiTaxesPageIds(presetKey, [key, `${key}Body`, `${key}Footer`, `${key}Form`, `${key}Commands`]);
+  const formWidgetId = ids[`${key}Form`];
+  const commandsId = ids[`${key}Commands`];
+  const overlayAddress = createPhiSignalAddress("cms", ids[key]);
+  const formAddress = createPhiSignalAddress("cms", formWidgetId);
+  const saveAddress = createPhiSignalSubcontrolAddress("cms", commandsId, "submit");
+
+  const built = nodes.dialog({
+    id: ids[key],
+    bodyLayoutNodeId: ids[`${key}Body`],
+    sortOrder,
+    label: dialog.title,
+    body: { label: dialog.title, form: { descriptor: descriptorOf(dialog.formId) } },
+    config: {
+      title: dialog.title,
+      // A dialog that adds and one that changes a row both start from what they were given.
+      mountPolicy: "remount",
+      // Nothing is mounted to answer a close request; while the Form saves, the dialog is busy and stays.
+      closeMode: "immediate",
+      openActionKey: dialog.openActionKey,
+      signalRoutes: {
+        listens: [
+          // The Table's own action channel, filtered by `openActionKey`: without it the dialog would open for every action.
+          {
+            routeKey: `${key}-open`,
+            capabilityId: "open",
+            scope: "page",
+            channel: "action",
+            action: "activate",
+            valueType: "json",
+            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+            receiver: overlayAddress,
+          },
+          { routeKey: `${key}-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          { routeKey: `${key}-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: ids[`${key}Footer`],
+      widgetId: commandsId,
+      label: dialog.title,
+      flags: PhiCmsFlags.NoTranslate,
+      config: {
+        key: `${key}-commands`,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: dialog.cancelLabel, icon: "close" },
+          { key: "submit", emits: [{ capabilityId: "submit", value: null }], label: dialog.submitLabel, variant: "primary" },
+        ],
         signalRoutes: {
-          emits,
-          listens: [phiTaxesRecordOpenListen(`${input.nodeKey}-record-open`, input.record.formWidgetId)],
+          emits: [
+            { routeKey: `${key}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+            { routeKey: `${key}-commands-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+          ],
+          listens: [
+            { routeKey: `${key}-commands-submit-loading`, capabilityId: "loading", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
+          ],
         },
-      }
-      : { signalRoutes: { emits } },
-  } as PhiTaxesFormDialog;
+      },
+    },
+  });
+
+  const form = nodes.widget({
+    id: formWidgetId,
+    parentLayoutNodeId: ids[`${key}Body`],
+    typeKey: "form",
+    slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+    sortOrder: 0,
+    label: dialog.title,
+    flags: PhiCmsFlags.NoTranslate,
+    config: {
+      formId: dialog.formId,
+      formConfig: {},
+      // The Footer presses the Form; a second button in the Body would be a second way to do the same.
+      submit: "external",
+      feedback: { mode: "message", ...(dialog.savedMessage ? { successText: dialog.savedMessage } : {}) },
+      execution: { mode: "handler" },
+      ...(dialog.record
+        ? { source: dialog.record.source, openActionKey: dialog.openActionKey }
+        : { source: null }),
+      signalRoutes: {
+        emits: [
+          { routeKey: `${key}-success-close`, capabilityId: "submitSuccess", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          ...(dialog.reloadTableId ? [phiTaxesReloadOnSuccess(`${key}-success`, dialog.reloadTableId)] : []),
+          { routeKey: `${key}-busy`, capabilityId: "submitting", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
+          { routeKey: `${key}-submit-loading`, capabilityId: "submitting", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
+        ],
+        listens: [
+          { routeKey: `${key}-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+          ...(dialog.record ? [phiTaxesRecordOpenListen(`${key}-record-open`, formWidgetId)] : []),
+        ],
+      },
+    },
+  });
+
+  return { overlay: built.overlay, layoutNodes: built.layouts, contentWidgets: [form, ...built.widgets] };
 }
 
 /** A record dialog: one row read through its Provider and shown as named values, nothing edited. */
@@ -184,7 +290,8 @@ export type PhiTaxesRecordDialog = {
 
 /**
  * A Page of Tables on the base scaffold: each section a Widget in a slot of the Page column, the Form
- * dialogs built as the Settings shell builds them, the record dialogs as the Billing documents' detail.
+ * dialogs built on the shared `dialog` (`buildPhiTaxesFormDialogNodes`), the record dialogs as the Billing
+ * documents' detail.
  * For a viewer Core refuses -- a Maintainer -- one sentence in place of all of it, and nothing read.
  */
 export function buildPhiTaxesPageTree({
@@ -232,8 +339,7 @@ export function buildPhiTaxesPageTree({
     };
   }
 
-  const forms = formDialogs.map((dialog, index) =>
-    buildPhiTaxesFormDialogNodes({ page, ownerModuleId: PHI_TAXES_RUNTIME_MODULE_ID, presetKey, dialog, sortOrder: index }));
+  const forms = formDialogs.map((dialog, index) => buildPhiTaxesFormDialogNodes(nodes, presetKey, dialog, index));
   const overlays: PhiCmsOverlayNode[] = [...forms.map((form) => form.overlay)];
   const layoutNodes: PhiCmsLayoutNode[] = [scaffold.layoutNode, ...forms.flatMap((form) => form.layoutNodes)];
   const contentWidgets: PhiCmsContentWidgetNode[] = [

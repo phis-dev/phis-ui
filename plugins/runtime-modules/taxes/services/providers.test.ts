@@ -41,14 +41,17 @@ afterEach(() => {
 });
 
 describe("the Taxes Providers", () => {
-  it("read a rate row with its marks and the close proposal's fields", () => {
-    expect(toPhiTaxesRateRow(rate(), "ch-rates")).toMatchObject({
+  it("read a rate row with its marks and the proposals' fields", () => {
+    const row = toPhiTaxesRateRow(rate(), "ch-rates");
+    expect(row).toMatchObject({
       profile: "ch-rates",
       marks: ["reverse-charge", "sourced", "silent"],
+      flags: ["reverse-charge", "sourced"],
       rateId: rate().id,
-      kind: "close",
       summary: "DE · standard · taxable 19 % · MwSt. (DE)",
     });
+    // Each proposal Form says its own kind; a row that said one would overwrite the others'.
+    expect(row).not.toHaveProperty("kind");
   });
 
   it("read the first rates profile's rows today, say so as the filter's value, and every row when asked", async () => {
@@ -76,6 +79,20 @@ describe("the Taxes Providers", () => {
     expect(await PHI_TAXES_RATES_TABLE_PROVIDER_REGISTRATION.readRecord({
       resourceKey: "rates", rowIdentity: rate().id, locale: "en", timeZone: "UTC", signal,
     })).toMatchObject({ profile: "ch-rates", rateId: rate().id });
+    // The proposal to change it opens on its values, without a day of its own: that one is picked.
+    expect(await PHI_TAXES_RATES_TABLE_PROVIDER_REGISTRATION.readRecord({
+      resourceKey: "rate-change", rowIdentity: rate().id, locale: "en", timeZone: "UTC", signal,
+    })).toEqual({
+      id: rate().id,
+      profile: "ch-rates",
+      rateId: rate().id,
+      summary: "DE · standard · taxable 19 % · MwSt. (DE)",
+      taxability: "taxable",
+      rate: "19",
+      jurisdiction: "DE",
+      label: "MwSt.",
+      flags: ["reverse-charge", "sourced"],
+    });
   });
 
   it("say a day Core does not take where the rows would be, and keep the Table", async () => {

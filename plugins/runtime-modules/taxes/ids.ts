@@ -34,6 +34,8 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS = {
 
 export const PHI_TAXES_RESOURCE_KEYS = {
   rates: "rates",
+  /** A rate row as the change proposal opens on it: its values to change, no day of its own. */
+  rateChange: "rate-change",
   registrations: "registrations",
   changes: "changes",
   sources: "sources",
@@ -80,6 +82,8 @@ export const PHI_TAXES_PAGE_PRESET_KEYS = {
 } as const;
 
 export const PHI_TAXES_FORM_IDS = {
+  changeOpen: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/change-open"),
+  changeReplace: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/change-replace"),
   changeClose: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/change-close"),
   changeConfirm: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/change-confirm"),
   changeReject: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/change-reject"),

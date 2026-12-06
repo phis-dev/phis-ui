@@ -34,11 +34,25 @@ const RATE_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "marks", title: "Marks", type: "json" },
   { key: "checkedAt", title: "Last confirmed by a source", type: "datetime" },
   { key: "silentSince", title: "No source answers since", type: "date" },
-  // The row in one line, for the dialog that proposes to close it.
+  // `PhisTaxRateFlag` as a proposal takes it: `reverse-charge`, `sourced`.
+  { key: "flags", title: "Flags", type: "json" },
+  // The row in one line, the title of the dialogs that propose a change of it.
   { key: "summary", title: "Row", type: "string" },
-  // The close proposal's own fields, carried by the row it opens on.
+  // The proposals' own field, carried by the row they open on.
   { key: "rateId", title: "Row ID", type: "string" },
-  { key: "kind", title: "Change", type: "string" },
+];
+
+/** A rate row as the proposal to change it opens on it: the values to change, and no day of its own. */
+const RATE_CHANGE_FIELDS: PhiTableProviderFieldDefinition[] = [
+  { key: "id", title: "ID", type: "string", required: true },
+  { key: "profile", title: "Profile", type: "string" },
+  { key: "rateId", title: "Row ID", type: "string" },
+  { key: "summary", title: "Row", type: "string" },
+  { key: "taxability", title: "Taxability", type: "enum", options: options(PHI_TAXES_RATE_TAXABILITIES) },
+  { key: "rate", title: "Rate", type: "string" },
+  { key: "jurisdiction", title: "Jurisdiction", type: "string" },
+  { key: "label", title: "Label", type: "string" },
+  { key: "flags", title: "Flags", type: "json" },
 ];
 
 /**
@@ -47,7 +61,8 @@ const RATE_FIELDS: PhiTableProviderFieldDefinition[] = [
  * and nobody else, and the Settings routes the Admin alone.
  *
  * - `rates`: a rates profile's rows on a day or all of them, and its registrations; a row's record opens
- *   the close proposal, a registration's the Form that ends it.
+ *   the close proposal, its `rate-change` record the proposal to change it, a registration's the Form that
+ *   ends it.
  * - `changes`: the change log of a rates profile, a page at a time by cursor, filtered by state; Confirm
  *   is the row's act and answers how many sales were recorded at the old row since its date.
  * - `sources`: the rate sources in their order with what they declared and the schedule; Check now; the
@@ -76,6 +91,14 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         recordRead: true,
         fields: RATE_FIELDS,
         query: { search: false, filterFields: ["profile", "on", "all"], sorting: "none", pagination: "none" },
+      },
+      {
+        resourceKey: RESOURCES.rateChange,
+        title: "Rate row to change",
+        rowIdentityPath: "id",
+        recordRead: true,
+        fields: RATE_CHANGE_FIELDS,
+        query: NO_QUERY,
       },
       {
         resourceKey: RESOURCES.registrations,
