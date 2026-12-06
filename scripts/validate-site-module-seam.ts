@@ -18,11 +18,9 @@ import type { PhiSiteModuleAuthoringContributions } from "../plugins/runtime-mod
 import {
   extendWithPhiSiteModuleClientManifests,
   readAllPhiSiteModuleAuthoringClientContributions,
+  readPhiSiteModuleClientDoorContributions,
 } from "../plugins/runtime-modules/site-module-client-manifests";
-import {
-  PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS,
-  type PhiSiteModuleClientContributions,
-} from "../plugins/runtime-modules/site-modules-client";
+import { PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS } from "../plugins/runtime-modules/site-modules-client";
 
 /**
  * The seam a Site build replaces, checked from both sides.
@@ -91,24 +89,18 @@ assert.match(
 // --- the client half -------------------------------------------------------------------------
 
 // The shipped client seam is empty too, so the first-party manifests reach the boundary untouched.
-assert.deepEqual(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS.areas, {});
-assert.deepEqual(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS.calendarAdapters, []);
-assert.deepEqual(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS.mediaSources, []);
+assert.deepEqual(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS.doors, []);
 
-const clientInstalled: PhiSiteModuleClientContributions = {
-  areas: {
-    public: {
-      controllers: [{ moduleId: "@acme/shop/modules/storefront", Controller: () => null }],
-      renderClients: [["@acme/shop/cart", () => null]],
-      dataProviders: [{ key: "@acme/shop/orders" }],
-    },
-    admin: {
-      dataProviders: [{ key: "@acme/shop/reports" }],
-    },
-  },
+// What a package's door contributes when it opens: the Modules it places in this Area, and the package's
+// Calendar adapters and media sources, which resolve by key wherever the door is open.
+const shopClient = {
+  modules: [
+    { moduleId: "@acme/shop/modules/storefront", Controller: () => null, renderClients: [["@acme/shop/cart", () => null]], dataProviders: [{ key: "@acme/shop/orders" }] },
+    { moduleId: "@acme/shop/modules/reports", dataProviders: [{ key: "@acme/shop/reports" }] },
+  ],
   calendarAdapters: [{ key: "@acme/shop/calendars/deliveries" }],
   mediaSources: [{ key: "@acme/shop/stock" }],
-} as unknown as PhiSiteModuleClientContributions;
+} as unknown as Parameters<typeof readPhiSiteModuleClientDoorContributions>[0];
 
 const authoringInstalled = {
   authoring: [{ moduleId: "@acme/shop/modules/storefront", loadAuthoring: async () => null }],
@@ -120,52 +112,46 @@ const emptyManifests = () => ({
   dataProvider: new Map(),
   calendarAdapter: new Map(),
   mediaSource: new Map(),
-}) as unknown as Parameters<typeof extendWithPhiSiteModuleClientManifests>[2];
+  uiProvider: new Map(),
+}) as unknown as Parameters<typeof extendWithPhiSiteModuleClientManifests>[1];
 
-// An Area receives its own Modules...
-const publicManifests = extendWithPhiSiteModuleClientManifests(clientInstalled, "public", emptyManifests());
+// A door placing only the storefront in this Area contributes the storefront's...
+const publicManifests = extendWithPhiSiteModuleClientManifests(
+  readPhiSiteModuleClientDoorContributions(shopClient, ["@acme/shop/modules/storefront"] as never),
+  emptyManifests(),
+);
 assert.ok(publicManifests.controller.has("@acme/shop/modules/storefront"));
 assert.ok(publicManifests.render.has("@acme/shop/cart"));
 assert.ok(publicManifests.dataProvider.has("@acme/shop/orders"));
-assert.ok(!publicManifests.dataProvider.has("@acme/shop/reports"), "an Area must not receive another Area's Providers");
-
-// ...and the Calendar adapters, which are not Area-scoped anywhere in this codebase.
-for (const area of ["public", "editor"] as const) {
-  const manifests = extendWithPhiSiteModuleClientManifests(clientInstalled, area, emptyManifests());
-  assert.ok(
-    manifests.calendarAdapter.has("@acme/shop/calendars/deliveries"),
-    `Calendar adapters must reach ${area} as well`,
-  );
-}
-
-// ...and the media sources, held flat for the same reason.
-for (const area of ["public", "editor"] as const) {
-  const manifests = extendWithPhiSiteModuleClientManifests(clientInstalled, area, emptyManifests());
-  assert.ok(manifests.mediaSource.has("@acme/shop/stock"), `media sources must reach ${area} as well`);
-}
+assert.ok(!publicManifests.dataProvider.has("@acme/shop/reports"), "a door must not open a Module it does not place here");
+// ...and the package's Calendar adapters and media sources.
+assert.ok(publicManifests.calendarAdapter.has("@acme/shop/calendars/deliveries"), "Calendar adapters come with the door");
+assert.ok(publicManifests.mediaSource.has("@acme/shop/stock"), "media sources come with the door");
+// A door opened twice in one scope is a wiring error, refused where it opens.
+assert.throws(
+  () => extendWithPhiSiteModuleClientManifests(
+    readPhiSiteModuleClientDoorContributions(shopClient, ["@acme/shop/modules/storefront"] as never),
+    publicManifests,
+  ),
+  /Duplicate/,
+);
 
 // The Builder reads the Authoring contributions whole; no Area holds any.
-for (const area of Object.values(clientInstalled.areas)) {
-  assert.ok(
-    !Object.keys(area ?? {}).includes("authoring"),
-    "no Area may carry its own Authoring contributions",
-  );
-}
 assert.deepEqual(
   readAllPhiSiteModuleAuthoringClientContributions(authoringInstalled).map((entry) => entry.moduleId),
   ["@acme/shop/modules/storefront"],
 );
 assert.ok(
-  !Object.keys(clientInstalled).includes("authoring"),
+  !Object.keys(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS).includes("authoring"),
   "the live Client projection must not carry Authoring contributions at all",
 );
 
-// Every Client Area host composes through the seam, and the Builder also extends the Authoring union.
+// Every Client Area host hands the Site's doors on, and the Builder also extends the Authoring union.
 for (const area of ["accounting", "admin", "app", "builder", "editor", "public"] as const) {
   assert.match(
     readFileSync(`next/areas/${area}-client.tsx`, "utf8"),
-    new RegExp(`extendWithPhiSiteModuleClientManifests\\(siteModules, "${area}"`),
-    `the ${area} Client Area host must compose the Site's own Modules`,
+    /<PhiSiteModuleClientDoorsProvider doors=\{siteModules\.doors\}>/,
+    `the ${area} Client Area host must hand on the Site's own Modules' doors`,
   );
 }
 assert.match(
@@ -236,19 +222,18 @@ assert.throws(
   /"@acme\/shop\/modules\/orders" is placed but its package contributes nothing/,
 );
 
+// One door per package and Area, naming the Modules it places there; nothing of the package is loaded.
+const Door = (() => null) as never;
 const projectedClient = collectPhiSiteModuleClientContributions({
-  placements,
-  clients: [{
-    modules: [
-      { moduleId: storefront, renderClients: [["@acme/shop/cart", () => null]] },
-      { moduleId: orders, dataProviders: [{ key: "@acme/shop/orders" }] },
-      // A Module the generator did not place: dropped rather than registered nowhere.
-      { moduleId: "@acme/shop/modules/ghost", dataProviders: [{ key: "@acme/shop/ghost" }] },
-    ],
-    calendarAdapters: [{ key: "@acme/shop/calendars/deliveries" }],
-    mediaSources: [{ key: "@acme/shop/stock" }],
-  }],
-} as unknown as Parameters<typeof collectPhiSiteModuleClientContributions>[0]);
+  doors: [{ moduleIds: [storefront, orders] as never, Door }],
+});
+assert.deepEqual(projectedClient.doors.map((door) => door.moduleIds), [[storefront, orders]]);
+assert.throws(
+  () => collectPhiSiteModuleClientContributions({
+    doors: [{ moduleIds: [storefront] as never, Door }, { moduleIds: [storefront] as never, Door }],
+  }),
+  /placed by two Client doors/,
+);
 
 const projectedAuthoring = collectPhiSiteModuleAuthoringContributions({
   placements,
@@ -258,42 +243,12 @@ const projectedAuthoring = collectPhiSiteModuleAuthoringContributions({
   ],
 } as unknown as Parameters<typeof collectPhiSiteModuleAuthoringContributions>[0]);
 
-assert.deepEqual(projectedClient.areas.public?.renderClients?.map(([type]) => type), ["@acme/shop/cart"]);
-assert.deepEqual(projectedClient.areas.admin?.renderClients?.map(([type]) => type), ["@acme/shop/cart"]);
-assert.deepEqual(projectedClient.areas.admin?.dataProviders?.map((entry) => entry.key), ["@acme/shop/orders"]);
-assert.deepEqual(projectedClient.areas.public?.dataProviders, [], "orders is not eligible for public");
 // A Module in two Areas is held once, not once per Area, so nothing has to be de-duplicated later.
 assert.deepEqual(projectedAuthoring.authoring.map((entry) => entry.moduleId), [storefront, orders]);
 assert.ok(
   !Object.keys(projectedClient).includes("authoring"),
   "the live projection must not return Authoring contributions",
 );
-for (const area of Object.values(projectedClient.areas)) {
-  assert.ok(
-    !Object.keys(area ?? {}).includes("authoring"),
-    "the projection must not place Authoring contributions into an Area",
-  );
-}
-assert.deepEqual(
-  projectedClient.calendarAdapters.map((entry) => entry.key),
-  ["@acme/shop/calendars/deliveries"],
-  "Calendar adapters are flattened, never placed into an Area",
-);
-assert.deepEqual(
-  projectedClient.mediaSources.map((entry) => entry.key),
-  ["@acme/shop/stock"],
-  "media sources are flattened, never placed into an Area",
-);
-for (const area of Object.values(projectedClient.areas)) {
-  assert.ok(
-    !JSON.stringify(Object.keys(area ?? {})).includes("mediaSource"),
-    "no Area may carry its own media sources",
-  );
-  assert.ok(
-    !JSON.stringify(Object.keys(area ?? {})).includes("calendar"),
-    "no Area may carry its own Calendar adapters",
-  );
-}
 
 for (const area of ["accounting", "admin", "app", "builder", "editor", "public"] as const) {
   for (const host of [`next/areas/${area}.ts`, `next/areas/${area}-client.tsx`]) {

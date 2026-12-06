@@ -29,3 +29,5 @@ const controllerClientManifest = createPhiRuntimeModuleClientManifestContext<
 
 export const PhiRuntimeModuleControllerClientManifestProvider = controllerClientManifest.Provider;
 export const usePhiRuntimeModuleControllerClientManifest = controllerClientManifest.useManifest;
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleControllerClientManifest = controllerClientManifest.useOptionalManifest;

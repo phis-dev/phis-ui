@@ -34,6 +34,9 @@ const uiProviderClientManifest = createPhiRuntimeModuleClientManifestContext<
   PhiRuntimeModuleUiProviderClientManifest
 >("Module UI provider Client manifest is not mounted.");
 
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleUiProviderClientManifest = uiProviderClientManifest.useOptionalManifest;
+
 export function createPhiRuntimeModuleUiProviderClientManifest(
   definitions: readonly PhiRuntimeModuleUiProviderClientDefinition[],
 ): PhiRuntimeModuleUiProviderClientManifest {

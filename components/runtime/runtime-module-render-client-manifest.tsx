@@ -54,6 +54,8 @@ export function extendPhiRuntimeModuleRenderClientManifest(
 }
 
 export const PhiRuntimeModuleRenderClientManifestProvider = renderClientManifest.Provider;
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleRenderClientManifest = renderClientManifest.useOptionalManifest;
 
 /**
  * A Render Client by key, or none.

@@ -32,6 +32,9 @@ const calendarAdapterClientManifest = createPhiRuntimeModuleClientManifestContex
   PhiRuntimeModuleCalendarAdapterClientManifest
 >("Calendar adapter Client manifest is not mounted.");
 
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleCalendarAdapterClientManifest = calendarAdapterClientManifest.useOptionalManifest;
+
 export function createPhiRuntimeModuleCalendarAdapterClientManifest(
   definitions: readonly PhiCalendarAdapterClientDefinition[],
 ): PhiRuntimeModuleCalendarAdapterClientManifest {

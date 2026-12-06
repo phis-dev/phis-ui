@@ -1,6 +1,7 @@
 "use client";
 
-import type { PhiCmsAreaKey } from "../../constants/cms-areas";
+import type { PhiModuleClientContributions } from "../../module-client";
+import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 import {
   extendPhiRuntimeModuleCalendarAdapterClientManifest,
   type PhiRuntimeModuleCalendarAdapterClientManifest,
@@ -25,23 +26,19 @@ import {
 import { extendPhiRuntimeModuleControllerClientManifest } from "./area-contributions-controller-client";
 import type { PhiRuntimeModuleAuthoringClientContribution } from "./authoring-contributions-client";
 import type { PhiSiteModuleAuthoringContributions } from "./site-modules-authoring-client";
-import type {
-  PhiSiteModuleClientAreaContributions,
-  PhiSiteModuleClientContributions,
-} from "./site-modules-client";
+import type { PhiSiteModuleClientDoorContributions } from "./site-modules-client";
 
 /**
  * Adding what a Site's own Modules contribute to the first-party Client manifests.
  *
- * Applied in the generic Area hosts, which is where a Site build's projection is meant to be consumed:
- * the Skeleton imports only those hosts, and neither it nor the individual first-party manifests learn
- * that Site Modules exist.
+ * Applied by a package's Client door where it is opened (`openPhiSiteModuleClientDoor`), on top of the
+ * manifests of the scope around it: the Area's first-party ones, and the doors an enclosing scope opened.
+ * Neither the Skeleton nor the individual first-party manifests learn that Site Modules exist.
  *
  * Nothing is merged leniently. Every `extend...` refuses a key the first-party manifests already hold,
  * so a Site Module claiming a Widget type, Provider key, or Controller that is already taken fails
  * where it is composed rather than by quietly winning or quietly losing at render time.
  *
- * The projection is an argument throughout: the Area host receives it and passes it here.
  */
 
 export type PhiSiteModuleClientManifests = {
@@ -53,44 +50,35 @@ export type PhiSiteModuleClientManifests = {
   uiProvider: PhiRuntimeModuleUiProviderClientManifest;
 };
 
-function readPhiSiteModuleClientAreaContributions(
-  contributions: PhiSiteModuleClientContributions,
-  area: PhiCmsAreaKey,
-): PhiSiteModuleClientAreaContributions {
-  return contributions.areas[area] ?? {};
+/** What a package's Client door contributes for the Modules it places in this Area; the others are dropped. */
+export function readPhiSiteModuleClientDoorContributions(
+  client: PhiModuleClientContributions,
+  moduleIds: readonly PhiRuntimeModuleId[],
+): PhiSiteModuleClientDoorContributions {
+  const placed = new Set(moduleIds);
+  const modules = client.modules.filter((contribution) => placed.has(contribution.moduleId));
+  return {
+    controllers: modules.flatMap(({ moduleId, Controller }) => Controller ? [{ moduleId, Controller }] : []),
+    renderClients: modules.flatMap((contribution) => contribution.renderClients ?? []),
+    dataProviders: modules.flatMap((contribution) => contribution.dataProviders ?? []),
+    uiProviders: modules.flatMap(({ moduleId, uiProvider }) => uiProvider ? [{ moduleId, Provider: uiProvider }] : []),
+    calendarAdapters: client.calendarAdapters ?? [],
+    mediaSources: client.mediaSources ?? [],
+  };
 }
 
+/** The manifests with what an opened door contributes; a key already held is refused, never overwritten. */
 export function extendWithPhiSiteModuleClientManifests(
-  contributions: PhiSiteModuleClientContributions,
-  area: PhiCmsAreaKey,
+  contributions: PhiSiteModuleClientDoorContributions,
   base: PhiSiteModuleClientManifests,
 ): PhiSiteModuleClientManifests {
-  const areaContributions = readPhiSiteModuleClientAreaContributions(contributions, area);
   return {
-    controller: extendPhiRuntimeModuleControllerClientManifest(
-      base.controller,
-      areaContributions.controllers ?? [],
-    ),
-    render: extendPhiRuntimeModuleRenderClientManifest(
-      base.render,
-      areaContributions.renderClients ?? [],
-    ),
-    dataProvider: extendPhiRuntimeModuleDataProviderClientManifest(
-      base.dataProvider,
-      areaContributions.dataProviders ?? [],
-    ),
-    calendarAdapter: extendPhiRuntimeModuleCalendarAdapterClientManifest(
-      base.calendarAdapter,
-      contributions.calendarAdapters,
-    ),
-    mediaSource: extendPhiRuntimeModuleMediaSourceClientManifest(
-      base.mediaSource,
-      contributions.mediaSources,
-    ),
-    uiProvider: extendPhiRuntimeModuleUiProviderClientManifest(
-      base.uiProvider,
-      areaContributions.uiProviders ?? [],
-    ),
+    controller: extendPhiRuntimeModuleControllerClientManifest(base.controller, contributions.controllers),
+    render: extendPhiRuntimeModuleRenderClientManifest(base.render, contributions.renderClients),
+    dataProvider: extendPhiRuntimeModuleDataProviderClientManifest(base.dataProvider, contributions.dataProviders),
+    calendarAdapter: extendPhiRuntimeModuleCalendarAdapterClientManifest(base.calendarAdapter, contributions.calendarAdapters),
+    mediaSource: extendPhiRuntimeModuleMediaSourceClientManifest(base.mediaSource, contributions.mediaSources),
+    uiProvider: extendPhiRuntimeModuleUiProviderClientManifest(base.uiProvider, contributions.uiProviders),
   };
 }
 

@@ -438,16 +438,30 @@ preloaded with it and absent everywhere else:
   cart does.
   The Tour Controller is mounted by the Page that carries a Tour, which hands the Tour in as its config;
   a Page without a Tour mounts nothing for it, and a Tour button in the shell stays hidden there.
-- **Registrations** -- the Area's Client manifest itself and a package's Client door
-  (`phiModuleClientContributions`) -- are still imported statically per Area: the door's own static
-  graph (its ids, the `dynamic` stubs, Data Provider loaders) is on every Page of the Areas it serves.
-  Keep a door thin: it imports identifiers and `dynamic(() => import(...))` calls, never a contract,
-  a parser or a Control. Loading registrations per Module where a Page uses it is a change of the
-  generated Client file and of `collectPhiSiteModuleClientContributions` and waits for its decision
-  (TODOS.md).
+- **Installed packages' Client doors** -- a package's `phiModuleClientContributions`, its identifiers,
+  `dynamic` stubs and Data Provider loaders -- load where a rendered tree uses one of its Modules. The
+  generated `site-modules-client-<area>.ts` holds one door per package, `{ moduleIds, Door }`, `Door`
+  being `dynamic(() => import("<pkg>/client").then(openPhiSiteModuleClientDoor))`; nothing of the package
+  is imported by it. The server works out per rendered scope which Modules it uses
+  (`components/runtime/runtime-module-client-use.ts`): a tree uses a Module when it names anything under
+  the Module's id (`treeNamesPhiRuntimeModule`: its Widget and Layout types, routes and condition requests
+  to its Controller, its Providers, Forms and renderers, Overlays and Preset-made nodes included), when
+  the scope mounts its Controller, or when a node needs its UI provider; a Module that declares Calendar
+  adapters or media sources is used everywhere, because a date or a picker resolves them by key. The
+  Area's shell opens its doors around the whole Area (`PhiCmsAreaBoundary`), a Page around itself and
+  its Controllers (`PhiCmsPageRuntimeHosts`), the error Page around itself, and a Form around itself for
+  the Modules its descriptor names (`PhiFormWidget`); `PhiRuntimeModuleClientDoors` opens each door
+  once, inside the boundary's `PhiSiteModuleClientDoorsProvider`. A door is a `dynamic` chunk, so the
+  server render preloads it with the Page and a client navigation that needs one it has not opened
+  loads it then. The Builder and the Editor open every door of their Area from the start.
+  The Core manifests' stubs (`plugins/runtime-modules/client-manifests/common.ts`) are first-party and
+  static: of their 79 entries 7 belong to a Module other than Core (Search, Avatar, Video, Dashboard and
+  two UI providers), about 0.5 kB decoded, less than a chunk of their own costs per request.
 
 `scripts/validate-controller-mount-contracts.ts` refuses a host that mounts the Area's `area`
-Controllers as they stand, and `plugins/runtime-modules/area-controller-use.test.ts` holds the decision.
+Controllers as they stand, and `plugins/runtime-modules/area-controller-use.test.ts` holds the decision;
+`plugins/runtime-modules/site-module-client-doors.test.tsx` holds which doors a scope opens, and
+`scripts/validate-site-module-seam.ts` that every Area host hands its doors on.
 
 ### Module selection: one tolerant reader, one strict writer
 

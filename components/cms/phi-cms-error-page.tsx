@@ -17,6 +17,8 @@ import {
   resolvePhiCmsTreeRuntimeRegistry,
 } from "./phi-cms-runtime-registry";
 import { PhiRuntimeModuleDataProviderHost } from "../runtime/runtime-module-data-provider-host";
+import { PhiRuntimeModuleClientDoors } from "../runtime/runtime-module-client-doors";
+import { collectPhiRuntimeModuleClientUse } from "../runtime/runtime-module-client-use";
 import { isPhiStaticCmsSiteBridge } from "../../server-helpers/static-render";
 import { PhiCmsErrorFallback } from "./phi-cms-error-fallback";
 import { logRuntimeEvent } from "../../net/log";
@@ -107,15 +109,24 @@ export async function PhiCmsErrorPage({ code, cmsBridge, area, locale: staticLoc
     trees: [resolvedRequest.page],
   });
 
+  // The error Page opens the Client doors of what it holds, as any Page does (`PhiCmsPageRuntimeHosts`).
+  const clientModuleIds = collectPhiRuntimeModuleClientUse({
+    trees: [resolvedRequest.page],
+    moduleSet: runtimeModuleScope.moduleSet,
+    uiProviderModuleIds: runtimeRegistry.uiProviderModuleIds,
+  });
+
   return (
-    <PhiRuntimeModuleDataProviderHost
-      providerKeys={[...runtimeRegistry.dataProviderDescriptorsByKey.keys()]}
-    >
-      <PhiCmsPageRenderer
-        tree={resolvedRequest.page}
-        runtime={resolvedRequest.runtime}
-        registry={runtimeRegistry}
-      />
-    </PhiRuntimeModuleDataProviderHost>
+    <PhiRuntimeModuleClientDoors moduleIds={clientModuleIds}>
+      <PhiRuntimeModuleDataProviderHost
+        providerKeys={[...runtimeRegistry.dataProviderDescriptorsByKey.keys()]}
+      >
+        <PhiCmsPageRenderer
+          tree={resolvedRequest.page}
+          runtime={resolvedRequest.runtime}
+          registry={runtimeRegistry}
+        />
+      </PhiRuntimeModuleDataProviderHost>
+    </PhiRuntimeModuleClientDoors>
   );
 }

@@ -12,6 +12,8 @@ import {
 import { PhiRuntimeControllerConfigOverlays } from "../runtime/runtime-controller-config-overlays";
 import { createPhiControllerSignalAddress } from "../../types/signals";
 import { PhiRuntimeModuleDataProviderHost } from "../runtime/runtime-module-data-provider-host";
+import { PhiRuntimeModuleClientDoors } from "../runtime/runtime-module-client-doors";
+import { collectPhiRuntimeModuleClientUse } from "../runtime/runtime-module-client-use";
 import { resolvePhiRuntimeControllerDefinitions } from "../../plugins/runtime-modules/resolver";
 import {
   buildPhiRuntimeModuleAccessRegistry,
@@ -169,7 +171,15 @@ export async function resolvePhiCmsPageRenderScope({
     moduleSet: runtimeModuleScope.moduleSet,
     settings: pageControllerSettings,
   });
+  // The Client doors this Page needs beyond the shell's: its own Modules, and the Controllers it mounts.
+  const clientModuleIds = collectPhiRuntimeModuleClientUse({
+    trees: [filteredPageTree],
+    moduleSet: runtimeModuleScope.moduleSet,
+    controllerSettings: pageControllerSettings,
+    uiProviderModuleIds: base.runtimeRegistry.uiProviderModuleIds,
+  });
   return {
+    clientModuleIds,
     runtimeModuleScope,
     filteredPageTree,
     runtimeRegistry: base.runtimeRegistry,
@@ -181,7 +191,7 @@ export async function resolvePhiCmsPageRenderScope({
 
 export type PhiCmsPageRenderScope = Awaited<ReturnType<typeof resolvePhiCmsPageRenderScope>>;
 
-/** The Data Provider host and the Page's Controllers around what a Page or a slot renders. */
+/** The Page's Client doors, the Data Provider host and the Page's Controllers around what a Page or a slot renders. */
 export function PhiCmsPageRuntimeHosts({
   scope,
   runtime,
@@ -192,6 +202,7 @@ export function PhiCmsPageRuntimeHosts({
   children: ReactNode;
 }) {
   return (
+    <PhiRuntimeModuleClientDoors moduleIds={scope.clientModuleIds}>
     <PhiRuntimeModuleDataProviderHost
       providerKeys={[...scope.runtimeRegistry.dataProviderDescriptorsByKey.keys()]}
     >
@@ -210,5 +221,6 @@ export function PhiCmsPageRuntimeHosts({
       ) : null}
       {children}
     </PhiRuntimeModuleDataProviderHost>
+    </PhiRuntimeModuleClientDoors>
   );
 }

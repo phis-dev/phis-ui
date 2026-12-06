@@ -5,6 +5,7 @@ import type {
   PhiResolvedCmsRenderableTree,
 } from "../../types/cms";
 import type { PhiCmsInstanceId } from "../../types/cms-instance-id";
+import { treeHoldsPhiText, treeNamesPhiRuntimeModule } from "./runtime-module-names";
 import type {
   PhiRuntimeControllerSetting,
   PhiCmsWidgetRuntimeControllerRequirementResolver,
@@ -117,29 +118,11 @@ export type PhiRuntimeControllerUseIndex = {
   controllerDescriptorsByType: ReadonlyMap<string, Pick<PhiRuntimeModuleControllerDescriptor, "allowedMountScopes">>;
 };
 
-/** Every config and route a tree carries, as one text: read once per tree, however many Controllers ask. */
-const treeAddressTexts = new WeakMap<PhiResolvedCmsRenderableTree, string>();
-
-function readTreeAddressText(tree: PhiResolvedCmsRenderableTree) {
-  let text = treeAddressTexts.get(tree);
-  if (text === undefined) {
-    text = JSON.stringify([
-      tree.contentWidgets.map((widget) => widget.config),
-      tree.layoutNodes.map((node) => node.config),
-      tree.overlays,
-      tree.controllerSettings ?? [],
-    ]);
-    treeAddressTexts.set(tree, text);
-  }
-  return text;
-}
-
 /**
- * Whether a tree uses the Module that owns a Controller: a Widget or Layout of that Module stands in it
- * (its Overlays included), the tree configures the Controller (`controllerSettings`), or a route or config
- * in it names the Controller's address -- a Core Button sending a product to the cart, a Table whose row
- * opens what the Controller answers. What a Widget declares it needs is `requiredRuntimeControllers` and
- * is materialized as before.
+ * Whether a tree uses the Module that owns a Controller: it names the Module (a Widget or Layout of it,
+ * Overlays included; a route or condition request to its Controller; one of its Providers or Forms) or it
+ * configures the Controller (`controllerSettings`). What a Widget declares it needs is
+ * `requiredRuntimeControllers` and is materialized as before.
  */
 function treeUsesController(
   tree: PhiResolvedCmsRenderableTree,
@@ -155,7 +138,7 @@ function treeUsesController(
     return true;
   }
   if ((tree.controllerSettings ?? []).some((setting) => setting.type === controllerType)) return true;
-  return readTreeAddressText(tree).includes(`controller:${controllerType}:`);
+  return treeHoldsPhiText(tree, `controller:${controllerType}:`) || treeNamesPhiRuntimeModule(tree, moduleId);
 }
 
 /** Whether a Controller may be mounted by a Page: an `area` Controller that allows it can be left to the Pages. */

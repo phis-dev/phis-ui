@@ -22,6 +22,8 @@ import {
   type PhiRuntimeFeatureState,
 } from "../../types/runtime-condition";
 import { PhiRuntimeModuleUiProviderHost } from "../runtime/runtime-module-ui-provider-client-manifest";
+import { PhiRuntimeModuleClientDoors } from "../runtime/runtime-module-client-doors";
+import { textNamesPhiRuntimeModule } from "../runtime/runtime-module-names";
 
 export type PhiFormWidgetProps = {
   runtime: Pick<PhiBlockRuntime, "site" | "locale"> &
@@ -170,7 +172,18 @@ export async function PhiFormWidget({
     );
   };
 
-  return wrapFormUiProvider(
+  /*
+   * The Client doors of the Modules this Form reaches: its owner, the owners of its field types, and every
+   * Module its descriptor names -- an options Provider of the Shop in a field of a Core Form. The Page that
+   * places the Form names only the Form, so the Form opens them for its own subtree.
+   */
+  const descriptorText = JSON.stringify(resolvedForm.definition.descriptor);
+  const clientModuleIds = [...registry.activeModuleIds].filter((moduleId) =>
+    moduleId === ownerModuleId ||
+    fieldProviderModuleIds.includes(moduleId) ||
+    textNamesPhiRuntimeModule(descriptorText, moduleId));
+
+  return <PhiRuntimeModuleClientDoors moduleIds={clientModuleIds}>{wrapFormUiProvider(
     <PhiRuntimeModuleRenderClientHost
       type={PhiRuntimeRenderClientType.FormDescriptor}
       componentProps={{
@@ -184,5 +197,5 @@ export async function PhiFormWidget({
         ...(mediaLimits ? { mediaLimits } : {}),
       }}
     />
-  );
+  )}</PhiRuntimeModuleClientDoors>;
 }

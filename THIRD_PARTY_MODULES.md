@@ -708,7 +708,7 @@ The Module half never imports the Add-on half, and the Add-on half never imports
   catalogue reads it without running the package; `phis module check` reports a missing or malformed
   declaration.
 - `eligibleAreas` is stated here and nowhere else -- not in the Module's definition. `phis module` writes
-  one Client projection per Area and imports a package's Client door only into the Areas its Modules
+  one Client projection per Area and writes a package's Client door only into the Areas its Modules
   serve; it has to know them without loading the package, and this file is the one it may read. The
   generated projection completes the definition with them, so the catalog and the Builder read
   `eligibleAreas` as usual.
@@ -1006,8 +1006,8 @@ yours loads none of your Controller and none of your Widgets; that is decided on
 ([MODULES.md](./MODULES.md#client-code-loads-only-where-the-page-uses-the-module)). So a Controller
 mounted by a Page is replaced with every navigation: what must outlast one -- a cart -- lives in a
 scoped store (`@phis/ui/state`), and the Controller reads it back when it mounts. What does load on every
-Page of the Areas you serve is your Client door's static graph (section 8): keep it to identifiers and
-`dynamic(() => import(...))` calls.
+Page that uses your Module is your Client door's static graph (section 8), and nothing of it loads on a
+Page that does not: keep it to identifiers and `dynamic(() => import(...))` calls.
 
 The Controller's address is `controller:<pluginKey>/<controllerKey>:<instanceKey>`; for the example
 above that is `controller:@acme/status/modules/status/controller/default:default`. Handler keys, Area
@@ -2752,15 +2752,24 @@ export const phiModuleClientContributions = definePhiModuleClientContributions({
 - `dataProviders` lists `{ key, ownerModuleId, loadLive, loadAuthoring? }` for the Provider descriptors in
   the definition. `loadAuthoring` exists only for providers whose `authoringMode` is `read` or `edit`.
 - `calendarAdapters` (beside `modules`) lists Calendar adapter Clients. Their Server descriptors are
-  `calendarAdapters` in the definition, keyed `<owner>/calendars/<key>`. An Area holds the adapters of
-  the packages its generated Client file imports, which are the packages with a Module for that Area.
+  `calendarAdapters` in the definition, keyed `<owner>/calendars/<key>`. They come with the package's door,
+  and a package that declares any has its door opened with every scope of its Areas.
 - `mediaSources` (beside `modules`) lists media source Clients, `{ key, ownerModuleId, load }`
   ([Offering a media source](#offering-a-media-source)). Their Server descriptors are `mediaSources` in the
-  definition, keyed `<owner>/<name>`. Like the adapters they are held flat, not per Area: the picker offers
-  the ones whose Module is active in the Area it is open in.
-- The door is imported only into the generated Client files of the Areas the package's Modules serve.
-  Keep it a list of `next/dynamic` loaders and small constants: whatever it reaches statically is paid
-  on every page of those Areas.
+  definition, keyed `<owner>/<name>`. Like the adapters they come with the door, which opens with every
+  scope of an Area for a package that declares one: the picker offers the ones whose Module is active in
+  the Area it is open in.
+- The door is not imported by the Site. `phis module` writes it into the generated Client file of each
+  Area the package's Modules serve as `{ moduleIds, Door: dynamic(() => import("<pkg>/client").then(openPhiSiteModuleClientDoor)) }`,
+  and the Site opens it where a rendered tree uses one of those Modules: the Area's shell (Header, Footer,
+  Siders, Overlays) for every Page, one Page for itself, a Form for the Modules its fields come from. A
+  tree uses a Module when it names anything under the Module's id -- a Widget or Layout type, a route or
+  condition request to its Controller, a Provider, a Form, an item renderer -- or mounts its Controller
+  ([MODULES.md](./MODULES.md#client-code-loads-only-where-the-page-uses-the-module)). So every identifier
+  your Module owns stays under its namespace (`createPhiModuleIdentifier`), or a Page that uses it by that
+  identifier opens no door. The door's own static graph loads with the first Page that uses the Module:
+  keep it a list of `next/dynamic` loaders and small constants. The Builder and the Editor open every door
+  of their Area.
 - `definePhiModuleClientContributions` rejects a duplicate Module id.
 
 `./authoring-client` exports the Authoring contributions. Every Module brings one, including a Module
@@ -3019,7 +3028,8 @@ The projection is generated files, written together: `src/generated/site-modules
 `site-modules-client-<area>.ts` per Area, `site-modules-authoring-client.ts`, and
 `site-modules-fonts.ts`. All of them are read from each package's manifest in the Site's `node_modules`,
 because nothing may run the package to ask: the Areas from its `phis` block decide which Area files
-import its Client door and are handed to the projection as placements, and its `exports` decide whether
+carry its Client door (a `next/dynamic` call the Site opens where a Page uses the Module, section 8) and
+are handed to the projection as placements, and its `exports` decide whether
 the fonts file imports `./fonts` -- that boundary calls `next/font/local` and throws outside a Next build.
 A package the install has not brought in yet has neither answer: it stays in the Server file, the Site's
 build refuses it by name, and `add` says to run `phis module sync` after installing what `--spec`

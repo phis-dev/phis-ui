@@ -9,9 +9,7 @@ import {
   PHI_ACCOUNTING_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
 } from "../../plugins/runtime-modules/client-manifests/accounting";
 import { PhiNextRuntimeModuleClientBoundary } from "../runtime-module-client-boundary";
-import {
-  extendWithPhiSiteModuleClientManifests,
-} from "../../plugins/runtime-modules/site-module-client-manifests";
+import { PhiSiteModuleClientDoorsProvider } from "../../components/runtime/runtime-module-client-doors";
 import {
   PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS,
   type PhiSiteModuleClientContributions,
@@ -20,20 +18,21 @@ import {
 /**
  * The Area's Client boundary, given what this Site installed.
  *
- * Built once from the projection rather than looked up per render, and handed the first-party
- * manifests extended with the Site's own Modules. A Site that installed none gets them unchanged.
+ * Built once from the projection rather than looked up per render: the first-party manifests, and the
+ * Site's own Modules as doors that a server render opens where its trees use them
+ * (`PhiRuntimeModuleClientDoors`). A Site that installed none has no doors.
  */
 export function createPhiAccountingRuntimeModuleClientBoundary(
   siteModules: PhiSiteModuleClientContributions = PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS,
 ) {
-  const manifests = extendWithPhiSiteModuleClientManifests(siteModules, "accounting", {
+  const manifests = {
     controller: PHI_ACCOUNTING_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST,
     render: PHI_ACCOUNTING_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
     dataProvider: PHI_ACCOUNTING_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
     calendarAdapter: PHI_ACCOUNTING_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST,
     mediaSource: PHI_ACCOUNTING_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST,
     uiProvider: PHI_ACCOUNTING_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST,
-  });
+  };
 
   return function PhiAccountingRuntimeModuleClientBoundary({
     children,
@@ -49,7 +48,7 @@ export function createPhiAccountingRuntimeModuleClientBoundary(
         renderManifest={manifests.render}
         uiProviderManifest={manifests.uiProvider}
       >
-        {children}
+        <PhiSiteModuleClientDoorsProvider doors={siteModules.doors}>{children}</PhiSiteModuleClientDoorsProvider>
       </PhiNextRuntimeModuleClientBoundary>
     );
   };

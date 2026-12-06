@@ -32,6 +32,9 @@ const mediaSourceClientManifest = createPhiRuntimeModuleClientManifestContext<
   PhiRuntimeModuleMediaSourceClientManifest
 >("Media source Client manifest is not mounted.");
 
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleMediaSourceClientManifest = mediaSourceClientManifest.useOptionalManifest;
+
 export function createPhiRuntimeModuleMediaSourceClientManifest(
   definitions: readonly PhiMediaSourceClientDefinition[],
 ): PhiRuntimeModuleMediaSourceClientManifest {

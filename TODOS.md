@@ -253,21 +253,6 @@ file (THREADS.md section 10) leave open:
   its resources, and the same check again on publish. Not a fallback: the block still refuses to draw
   something other than what was chosen.
 
-- **Load a Module's Client registration where a Page uses it (awaits decision, 2026-12-06).** Controllers
-  and Render Clients load only where a Page uses their Module (MODULES.md, "Client code loads only where
-  the Page uses the Module"), but each package's Client door is still a static import of the generated
-  `src/generated/site-modules-client-<area>.ts`: on `/en` the Shop's door is ~9.6 kB decoded (~3.3 kB over
-  the wire) of identifiers, `dynamic` stubs, Data Provider loaders and what its `ids.ts` reaches (the
-  Shop's contract constants, the Page reference parser), and the Core manifest holds a stub for every Core
-  Widget type (5.9 kB). Proposed: `phis module` (phis-server `src/cli/modules.mts`) writes per package
-  `{ moduleIds, load: () => import("<pkg>/client") }` instead of the static import, and
-  `collectPhiSiteModuleClientContributions` takes those loaders; the server hands the Area's Client
-  boundary the Module ids the rendered trees use (node owners, Data Provider owners, Controller types it
-  mounts), and the boundary loads those doors before it renders, preloaded like a `dynamic` chunk. Changes
-  the generated file's shape and the input of a public export (`@phis/ui/module/projection/client`); the
-  Data Provider host, Calendar adapters and Media sources resolve by key and need the same owner lookup.
-  Until then a door is kept thin by hand (THIRD_PARTY_MODULES.md, section 8).
-
 ## Verification
 
 - **What is left of moving contract checks out of the browser (owner, 2026-11-24).** Bindings, icons and the

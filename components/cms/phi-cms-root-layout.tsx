@@ -34,6 +34,8 @@ import {
 } from "../../server-helpers/public-login-route";
 import { isPhiCmsGatewayAuthError } from "../../gateway/errors";
 import { PhiRuntimeControllerServerHost } from "../runtime/runtime-controller-server-host";
+import { PhiRuntimeModuleClientDoors } from "../runtime/runtime-module-client-doors";
+import { collectPhiRuntimeModuleClientUse } from "../runtime/runtime-module-client-use";
 import { PhiRuntimeModuleProvider } from "../runtime/runtime-module-context";
 import { PhiWidgetFailureAudienceProvider } from "../widgets/shared/widget-failure-audience";
 import { canPhiViewerReadWidgetFailures } from "../widgets/shared/widget-failure-staff";
@@ -262,7 +264,19 @@ export async function PhiCmsAreaBoundary({
   // After the guards and the forward: a request that is refused or sent elsewhere loads no Controller.
   const areaControllers = await loadPhiCmsAreaRenderControllers({ root, path: path ?? pagePath, cmsBridge });
 
+  /*
+   * The Client doors the Area's shell needs -- its Header, Footer, Siders and Overlays, and the Controllers it
+   * mounts. A Page opens the doors of its own Modules inside these (`PhiCmsPageRuntimeHosts`).
+   */
+  const areaClientModuleIds = collectPhiRuntimeModuleClientUse({
+    trees: filteredLayoutTree ? [filteredLayoutTree] : [],
+    moduleSet: runtimeModuleScope.moduleSet,
+    controllerSettings: areaControllers.registeredControllerSettings,
+    uiProviderModuleIds: scope.runtimeRegistry.uiProviderModuleIds,
+  });
+
   return (
+    <PhiRuntimeModuleClientDoors moduleIds={areaClientModuleIds}>
     <PhiSignalRuntimePartitionProvider
       id={`area:${runtime.site.key}:${runtime.area}`}
       kind="area"
@@ -325,6 +339,7 @@ export async function PhiCmsAreaBoundary({
         </PhiModuleIconsProvider>
       </PhiRuntimeModuleProvider>
     </PhiSignalRuntimePartitionProvider>
+    </PhiRuntimeModuleClientDoors>
   );
 }
 

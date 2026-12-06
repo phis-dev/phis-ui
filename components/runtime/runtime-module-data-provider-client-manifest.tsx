@@ -54,6 +54,8 @@ export function extendPhiRuntimeModuleDataProviderClientManifest(
 }
 
 export const PhiRuntimeModuleDataProviderClientManifestProvider = dataProviderClientManifest.Provider;
+/** The manifest the nearest boundary or Module door provides, or null; a door extends it. */
+export const useOptionalPhiRuntimeModuleDataProviderClientManifest = dataProviderClientManifest.useOptionalManifest;
 
 export function PhiRuntimeModuleDataProviderClientHost({
   providerKeys,

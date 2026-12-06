@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { collectPhiSiteModuleClientContributions } from "../../module-projection-client";
 import type { PhiMediaSourceClientDefinition } from "../../types/media-source";
 import type { PhiRuntimeModuleId } from "../../types/cms-plugins";
 import { createPhiRuntimeModuleMediaSourceClientManifest } from "../../components/runtime/runtime-module-media-source-client-manifest";
-import { extendWithPhiSiteModuleClientManifests } from "./site-module-client-manifests";
+import {
+  extendWithPhiSiteModuleClientManifests,
+  readPhiSiteModuleClientDoorContributions,
+} from "./site-module-client-manifests";
 
-/** The Client half of a Module's media sources: flattened by the projection, extended into the manifest. */
+/** The Client half of a Module's media sources: carried by its package's door, extended into the manifest. */
 
 const SHOP_ID = "@acme/shop/modules/shop" as PhiRuntimeModuleId;
 
@@ -22,44 +24,32 @@ function source(key: `${string}/${string}`): PhiMediaSourceClientDefinition {
   };
 }
 
-describe("media sources in the Client projection", () => {
-  it("flattens them out of every package, never into an Area", () => {
-    const projection = collectPhiSiteModuleClientContributions({
-      placements: [{ moduleId: SHOP_ID, eligibleAreas: ["public"] }] as never,
-      clients: [
-        { modules: [], mediaSources: [source("@acme/shop/stock")] },
-        { modules: [], mediaSources: [source("@acme/other/archive")] },
-        { modules: [] },
-      ],
-    });
-    expect(projection.mediaSources.map((entry) => entry.key)).toEqual(["@acme/shop/stock", "@acme/other/archive"]);
-    for (const area of Object.values(projection.areas)) {
-      expect(Object.keys(area ?? {})).not.toContain("mediaSources");
-    }
+const base = () => ({
+  controller: new Map(),
+  render: new Map(),
+  dataProvider: new Map(),
+  calendarAdapter: new Map(),
+  mediaSource: createPhiRuntimeModuleMediaSourceClientManifest([]),
+  uiProvider: new Map(),
+}) as unknown as Parameters<typeof extendWithPhiSiteModuleClientManifests>[1];
+
+describe("media sources in a package's Client door", () => {
+  it("come with the door, whichever of its Modules it places", () => {
+    const contributions = readPhiSiteModuleClientDoorContributions(
+      { modules: [{ moduleId: SHOP_ID }], mediaSources: [source("@acme/shop/stock")] },
+      [SHOP_ID],
+    );
+    expect(contributions.mediaSources.map((entry) => entry.key)).toEqual(["@acme/shop/stock"]);
+    expect(extendWithPhiSiteModuleClientManifests(contributions, base()).mediaSource.has("@acme/shop/stock")).toBe(true);
   });
 
-  it("reaches the manifest of every Area, and a key twice is refused where it is composed", () => {
-    const projection = collectPhiSiteModuleClientContributions({
-      placements: [] as never,
-      clients: [{ modules: [], mediaSources: [source("@acme/shop/stock")] }],
-    });
-    const base = {
-      controller: new Map(),
-      render: new Map(),
-      dataProvider: new Map(),
-      calendarAdapter: new Map(),
-      mediaSource: createPhiRuntimeModuleMediaSourceClientManifest([]),
-      uiProvider: new Map(),
-    } as unknown as Parameters<typeof extendWithPhiSiteModuleClientManifests>[2];
-    for (const area of ["public", "app", "editor"] as const) {
-      expect(extendWithPhiSiteModuleClientManifests(projection, area, base).mediaSource.has("@acme/shop/stock"))
-        .toBe(true);
-    }
-    const taken = {
-      ...base,
-      mediaSource: createPhiRuntimeModuleMediaSourceClientManifest([source("@acme/shop/stock")]),
-    } as typeof base;
-    expect(() => extendWithPhiSiteModuleClientManifests(projection, "public", taken))
+  it("refuse a key the manifest around the door already holds", () => {
+    const contributions = readPhiSiteModuleClientDoorContributions(
+      { modules: [], mediaSources: [source("@acme/shop/stock")] },
+      [SHOP_ID],
+    );
+    const taken = { ...base(), mediaSource: createPhiRuntimeModuleMediaSourceClientManifest([source("@acme/shop/stock")]) };
+    expect(() => extendWithPhiSiteModuleClientManifests(contributions, taken))
       .toThrow(/Duplicate media source Client loader for "@acme\/shop\/stock"/);
   });
 });
