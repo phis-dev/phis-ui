@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -22,7 +22,7 @@ const failure = {
   description: "Switch the Module on in this Area.",
 } satisfies Omit<PhiWidgetFailureProps, "renderMode">;
 
-function readLoggedEvents(warn: ReturnType<typeof vi.spyOn>) {
+function readLoggedEvents(warn: MockInstance<typeof console.warn>) {
   return warn.mock.calls.map(([line]) => JSON.parse(String(line)) as { event: string; targetId: string | null });
 }
 
