@@ -137,6 +137,34 @@ describe("which `area` Controllers a Page mounts for itself", () => {
     }
   });
 
+  it("is the Controller a Widget's condition asks, though nothing else on the Page is the Module's", () => {
+    // `visibleWhen` on the cart: the Widget's state request names the Controller that answers it.
+    const page = tree({
+      widgets: [{
+        widgetType: BUTTON,
+        config: {
+          visibleWhen: { source: "controller", key: "cartEmpty", operator: "equals", value: false },
+          signalRoutes: {
+            emits: [{
+              routeKey: "cart-condition",
+              capabilityId: "conditionStateRequest",
+              scope: "page",
+              channel: "condition",
+              action: "reload",
+              valueType: "none",
+              receiver: SHOP_ADDRESS,
+            }],
+          },
+        },
+      }],
+    });
+    expect(types(selectPhiPageAreaControllerSettings({ tree: page, settings: AREA_SETTINGS, areaRunSettings, index })))
+      .toEqual([`page:${SHOP_CONTROLLER}`]);
+    // The same request in the shell runs it for the whole Area.
+    expect(types(selectPhiAreaRunControllerSettings({ tree: page, settings: AREA_SETTINGS, index })))
+      .toContain(`area:${SHOP_CONTROLLER}`);
+  });
+
   it("takes the Page's own config for it, once, as the Page's Controller", () => {
     const signalRoutes = { emits: [{ routeKey: "order-open", channel: "orderOpen" }] };
     const page = tree({
