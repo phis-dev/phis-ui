@@ -2,7 +2,6 @@ import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
-import { PHI_DIALOG_BODY_CONFIG } from "../../../../helpers/cms-dialog";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
@@ -116,63 +115,48 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
   const option = (entries: Readonly<Record<string, string>>) =>
     Object.entries(entries).map(([value, label]) => ({ value, label }));
 
+  const detailDialog = nodes.dialog({
+    id: OVERLAY_IDS.overlayDetail,
+    bodyLayoutNodeId: LAYOUT_IDS.layoutDetail,
+    sortOrder: 0,
+    label: "billing document detail modal",
+    body: { label: "billing document detail modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+    config: {
+      title: labels.detail.title,
+      size: { width: 960 },
+      maxSize: { width: "90vw" },
+      mountPolicy: "lazy-keep",
+      openActionKey: "view",
+      signalRoutes: {
+        emits: [{
+          routeKey: "billing-document-detail-open-change",
+          capabilityId: "openChange",
+          scope: "page",
+          channel: "state",
+          action: "change",
+          valueType: "boolean",
+          receiver: detailAddress,
+        }],
+        listens: [{
+          routeKey: "billing-document-detail-open",
+          capabilityId: "open",
+          scope: "page",
+          channel: "action",
+          action: "activate",
+          valueType: "json",
+          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+          receiver: overlayAddress,
+        }],
+      },
+    },
+  });
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta,
-    overlays: [
-      nodes.overlay({
-        id: OVERLAY_IDS.overlayDetail,
-        overlayType: "modal",
-        bodyLayoutNodeId: LAYOUT_IDS.layoutDetail,
-        sortOrder: 0,
-        label: "billing document detail modal",
-        config: {
-          title: labels.detail.title,
-          size: { width: 960 },
-          maxSize: { width: "90vw" },
-          mountPolicy: "lazy-keep",
-          openActionKey: "view",
-          signalRoutes: {
-            emits: [{
-              routeKey: "billing-document-detail-open-change",
-              capabilityId: "openChange",
-              scope: "page",
-              channel: "state",
-              action: "change",
-              valueType: "boolean",
-              receiver: detailAddress,
-            }],
-            listens: [{
-              routeKey: "billing-document-detail-open",
-              capabilityId: "open",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: overlayAddress,
-            }],
-          },
-        },
-      }),
-    ],
+    overlays: [detailDialog.overlay],
     regions: [scaffold.region],
-    layoutNodes: [
-      scaffold.layoutNode,
-      nodes.layout({
-        id: LAYOUT_IDS.layoutDetail,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "billing document detail modal content",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      }),
-    ],
+    layoutNodes: [scaffold.layoutNode, ...detailDialog.layouts],
     contentWidgets: [
       nodes.widget({
         id: WIDGET_IDS.widgetTable,

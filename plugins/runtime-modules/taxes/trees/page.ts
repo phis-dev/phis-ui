@@ -3,7 +3,6 @@ import type { PhiRuntimeDataProviderKey } from "../../../../types/runtime-data-p
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes, type PhiCmsPresetPageNodes } from "../../../../helpers/cms-preset-nodes";
-import { PHI_DIALOG_BODY_CONFIG } from "../../../../helpers/cms-dialog";
 import type {
   PhiCmsContentWidgetNode,
   PhiCmsLayoutNode,
@@ -360,12 +359,12 @@ export function buildPhiTaxesPageTree({
   recordDialogs.forEach((dialog, index) => {
     const overlayAddress = createPhiSignalAddress("cms", dialog.overlayId);
     const recordAddress = createPhiSignalAddress("cms", dialog.widgetId);
-    overlays.push(nodes.overlay({
+    const built = nodes.dialog({
       id: dialog.overlayId,
-      overlayType: "modal",
       bodyLayoutNodeId: dialog.layoutId,
       sortOrder: forms.length + index,
       label: dialog.label,
+      body: { label: `${dialog.label} content`, config: { anchor: { horizontal: "left", vertical: "top" } } },
       config: {
         title: dialog.title,
         size: { width: 960 },
@@ -394,17 +393,9 @@ export function buildPhiTaxesPageTree({
           }],
         },
       },
-    }));
-    layoutNodes.push(nodes.layout({
-      id: dialog.layoutId,
-      parentLayoutNodeId: null,
-      creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-      typeKey: "flex-vertical",
-      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-      sortOrder: 0,
-      label: `${dialog.label} content`,
-      config: { ...PHI_DIALOG_BODY_CONFIG, anchor: { horizontal: "left", vertical: "top" } },
-    }));
+    });
+    overlays.push(built.overlay);
+    layoutNodes.push(...built.layouts);
     contentWidgets.push(nodes.widget({
       id: dialog.widgetId,
       parentLayoutNodeId: dialog.layoutId,
