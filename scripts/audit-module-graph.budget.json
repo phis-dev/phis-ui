@@ -26,63 +26,63 @@
       "clientBytes": 0
     },
     "./cms": {
-      "runtimeBytes": 2137369,
-      "clientBytes": 867330
+      "runtimeBytes": 2137635,
+      "clientBytes": 867596
     },
     "./cms/error-page": {
-      "runtimeBytes": 1905266,
-      "clientBytes": 762500
+      "runtimeBytes": 1905532,
+      "clientBytes": 762766
     },
     "./cms/plugins": {
-      "runtimeBytes": 738199,
+      "runtimeBytes": 738465,
       "clientBytes": 48036
     },
     "./cms/plugins/accounting": {
-      "runtimeBytes": 3303264,
-      "clientBytes": 469752
+      "runtimeBytes": 3333178,
+      "clientBytes": 470018
     },
     "./cms/plugins/admin": {
-      "runtimeBytes": 3599646,
-      "clientBytes": 469752
+      "runtimeBytes": 3599912,
+      "clientBytes": 470018
     },
     "./cms/plugins/app": {
-      "runtimeBytes": 3510240,
-      "clientBytes": 469752
+      "runtimeBytes": 3537393,
+      "clientBytes": 470018
     },
     "./cms/plugins/editor": {
-      "runtimeBytes": 3151943,
-      "clientBytes": 469752
+      "runtimeBytes": 3152209,
+      "clientBytes": 470018
     },
     "./cms/plugins/public": {
-      "runtimeBytes": 3367794,
-      "clientBytes": 469752
+      "runtimeBytes": 3368060,
+      "clientBytes": 470018
     },
     "./cms/request": {
-      "runtimeBytes": 895003,
+      "runtimeBytes": 895269,
       "clientBytes": 0
     },
     "./cms/root-layout": {
-      "runtimeBytes": 1958160,
-      "clientBytes": 820721
+      "runtimeBytes": 1958426,
+      "clientBytes": 820987
     },
     "./cms/root-page": {
-      "runtimeBytes": 2007795,
-      "clientBytes": 808848
+      "runtimeBytes": 2008061,
+      "clientBytes": 809114
     },
     "./cms/root-slot-page": {
-      "runtimeBytes": 1817030,
-      "clientBytes": 720377
+      "runtimeBytes": 1817296,
+      "clientBytes": 720643
     },
     "./constants": {
-      "runtimeBytes": 79501,
+      "runtimeBytes": 79767,
       "clientBytes": 0
     },
     "./controls": {
-      "runtimeBytes": 1797373,
-      "clientBytes": 1721749
+      "runtimeBytes": 1797639,
+      "clientBytes": 1722015
     },
     "./controls/config": {
-      "runtimeBytes": 71317,
+      "runtimeBytes": 71583,
       "clientBytes": 0
     },
     "./controls/date-time": {
@@ -94,15 +94,15 @@
       "clientBytes": 0
     },
     "./forms": {
-      "runtimeBytes": 213050,
+      "runtimeBytes": 213316,
       "clientBytes": 0
     },
     "./forms/client": {
-      "runtimeBytes": 1251026,
-      "clientBytes": 1250373
+      "runtimeBytes": 1251292,
+      "clientBytes": 1250639
     },
     "./helpers": {
-      "runtimeBytes": 388414,
+      "runtimeBytes": 388680,
       "clientBytes": 0
     },
     "./helpers/site-runtime": {
@@ -110,15 +110,15 @@
       "clientBytes": 0
     },
     "./layouts": {
-      "runtimeBytes": 470543,
-      "clientBytes": 334498
+      "runtimeBytes": 470809,
+      "clientBytes": 334764
     },
     "./media": {
-      "runtimeBytes": 1673356,
-      "clientBytes": 1657941
+      "runtimeBytes": 1673622,
+      "clientBytes": 1658207
     },
     "./module": {
-      "runtimeBytes": 185221,
+      "runtimeBytes": 185487,
       "clientBytes": 0
     },
     "./module/authoring-client": {
@@ -138,11 +138,11 @@
       "clientBytes": 0
     },
     "./module/page-check": {
-      "runtimeBytes": 570443,
+      "runtimeBytes": 570709,
       "clientBytes": 0
     },
     "./module/projection": {
-      "runtimeBytes": 192018,
+      "runtimeBytes": 192284,
       "clientBytes": 0
     },
     "./module/projection/authoring-client": {
@@ -158,7 +158,7 @@
       "clientBytes": 4144
     },
     "./module/references": {
-      "runtimeBytes": 667838,
+      "runtimeBytes": 668104,
       "clientBytes": 0
     },
     "./module/site-modules": {
@@ -182,56 +182,56 @@
       "clientBytes": 0
     },
     "./next/area-route": {
-      "runtimeBytes": 2181209,
-      "clientBytes": 871027
+      "runtimeBytes": 2181475,
+      "clientBytes": 871293
     },
     "./next/areas/accounting": {
-      "runtimeBytes": 3442315,
-      "clientBytes": 469752
+      "runtimeBytes": 3472229,
+      "clientBytes": 470018
     },
     "./next/areas/accounting-client": {
-      "runtimeBytes": 4991545,
-      "clientBytes": 4991545
+      "runtimeBytes": 5006513,
+      "clientBytes": 5006513
     },
     "./next/areas/admin": {
-      "runtimeBytes": 3738677,
-      "clientBytes": 469752
+      "runtimeBytes": 3738943,
+      "clientBytes": 470018
     },
     "./next/areas/admin-client": {
-      "runtimeBytes": 5129918,
-      "clientBytes": 5129918
+      "runtimeBytes": 5130184,
+      "clientBytes": 5130184
     },
     "./next/areas/app": {
-      "runtimeBytes": 3749996,
-      "clientBytes": 469752
+      "runtimeBytes": 3777149,
+      "clientBytes": 470018
     },
     "./next/areas/app-client": {
-      "runtimeBytes": 5041117,
-      "clientBytes": 5041117
+      "runtimeBytes": 5054964,
+      "clientBytes": 5054964
     },
     "./next/areas/builder": {
-      "runtimeBytes": 6821419,
-      "clientBytes": 2773350
+      "runtimeBytes": 6851333,
+      "clientBytes": 2773616
     },
     "./next/areas/builder-client": {
-      "runtimeBytes": 6235489,
-      "clientBytes": 6235489
+      "runtimeBytes": 6236754,
+      "clientBytes": 6236754
     },
     "./next/areas/editor": {
-      "runtimeBytes": 3290978,
-      "clientBytes": 469752
+      "runtimeBytes": 3291244,
+      "clientBytes": 470018
     },
     "./next/areas/editor-client": {
-      "runtimeBytes": 4910039,
-      "clientBytes": 4910039
+      "runtimeBytes": 4910305,
+      "clientBytes": 4910305
     },
     "./next/areas/public": {
-      "runtimeBytes": 3607568,
-      "clientBytes": 469752
+      "runtimeBytes": 3607834,
+      "clientBytes": 470018
     },
     "./next/areas/public-client": {
-      "runtimeBytes": 4931227,
-      "clientBytes": 4931227
+      "runtimeBytes": 4931493,
+      "clientBytes": 4931493
     },
     "./next/cache-handler": {
       "runtimeBytes": 3543,
@@ -246,8 +246,8 @@
       "clientBytes": 84194
     },
     "./next/overlay-zones": {
-      "runtimeBytes": 1809160,
-      "clientBytes": 716893
+      "runtimeBytes": 1809426,
+      "clientBytes": 717159
     },
     "./next/overlay-zones-client": {
       "runtimeBytes": 1553,
@@ -258,15 +258,15 @@
       "clientBytes": 0
     },
     "./next/root-error-page": {
-      "runtimeBytes": 1907592,
-      "clientBytes": 762500
+      "runtimeBytes": 1907858,
+      "clientBytes": 762766
     },
     "./next/root-route": {
-      "runtimeBytes": 1247909,
-      "clientBytes": 531409
+      "runtimeBytes": 1248175,
+      "clientBytes": 531675
     },
     "./next/route-handlers": {
-      "runtimeBytes": 1276051,
+      "runtimeBytes": 1276317,
       "clientBytes": 0
     },
     "./next/runtime-module-client-boundary": {
@@ -274,11 +274,11 @@
       "clientBytes": 29939
     },
     "./next/seo-routes": {
-      "runtimeBytes": 902893,
+      "runtimeBytes": 903159,
       "clientBytes": 0
     },
     "./next/site-bridge": {
-      "runtimeBytes": 983083,
+      "runtimeBytes": 983349,
       "clientBytes": 0
     },
     "./next/site-proxy": {
@@ -290,11 +290,11 @@
       "clientBytes": 611
     },
     "./plugins/registries/runtime-controller-core": {
-      "runtimeBytes": 59618,
+      "runtimeBytes": 59884,
       "clientBytes": 0
     },
     "./plugins/registries/runtime-controllers": {
-      "runtimeBytes": 61658,
+      "runtimeBytes": 61924,
       "clientBytes": 0
     },
     "./references": {
@@ -302,16 +302,16 @@
       "clientBytes": 0
     },
     "./root": {
-      "runtimeBytes": 798064,
-      "clientBytes": 531409
+      "runtimeBytes": 798330,
+      "clientBytes": 531675
     },
     "./runtime": {
-      "runtimeBytes": 139426,
-      "clientBytes": 133797
+      "runtimeBytes": 139692,
+      "clientBytes": 134063
     },
     "./runtime/authoring-client": {
-      "runtimeBytes": 1237441,
-      "clientBytes": 1237441
+      "runtimeBytes": 1237707,
+      "clientBytes": 1237707
     },
     "./runtime/authoring-manifest-client": {
       "runtimeBytes": 5170,
@@ -322,36 +322,36 @@
       "clientBytes": 11180
     },
     "./runtime/client-manifests/accounting": {
-      "runtimeBytes": 4975765,
-      "clientBytes": 4975385
+      "runtimeBytes": 4990733,
+      "clientBytes": 4990353
     },
     "./runtime/client-manifests/admin": {
-      "runtimeBytes": 5114198,
-      "clientBytes": 5113848
+      "runtimeBytes": 5114464,
+      "clientBytes": 5114114
     },
     "./runtime/client-manifests/app": {
-      "runtimeBytes": 5025421,
-      "clientBytes": 5025083
+      "runtimeBytes": 5039268,
+      "clientBytes": 5038930
     },
     "./runtime/client-manifests/builder": {
-      "runtimeBytes": 6217443,
-      "clientBytes": 6216938
+      "runtimeBytes": 6218708,
+      "clientBytes": 6218203
     },
     "./runtime/client-manifests/editor": {
-      "runtimeBytes": 4894307,
-      "clientBytes": 4893951
+      "runtimeBytes": 4894573,
+      "clientBytes": 4894217
     },
     "./runtime/client-manifests/public": {
-      "runtimeBytes": 4916146,
-      "clientBytes": 4915139
+      "runtimeBytes": 4916412,
+      "clientBytes": 4915405
     },
     "./runtime/controller-client": {
-      "runtimeBytes": 140955,
-      "clientBytes": 140955
+      "runtimeBytes": 141221,
+      "clientBytes": 141221
     },
     "./runtime/data-provider-client": {
-      "runtimeBytes": 1047437,
-      "clientBytes": 1047437
+      "runtimeBytes": 1047703,
+      "clientBytes": 1047703
     },
     "./runtime/media-source-client": {
       "runtimeBytes": 11429,
@@ -362,20 +362,20 @@
       "clientBytes": 7633
     },
     "./runtime/signal-client": {
-      "runtimeBytes": 524508,
-      "clientBytes": 524508
+      "runtimeBytes": 524774,
+      "clientBytes": 524774
     },
     "./runtime/user-state-client": {
       "runtimeBytes": 12629,
       "clientBytes": 12629
     },
     "./server-helpers": {
-      "runtimeBytes": 923866,
+      "runtimeBytes": 924132,
       "clientBytes": 0
     },
     "./shells": {
-      "runtimeBytes": 778003,
-      "clientBytes": 605579
+      "runtimeBytes": 778269,
+      "clientBytes": 605845
     },
     "./state": {
       "runtimeBytes": 8367,
@@ -386,16 +386,16 @@
       "clientBytes": 0
     },
     "./types": {
-      "runtimeBytes": 470988,
+      "runtimeBytes": 471254,
       "clientBytes": 0
     },
     "./widget-config": {
-      "runtimeBytes": 193470,
+      "runtimeBytes": 193736,
       "clientBytes": 0
     },
     "./widgets": {
-      "runtimeBytes": 2457933,
-      "clientBytes": 1761252
+      "runtimeBytes": 2458199,
+      "clientBytes": 1761518
     }
   }
 }

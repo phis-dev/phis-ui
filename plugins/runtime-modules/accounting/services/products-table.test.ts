@@ -129,6 +129,14 @@ describe("the product directory's Provider", () => {
     expect(fetch.mock.calls[3]![0]).toBe("/api/site/products/%40acme%2Flicences%3Apro.yearly/lock");
     expect(fetch.mock.calls[3]![1]?.method).toBe("POST");
 
+    // The deliverer's release is Accounting's billing route, with an empty body.
+    await provider.mutate!({
+      kind: "action", resourceKey: "products", actionKey: "releaseDeliverer", rowIdentity: ID, query: {}, signal,
+    } as never);
+    expect(fetch.mock.calls[4]![0]).toBe("/api/site/accounting/products/%40acme%2Flicences%3Apro.yearly/deliverer/release");
+    expect(fetch.mock.calls[4]![1]?.method).toBe("POST");
+    expect(fetch.mock.calls[4]![1]?.body).toBeUndefined();
+
     await expect(provider.mutate!({
       kind: "action", resourceKey: "products", actionKey: "delete", rowIdentity: ID, query: {}, signal,
     } as never)).rejects.toThrow(/never edited/);

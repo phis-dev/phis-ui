@@ -49,6 +49,10 @@ const STATE_COLORS = {
  * waiting; its Release runs the Provider's release on that record, and the dialog closes and the Table
  * reads again. The dialog is the confirmation, so the release asks nothing more; lock and unlock stay the
  * row's own acts with a question naming the product.
+ *
+ * The deliverer column names the Add-on that claimed a product's delivery (`PhisProduct.deliverer`), and
+ * "Release deliverer" ends that claim after asking -- Core's `billing` route, so Admin and Accountant; a
+ * Maintainer, whom this Page admits, is refused by Core.
  */
 export async function buildPhiDefaultAccountingProductsPageTree({
   page,
@@ -85,6 +89,14 @@ export async function buildPhiDefaultAccountingProductsPageTree({
     },
     { key: "id", fieldKey: "id", title: labels.columns.id, renderer: "code", sizing: { mode: "content" } },
     { key: "supplier", fieldKey: "supplier", title: labels.columns.supplier, renderer: "code", sizing: { mode: "content" } },
+    {
+      key: "deliverer",
+      fieldKey: "deliverer",
+      title: labels.columns.deliverer,
+      description: labels.columnHints.deliverer,
+      renderer: "code",
+      sizing: { mode: "content" },
+    },
     { key: "type", fieldKey: "type", title: labels.columns.kind, renderer: "badge", sizing: { mode: "content" } },
     {
       key: "state",
@@ -349,6 +361,20 @@ export async function buildPhiDefaultAccountingProductsPageTree({
                     title: labels.unlock.title,
                     description: labels.unlock.description,
                     okText: labels.actions.unlock,
+                    cancelText: labels.actions.cancel,
+                  },
+                },
+                {
+                  key: "releaseDeliverer",
+                  label: labels.actions.releaseDeliverer,
+                  icon: "antd:rollback",
+                  display: "icon",
+                  execution: "provider",
+                  disabledWhen: { source: "row", valuePath: "deliverer", operator: "falsy" },
+                  confirm: {
+                    title: labels.releaseDeliverer.title,
+                    description: labels.releaseDeliverer.description,
+                    okText: labels.actions.releaseDeliverer,
                     cancelText: labels.actions.cancel,
                   },
                 },

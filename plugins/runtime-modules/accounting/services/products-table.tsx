@@ -33,7 +33,7 @@ const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Produc
 const DEFAULT_PAGE_SIZE = 25;
 // The route's largest page, which a record read asks for to find its one product among the matches.
 const RECORD_SEARCH_PAGE_SIZE = 100;
-const COMMANDS = new Set(["release", "lock", "unlock"]);
+const COMMANDS = new Set(["release", "lock", "unlock", "releaseDeliverer"]);
 
 /*
  * The version of each product as the terms dialog last read it (`readProductRecord`), which is what a
@@ -162,21 +162,26 @@ async function readProductRecord({ resourceKey, rowIdentity, signal }: PhiTableP
   return toPhiAccountingProductRow(product);
 }
 
-/** The path of one operator command; the id is one segment, so its `@`, `/` and `:` are encoded. */
+/**
+ * The path of one operator command; the id is one segment, so its `@`, `/` and `:` are encoded. Releasing
+ * a deliverer is Accounting's billing route (`/api/site/accounting/products/{id}/deliverer/release`).
+ */
 export function buildPhiAccountingProductCommandPath(productId: string, command: string) {
+  if (command === "releaseDeliverer") return `/api/site/accounting/products/${encodeURIComponent(productId)}/deliverer/release`;
   return `${API_PATH}/${encodeURIComponent(productId)}/${command}`;
 }
 
 /*
- * The operator's three acts. Each can move the row out of what the filters show -- a lock out of the
- * active ones, a release out of those waiting -- so the view is read again rather than patched. A release
+ * The operator's three acts and the deliverer's release. Each can move the row out of what the filters
+ * show -- a lock out of the active ones, a release out of those waiting -- so the view is read again rather
+ * than patched. A release
  * sends the version of the record the terms dialog shows (`versionsShown`); with none read there is
  * nothing the operator compared, and it is refused here rather than sent without one.
  */
 async function mutateProducts(request: PhiTableProviderMutationRequest) {
   requireResource(request.resourceKey);
   if (request.kind !== "action" || !COMMANDS.has(request.actionKey)) {
-    throw new PhiTableProviderError("mutation-not-supported", "Products are released, locked or unlocked here, never edited.");
+    throw new PhiTableProviderError("mutation-not-supported", "Products are released, locked, unlocked or their deliverer released here, never edited.");
   }
   if (typeof request.rowIdentity !== "string" || !request.rowIdentity) {
     throw new PhiTableProviderError("invalid-query", "A product id is required.");

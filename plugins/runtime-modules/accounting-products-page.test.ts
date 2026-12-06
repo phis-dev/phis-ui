@@ -203,7 +203,7 @@ describe("the product directory page", () => {
     expect(PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY).toBe("@phis/ui/modules/accounting/tables/products");
   });
 
-  it("offers each act the Provider declares: the release through its dialog, lock and unlock with a question", async () => {
+  it("offers each act the Provider declares: the release through its dialog, lock, unlock and the deliverer's release with a question", async () => {
     const tree = await loadTree();
     const table = tree.contentWidgets.find((widget) => widget.widgetType.endsWith("/table"));
     const config = table!.config as {
@@ -214,8 +214,12 @@ describe("the product directory page", () => {
     };
     const actions = config.features.actions.row;
     expect(actions.map((action) => [action.key, action.execution])).toEqual([
-      ["release", "signal"], ["lock", "provider"], ["unlock", "provider"],
+      ["release", "signal"], ["lock", "provider"], ["unlock", "provider"], ["releaseDeliverer", "provider"],
     ]);
+    // Only a product an Add-on claimed has a deliverer to release.
+    expect(actions.find((action) => action.key === "releaseDeliverer")).toMatchObject({
+      disabledWhen: { source: "row", valuePath: "deliverer", operator: "falsy" },
+    });
     for (const action of actions.filter((entry) => entry.execution === "provider")) {
       expect(action.confirm?.title).toContain("%1");
     }

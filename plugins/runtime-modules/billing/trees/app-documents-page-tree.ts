@@ -37,6 +37,13 @@ const YEARS_OFFERED = 11;
  * documents of every issuer and source, newest first (`GET /api/site/account/billing-documents`), with
  * Open and Download through Core's signed address. Core answers each person what is theirs and nobody
  * else's, a detached document never.
+ *
+ * Each row says how far it is paid -- paid, partially paid with what is still open, overdue past its due
+ * date, written off -- its due date and what credit notes took off. Where Core answers a `payPath` (an open
+ * document whose issuer takes payment online), "Pay online" leads there, in a tab of its own: the route
+ * starts a checkout, and a link the Site's router took in place would be fetched ahead and twice. The
+ * payment details printed on an invoice (IBAN, reference, the payment code) are in its file: the list
+ * answers no content.
  */
 export async function buildPhiBillingAppDocumentsPageTree({
   page,
@@ -86,7 +93,14 @@ export async function buildPhiBillingAppDocumentsPageTree({
           },
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
-            columns: buildPhiBillingDocumentColumns(documents),
+            columns: buildPhiBillingDocumentColumns(documents, [{
+              key: "credited",
+              fieldKey: "credited",
+              title: documents.columns.credited,
+              renderer: "money",
+              align: "right",
+              sizing: { mode: "content" },
+            }]),
             emptyState: { title: labels.emptyTitle, description: labels.emptyText },
             footer: buildPhiBillingDocumentFooter(documents),
             controlSize: "small",
@@ -110,7 +124,22 @@ export async function buildPhiBillingAppDocumentsPageTree({
             pagination: { enabled: true, pageSize: 50, pageSizes: [50, 100] },
             sorting: { mode: "none" },
             tools: { mode: "self-contained", reload: true },
-            actions: { row: buildPhiBillingDocumentOpenActions(documents) },
+            actions: {
+              row: [
+                ...buildPhiBillingDocumentOpenActions(documents),
+                {
+                  key: "pay",
+                  label: documents.actions.pay,
+                  icon: "antd:shopping-cart",
+                  display: "icon-label",
+                  mode: "primary",
+                  execution: "link",
+                  hrefPath: "payPath",
+                  newTab: true,
+                  visibleWhen: { source: "row", valuePath: "payPath", operator: "truthy" },
+                },
+              ],
+            },
           },
           signalRoutes: {
             listens: [{

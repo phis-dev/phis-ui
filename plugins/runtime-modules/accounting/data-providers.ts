@@ -34,7 +34,9 @@ function termFields(prefix: "inForce" | "pending", title: string): PhiTableProvi
  * `live` and `authoringMode: "none"`: the Builder has no business reading a Site's products while somebody
  * composes a Page. The rows come from `GET /api/site/products` and the three acts go to
  * `POST /api/site/products/{id}/release|lock|unlock`, behind Core's Accounting guard; Core refuses them to
- * anybody else whatever a Table offers. Nothing a supplier says of its product -- title, summary, picture
+ * anybody else whatever a Table offers. Releasing a deliverer's claim goes to
+ * `POST /api/site/accounting/products/{id}/deliverer/release`, behind Core's `billing` guard (Admin and
+ * Accountant, never a Maintainer). Nothing a supplier says of its product -- title, summary, picture
  * -- is edited here: that stays the supplier's.
  */
 export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
@@ -56,6 +58,8 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "title", title: "Title", type: "string" },
           { key: "summary", title: "Summary", type: "string" },
           { key: "supplier", title: "Supplier", type: "string" },
+          // The Add-on that claimed the product's delivery (`PhisProduct.deliverer`), null where its supplier reports.
+          { key: "deliverer", title: "Deliverer", type: "string" },
           { key: "publisher", title: "Publisher", type: "string" },
           { key: "type", title: "Kind", type: "string" },
           {
@@ -127,6 +131,17 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             confirmation: "required",
             disabledWhen: { match: "any", conditions: [
               { source: "row", valuePath: "locked", operator: "falsy" },
+            ] },
+          },
+          {
+            // Admin and Accountant only: Core's `billing` guard refuses anybody else.
+            key: "releaseDeliverer",
+            title: "Release deliverer",
+            scope: "row",
+            intent: "write",
+            confirmation: "required",
+            disabledWhen: { match: "any", conditions: [
+              { source: "row", valuePath: "deliverer", operator: "falsy" },
             ] },
           },
         ],

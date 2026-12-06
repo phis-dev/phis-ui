@@ -5,6 +5,7 @@ import {
   PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_BILLING_RUNTIME_MODULE_ID,
   PHI_BILLING_SERIES_RESOURCE_KEY,
+  PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
 } from "./ids";
 
 const KIND_OPTIONS = [
@@ -29,6 +30,20 @@ const PAYMENT_STATE_OPTIONS = [
   { value: "written-off", label: "Written off" },
 ];
 
+/** The payment state as a reader is told it: Core's, and `overdue` for one still open past its due date. */
+const PAYMENT_STATUS_OPTIONS = [
+  ...PAYMENT_STATE_OPTIONS.slice(0, 2),
+  { value: "overdue", label: "Overdue" },
+  ...PAYMENT_STATE_OPTIONS.slice(2),
+];
+
+const SETTLEMENT_METHOD_OPTIONS = [
+  { value: "transfer", label: "Bank transfer" },
+  { value: "cash", label: "Cash" },
+  { value: "offset", label: "Offset" },
+  { value: "other", label: "Other" },
+];
+
 /** A document's list fields as a row speaks them (`services/documents-table.tsx`), for both resources. */
 const DOCUMENT_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "id", title: "ID", type: "string", required: true },
@@ -46,6 +61,20 @@ const DOCUMENT_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "presentment", title: "Paid as", type: "json" },
   { key: "status", title: "State", type: "enum", options: STATUS_OPTIONS },
   { key: "paymentState", title: "Payment", type: "enum", options: PAYMENT_STATE_OPTIONS },
+  // Core's state, or `overdue` where it is still open past `dueAt`.
+  { key: "paymentStatus", title: "Payment state", type: "enum", options: PAYMENT_STATUS_OPTIONS },
+  // `content.payment.dueAt` as the list answers it, for an invoice or a reminder: the day in the Site's zone.
+  { key: "dueAt", title: "Due", type: "date" },
+  // `PhisPaymentMoney`: what is still open (total, less credit notes and settlements), while it is open.
+  { key: "openAmount", title: "Open", type: "json" },
+  // The same in the Page's words ("CHF 12.50 open"), from the binding's `openText`.
+  { key: "openLabel", title: "Open (line)", type: "string" },
+  // `PhisPaymentMoney`: what the invoice's credit notes take off, where they take anything.
+  { key: "credited", title: "Credited", type: "json" },
+  // Where the person pays it online (the person's own list only; Core answers it for an open document).
+  { key: "payPath", title: "Pay online", type: "string" },
+  // A merchant's document with something open, which Accounting records a payment for or writes off.
+  { key: "settleable", title: "Open for a payment", type: "boolean" },
   // `PhisBillingDocumentFlag` as one tag each: `voided`, `credited`, `detached`.
   { key: "marks", title: "Marks", type: "json" },
   // The number of the invoice a credit note or reminder refers to, where the listing has read it.
@@ -68,8 +97,13 @@ const DOCUMENT_DETAIL_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "seller", title: "Seller", type: "string" },
   { key: "buyer", title: "Buyer", type: "string" },
   { key: "lines", title: "Lines", type: "string" },
-  { key: "dueAt", title: "Due", type: "datetime" },
   { key: "notes", title: "Notes", type: "string" },
+  // The money received, one line each: day, amount, method, reference, who recorded it.
+  { key: "settlementLines", title: "Payments received", type: "string" },
+  // The write-off: day, reason, who recorded it.
+  { key: "writtenOffLine", title: "Written off", type: "string" },
+  // The reminders of an invoice, one line each: number, level and new due date.
+  { key: "reminderLines", title: "Reminders", type: "string" },
   // A Provider's document whose fetching was given up: Retry starts it again.
   { key: "retryable", title: "Can be fetched again", type: "boolean" },
 ];
@@ -151,6 +185,33 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             visibleWhen: { source: "row", valuePath: "retryable", operator: "truthy" },
           },
         ],
+      },
+      {
+        resourceKey: PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
+        title: "A document's payment or write-off",
+        rowIdentityPath: "id",
+        recordRead: true,
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "document", title: "Document", type: "string" },
+          { key: "total", title: "Total", type: "string" },
+          { key: "open", title: "Open", type: "string" },
+          // The day a payment starts from: today in the Site's time zone.
+          { key: "at", title: "Received on", type: "date" },
+          // What is open, in minor units, as Core takes `minor`.
+          { key: "minor", title: "Amount", type: "string" },
+          { key: "method", title: "Method", type: "enum", options: SETTLEMENT_METHOD_OPTIONS },
+          { key: "reference", title: "Reference", type: "string" },
+          // New for every read, so one dialog's repeated submits are one payment and two dialogs are two.
+          { key: "idempotencyKey", title: "Idempotency key", type: "string" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [],
       },
     ],
   },

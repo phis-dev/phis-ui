@@ -307,9 +307,38 @@ export function readPhiAntdFormContextPatchRule(dir = process.cwd()) {
 }
 
 /**
+ * The smallest client chunk Turbopack keeps on its own rather than merging into each chunk that uses it
+ * (`experimental.turbopackChunking.minChunkSize`), in bytes of minified code.
+ *
+ * Next 16.5 minifies every module before chunking (`experimental.turbopackMinifyBeforeChunking`, on by
+ * default) and counts the thresholds in minified bytes from then on, with `minChunkSize` at 20,000. The
+ * menu behind every Dropdown (`@rc-component/menu`) is 19,280 bytes minified: below the threshold, it was
+ * no longer a chunk of its own but copied into each of its users -- the locale switch, the account
+ * Widget and the header navigation, three copies on a page with all three (+39.5 kB raw, +14 kB
+ * compressed on the contact page, measured 06.12.2026). Under Next 16.4 it was one shared chunk.
+ *
+ * 16,000 keeps it shared with a sixth of margin for the menu shrinking in a release, and stays close to
+ * Next's default: only a shared group between 16,000 and 20,000 bytes is kept apart now that was merged
+ * before, so the number of requests barely moves. The minification before chunking stays on.
+ */
+export const PHI_TURBOPACK_MIN_CHUNK_SIZE = 16_000;
+
+/**
+ * The chunking `withPhiNextConfig` sets, under what the Site sets itself: the Site's own
+ * `turbopackChunking` keys win. A Site that turns minification before chunking off counts in unminified
+ * bytes, where Next's own defaults (2.5 times larger) apply and this value would be too small, so it is
+ * left out there.
+ */
+export function readPhiTurbopackChunking(experimental = {}) {
+  if (experimental.turbopackMinifyBeforeChunking === false) return experimental.turbopackChunking;
+  return { minChunkSize: PHI_TURBOPACK_MIN_CHUNK_SIZE, ...experimental.turbopackChunking };
+}
+
+/**
  * A Site's `next.config`, with `@phis/ui/antd-static.css` resolved to the structure generated for its
- * Ant Design, and the Site's own public host allowed to reach the dev server. `dir` is the Site's root,
- * the directory its `package.json` is in.
+ * Ant Design, the Site's own public host allowed to reach the dev server, and Turbopack's client chunking
+ * set so that shared Control code stays one chunk (`PHI_TURBOPACK_MIN_CHUNK_SIZE`). `dir` is the Site's
+ * root, the directory its `package.json` is in.
  */
 export function withPhiNextConfig(nextConfig, { dir = process.cwd() } = {}) {
   // Turbopack takes no absolute path as an alias target; a relative one is read from the Site's root.
@@ -319,9 +348,14 @@ export function withPhiNextConfig(nextConfig, { dir = process.cwd() } = {}) {
     ...(nextConfig.allowedDevOrigins ?? []),
     ...(publicHost ? [publicHost] : []),
   ])];
+  const turbopackChunking = readPhiTurbopackChunking(nextConfig.experimental);
   return {
     ...nextConfig,
     ...(allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
+    experimental: {
+      ...nextConfig.experimental,
+      ...(turbopackChunking ? { turbopackChunking } : {}),
+    },
     turbopack: {
       ...nextConfig.turbopack,
       rules: {

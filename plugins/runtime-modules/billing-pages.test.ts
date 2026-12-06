@@ -16,7 +16,7 @@ import {
 } from "./descriptor-compiler";
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./billing/data-providers";
 import { PHI_BILLING_RUNTIME_MODULE_DEFINITION } from "./billing/definition";
-import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID } from "./billing/ids";
+import { PHI_BILLING_FORM_IDS, PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID } from "./billing/ids";
 import { PHI_TAXES_RUNTIME_MODULE_ID } from "./taxes/ids";
 import { PHI_BILLING_RUNTIME_MODULE_ROUTES } from "./billing/presets";
 import { PHI_BILLING_RUNTIME_MODULE_FORMS } from "./billing/forms";
@@ -141,15 +141,46 @@ describe("the Billing Module", () => {
     }
   });
 
-  it("opens a document's details, opens and downloads it, and retries a failed fetch, in Accounting", async () => {
+  it("opens a document's details, opens and downloads it, retries a failed fetch, and records a payment or writes off, in Accounting", async () => {
     const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments);
     const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
-    const config = table.config as { features: { actions: { row: { key: string; confirm?: unknown }[] }; filters: { key: string }[] } };
-    expect(config.features.actions.row.map((action) => action.key)).toEqual(["view", "open", "download", "retry"]);
+    const config = table.config as {
+      features: { actions: { row: { key: string; confirm?: unknown; visibleWhen?: unknown }[] }; filters: { key: string }[] };
+    };
+    expect(config.features.actions.row.map((action) => action.key)).toEqual(["view", "open", "download", "retry", "settle", "writeOff"]);
     expect(config.features.actions.row.find((action) => action.key === "retry")?.confirm).toBeDefined();
+    for (const key of ["settle", "writeOff"]) {
+      expect(config.features.actions.row.find((action) => action.key === key)?.visibleWhen)
+        .toEqual({ source: "row", valuePath: "settleable", operator: "truthy" });
+    }
     expect(config.features.filters.map((filter) => filter.key))
       .toEqual(["userId", "issuerKind", "issuer", "kinds", "source", "period", "status", "paymentState"]);
-    expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["view"]);
+    expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["view", "settle", "writeOff"]);
+    // Each Form opens on the document's settlement record, named in the dialog's title.
+    const forms = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
+      .map((widget) => widget.config as { formId: string; source: { resourceKey: string }; openActionKey: string });
+    expect(forms.map((form) => [form.formId, form.source.resourceKey, form.openActionKey])).toEqual([
+      [PHI_BILLING_FORM_IDS.settlementRecord, "settlement", "settle"],
+      [PHI_BILLING_FORM_IDS.writeOff, "settlement", "writeOff"],
+    ]);
+  });
+
+  it("shows the person's own documents with what is open and due, and leads to paying online where Core answers a payPath", async () => {
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.appDocuments);
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const config = table.config as {
+      presentation: { columns: { key: string; fieldKey: string; secondary?: { fieldKey: string } }[] };
+      features: { actions: { row: Record<string, unknown>[] } };
+    };
+    expect(config.presentation.columns.find((column) => column.key === "paymentState"))
+      .toMatchObject({ fieldKey: "paymentStatus", secondary: { fieldKey: "openLabel" } });
+    expect(config.presentation.columns.map((column) => column.key)).toEqual(expect.arrayContaining(["dueAt", "credited"]));
+    expect(config.features.actions.row.find((action) => action.key === "pay")).toMatchObject({
+      execution: "link",
+      hrefPath: "payPath",
+      newTab: true,
+      visibleWhen: { source: "row", valuePath: "payPath", operator: "truthy" },
+    });
   });
 
   it("adds, changes and replaces a series in dialogs of its Forms, and closes one after asking", async () => {
@@ -157,7 +188,7 @@ describe("the Billing Module", () => {
     expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "edit", "replace"]);
     const forms = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
       .map((widget) => (widget.config as { formId: string }).formId);
-    expect(forms).toEqual(PHI_BILLING_RUNTIME_MODULE_FORMS.map((form) => form.formId));
+    expect(forms).toEqual([PHI_BILLING_FORM_IDS.seriesCreate, PHI_BILLING_FORM_IDS.seriesEdit, PHI_BILLING_FORM_IDS.seriesReplace]);
     expect(checkPhiPresetForms(PHI_BILLING_RUNTIME_MODULE_FORMS)).toEqual([]);
   });
 });

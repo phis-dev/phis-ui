@@ -113,6 +113,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "form-handler/billing-series-create": ["billing", "series-create"],
   "form-handler/billing-series-edit": ["billing", "series-edit"],
   "form-handler/billing-series-replace": ["billing", "series-replace"],
+  "form-handler/billing-settlement-record": ["billing", "settlement-record"],
+  "form-handler/billing-write-off": ["billing", "write-off"],
   // The Taxes Module's Forms, relayed to Core's Accounting > Taxes routes and its Settings route.
   "form-handler/taxes-change-open": ["taxes", "change-open"],
   "form-handler/taxes-change-replace": ["taxes", "change-replace"],
@@ -176,6 +178,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "forms/billing/series-create": ["billing", "series-create"],
   "forms/billing/series-edit": ["billing", "series-edit"],
   "forms/billing/series-replace": ["billing", "series-replace"],
+  "forms/billing/settlement-record": ["billing", "settlement-record"],
+  "forms/billing/write-off": ["billing", "write-off"],
   "forms/taxes/change-open": ["taxes", "change-open"],
   "forms/taxes/change-replace": ["taxes", "change-replace"],
   "forms/taxes/change-close": ["taxes", "change-close"],

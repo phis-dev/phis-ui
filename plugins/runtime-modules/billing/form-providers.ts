@@ -26,11 +26,14 @@ export const PHI_BILLING_FORM_HANDLER_KEYS = {
   seriesCreate: "site.billing.series-create",
   seriesEdit: "site.billing.series-edit",
   seriesReplace: "site.billing.series-replace",
+  settlementRecord: "site.billing.settlement-record",
+  writeOff: "site.billing.write-off",
 } as const;
 
 /*
- * Relayed to Core's Accounting routes with the session: who may define series -- the Site roles Admin and
- * Accountant, never a Maintainer -- and what a series may become is Core's to settle there.
+ * Relayed to Core's Accounting routes with the session: who may define series and record money -- the Site
+ * roles Admin and Accountant, never a Maintainer -- and what a series or a document may become is Core's to
+ * settle there.
  */
 const relay = {
   phase: "submit",
@@ -69,5 +72,23 @@ export const PHI_BILLING_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
     handlerKey: PHI_BILLING_FORM_HANDLER_KEYS.seriesReplace,
     method: "POST",
     upstreamPath: "/api/site/accounting/billing-series",
+  },
+  {
+    ...relay,
+    key: createPhiSharedFormProviderKey("handler", "billing-settlement-record"),
+    ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
+    title: "Record money received for a billing document",
+    handlerKey: PHI_BILLING_FORM_HANDLER_KEYS.settlementRecord,
+    method: "POST",
+    upstreamPath: "/api/site/accounting/billing-documents/{id}/settlements",
+  },
+  {
+    ...relay,
+    key: createPhiSharedFormProviderKey("handler", "billing-write-off"),
+    ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
+    title: "Write off what is open of a billing document",
+    handlerKey: PHI_BILLING_FORM_HANDLER_KEYS.writeOff,
+    method: "POST",
+    upstreamPath: "/api/site/accounting/billing-documents/{id}/write-off",
   },
 ] satisfies readonly PhiFormHandlerProviderDescriptor[];

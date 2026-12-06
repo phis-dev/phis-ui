@@ -25,6 +25,7 @@ import {
   PHI_BILLING_DOCUMENT_PARAM_KEYS,
   PHI_BILLING_DOCUMENT_RESOURCE_KEYS,
   PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS,
+  PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
 } from "../ids";
 
 const ACCOUNT_PATH = "/api/site/account/billing-documents";
@@ -33,7 +34,22 @@ const ACCOUNTING_PATH = "/api/site/accounting/billing-documents";
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
-type ListedDocument = Omit<PhisBillingDocument, "content"> & { content?: PhisBillingDocumentContent | null };
+/*
+ * A list row as Core answers it: the document without its content (the staff record has it), and `payPath`,
+ * where the person pays it online (their own list only). Settlements, the write-off, `dueAt` and
+ * `creditedMinor` are read as optional: a row without them shows nothing for them.
+ */
+type ListedDocument = Omit<PhisBillingDocument, "content" | "settlements" | "writtenOff" | "dueAt" | "creditedMinor"> & {
+  content?: PhisBillingDocumentContent | null;
+  settlements?: PhisBillingDocument["settlements"];
+  writtenOff?: PhisBillingDocument["writtenOff"];
+  dueAt?: string | null;
+  creditedMinor?: string;
+  payPath?: string | null;
+};
+
+/** The payment states that leave something open: the ones a payment is recorded for or written off. */
+const OPEN_STATES: ReadonlySet<string> = new Set(["open", "partially-paid"]);
 
 /*
  * The numbers of the documents this Provider answered, by id: a credit note or a reminder names its
@@ -79,14 +95,60 @@ function readMarks(flags: number) {
   ];
 }
 
+/** A text the Page hands its binding (`PHI_BILLING_DOCUMENT_PARAM_KEYS`), or the English where it hands none. */
+function readParamText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
+  const value = params?.[key];
+  return typeof value === "string" && value.includes("%1") ? value : fallback;
+}
+
 function readForInvoiceText(params: Record<string, unknown> | undefined) {
-  const value = params?.[PHI_BILLING_DOCUMENT_PARAM_KEYS.forInvoiceText];
-  return typeof value === "string" && value.includes("%1") ? value : "For invoice %1";
+  return readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.forInvoiceText, "For invoice %1");
+}
+
+/** An instant as the day it falls on in the Site's time zone, `YYYY-MM-DD`, as a day field and renderer take it. */
+function dayIn(value: string | number | null, timeZone: string) {
+  if (value === null) return null;
+  const time = typeof value === "number" ? value : Date.parse(value);
+  if (!Number.isFinite(time)) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(time);
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** What is still open of a document with a payment state that leaves something open, in minor units; else null. */
+function readOpenMinor(document: ListedDocument) {
+  const state = document.paymentState;
+  if (!state || !OPEN_STATES.has(state.state)) return null;
+  try {
+    const open = BigInt(document.total.minor) - BigInt(document.creditedMinor ?? "0") - BigInt(state.paidMinor);
+    return open > BigInt(0) ? open.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Core's payment state, or `overdue` for one that leaves something open past its due date. */
+function readPaymentStatus(document: ListedDocument, now: number) {
+  const state = document.paymentState?.state ?? null;
+  if (state === null || !OPEN_STATES.has(state) || !document.dueAt) return state;
+  const due = Date.parse(document.dueAt);
+  return Number.isFinite(due) && due < now ? "overdue" : state;
 }
 
 /** One document as a row of either list: Core's list fields and what the Page reads off them. */
-export function toPhiBillingDocumentRow(document: ListedDocument, params?: Record<string, unknown>): Record<string, unknown> {
+export function toPhiBillingDocumentRow(
+  document: ListedDocument,
+  params?: Record<string, unknown>,
+  locale = "en",
+  timeZone = "UTC",
+  now = Date.now(),
+): Record<string, unknown> {
   const correctsNumber = document.correctsId ? numbersById.get(document.correctsId) ?? null : null;
+  const openMinor = readOpenMinor(document);
+  const openAmount = openMinor === null ? null : { currency: document.total.currency, minor: openMinor };
+  const credited = document.creditedMinor && document.creditedMinor !== "0"
+    ? { currency: document.total.currency, minor: document.creditedMinor }
+    : null;
   return {
     id: document.id,
     kind: document.kind,
@@ -102,6 +164,17 @@ export function toPhiBillingDocumentRow(document: ListedDocument, params?: Recor
     presentment: document.presentment,
     status: document.status,
     paymentState: document.paymentState?.state ?? null,
+    paymentStatus: readPaymentStatus(document, now),
+    dueAt: document.dueAt ? dayIn(document.dueAt, timeZone) : null,
+    openAmount,
+    openLabel: openAmount
+      ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.openText, "%1 open").replace("%1", formatPhisMoney(openAmount, locale))
+      : null,
+    credited,
+    payPath: typeof document.payPath === "string" && document.payPath ? document.payPath : null,
+    // Accounting records a payment for a merchant's document, or writes it off, while something is open.
+    settleable: document.issuer.kind === "merchant" && openMinor !== null &&
+      document.status !== "voided" && document.status !== "failed",
     marks: readMarks(document.flags),
     correctsNumber,
     correctsLabel: correctsNumber ? readForInvoiceText(params).replace("%1", correctsNumber) : null,
@@ -168,7 +241,11 @@ async function queryDocuments(request: PhiTableProviderQueryRequest): Promise<Ph
   if (!reply.ok) throw readRefusal(reply, "The billing documents");
   const { documents, cursor } = readListAnswer(reply.payload);
   for (const document of documents) if (document.number) numbersById.set(document.id, document.number);
-  return { rows: documents.map((document) => toPhiBillingDocumentRow(document, request.params)), nextCursor: cursor };
+  const now = Date.now();
+  return {
+    rows: documents.map((document) => toPhiBillingDocumentRow(document, request.params, request.locale, request.timeZone, now)),
+    nextCursor: cursor,
+  };
 }
 
 function formatParty(party: PhisBillingParty | null) {
@@ -194,10 +271,65 @@ function formatFile(file: ListedDocument["file"], locale: string) {
   return `${file.contentType === "application/pdf" ? "PDF" : "HTML"}, ${kilobytes} KB`;
 }
 
+/** A day as the reader reads it, in the Site's time zone. */
+function formatDay(value: string, locale: string, timeZone: string) {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(time) : value;
+}
+
+function readMethodText(params: Record<string, unknown> | undefined, method: string) {
+  const texts = params?.[PHI_BILLING_DOCUMENT_PARAM_KEYS.methodTexts];
+  const text = isPhiRecord(texts) ? texts[method] : undefined;
+  return typeof text === "string" && text ? text : method;
+}
+
+function recordedBy(params: Record<string, unknown> | undefined, subject: string | null) {
+  return subject ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.recordedByText, "Recorded by %1").replace("%1", subject) : null;
+}
+
+/*
+ * The money received, one line each, oldest first: the day, the amount, how it came, the bank's or payer's
+ * reference and who recorded it. `recordedBy` is the person's subject as Core answers it; Core names nobody
+ * in the document's answer.
+ */
+function formatSettlements(document: ListedDocument, locale: string, timeZone: string, params?: Record<string, unknown>) {
+  const settlements = document.settlements ?? [];
+  if (settlements.length === 0) return null;
+  return settlements.map((settlement) => [
+    formatDay(settlement.at, locale, timeZone),
+    formatPhisMoney({ currency: document.total.currency, minor: settlement.minor }, locale),
+    readMethodText(params, settlement.method),
+    settlement.reference,
+    recordedBy(params, settlement.recordedBy),
+  ].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" · ")).join("\n");
+}
+
+function formatWriteOff(document: ListedDocument, locale: string, timeZone: string, params?: Record<string, unknown>) {
+  const writtenOff = document.writtenOff;
+  if (!writtenOff) return null;
+  return [formatDay(writtenOff.at, locale, timeZone), writtenOff.reason, recordedBy(params, writtenOff.recordedBy)]
+    .filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" · ");
+}
+
+/** An invoice's reminders, one line each: the number, the level and the new due date. Null for none. */
+function formatReminders(corrections: readonly ListedDocument[], locale: string, timeZone: string, params?: Record<string, unknown>) {
+  const reminders = corrections.filter((entry) => entry.kind === "reminder");
+  if (reminders.length === 0) return null;
+  return reminders.map((reminder) => {
+    const level = reminder.content?.reminder?.level;
+    const due = reminder.dueAt ?? reminder.content?.payment?.dueAt ?? null;
+    const terms = typeof level === "number" && due
+      ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.reminderText, "Level %1, due %2")
+        .replace("%1", String(level)).replace("%2", formatDay(due, locale, timeZone))
+      : null;
+    return [reminder.number ?? reminder.label, terms].filter(Boolean).join(" · ");
+  }).join("\n");
+}
+
 /**
  * One document for the staff record: the list row, and what only the detail answers -- the structured
  * content written out, the file, the series it was numbered from, the invoice it refers to, the credit notes
- * and reminders that refer to it, and why it was voided.
+ * and reminders that refer to it, the money received and a write-off, and why it was voided.
  */
 export function toPhiBillingDocumentRecord(answer: {
   document: ListedDocument;
@@ -205,12 +337,12 @@ export function toPhiBillingDocumentRecord(answer: {
   corrected: ListedDocument | null;
   series: { label: string; template: string } | null;
   voidReason: string | null;
-}, locale: string, params?: Record<string, unknown>): Record<string, unknown> {
+}, locale: string, params?: Record<string, unknown>, timeZone = "UTC"): Record<string, unknown> {
   const { document } = answer;
   const content = document.content ?? null;
   const correctsNumber = answer.corrected?.number ?? null;
   return {
-    ...toPhiBillingDocumentRow(document, params),
+    ...toPhiBillingDocumentRow(document, params, locale, timeZone),
     correctsNumber,
     correctsLabel: correctsNumber ? readForInvoiceText(params).replace("%1", correctsNumber) : null,
     fileLabel: formatFile(document.file, locale),
@@ -222,22 +354,55 @@ export function toPhiBillingDocumentRecord(answer: {
     seller: content ? formatParty(content.seller) : null,
     buyer: content ? formatParty(content.buyer) : null,
     lines: content ? formatLines(content, locale) : null,
-    dueAt: content?.payment?.dueAt ?? null,
+    dueAt: dayIn(document.dueAt ?? content?.payment?.dueAt ?? null, timeZone),
     notes: content?.notes ?? null,
+    settlementLines: formatSettlements(document, locale, timeZone, params),
+    writtenOffLine: formatWriteOff(document, locale, timeZone, params),
+    reminderLines: formatReminders(answer.corrections, locale, timeZone, params),
     retryable: document.status === "failed" && document.source.kind === "provider",
   };
 }
 
-async function readDocumentRecord({ resourceKey, rowIdentity, locale, params, signal }: PhiTableProviderRecordRequest) {
-  if (resourceKey !== PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site || typeof rowIdentity !== "string" || !rowIdentity) {
-    throw new PhiTableProviderError("record-not-found", "A billing document is read by its id, in Accounting.");
-  }
-  const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(rowIdentity)}`, { signal });
-  if (reply.status === 404) throw new PhiTableProviderError("record-not-found", `No billing document ${rowIdentity}.`);
+/**
+ * One merchant document as Accounting's payment and write-off Forms open on it: its line, its total and what
+ * is open, today as the day the money arrived, what is open as the amount (minor units, as Core takes
+ * `minor`), a bank transfer as the method, and an idempotency key made for this read -- each dialog that
+ * opens reads anew, so one dialog's repeated submits are one payment and a second dialog is a second.
+ */
+export function toPhiBillingSettlementRecord(document: ListedDocument, locale: string, timeZone: string, idempotencyKey: string) {
+  const openMinor = readOpenMinor(document);
+  return {
+    id: document.id,
+    document: [document.number, document.label].filter(Boolean).join(" · "),
+    total: formatPhisMoney(document.total, locale),
+    open: openMinor === null ? null : formatPhisMoney({ currency: document.total.currency, minor: openMinor }, locale),
+    at: dayIn(Date.now(), timeZone),
+    minor: openMinor,
+    method: "transfer",
+    reference: null,
+    idempotencyKey,
+  };
+}
+
+async function readStaffDocument(id: string, signal: AbortSignal) {
+  const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(id)}`, { signal });
+  if (reply.status === 404) throw new PhiTableProviderError("record-not-found", `No billing document ${id}.`);
   if (!reply.ok) throw readRefusal(reply, "The billing document");
   const payload = reply.payload;
   if (!isPhiRecord(payload) || !isListedDocument(payload.document) || !Array.isArray(payload.corrections)) {
     throw new PhiTableProviderError("invalid-response", "The billing document answer is not in the shape Core states.");
+  }
+  return payload as Record<string, unknown> & { document: ListedDocument; corrections: unknown[] };
+}
+
+async function readDocumentRecord({ resourceKey, rowIdentity, locale, timeZone, params, signal }: PhiTableProviderRecordRequest) {
+  const staff = resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site || resourceKey === PHI_BILLING_SETTLEMENT_RESOURCE_KEY;
+  if (!staff || typeof rowIdentity !== "string" || !rowIdentity) {
+    throw new PhiTableProviderError("record-not-found", "A billing document is read by its id, in Accounting.");
+  }
+  const payload = await readStaffDocument(rowIdentity, signal);
+  if (resourceKey === PHI_BILLING_SETTLEMENT_RESOURCE_KEY) {
+    return toPhiBillingSettlementRecord(payload.document, locale, timeZone, crypto.randomUUID());
   }
   return toPhiBillingDocumentRecord({
     document: payload.document,
@@ -247,7 +412,7 @@ async function readDocumentRecord({ resourceKey, rowIdentity, locale, params, si
       ? { label: payload.series.label, template: payload.series.template }
       : null,
     voidReason: typeof payload.voidReason === "string" ? payload.voidReason : null,
-  }, locale, params);
+  }, locale, params, timeZone);
 }
 
 /**

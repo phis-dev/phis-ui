@@ -20,9 +20,18 @@ export declare function readPhiSitePublicHost(dir?: string): string | null;
 /** The Turbopack rule patching Ant Design 6.7's Form context import, or `null` for any other Ant Design. */
 export declare function readPhiAntdFormContextPatchRule(dir?: string): Record<string, unknown> | null;
 
+/** The smallest client chunk Turbopack keeps on its own, in minified bytes (`turbopackChunking.minChunkSize`). */
+export declare const PHI_TURBOPACK_MIN_CHUNK_SIZE: number;
+
+/** The `turbopackChunking` `withPhiNextConfig` sets, the Site's own keys over it; none where minification before chunking is off. */
+export declare function readPhiTurbopackChunking(
+  experimental?: NextConfig["experimental"],
+): NonNullable<NextConfig["experimental"]>["turbopackChunking"];
+
 /**
  * A Site's `next.config`, with `@phis/ui/antd-static.css` resolved to the structure generated for its
- * Ant Design. `dir` is the Site's root, the directory its `package.json` is in.
+ * Ant Design and Turbopack's client chunking set (`PHI_TURBOPACK_MIN_CHUNK_SIZE`). `dir` is the Site's
+ * root, the directory its `package.json` is in.
  */
 export declare function withPhiNextConfig<T extends NextConfig>(
   nextConfig: T,

@@ -11,10 +11,19 @@ type Labels = Awaited<ReturnType<typeof getPhiBillingDocumentLabels>>;
  */
 
 const STATUS_COLORS = { pending: "processing", available: "success", voided: "default", failed: "error" } as const;
-const PAYMENT_COLORS = { open: "warning", "partially-paid": "processing", paid: "success", "written-off": "default" } as const;
+const PAYMENT_COLORS = {
+  open: "warning",
+  "partially-paid": "processing",
+  overdue: "error",
+  paid: "success",
+  "written-off": "default",
+} as const;
 const MARK_COLORS = { voided: "default", credited: "processing", detached: "warning" } as const;
 
-/** The columns of a document list: date, kind, number, description, issuer, total, state, payment. */
+/**
+ * The columns of a document list: date, kind, number, description, issuer, total, state, payment and due
+ * date. The payment is Core's state, or overdue past the due date, with what is still open under it.
+ */
 export function buildPhiBillingDocumentColumns(labels: Labels, extra: readonly PhiTableColumnDefinition[] = []): PhiTableColumnDefinition[] {
   return [
     { key: "issuedAt", fieldKey: "issuedAt", title: labels.columns.date, renderer: "datetime", sizing: { mode: "content" } },
@@ -50,13 +59,15 @@ export function buildPhiBillingDocumentColumns(labels: Labels, extra: readonly P
     },
     {
       key: "paymentState",
-      fieldKey: "paymentState",
+      fieldKey: "paymentStatus",
       title: labels.columns.payment,
       renderer: "badge",
-      valueMap: labels.paymentStates,
+      valueMap: labels.paymentStatuses,
       tagColorMap: PAYMENT_COLORS,
+      secondary: { fieldKey: "openLabel" },
       sizing: { mode: "content" },
     },
+    { key: "dueAt", fieldKey: "dueAt", title: labels.columns.due, renderer: "date", sizing: { mode: "content" } },
     ...extra,
   ];
 }
@@ -81,7 +92,13 @@ export function buildPhiBillingDocumentFooter(labels: Labels): PhiTableFooterCon
 
 /** What the Provider is told by the Page: the words it writes into a row (`services/documents-table.tsx`). */
 export function buildPhiBillingDocumentParams(labels: Labels) {
-  return { [PHI_BILLING_DOCUMENT_PARAM_KEYS.forInvoiceText]: labels.forInvoice };
+  return {
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.forInvoiceText]: labels.forInvoice,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.openText]: labels.openText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.methodTexts]: labels.methods,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.reminderText]: labels.reminderText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.recordedByText]: labels.recordedByText,
+  };
 }
 
 /** Open (in a tab of its own) and Download, each through a signed address Core gives for the one document. */

@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PhisBillingDocumentFlag, PhisBillingNumberSeriesFlag } from "@phis/contracts/billing";
+import { formatPhisMoney } from "@phis/contracts/payments";
 
 import {
   PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION,
   toPhiBillingDocumentRecord,
   toPhiBillingDocumentRow,
+  toPhiBillingSettlementRecord,
 } from "./documents-table";
 import { toPhiBillingSeriesRow } from "./series-table";
 
@@ -131,13 +133,106 @@ describe("the billing documents Provider", () => {
     expect(record).toMatchObject({
       seller: "Phisys AG · Weg 1 · 8000 Zürich, CH",
       buyer: null,
-      dueAt: "2026-12-27T00:00:00.000Z",
+      // The day it falls on in the Site's zone, as the `date` renderer takes it.
+      dueAt: "2026-12-27",
       seriesLabel: "Invoices (PHI-{YY}{xxxxx})",
       correctionNumbers: ["PHI-2600043"],
       fileLabel: "PDF, 20 KB",
       retryable: true,
     });
     expect(String(record.lines)).toContain("Pro");
+  });
+
+  it("says how far a document is paid: what is open, overdue past its due date, credited, and where to pay it online", () => {
+    const now = Date.parse("2026-12-06T12:00:00.000Z");
+    const open = document({
+      total: { currency: "CHF", minor: "10000" },
+      creditedMinor: "2000",
+      paymentState: { state: "partially-paid", paidMinor: "3000", at: "2026-12-01T10:00:00.000Z" },
+      dueAt: "2026-12-10T00:00:00.000Z",
+      payPath: "/api/v1/addons/phis/shop/pay?documentId=x",
+    });
+    const params = { openText: "%1 open" };
+    expect(toPhiBillingDocumentRow(open as never, params, "en", "UTC", now)).toMatchObject({
+      paymentState: "partially-paid",
+      paymentStatus: "partially-paid",
+      dueAt: "2026-12-10",
+      openAmount: { currency: "CHF", minor: "5000" },
+      openLabel: `${formatPhisMoney({ currency: "CHF", minor: "5000" }, "en")} open`,
+      credited: { currency: "CHF", minor: "2000" },
+      payPath: "/api/v1/addons/phis/shop/pay?documentId=x",
+      settleable: true,
+    });
+    // Past its due date, still open: overdue.
+    expect(toPhiBillingDocumentRow(open as never, params, "en", "UTC", Date.parse("2026-12-11T00:00:00.000Z")))
+      .toMatchObject({ paymentStatus: "overdue", paymentState: "partially-paid" });
+    // Paid: nothing open, nothing to record, and Core answers no payPath.
+    expect(toPhiBillingDocumentRow(document({ creditedMinor: "0" }) as never, params, "en", "UTC", now)).toMatchObject({
+      paymentStatus: "paid", openAmount: null, openLabel: null, credited: null, payPath: null, settleable: false,
+    });
+    // A Provider's document is never recorded by hand.
+    expect(toPhiBillingDocumentRow(document({
+      issuer: { kind: "provider", name: "Stripe", taxId: null },
+      paymentState: { state: "open", paidMinor: "0", at: "2026-11-27T10:00:00.000Z" },
+    }) as never, params, "en", "UTC", now)).toMatchObject({ paymentStatus: "open", settleable: false });
+  });
+
+  it("writes the money received, a write-off and an invoice's reminders into the staff record", () => {
+    const record = toPhiBillingDocumentRecord({
+      document: document({
+        paymentState: { state: "written-off", paidMinor: "1000", at: "2026-12-05T10:00:00.000Z" },
+        settlements: [{
+          at: "2026-12-01T10:00:00.000Z", minor: "1000", method: "transfer", paymentId: null, reference: "BANK-1",
+          recordedBy: "s-7", recordedAt: "2026-12-01T11:00:00.000Z",
+        }],
+        writtenOff: { at: "2026-12-05T10:00:00.000Z", reason: "Insolvent", recordedBy: "s-7" },
+      }) as never,
+      corrections: [document({
+        id: "r1",
+        kind: "reminder",
+        number: "M-2600001",
+        dueAt: "2026-12-20T00:00:00.000Z",
+        content: { reminder: { level: 1, openMinor: "2600" } },
+      }) as never],
+      corrected: null,
+      series: null,
+      voidReason: null,
+    }, "en", { methodTexts: { transfer: "Bank transfer" }, recordedByText: "Recorded by %1", reminderText: "Level %1, due %2" }, "UTC");
+    expect(record.settlementLines)
+      .toBe(`Dec 1, 2026 · ${formatPhisMoney({ currency: "CHF", minor: "1000" }, "en")} · Bank transfer · BANK-1 · Recorded by s-7`);
+    expect(record.writtenOffLine).toBe("Dec 5, 2026 · Insolvent · Recorded by s-7");
+    expect(record.reminderLines).toBe("M-2600001 · Level 1, due Dec 20, 2026");
+    expect(record.paymentStatus).toBe("written-off");
+  });
+
+  it("opens the payment and write-off Forms on what is open, today, and a key of their own", async () => {
+    const open = document({ paymentState: { state: "open", paidMinor: "600", at: "2026-11-27T10:00:00.000Z" }, creditedMinor: "0" });
+    const record = toPhiBillingSettlementRecord(open as never, "en", "UTC", "key-1");
+    expect(record).toMatchObject({
+      id: open.id,
+      document: "PHI-2600042 · PhiVoice AI Pro, yearly",
+      total: formatPhisMoney({ currency: "CHF", minor: "3600" }, "en"),
+      open: formatPhisMoney({ currency: "CHF", minor: "3000" }, "en"),
+      minor: "3000",
+      method: "transfer",
+      reference: null,
+      idempotencyKey: "key-1",
+    });
+    expect(record.at).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+
+    // Read through the Provider, each opening has a key of its own.
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ document: open, corrections: [], corrected: null, series: null, voidReason: null }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetch);
+    const read = () => PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.readRecord({
+      resourceKey: "settlement", rowIdentity: open.id, locale: "en", timeZone: "UTC", signal: new AbortController().signal,
+    });
+    const [first, second] = await Promise.all([read(), read()]);
+    expect(fetch.mock.calls[0]).toEqual([`/api/site/accounting/billing-documents/${open.id}`, expect.anything()]);
+    expect(first.idempotencyKey).toEqual(expect.any(String));
+    expect(first.idempotencyKey).not.toBe(second.idempotencyKey);
   });
 
   it("opens a document in a tab of its own and downloads one in place, through the address Core signs", async () => {

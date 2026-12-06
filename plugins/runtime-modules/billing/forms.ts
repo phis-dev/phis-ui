@@ -15,6 +15,7 @@ import {
 import { PHI_BILLING_FORM_HANDLER_KEYS } from "./form-providers";
 
 const LABEL_SET_KEY = "@phis/ui/modules/billing/labels/series-form" as const;
+const DOCUMENT_LABEL_SET_KEY = "@phis/ui/modules/billing/labels/document-forms" as const;
 
 /** Core's rule for a series key (phis-server `src/lib/billing/series.ts`), said here so the field answers first. */
 const SERIES_KEY_PATTERN = "^[a-z0-9][a-z0-9-]{0,63}$";
@@ -159,8 +160,124 @@ const SERIES_REPLACE_DESCRIPTOR: PhiFormDescriptor = {
   fields: [hidden("replaces"), keyField(true), LABEL_FIELD, KINDS_FIELD, templateField(false), resetField(false), NEXT_PREVIEW_FIELD, SOURCES_FIELD],
 };
 
+/** The line of the document a dialog acts on, and its amounts: shown, never sent. */
+const show = (key: "document" | "total" | "open", text: string): PhiFormFieldDescriptor => ({
+  key,
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
+  label: label(key, text),
+});
+
+/**
+ * Money received for a merchant document, recorded by hand
+ * (`POST /api/site/accounting/billing-documents/{id}/settlements` with `{ at, minor, method, reference,
+ * idempotencyKey }`). The dialog opens on the document's `settlement` record, which starts it at today, what
+ * is open and a bank transfer, and carries an idempotency key made for that opening: a submit repeated after
+ * a lost answer is the same payment, a second dialog a second one.
+ *
+ * `minor` is a text of digits because Core takes the amount as a string of minor units without its currency;
+ * the `money` field holds `{ currency, minor }`, another shape.
+ */
+const SETTLEMENT_RECORD_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_BILLING_FORM_IDS.settlementRecord,
+  labelSetKey: DOCUMENT_LABEL_SET_KEY,
+  fields: [
+    hidden("id"),
+    show("document", "Document"),
+    show("total", "Total"),
+    show("open", "Open"),
+    {
+      key: "at",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
+      label: label("at", "Received on"),
+      description: label("at_hint", "The day the money arrived, never a day to come."),
+      validation: required("at_required", "Choose the day the money arrived."),
+    },
+    {
+      key: "minor",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+      label: label("minor", "Amount (minor units)"),
+      description: label(
+        "minor_hint",
+        "In the smallest unit of the document's currency, cents or Rappen: 1250 is 12.50. It starts at what is open, and never more.",
+      ),
+      validation: [
+        ...required("minor_required", "Enter the amount received."),
+        {
+          providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.pattern,
+          message: label("minor_pattern", "A whole number of minor units, more than nothing: 1250 for 12.50."),
+          config: { source: "^[1-9][0-9]{0,17}$" },
+        },
+      ],
+    },
+    {
+      key: "method",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("method", "Method"),
+      initialValue: "transfer",
+      options: [
+        { value: "transfer", label: label("method_transfer", "Bank transfer") },
+        { value: "cash", label: label("method_cash", "Cash") },
+        { value: "offset", label: label("method_offset", "Offset") },
+        { value: "other", label: label("method_other", "Other") },
+      ],
+      validation: required("method_required", "Choose how the money came."),
+    },
+    {
+      key: "reference",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+      label: label("reference", "Reference"),
+      description: label("reference_hint", "The bank's or payer's reference, where there is one."),
+      validation: [{
+        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.maxLength,
+        message: label("reference_length", "At most 255 characters."),
+        config: { max: 255 },
+      }],
+    },
+    hidden("idempotencyKey"),
+  ],
+};
+
+/**
+ * What is open of a merchant document given up (`POST .../billing-documents/{id}/write-off` with `{ reason,
+ * idempotencyKey }`), now and by the acting person. Core reverses no tax here: the issuer does, where its
+ * settings say so.
+ */
+const WRITE_OFF_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_BILLING_FORM_IDS.writeOff,
+  labelSetKey: DOCUMENT_LABEL_SET_KEY,
+  fields: [
+    hidden("id"),
+    show("document", "Document"),
+    show("open", "Open"),
+    {
+      key: "reason",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.textarea,
+      label: label("reason", "Reason"),
+      description: label(
+        "reason_hint",
+        "Kept with the document. What is open is given up; no tax is reversed here -- the issuer reverses it where its settings say so.",
+      ),
+      validation: [
+        ...required("reason_required", "Say why it is written off."),
+        {
+          providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.maxLength,
+          message: label("reason_length", "At most 500 characters."),
+          config: { max: 500 },
+        },
+      ],
+    },
+    hidden("idempotencyKey"),
+  ],
+};
+
 const loadLabels = createPhiFormLabelSetLoader(
   () => import("./labels").then((module) => module.getPhiBillingSeriesFormLabels),
+);
+
+const loadDocumentLabels = createPhiFormLabelSetLoader(
+  () => import("./labels").then((module) => module.getPhiBillingDocumentFormLabels),
 );
 
 const form = (
@@ -169,6 +286,8 @@ const form = (
   submitHandlerKey: (typeof PHI_BILLING_FORM_HANDLER_KEYS)[keyof typeof PHI_BILLING_FORM_HANDLER_KEYS],
   title: string,
   description: string,
+  tags: readonly string[] = ["billing", "number-series"],
+  labels = loadLabels,
 ) => definePhiRuntimeModuleForm({
   ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
   areas: ["accounting"],
@@ -178,10 +297,10 @@ const form = (
   title,
   description,
   category: "forms",
-  tags: ["billing", "number-series"],
+  tags: [...tags],
   descriptor,
   submitHandlerKey,
-  loadLabels,
+  loadLabels: labels,
 });
 
 export const PHI_BILLING_RUNTIME_MODULE_FORMS = [
@@ -191,4 +310,10 @@ export const PHI_BILLING_RUNTIME_MODULE_FORMS = [
     "Change a number series", "A number series' label, kinds and allowed Add-ons; its key, template and reset stay."),
   form(PHI_BILLING_FORM_IDS.seriesReplace, SERIES_REPLACE_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.seriesReplace,
     "Replace a number series", "A new series under the same key with a template of its own; the one it replaces is closed."),
+  form(PHI_BILLING_FORM_IDS.settlementRecord, SETTLEMENT_RECORD_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.settlementRecord,
+    "Record a payment", "Money received for a merchant's billing document by hand: the day, the amount, the method and the reference.",
+    ["billing", "settlement"], loadDocumentLabels),
+  form(PHI_BILLING_FORM_IDS.writeOff, WRITE_OFF_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.writeOff,
+    "Write off a billing document", "What is open of a merchant's billing document given up, with the reason kept.",
+    ["billing", "write-off"], loadDocumentLabels),
 ] as const;

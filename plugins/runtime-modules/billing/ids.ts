@@ -35,10 +35,25 @@ export const PHI_BILLING_DOCUMENT_RESOURCE_KEYS = {
 
 export const PHI_BILLING_SERIES_RESOURCE_KEY = "series";
 
+/**
+ * The resource Accounting's payment and write-off Forms open on: one merchant document as those Forms
+ * hold it -- its line, what is open, the day and amount a payment starts from, and a fresh idempotency
+ * key for each time a dialog opens (`services/documents-table.tsx`). Read by record only; no Table lists it.
+ */
+export const PHI_BILLING_SETTLEMENT_RESOURCE_KEY = "settlement";
+
 /** The binding params a document Table hands its Provider: words the Provider writes into a row. */
 export const PHI_BILLING_DOCUMENT_PARAM_KEYS = {
   /** "For invoice %1", the line under a credit note's or a reminder's description. */
   forInvoiceText: "forInvoiceText",
+  /** "%1 open", the line under a payment state that leaves an amount open. */
+  openText: "openText",
+  /** The words of a settlement's method, by method, for the record's payment history. */
+  methodTexts: "methodTexts",
+  /** "Level %1, due %2", a reminder's line in the record of its invoice. */
+  reminderText: "reminderText",
+  /** "Recorded by %1", the end of a settlement's or write-off's line. */
+  recordedByText: "recordedByText",
 } as const;
 
 /** The Pages the Module brings, by the keys their nodes' preset ids are derived from. */
@@ -52,6 +67,8 @@ export const PHI_BILLING_FORM_IDS = {
   seriesCreate: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-create"),
   seriesEdit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-edit"),
   seriesReplace: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-replace"),
+  settlementRecord: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/settlement-record"),
+  writeOff: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/write-off"),
 } as const;
 
 /** The Module's own field type: the next number of a template, a preview Core answers (`forms.ts`). */
