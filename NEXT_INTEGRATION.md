@@ -63,6 +63,12 @@ Encoding is each hop's own, and a proxy door passes none of it on.
   every `set-cookie` are kept. Compression towards the browser is the runtime's (Next compresses route
   handler responses from 16.4.6 on) or nginx's. Passing Core's `content-encoding` on instead produced a
   body labelled twice, or compressed and unlabelled, depending on the Next patch release.
+- Towards the browser, the web server in front of the Site compresses. The snippets `phis site config
+  nginx|apache|caddy` prints do not pass the browser's `accept-encoding` on, so the Site answers
+  uncompressed and the web server picks the encoding -- Brotli where it has it, which Next does not
+  offer. `/_next/static/` does not reach the Site at all: the web server sends it from the release on
+  disk, where `phis update` wrote a `.br` and a `.gz` beside every file worth one. A Site run without a
+  web server in front falls back to Next's own gzip.
 - Every method takes this one way (`net/phi-next-proxy.ts`): a body is streamed to `fetch`, never read
   into memory first, and the answer streams back -- Assets and ranges (`206`, `content-range`), `304`
   with validators, and long answers are passed on as they come. `/api/site/forms` and the Signet route
