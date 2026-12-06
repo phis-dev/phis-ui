@@ -36,4 +36,7 @@ export declare function readPhiTurbopackChunking(
 export declare function withPhiNextConfig<T extends NextConfig>(
   nextConfig: T,
   options?: { dir?: string },
-): T & { turbopack: NonNullable<T["turbopack"]> & { resolveAlias: Record<string, unknown> } };
+): T & {
+  turbopack: NonNullable<T["turbopack"]> & { resolveAlias: Record<string, unknown> };
+  experimental: NonNullable<T["experimental"]> & NonNullable<NextConfig["experimental"]>;
+};

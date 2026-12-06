@@ -85,6 +85,18 @@ Each Area has separate Server and Client package entrypoints:
 
 A Site builds with Next's default bundler, Turbopack, for both `next dev` and `next build`.
 
+The Site's `next.config` goes through `withPhiNextConfig` (`@phis/ui/next/config`), which also sets
+Turbopack's client chunking: `experimental.turbopackChunking.minChunkSize` is `PHI_TURBOPACK_MIN_CHUNK_SIZE`,
+16,000 bytes. Since Next 16.5 Turbopack minifies every module before chunking
+(`experimental.turbopackMinifyBeforeChunking`, on by default and left on) and counts its thresholds in
+minified bytes, Next's default of 20,000 included. Code below that size that several lazily loaded Widgets
+share is no longer a chunk of its own but copied into each of them: the menu behind every Dropdown
+(`@rc-component/menu`, 19,280 bytes minified) was copied three times on a page with the locale switch, the
+account Widget and the header navigation (+39.5 kB raw on the contact page, measured 06.12.2026). 16,000
+keeps such shared Control code apart with some margin and changes nothing for shared code above 20,000 or
+below 16,000. A Site's own `turbopackChunking` keys win over it, and a Site that turns minification before
+chunking off gets Next's own (unminified, 2.5 times larger) defaults instead.
+
 These entrypoints must remain physically separate. A generic Area switch, namespace import, or shared
 index that statically reaches every manifest would merge Admin/Builder implementations back into the
 Public Client graph under App Router and Turbopack.
