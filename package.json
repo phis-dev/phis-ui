@@ -37,7 +37,8 @@
   },
   "sideEffects": [
     "**/*.css",
-    "./components/shell/phi-icon.tsx"
+    "./components/shell/phi-icon.tsx",
+    "./components/controls/phi-text-control-lazy.ts"
   ],
   "exports": {
     ".": {

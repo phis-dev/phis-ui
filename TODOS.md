@@ -291,26 +291,26 @@ file (THREADS.md section 10) leave open:
   Check every submit path (`htmlType`, form footers) before building. An upstream PR moving `isBright` to
   `color-picker/util` would remove the chain alone: ant-design/ant-design#59461 (02.10.).
 
-- **Measure the shared lazy boundaries, and what copies are left (2026-12-06).** /en/contact carried 190.7 kB
-  raw of repeated module copies with Next 16.5 (release-0.11 analysis, CONTACT-GROWTH.md). The Input stack
-  (51.4 kB, search box and Form), the Menu (19.7 kB, three copies), the Dropdown (13.6 kB, two) and
-  `rc-overflow` (6.4 kB, two) now load through one `import()` each (`phi-text-control-adapter.tsx`,
-  `phi-menu-control-adapter.tsx`, NEXT_INTEGRATION.md "Static graph boundary"), and `minChunkSize` is 16,000.
-  Measure them in a production build before anything else here. Then, still open:
-  - the Tooltip group (19.2 kB, three copies): Ant Design's Menu and its `Form.Item` label import Tooltip
-    themselves, so it stands in the Menu adapter's chunk group and in the Form's. Two copies at most now,
-    one if Turbopack keeps the 19.2 kB apart at the new `minChunkSize`;
-  - about 41 kB of small modules each below `minChunkSize` that two or three Widget groups share and
-    Turbopack merges into each instead of spending a request (`requestCost` 80,000): the region/config
-    reader (6.0 kB), the Form's size and grid ranges (5.2 kB), `PhiFormWidgetFrame` with the Card control
-    (3.6 kB), the menu item mapping (1.7 kB, three), the Dropdown wrapper (1.7 kB), Ant Design's responsive
-    observer (2.2 kB) and smaller. Lowering `minChunkSize` further or setting `clusters` for the Public
-    routes would trade them for requests; decide on measurements, not one page;
-  - if the Input chunk is still copied, the cause is a small piece of one group merged into it again; then
-    `maxMergeChunkSize` below its size (about 50,000) keeps a chunk that large from being merged at all;
-  - static importers of the same stacks outside the boundaries: `phi-background-control.tsx` (Input,
-    authoring only) and `rc-tabs` in `PhiTabsControl`, which brings `@rc-component/dropdown` and the menu
-    with it.
+- **What copies are left on a page (measured 2026-12-06, production build, parse.mjs over the chunks a cold load
+  fetched).** The contact page is down from 76.5 kB raw of repeated module copies to 32.4 kB: the Input stack loads
+  once (its `import()` is held by the common manifest, `phi-text-control-lazy.ts`, NEXT_INTEGRATION.md "Static
+  graph boundary"), and the Form's frame and descriptor are one chunk group (`form-widget-render-clients.ts`).
+  Still open, each a small module that two or three Widget groups share and Turbopack merges into each instead of
+  spending a request (`minChunkSize` 16,000, `requestCost` 80,000):
+  - contact page: the region/config reader (6.0 kB, SlotChildFrame and SimpleText), the menu item mapping (1.9 kB,
+    three) and the Dropdown wrapper (1.8 kB, two) -- the static halves of `PhiMenuControl`/`PhiDropdownControl` --,
+    the table signal readers (1.7 kB, three), Ant Design's responsive observer (2.2 kB), the visual anchors
+    (1.9 kB), the Form's signal contract (1.7 kB, Form and Form Controller), the mounted-Controller host (1.2 kB),
+    `PhiTextControl`'s placeholder and label (2.8 kB, search box and Form);
+  - App 118 kB, Admin 172 kB, Builder 500 kB of copies. The largest in App and Admin is Ant Design's input style
+    and `@rc-component/input` (16.1 and 11.5 kB): not the text field's `import()` any more but every input-like
+    primitive importing them -- InputNumber, DatePicker, Pagination -- each in its own Widget's group;
+  - `maxMergeChunkSize` 24,000 was measured on the five Areas: Builder -84.9 kB raw, -27.9 kB over the wire, one
+    request more, the four others byte-identical. Not set; decide with more Builder pages measured;
+  - `experimental.turbopackClientSideNestedAsyncChunking: false` would work every `import()` out once, but the
+    production build with it never finished on Next 16.5.0 (stopped after 48 s of CPU, 06.12.2026);
+  - `rc-tabs` in `PhiTabsControl`, which brings `@rc-component/dropdown` and the menu with it, outside the menu
+    adapter.
 
 ## Contracts
 

@@ -44,7 +44,7 @@ import type {
  * The body hands up a way to submit rather than a button: whether a button is drawn is the Widget's
  * placement, and what it says and where it stands is the descriptor's -- neither is the body's.
  */
-export type PhiFormWidgetSubmitRegistration = {
+type PhiFormWidgetSubmitRegistration = {
   /** Asks the mounted form to submit. The same request the `submit` capability makes. */
   submit: () => void;
 };

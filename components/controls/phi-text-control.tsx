@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import {
   Suspense,
   type CSSProperties,
@@ -18,6 +17,7 @@ import {
   type PhiTextInputType,
 } from "./phi-text-types";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { PhiTextControlAdapter } from "./phi-text-control-lazy";
 
 export type PhiTextControlPresentation = "input" | "password" | "textarea" | "hidden";
 
@@ -71,12 +71,6 @@ export type PhiTextControlProps = {
   inputStyle?: CSSProperties;
 };
 
-/*
- * The field itself: Ant Design's Input stack, loaded through one `import()` for every text field of a page
- * (`phi-text-control-adapter.tsx`), with the page when it is rendered on the server.
- */
-const PhiTextControlAdapter = dynamic(() =>
-  import("./phi-text-control-adapter").then((module) => module.PhiTextControlAdapter));
 
 const PLACEHOLDER_SIZE_CLASS = { small: " ant-input-sm", medium: "", large: " ant-input-lg" } as const;
 

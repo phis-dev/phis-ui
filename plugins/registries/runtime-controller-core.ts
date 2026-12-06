@@ -83,7 +83,7 @@ export function resolvePhiRuntimeControllerSignalScope(
 }
 
 export function parsePhiRuntimeControllerConfig<TConfig>(
-  definition: PhiRuntimeControllerDefinition<TConfig, unknown>,
+  definition: Pick<PhiRuntimeControllerDefinition<TConfig, unknown>, "defaultConfig" | "parseConfig">,
   raw: Record<string, unknown> | null | undefined,
 ): TConfig {
   return definition.parseConfig({
@@ -93,7 +93,7 @@ export function parsePhiRuntimeControllerConfig<TConfig>(
 }
 
 export function resolvePhiRuntimeControllerMount(
-  definition: PhiAnyRuntimeControllerDefinition,
+  definition: Pick<PhiAnyRuntimeControllerDefinition, "pluginKey" | "key" | "flags" | "allowedMountScopes">,
   setting: PhiRuntimeControllerSetting,
 ) {
   if (!definition.allowedMountScopes.includes(setting.mountScope)) {

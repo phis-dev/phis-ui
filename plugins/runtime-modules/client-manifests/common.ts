@@ -3,6 +3,9 @@ import dynamic from "next/dynamic";
 // share without this file holding it is copied into each of them. The icon registry and its renderer
 // were in five chunks of a contact page and six of a dashboard. Held by the manifest, they load once.
 import "../../../components/shell/phi-icon";
+// Held here for the `import()` in it, not for what it draws: worked out once, from the first load, every text
+// field and code Form of a page reaches the Input stack through the same files (phi-text-control-lazy.ts).
+import "../../../components/controls/phi-text-control-lazy";
 import type { PhiRuntimeModuleControllerClient } from "../../../components/runtime/runtime-module-controller-client-manifest";
 import {
   createPhiRuntimeModuleRenderClientManifest,
@@ -85,17 +88,20 @@ export const PHI_COMMON_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST =
     [
       // Behind the manifest like the descriptor it frames: imported by the Form Widget's Server
       // renderer, it was a client reference of every route -- the password-change prompt hangs under
-      // every page -- and pulled the Form stack into the first load of pages without a Form.
+      // every page -- and pulled the Form stack into the first load of pages without a Form. Frame and
+      // descriptor load through one file, one chunk group for the code they share
+      // (form-widget-render-clients.ts).
       PhiRuntimeRenderClientType.FormWidgetFrame,
       definePhiRuntimeModuleRenderClient(
-        dynamic(() => import("../../../components/forms/phi-form-widget-frame")
+        dynamic(() => import("../../../components/forms/form-widget-render-clients")
           .then((module) => module.PhiFormWidgetFrame)),
       ),
     ],
     [
       PhiRuntimeRenderClientType.FormDescriptor,
       definePhiRuntimeModuleRenderClient(
-        dynamic(() => import("../../../components/forms/form-descriptor-runtime-client").then((module) => module.PhiFormDescriptorRuntimeClient)),
+        dynamic(() => import("../../../components/forms/form-widget-render-clients")
+          .then((module) => module.PhiFormDescriptorRuntimeClient)),
       ),
     ],
     [

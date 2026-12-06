@@ -1,13 +1,10 @@
 "use client";
 
-import type {
-  PhiRuntimeControllerPlugin,
-  PhiRuntimeModuleControllerClientProps,
-} from "../../types";
-import { PhiMountedRuntimeController } from "./mounted-runtime-controller";
+import type { PhiRuntimeModuleControllerClientProps } from "../../types";
+import { PhiMountedRuntimeController, type PhiMountedRuntimeControllerProps } from "./mounted-runtime-controller";
 
 export function createPhiRuntimeControllerClient(
-  plugin: PhiRuntimeControllerPlugin<unknown, unknown>,
+  plugin: PhiMountedRuntimeControllerProps["plugin"],
 ) {
   return function PhiRuntimeModuleControllerClient(
     props: PhiRuntimeModuleControllerClientProps,

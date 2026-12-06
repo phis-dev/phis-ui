@@ -98,8 +98,13 @@ const overlayShellConsumers = new Map([
   ])],
 ]);
 
+/*
+ * The Input stack lives in one adapter that PhiTextControl and PhiOtpControl load lazily: a file that imported
+ * Input itself put a copy of the stack in its own chunk group, beside the one every text field loads.
+ */
 const exclusiveInputPrimitiveOwners = new Map([
   ["Slider", "components/controls/phi-slider-control.tsx"],
+  ["Input", "components/controls/phi-text-control-adapter.tsx"],
 ]);
 
 /*

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Button, Divider, Flex, Input, InputNumber, Select, Typography, theme } from "antd";
+import { Button, Divider, Flex, InputNumber, Select, Typography, theme } from "antd";
 import type { DefaultOptionType } from "antd/es/select";
 
 import { PhiFlexControl } from "./phi-flex-control";
@@ -69,6 +69,7 @@ import type { PhiPickerPlacement } from "./phi-picker-control-contract";
 import { PhiSegmentedControl } from "./phi-segmented-control";
 import { PhiSliderControl } from "./phi-slider-control";
 import { PhiSelectControl } from "./phi-select-control";
+import { PhiTextControl } from "./phi-text-control";
 import { PHI_COLOR_PICKER_DEFAULT_LABELS } from "../widgets/label-types/color-picker";
 import { usePhiColorControlPresets } from "./use-phi-color-control-presets";
 import { PhiCompactGroupControl } from "./phi-compact-group-control";
@@ -1109,11 +1110,12 @@ export function PhiBackgroundControl({
             </Typography.Text>
           ) : null}
           {currentValue.base.sourceKind === "url" && imageSourceKinds.includes("url") ? (
-            <Input
+            <PhiTextControl
               value={currentValue.base.sourceUrl ?? ""}
+              allowClear={false}
               disabled={isDisabled}
               placeholder={labels.placeholders.sourceUrl}
-              onChange={(event) => updateImageField("sourceUrl", event.target.value)}
+              onChange={(next) => updateImageField("sourceUrl", next ?? "")}
             />
           ) : null}
           <div

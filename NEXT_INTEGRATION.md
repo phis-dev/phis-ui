@@ -110,6 +110,27 @@ asks for it, and a server render preloads them with the page. Until a stack has 
 Control draws what holds its place -- the field's element with its classes, the trigger alone, the row's
 height. A new Control over a stack this size that more than one Widget draws follows the same shape.
 
+One `import()` is one set of files only where it is written once for the whole page. Turbopack works out an
+`import()` for every chunk group the importing file stands in, leaving out what that group already holds,
+and the server's preload is worked out without any of them. Written in `PhiTextControl`, which stands in the
+search box's group, the Form's and the code Form's, the Input stack's `import()` came out as a different
+set of files in each -- the groups held different few modules of it already (the input kinds, Ant Design's
+clear icon) -- and the contact page loaded the stack twice, once for the search box and once as the
+server's preload (06.12.2026). So the `next/dynamic` calls live in a file of their own,
+`components/controls/phi-text-control-lazy.ts`, which the common render client manifest holds
+(`client-manifests/common.ts`, a side-effect import listed in `package.json#sideEffects`): standing in the
+first load, the import is worked out once, and every field and the preload name the same files. A lazy
+boundary that several Widgets reach is held there too, or it forks again the first time one of them imports
+a piece of it itself. The Menu adapter's import has not forked so far; it is not held yet.
+
+Two Render Clients that are always drawn together load through one file: the Form Widget's frame and
+descriptor share the Form's layout code, and as two `import()`s Turbopack merged it into both groups
+(`components/forms/form-widget-render-clients.ts`).
+
+`experimental.turbopackClientSideNestedAsyncChunking: false` would work an `import()` out once without any of
+this, but a production build with it on Next 16.5.0 stopped making progress after 48 s of CPU and never
+finished (06.12.2026); it is not set.
+
 These entrypoints must remain physically separate. A generic Area switch, namespace import, or shared
 index that statically reaches every manifest would merge Admin/Builder implementations back into the
 Public Client graph under App Router and Turbopack.

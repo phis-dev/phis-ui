@@ -1,18 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Suspense, type ReactNode, type Ref } from "react";
 
 import type { PhiControlSize, PhiControlVariant } from "../../types/control";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { PhiOtpControlAdapter } from "./phi-text-control-lazy";
 import { usePhiConfig } from "../root/phi-config-provider";
-
-/*
- * The cells: Ant Design's `Input.OTP`, from the file every text field loads the Input stack from
- * (`phi-text-control-adapter.tsx`), so a code Form beside a text field loads it once.
- */
-const PhiOtpControlAdapter = dynamic(() =>
-  import("./phi-text-control-adapter").then((module) => module.PhiOtpControlAdapter));
 
 /**
  * A code of known length, entered one character per cell.

@@ -18,8 +18,15 @@ import {
   usePhiRuntimeControllerConfigOverlay,
 } from "./runtime-controller-config-overlays";
 
+/*
+ * What mounting reads of a Controller: who it is, where it may run, its config and how it renders. The signals it
+ * declares are the Builder's and the server's, so a Controller that runs on every Page need not carry them.
+ */
 export type PhiMountedRuntimeControllerProps = PhiRuntimeModuleControllerClientProps & {
-  plugin: PhiAnyRuntimeControllerPlugin;
+  plugin: Pick<
+    PhiAnyRuntimeControllerPlugin,
+    "pluginKey" | "key" | "flags" | "allowedMountScopes" | "defaultConfig" | "parseConfig" | "renderController"
+  >;
 };
 
 export function PhiMountedRuntimeController({
