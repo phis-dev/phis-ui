@@ -98,6 +98,8 @@ export function buildPhiBillingDocumentParams(labels: Labels) {
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.methodTexts]: labels.methods,
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.reminderText]: labels.reminderText,
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.recordedByText]: labels.recordedByText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.taxText]: labels.taxText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.renderingText]: labels.renderingText,
   };
 }
 

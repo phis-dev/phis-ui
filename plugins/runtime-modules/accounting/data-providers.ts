@@ -1,6 +1,9 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import type { PhiTableProviderFieldDefinition } from "../../../types/table-widget";
 import {
+  PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
+  PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS,
   PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
   PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
   PHI_ACCOUNTING_RUNTIME_MODULE_ID,
@@ -26,6 +29,21 @@ function termFields(prefix: "inForce" | "pending", title: string): PhiTableProvi
     { key: `${prefix}Parts`, title: `Bundle parts (${title})`, type: "json" },
   ];
 }
+
+const STANDING_OPTIONS = [
+  { value: "valid", label: "Valid" },
+  { value: "not-started", label: "Not started" },
+  { value: "ended", label: "Ended" },
+  { value: "revoked", label: "Revoked" },
+  { value: "suspended", label: "Suspended" },
+  { value: "product-locked", label: "Product locked" },
+];
+
+const DELIVERY_STATE_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "delivered", label: "Delivered" },
+  { value: "failed", label: "Failed" },
+];
 
 /**
  * The Site's product directory (phis-server SERVER_ADDONS.md, `products:v1`), as the operator
@@ -147,5 +165,86 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         ],
       },
     ],
+  },
+  /*
+   * A member's entitlements in the customer file (`GET /api/site/accounting/entitlements?userId=`, Core's
+   * `billing` guard: Admin and Accountant), a page at a time by cursor, each with how far every product it
+   * delivers is delivered. "Set delivery" reports a product's delivery as staff
+   * (`POST /api/site/accounting/entitlements/{entryId}/delivery`) through the delivery Form, which opens on
+   * the entry's `delivery` record.
+   */
+  {
+    key: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Entitlements of a member",
+    description: "A member's entitlements, every source's, with how far each product is delivered.",
+    resources: [
+      {
+        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
+        title: "Entitlements",
+        rowIdentityPath: "entryId",
+        fields: [
+          { key: "entryId", title: "Entry", type: "number", required: true },
+          { key: "productId", title: "Product ID", type: "string" },
+          // The product's title, its id where the Site has no such product any more.
+          { key: "productTitle", title: "Product", type: "string" },
+          { key: "source", title: "Source", type: "string" },
+          { key: "reference", title: "Reference", type: "string" },
+          { key: "standing", title: "Standing", type: "enum", options: STANDING_OPTIONS },
+          { key: "startsAt", title: "Starts", type: "datetime" },
+          { key: "endsAt", title: "Ends", type: "datetime" },
+          // When it stops counting; null without an end, or bound to a subscription with no paid period yet.
+          { key: "until", title: "Counts until", type: "datetime" },
+          { key: "subscriptionId", title: "Subscription", type: "string" },
+          { key: "subscriptionStatus", title: "Subscription state", type: "string" },
+          { key: "quantity", title: "Quantity", type: "number" },
+          // One line per product it delivers, in the Page's words: "PhiVision Pro: Delivered".
+          { key: "deliveries", title: "Delivery", type: "json" },
+          { key: "createdAt", title: "Created", type: "datetime" },
+          { key: "updatedAt", title: "Changed", type: "datetime" },
+        ],
+        query: {
+          search: false,
+          filterFields: ["userId"],
+          sorting: "none",
+          pagination: "cursor",
+        },
+        actions: [],
+      },
+      {
+        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.delivery,
+        title: "An entry's delivery",
+        rowIdentityPath: "entryId",
+        recordRead: true,
+        fields: [
+          { key: "entryId", title: "Entry", type: "number", required: true },
+          { key: "entry", title: "Entitlement", type: "string" },
+          // How far each product is delivered now, one line each, with its link.
+          { key: "current", title: "Now", type: "string" },
+          // The first product it delivers and its state, where the Form starts.
+          { key: "product", title: "Product", type: "string" },
+          { key: "state", title: "State", type: "enum", options: DELIVERY_STATE_OPTIONS },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [],
+      },
+    ],
+  },
+  {
+    key: PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Products of an entitlement",
+    description: "The products one entitlement delivers: its own and the parts of its bundle.",
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

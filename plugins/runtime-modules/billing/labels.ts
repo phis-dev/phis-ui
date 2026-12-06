@@ -49,6 +49,10 @@ const PHI_BILLING_DOCUMENTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLI
     method_other: "Other",
     reminder_text: definePhiMessageLabel("Level %1, due %2"),
     recorded_by_text: definePhiMessageLabel("Recorded by %1"),
+    // %1: the rate and jurisdiction ("8.1% CH"), %2: the amount taxed, %3: the tax.
+    tax_text: definePhiMessageLabel("Tax %1 on %2: %3"),
+    // %1: how often Core tried, %2: when it tries next.
+    rendering_text: definePhiMessageLabel("Waiting to be rendered: %1 attempts so far, the next at %2"),
     issuer_merchant: "Merchant",
     issuer_provider: "Payment provider",
     mark_voided: "Voided",
@@ -77,6 +81,18 @@ const PHI_BILLING_APP_DOCUMENTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(
     table_label: "Billing documents",
     empty_title: definePhiMessageLabel("No documents yet."),
     empty_text: definePhiMessageLabel("Invoices and receipts of your purchases appear here."),
+    detail_action: "How to pay",
+    detail_title: "Invoice",
+    detail_due: "Due",
+    detail_open: "Open",
+    detail_iban: "IBAN",
+    detail_bic: "BIC",
+    detail_reference: "Reference",
+    detail_payment_code: "Payment code (as text)",
+    detail_lines: "Lines",
+    detail_net: "Net",
+    detail_taxes: "Taxes",
+    detail_total: "Total",
   },
 });
 
@@ -126,12 +142,18 @@ const PHI_BILLING_ACCOUNTING_DOCUMENTS_PAGE_LABEL_SET = definePhiRuntimeModuleLa
     detail_settlements: "Payments received",
     detail_written_off: "Written off",
     detail_reminders: "Reminders",
+    detail_rendering: "Rendering",
+    detail_rendering_error: "Last rendering error",
     settle_title: "Record a payment",
     settle_ok: "Record",
     settle_done: definePhiMessageLabel("Payment recorded."),
+    // %1: why Core could not settle the subscription period the invoice asks for, in Core's words.
+    settle_period_refused: definePhiMessageLabel("Payment recorded. Its subscription period was not settled: %1"),
     write_off_title: "Write off",
     write_off_ok: "Write off",
     write_off_done: definePhiMessageLabel("Written off."),
+    // %1: the document's number.
+    write_off_done_of: definePhiMessageLabel("%1 is written off."),
     dialog_cancel: "Cancel",
   },
 });
@@ -147,12 +169,9 @@ const PHI_BILLING_DOCUMENT_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_B
     at: "Received on",
     at_hint: definePhiMessageLabel("The day the money arrived, never a day to come."),
     at_required: definePhiMessageLabel("Choose the day the money arrived."),
-    minor: "Amount (minor units)",
-    minor_hint: definePhiMessageLabel(
-      "In the smallest unit of the document's currency, cents or Rappen: 1250 is 12.50. It starts at what is open, and never more.",
-    ),
-    minor_required: definePhiMessageLabel("Enter the amount received."),
-    minor_pattern: definePhiMessageLabel("A whole number of minor units, more than nothing: 1250 for 12.50."),
+    amount: "Amount",
+    amount_hint: definePhiMessageLabel("In the document's currency. It starts at what is open, and is never more."),
+    amount_required: definePhiMessageLabel("Enter the amount received."),
     method: "Method",
     method_required: definePhiMessageLabel("Choose how the money came."),
     method_transfer: "Bank transfer",
@@ -307,6 +326,8 @@ export async function getPhiBillingDocumentLabels(options: PhiGlobalTranslatorOp
     openText: labels.open_text,
     reminderText: labels.reminder_text,
     recordedByText: labels.recorded_by_text,
+    taxText: labels.tax_text,
+    renderingText: labels.rendering_text,
     issuerKinds: { merchant: labels.issuer_merchant, provider: labels.issuer_provider },
     marks: { voided: labels.mark_voided, credited: labels.mark_credited, detached: labels.mark_detached },
     forInvoice: labels.for_invoice,
@@ -333,6 +354,20 @@ export async function getPhiBillingAppDocumentsPageLabels(options: PhiGlobalTran
     tableLabel: labels.table_label,
     emptyTitle: labels.empty_title,
     emptyText: labels.empty_text,
+    detail: {
+      action: labels.detail_action,
+      title: labels.detail_title,
+      due: labels.detail_due,
+      open: labels.detail_open,
+      iban: labels.detail_iban,
+      bic: labels.detail_bic,
+      reference: labels.detail_reference,
+      paymentCode: labels.detail_payment_code,
+      lines: labels.detail_lines,
+      net: labels.detail_net,
+      taxes: labels.detail_taxes,
+      total: labels.detail_total,
+    },
   };
 }
 
@@ -382,9 +417,11 @@ export async function getPhiBillingAccountingDocumentsPageLabels(options: PhiGlo
       settlements: labels.detail_settlements,
       writtenOff: labels.detail_written_off,
       reminders: labels.detail_reminders,
+      rendering: labels.detail_rendering,
+      renderingError: labels.detail_rendering_error,
     },
-    settle: { title: labels.settle_title, ok: labels.settle_ok, done: labels.settle_done },
-    writeOff: { title: labels.write_off_title, ok: labels.write_off_ok, done: labels.write_off_done },
+    settle: { title: labels.settle_title, ok: labels.settle_ok, done: labels.settle_done, periodRefused: labels.settle_period_refused },
+    writeOff: { title: labels.write_off_title, ok: labels.write_off_ok, done: labels.write_off_done, doneOf: labels.write_off_done_of },
     dialogCancel: labels.dialog_cancel,
   };
 }

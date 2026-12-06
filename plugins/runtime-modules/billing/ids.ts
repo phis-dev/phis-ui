@@ -52,8 +52,12 @@ export const PHI_BILLING_DOCUMENT_PARAM_KEYS = {
   methodTexts: "methodTexts",
   /** "Level %1, due %2", a reminder's line in the record of its invoice. */
   reminderText: "reminderText",
-  /** "Recorded by %1", the end of a settlement's or write-off's line. */
+  /** "Recorded by %1", the end of a settlement's or write-off's line; %1 the recording member's name. */
   recordedByText: "recordedByText",
+  /** "Tax %1 on %2: %3", a line of a document's taxes: rate and jurisdiction, base, tax. */
+  taxText: "taxText",
+  /** "Waiting to be rendered: %1 attempts so far, the next at %2", while Core renders a document's file. */
+  renderingText: "renderingText",
 } as const;
 
 /** The Pages the Module brings, by the keys their nodes' preset ids are derived from. */

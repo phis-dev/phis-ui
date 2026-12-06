@@ -12,3 +12,14 @@ export const PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS = {
   providerId: PHI_CORE_ROLE_PROVIDER_ID,
   allowedRoleFlags: PhiBaseRole.Maintainer | PhiBaseRole.Accountant,
 } as const satisfies PhiViewerAccessPolicy;
+
+/**
+ * Who reads a member's entitlements and reports their delivery in the customer file: the Site roles Admin
+ * and Accountant -- Admin through the Site-superuser rule -- as Core's `billing` guard on
+ * `/api/site/accounting/entitlements` says it, never a Maintainer, whose file shows no Entitlements.
+ */
+export const PHI_ACCOUNTING_ENTITLEMENTS_ACCESS = {
+  access: "roles",
+  providerId: PHI_CORE_ROLE_PROVIDER_ID,
+  allowedRoleFlags: PhiBaseRole.Accountant,
+} as const satisfies PhiViewerAccessPolicy;

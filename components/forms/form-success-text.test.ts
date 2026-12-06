@@ -25,6 +25,17 @@ describe("a Form Widget's success text", () => {
     )).toBe("%2 and x");
   });
 
+  it("fills values a dotted path names in the answer", () => {
+    const text = readPhiFormWidgetSuccessText({
+      template: "Payment recorded. The subscription period was not settled: %1",
+      params: ["periodRefusal.error"],
+      otherwise: "Payment recorded.",
+    })!;
+    expect(resolvePhiFormWidgetSuccessText(text, { document: {}, period: null, periodRefusal: { code: "invalid_state", error: "The period is void." } }))
+      .toBe("Payment recorded. The subscription period was not settled: The period is void.");
+    expect(resolvePhiFormWidgetSuccessText(text, { document: {}, period: { index: 2 }, periodRefusal: null })).toBe("Payment recorded.");
+  });
+
   it("says otherwise where the answer lacks the value, holds it empty or as anything but a text or a number", () => {
     const text = readPhiFormWidgetSuccessText(CONFIRMED)!;
     for (const answer of [null, undefined, {}, { recordedSince: "  " }, { recordedSince: [1] }, { recordedSince: Number.NaN }]) {
@@ -43,7 +54,8 @@ describe("a Form Widget's success text", () => {
     for (const [value, reason] of [
       [{ ...CONFIRMED, params: [] }, /params/u],
       [{ ...CONFIRMED, params: ["recordedSince", "recordedSince"] }, /params/u],
-      [{ ...CONFIRMED, params: ["change.id"] }, /params/u],
+      [{ ...CONFIRMED, params: ["change..id"] }, /params/u],
+      [{ ...CONFIRMED, params: ["0.id"] }, /params/u],
       [{ ...CONFIRMED, params: ["recordedSince", "other"] }, /%1 to %2/u],
       [{ ...CONFIRMED, template: "Confirmed %2." }, /%1 to %1/u],
       [{ template: CONFIRMED.template, params: CONFIRMED.params }, /otherwise/u],

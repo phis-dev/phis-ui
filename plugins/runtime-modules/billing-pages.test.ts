@@ -181,6 +181,23 @@ describe("the Billing Module", () => {
       newTab: true,
       visibleWhen: { source: "row", valuePath: "payPath", operator: "truthy" },
     });
+    // How to pay a document with something open: a dialog whose record reads the person's own document.
+    expect(config.features.actions.row.find((action) => action.key === "details")).toMatchObject({
+      execution: "signal",
+      visibleWhen: { source: "row", valuePath: "openAmount", operator: "truthy" },
+    });
+    expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["details"]);
+    const record = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Record)!;
+    expect(record.config).toMatchObject({ source: { resourceKey: "own" }, openActionKey: "details" });
+    expect((record.config.presentation as { fields: { fieldKey: string }[] }).fields.map((field) => field.fieldKey))
+      .toEqual(expect.arrayContaining(["dueAt", "iban", "bic", "paymentReference", "paymentCode", "lines", "net", "taxLines", "total"]));
+  });
+
+  it("says in Accounting what a payment and a write-off did, with values of Core's answer", async () => {
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments);
+    const feedback = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
+      .map((widget) => (widget.config as { feedback: { successText: { params: string[] } } }).feedback.successText.params);
+    expect(feedback).toEqual([["periodRefusal.error"], ["document.number"]]);
   });
 
   it("adds, changes and replaces a series in dialogs of its Forms, and closes one after asking", async () => {

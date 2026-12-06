@@ -158,7 +158,7 @@ type PhiFormErrorTextDescriptor =
   | PhiFormTextDescriptor
   | {
       template: PhiFormTextDescriptor;   // `%1` to `%n`, one for each of `params`
-      params: readonly string[];         // names of fields of the refusal's body, in placeholder order
+      params: readonly string[];         // fields of the refusal's body, or dotted paths into it, in placeholder order
       otherwise: PhiFormTextDescriptor;  // the text where a value is not there
     };
 
@@ -176,6 +176,12 @@ errors: {
 - The template is translated and the values are not ([TRANSLATIONS.md](TRANSLATIONS.md)): the label is
   read in the visitor's language first, and `%1` to `%n` are filled afterwards in one pass, so a value
   that contains `%2` stays the value. A placeholder the translation adds beyond `params` stays standing.
+- A param is a field of the body (`product`) or a dotted path into it (`document.paymentState.state`,
+  `periodRefusal.error`, `lines.0.label`), as `isPhiFormAnswerPath` (`@phis/contracts/forms`) takes it:
+  segments of letters, digits and `_` that do not start with a digit, and after the first an array index.
+  It is read by the contract's `readPhiFormAnswerValue`: the body's own data properties only, never one
+  its prototype holds and never through a getter, a name only on a plain object and an index only into an
+  array.
 - A value counts where the body holds it as a non-empty string (trimmed) or a finite number, written as
   it came. A value missing, empty, or of any other type makes the Form say `otherwise` instead -- the
   code's general text. The template is never shown with a gap or a standing `%1`, and the body's `error`
@@ -183,8 +189,8 @@ errors: {
   there is no implicit answer to choose.
 - The parser refuses an entry whose source text (`value` of a `literal`, `fallback` of a `label` or
   `config`) does not hold exactly the placeholders `%1` to `%n` for its `n` params (one may repeat), a
-  `params` that is empty, repeats a name or holds anything but a field name (`[A-Za-z_][A-Za-z0-9_]*`,
-  a top-level field: no paths), an entry without `otherwise` or with a placeholder in it, and
+  `params` that is empty, repeats an entry or holds anything but a field name or a dotted path
+  (`isPhiFormAnswerPath`), an entry without `otherwise` or with a placeholder in it, and
   `params`/`otherwise` beside a plain text.
 - `resolvePhiFormErrorText(entry, body, labels, formConfig)` (`@phis/ui/forms`) is the resolver the Form
   uses; a plain text resolves as `resolvePhiFormText` does.
@@ -1286,13 +1292,20 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 - **A success may name values of the answer**, as a refusal does ([Refusal values](#refusal-values)) and
   by the same rules: `successText` is then `{ template, params, otherwise }`, each a text the placement has
   translated already, as every text of this config is. `%1` to `%n` stand for `params` in order, each a
-  top-level field of the handler's answer body; they are filled in one pass after translation by the
+  field of the handler's answer body or a dotted path into it (`periodRefusal.error`,
+  `document.number`), read as a refusal's are; they are filled in one pass after translation by the
   refusal's resolver (`resolvePhiFormErrorText`), and a value missing, empty, or neither a string nor a
   finite number makes it say `otherwise` -- so does a Form in `signal` mode, which has no answer. `0` is a
   value. The Widget's config reads it strictly (`readPhiFormWidgetSuccessText`,
   `components/forms/form-success-text.ts`): placeholders not exactly `%1` to `%n`, a param that is no
-  field name or repeats, an `otherwise` missing or holding a placeholder is refused. The descriptor's own
+  field name or dotted path (`isPhiFormAnswerPath`) or repeats, an `otherwise` missing or holding a
+  placeholder is refused. The descriptor's own
   `success` stays a plain text: it is `@phis/contracts/forms`, and giving it values is a contracts change.
+  A placement has one template and one `otherwise`: a success that would say one of several sentences
+  depending on which values the answer holds -- Accounting's payment, whose answer carries either the
+  subscription period it settled or why settling it was refused -- says the one that matters most and
+  `otherwise` for the rest. Several templates tried in order are not offered; that is a gap, not a choice
+  (2026-12-06).
 
   ```ts
   // Core answers { change, openedRateId, recordedSince: 3 }:

@@ -104,8 +104,26 @@ const DOCUMENT_DETAIL_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "writtenOffLine", title: "Written off", type: "string" },
   // The reminders of an invoice, one line each: number, level and new due date.
   { key: "reminderLines", title: "Reminders", type: "string" },
+  // While Core renders the file (`rendering.state` `pending`): its attempts and the next one, and the last error.
+  { key: "renderingLine", title: "Rendering", type: "string" },
+  { key: "renderingError", title: "Rendering error", type: "string" },
   // A Provider's document whose fetching was given up: Retry starts it again.
   { key: "retryable", title: "Can be fetched again", type: "boolean" },
+];
+
+/**
+ * What the person's own detail reads (`GET /api/site/account/billing-documents/:id`): how to pay an invoice --
+ * IBAN, BIC, the reference as printed, the payment code's payload as text -- and its lines and totals.
+ */
+const OWN_DETAIL_FIELDS: PhiTableProviderFieldDefinition[] = [
+  { key: "iban", title: "IBAN", type: "string" },
+  { key: "bic", title: "BIC", type: "string" },
+  { key: "paymentReference", title: "Payment reference", type: "string" },
+  { key: "paymentCode", title: "Payment code", type: "string" },
+  { key: "lines", title: "Lines", type: "string" },
+  // `PhisPaymentMoney`: the total before tax.
+  { key: "net", title: "Net", type: "json" },
+  { key: "taxLines", title: "Taxes", type: "string" },
 ];
 
 const OPEN_ACTIONS = [
@@ -129,7 +147,8 @@ const OPEN_ACTIONS = [
  * Billing documents and number series over Core's routes (phis-server docs/API.md, `billing:v1`).
  *
  * `own` is the signed-in person's own documents (`GET /api/site/account/billing-documents`), every issuer,
- * newest first, a page at a time by cursor; `site` every document of the Site for Admin and Accountant
+ * newest first, a page at a time by cursor, with the detail of one of them (`.../{id}`: how to pay it, its
+ * lines and totals); `site` every document of the Site for Admin and Accountant
  * (`GET /api/site/accounting/billing-documents`), with the read-only record a detail dialog shows and
  * Retry for a Provider's document whose fetching was given up. Open and Download ask Core for a signed
  * address of the one document and go there; nothing of the file passes through the Page.
@@ -153,7 +172,8 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         resourceKey: PHI_BILLING_DOCUMENT_RESOURCE_KEYS.own,
         title: "My billing documents",
         rowIdentityPath: "id",
-        fields: DOCUMENT_FIELDS,
+        recordRead: true,
+        fields: [...DOCUMENT_FIELDS, ...OWN_DETAIL_FIELDS],
         query: {
           search: false,
           filterFields: ["kinds", "year"],
@@ -198,8 +218,10 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "open", title: "Open", type: "string" },
           // The day a payment starts from: today in the Site's time zone.
           { key: "at", title: "Received on", type: "date" },
-          // What is open, in minor units, as Core takes `minor`.
-          { key: "minor", title: "Amount", type: "string" },
+          // The document's currency, which the amount is in.
+          { key: "currency", title: "Currency", type: "string" },
+          // `PhisPaymentMoney`: what is open, as the `money` field holds it and Core takes `amount`.
+          { key: "amount", title: "Amount", type: "json" },
           { key: "method", title: "Method", type: "enum", options: SETTLEMENT_METHOD_OPTIONS },
           { key: "reference", title: "Reference", type: "string" },
           // New for every read, so one dialog's repeated submits are one payment and two dialogs are two.

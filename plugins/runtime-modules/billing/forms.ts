@@ -169,13 +169,15 @@ const show = (key: "document" | "total" | "open", text: string): PhiFormFieldDes
 
 /**
  * Money received for a merchant document, recorded by hand
- * (`POST /api/site/accounting/billing-documents/{id}/settlements` with `{ at, minor, method, reference,
+ * (`POST /api/site/accounting/billing-documents/{id}/settlements` with `{ at, amount, method, reference,
  * idempotencyKey }`). The dialog opens on the document's `settlement` record, which starts it at today, what
  * is open and a bank transfer, and carries an idempotency key made for that opening: a submit repeated after
  * a lost answer is the same payment, a second dialog a second one.
  *
- * `minor` is a text of digits because Core takes the amount as a string of minor units without its currency;
- * the `money` field holds `{ currency, minor }`, another shape.
+ * `amount` is the `money` field, whose value is the contract's money `{ currency, minor }` as Core takes it.
+ * Its currency is the document's: the record's `currency`, a hidden field the amount reads it from
+ * (`currencyField`), so nobody picks another; Core refuses any other currency as well. Core takes the hidden
+ * field beside the others and reads only what it names.
  */
 const SETTLEMENT_RECORD_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
@@ -183,6 +185,7 @@ const SETTLEMENT_RECORD_DESCRIPTOR: PhiFormDescriptor = {
   labelSetKey: DOCUMENT_LABEL_SET_KEY,
   fields: [
     hidden("id"),
+    hidden("currency"),
     show("document", "Document"),
     show("total", "Total"),
     show("open", "Open"),
@@ -194,21 +197,13 @@ const SETTLEMENT_RECORD_DESCRIPTOR: PhiFormDescriptor = {
       validation: required("at_required", "Choose the day the money arrived."),
     },
     {
-      key: "minor",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
-      label: label("minor", "Amount (minor units)"),
-      description: label(
-        "minor_hint",
-        "In the smallest unit of the document's currency, cents or Rappen: 1250 is 12.50. It starts at what is open, and never more.",
-      ),
-      validation: [
-        ...required("minor_required", "Enter the amount received."),
-        {
-          providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.pattern,
-          message: label("minor_pattern", "A whole number of minor units, more than nothing: 1250 for 12.50."),
-          config: { source: "^[1-9][0-9]{0,17}$" },
-        },
-      ],
+      key: "amount",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.money,
+      label: label("amount", "Amount"),
+      description: label("amount_hint", "In the document's currency. It starts at what is open, and is never more."),
+      // More than nothing, in whole minor units; at most what is open is Core's to hold.
+      config: { currencyField: "currency", min: 1 },
+      validation: required("amount_required", "Enter the amount received."),
     },
     {
       key: "method",

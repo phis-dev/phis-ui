@@ -388,7 +388,22 @@ file           a conversation reader on the member's file, headed File, its Repl
 conversations  a Table on resource `threads`: the conversations the person is in that the reader
                may see, the file not among them
 conversation, Reply dialog   as on the conversations Page, the Reply offering the internal note
+entitlements   Admin and Accountant only: a Table on the Accounting Module's own Provider
+               (`tables/accounting-entitlements`, resource `entitlements`) -- see below
 ```
+
+**Entitlements.** For the Site roles Admin and Accountant (`PHI_ACCOUNTING_ENTITLEMENTS_ACCESS`, Core's
+`billing` guard; never a Maintainer, whose file has no such Table and no dialog) the Page ends with the
+member's entitlements from `GET /api/site/accounting/entitlements?userId=`: every entry of every source,
+newest first and paged by cursor, with its standing, until when it counts, its subscription and how far
+each product it delivers is delivered. The Controller hands it the member as `{ userId }` filters, as to
+the other Tables; with nobody chosen the Provider asks nothing. Its row action "Set delivery" opens the
+Accounting Module's delivery Form (`forms/accounting/entitlement-delivery`) in a `nodes.dialog` dialog on the
+entry's `delivery` record, relayed to `POST /api/site/accounting/entitlements/{entryId}/delivery`: the product
+(one the entry delivers, offered by `options/accounting-entitlement-products` from the entry the Table read),
+its state, a link to a Page of the App (the `link-target` field, which starts empty and is sent only where
+somebody sets it -- absent keeps Core's link, `null` removes it) and the link's words. The field offers an
+address elsewhere too, which Core refuses; it has no setting that offers Pages only.
 
 The member select's `change` (the user id as text, `""` for nobody) is routed to the Conversations
 Controller's `memberChange` input (`member/change`, `string`), and the Controller translates it for

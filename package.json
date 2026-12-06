@@ -967,11 +967,11 @@
     },
     "testedWith": {
       "@ant-design/icons": "6.3.4",
-      "@types/node": "26.6.1",
-      "@types/react": "19.3.0",
+      "@types/node": "24.19.4",
+      "@types/react": "19.3.3",
       "@types/react-dom": "19.3.0",
       "antd": "6.7.2",
-      "next": "16.4.6",
+      "next": "16.5.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
       "typescript": "6.0.3"

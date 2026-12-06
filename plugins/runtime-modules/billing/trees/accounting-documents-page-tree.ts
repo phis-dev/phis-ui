@@ -4,6 +4,7 @@ import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes, type PhiCmsPresetPageNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
+import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-placements";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { createPhiSignalAddress, createPhiSignalSubcontrolAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
@@ -66,7 +67,7 @@ function buildFormDialog(nodes: PhiCmsPresetPageNodes, input: {
   titleOf: { key: string; fallback: string };
   submitLabel: string;
   cancelLabel: string;
-  savedMessage: string;
+  savedMessage: PhiCmsFormWidgetSuccessText;
   tableAddress: ReturnType<typeof createPhiSignalAddress>;
 }) {
   const { key } = input;
@@ -205,7 +206,7 @@ function tableActionRoute(routeKey: string, receiver: ReturnType<typeof createPh
  *
  * Details (row) opens a read-only record: the structured content written out, the file, the series, the
  * invoice it refers to and the documents that refer to it, its reminders, the money received and a
- * write-off, and why it was voided. Open and Download go to Core's signed address; Retry starts fetching a
+ * write-off with who recorded them, why it was voided, and while Core renders its file, how that stands. Open and Download go to Core's signed address; Retry starts fetching a
  * Provider's document again whose fetching was given up.
  *
  * For a merchant's document with something open, "Record a payment" and "Write off" open a Form dialog each
@@ -310,7 +311,9 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
     titleOf: { key: "settle_title_of", fallback: "Record a payment: %1" },
     submitLabel: labels.settle.ok,
     cancelLabel: labels.dialogCancel,
-    savedMessage: labels.settle.done,
+    // Where the invoice asks for a subscription period and Core could not settle it, the payment stands and
+    // the dialog says why; otherwise only that it was recorded (FORMS.md, "Form Widget": one template).
+    savedMessage: { template: labels.settle.periodRefused, params: ["periodRefusal.error"], otherwise: labels.settle.done },
     tableAddress,
   });
   const writeOffDialog = buildFormDialog(nodes, {
@@ -322,7 +325,7 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
     titleOf: { key: "write_off_title_of", fallback: "Write off %1" },
     submitLabel: labels.writeOff.ok,
     cancelLabel: labels.dialogCancel,
-    savedMessage: labels.writeOff.done,
+    savedMessage: { template: labels.writeOff.doneOf, params: ["document.number"], otherwise: labels.writeOff.done },
     tableAddress,
   });
   // Only for a merchant's document with something open, as Core takes them.
@@ -494,6 +497,9 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
               { key: "settlements", fieldKey: "settlementLines", label: labels.detail.settlements, full: true },
               { key: "writtenOff", fieldKey: "writtenOffLine", label: labels.detail.writtenOff, full: true },
               { key: "reminders", fieldKey: "reminderLines", label: labels.detail.reminders, full: true },
+              // Only while Core renders the file: its attempts, the next one and the last error.
+              { key: "rendering", fieldKey: "renderingLine", label: labels.detail.rendering, full: true },
+              { key: "renderingError", fieldKey: "renderingError", label: labels.detail.renderingError, full: true },
               {
                 key: "marks",
                 fieldKey: "marks",

@@ -4,7 +4,13 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { canPhiViewerAccess } from "../../../../types/access";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalReceiver, type PhiSignalValueSchema } from "../../../../types/signals";
+import {
+  createPhiSignalAddress,
+  createPhiSignalSubcontrolAddress,
+  PHI_SIGNAL_VALUE_SCHEMAS,
+  type PhiSignalReceiver,
+  type PhiSignalValueSchema,
+} from "../../../../types/signals";
 import { PHI_THREAD_LIBRARY_DATA_PROVIDER_KEYS } from "../../../../constants/thread-library-provider-keys";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS, PHI_SITE_MEMBER_SEARCH_MIN_CHARS } from "../../../../constants/core-data-provider-keys";
 import { PhisThreadKind } from "../../../../constants/threads";
@@ -23,12 +29,22 @@ import {
   PHI_CUSTOMER_FILE_RESOURCE_KEYS as RESOURCES,
   PHI_CUSTOMER_FILE_OWN_FILE_PARAM,
 } from "../../../../constants/customer-file";
-import { PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_IDS } from "../ids";
-import { PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS } from "../customer-file-access";
+import {
+  PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_IDS,
+  PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS,
+  PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
+  PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS,
+  PHI_ACCOUNTING_FORM_IDS,
+} from "../ids";
+import { PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS, PHI_ACCOUNTING_ENTITLEMENTS_ACCESS } from "../customer-file-access";
+import { PHI_ACCOUNTING_RUNTIME_MODULE_FORMS } from "../forms";
 import { getPhiAccountingCustomerFilePageLabels } from "./accounting-customer-file-label-set";
 
 /** The content region of the customer file Page. */
 const SYNTHETIC_CUSTOMER_FILE_REGION_ID = -459;
+
+/** The Entitlements Table's row action that opens the delivery dialog; the dialog and its Form answer to it. */
+const DELIVERY_ACTION_KEY = "setDelivery";
 
 /**
  * Staff's customer file on one member (phis-server `GET /api/site/members/{userId}/file`): who they are and
@@ -53,6 +69,13 @@ const SYNTHETIC_CUSTOMER_FILE_REGION_ID = -459;
  * The Page is for the holders of `accounting` (`PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS`), who read every
  * field, the addresses included. A viewer the Area admits without it is told so in the Page and nothing is
  * read for them; a Supporter's file is the Support Module's Page over the same route.
+ *
+ * For Admin and Accountant (`PHI_ACCOUNTING_ENTITLEMENTS_ACCESS`, Core's `billing` guard; never a
+ * Maintainer) the Page ends with the member's Entitlements (`GET /api/site/accounting/entitlements?userId=`):
+ * every entry of every source with its standing and how far each product it delivers is delivered, the
+ * member handed to the Table by the Controller as to the others. "Set delivery" opens the delivery Form in a
+ * dialog (`nodes.dialog`) on the row's entry, relayed to `POST .../entitlements/{entryId}/delivery`; on
+ * success the dialog closes and the Table reads again.
  */
 export async function buildPhiDefaultAccountingCustomerFilePageTree({
   page,
@@ -110,6 +133,12 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
   const noteFormAddress = createPhiSignalAddress("cms", widgetIds.widgetNoteForm);
   const replyOverlayAddress = createPhiSignalAddress("cms", overlayIds.overlayReply);
   const replyFormAddress = createPhiSignalAddress("cms", widgetIds.widgetReplyForm);
+  const entitlementsAddress = createPhiSignalAddress("cms", widgetIds.widgetEntitlements);
+  const deliveryOverlayAddress = createPhiSignalAddress("cms", overlayIds.overlayDelivery);
+  const deliveryFormAddress = createPhiSignalAddress("cms", widgetIds.widgetDeliveryForm);
+  const deliverySubmitAddress = createPhiSignalSubcontrolAddress("cms", widgetIds.widgetDeliveryCommands, "submit");
+  // Admin and Accountant only: Core's entitlements route refuses a Maintainer.
+  const showEntitlements = canPhiViewerAccess(runtime.viewer, PHI_ACCOUNTING_ENTITLEMENTS_ACCESS);
   const route = (routeKey: string, capabilityId: string, channel: string, action: "change" | "activate" | "reload" | "close", receiver: PhiSignalReceiver, valueType: "json" | "string" | "none" = "none", valueSchema?: PhiSignalValueSchema) => ({
     routeKey,
     capabilityId,
@@ -261,6 +290,198 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
     };
   };
 
+  /*
+   * The member's entitlements, last on the Page: each entry's product, source and reference, its standing
+   * and until when it counts, its subscription and quantity, and how far each product it delivers is
+   * delivered. The member arrives from the Controller as the `userId` filter, as for the other Tables.
+   */
+  const buildEntitlementsTable = () => nodes.widget({
+    id: widgetIds.widgetEntitlements,
+    parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+    typeKey: "table",
+    slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 6,
+    sortOrder: 6,
+    // The Module's Label Set, translated already.
+    flags: PhiCmsFlags.NoTranslate,
+    label: labels.entitlements.label,
+    config: {
+      source: {
+        providerKey: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
+        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
+        params: {
+          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts]: labels.entitlements.deliveryStates,
+          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryText]: labels.entitlements.deliveryText,
+          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.notReportedText]: labels.entitlements.notReported,
+        },
+      },
+      presentation: {
+        title: labels.entitlements.title,
+        controlSize: "small",
+        layout: { mode: "auto", overflowX: "auto" },
+        columns: [
+          {
+            key: "product",
+            fieldKey: "productTitle",
+            title: labels.entitlements.columns.product,
+            secondary: { fieldKey: "reference" },
+            sizing: { mode: "fill", minWidth: 200 },
+          },
+          { key: "source", fieldKey: "source", title: labels.entitlements.columns.source, renderer: "code", sizing: { mode: "content" } },
+          {
+            key: "standing",
+            fieldKey: "standing",
+            title: labels.entitlements.columns.standing,
+            renderer: "badge",
+            valueMap: labels.entitlements.standings,
+            tagColorMap: { valid: "success", "not-started": "processing", ended: "default", revoked: "error", suspended: "warning", "product-locked": "warning" },
+            sizing: { mode: "content" },
+          },
+          { key: "until", fieldKey: "until", title: labels.entitlements.columns.until, renderer: "datetime", sizing: { mode: "content" } },
+          {
+            key: "subscription",
+            fieldKey: "subscriptionStatus",
+            title: labels.entitlements.columns.subscription,
+            secondary: { fieldKey: "subscriptionId" },
+            sizing: { mode: "content" },
+          },
+          { key: "quantity", fieldKey: "quantity", title: labels.entitlements.columns.quantity, align: "right", sizing: { mode: "content" } },
+          { key: "deliveries", fieldKey: "deliveries", title: labels.entitlements.columns.delivery, renderer: "tags", sizing: { mode: "content", minWidth: 160 } },
+          { key: "createdAt", fieldKey: "createdAt", title: labels.entitlements.columns.created, renderer: "datetime", sizing: { mode: "content" } },
+        ],
+        emptyState: { title: labels.entitlements.empty, description: labels.entitlements.emptyHint },
+        footer: {
+          template: labels.entitlements.footer,
+          values: [{ key: "rows", value: { source: "core", fieldKey: "pageRows" } }],
+          // Nothing on the page: the empty state says it.
+          variants: [{ when: { value: { source: "core", fieldKey: "pageRows" }, operator: "falsy" }, template: "" }],
+          align: "start",
+        },
+      },
+      features: {
+        pagination: { enabled: true, pageSize: 25 },
+        sorting: { mode: "none" },
+        search: { enabled: false },
+        tools: { mode: "self-contained", reset: false, reload: true },
+        actions: {
+          row: [{
+            key: DELIVERY_ACTION_KEY,
+            label: labels.delivery.action,
+            icon: "edit",
+            display: "icon",
+            execution: "signal",
+          }],
+        },
+      },
+      signalRoutes: {
+        // One announcement, two listeners: the dialog and its Form decide by the action's key.
+        emits: [
+          tableAction(`${prefix}-entitlements-delivery-open`, "actionActivate", deliveryOverlayAddress),
+          tableAction(`${prefix}-entitlements-delivery-record`, "actionActivate", deliveryFormAddress),
+        ],
+        listens: [
+          memberFilters(`${prefix}-entitlements-member`, entitlementsAddress),
+          route(`${prefix}-entitlements-reload`, "reload", "reload", "activate", entitlementsAddress),
+        ],
+      },
+    },
+  });
+
+  /*
+   * The delivery Form in a dialog, opened by the Entitlements Table's "Set delivery" on one entry: the Form
+   * reads the entry's `delivery` record as the dialog opens, and on success the dialog closes and the Table
+   * reads again.
+   */
+  const buildDeliveryDialog = () => {
+    const form = PHI_ACCOUNTING_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === PHI_ACCOUNTING_FORM_IDS.entitlementDelivery)!;
+    const dialog = nodes.dialog({
+      id: overlayIds.overlayDelivery,
+      bodyLayoutNodeId: layoutIds.layoutDelivery,
+      sortOrder: 2,
+      label: labels.delivery.title,
+      body: { label: labels.delivery.title, form },
+      config: {
+        title: labels.delivery.title,
+        // Every opening reads the entry anew.
+        mountPolicy: "remount",
+        // Nothing is mounted to answer a close request; while the Form saves, the dialog is busy and stays.
+        closeMode: "immediate",
+        openActionKey: DELIVERY_ACTION_KEY,
+        signalRoutes: {
+          listens: [
+            {
+              routeKey: `${prefix}-delivery-open`,
+              capabilityId: "open",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: deliveryOverlayAddress,
+            },
+            route(`${prefix}-delivery-close`, "close", "dialog", "close", deliveryOverlayAddress),
+            { routeKey: `${prefix}-delivery-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: deliveryOverlayAddress },
+          ],
+        },
+      },
+      commands: {
+        footerLayoutNodeId: layoutIds.layoutDeliveryFooter,
+        widgetId: widgetIds.widgetDeliveryCommands,
+        label: labels.delivery.title,
+        flags: PhiCmsFlags.NoTranslate,
+        config: {
+          key: `${prefix}-delivery-commands`,
+          buttons: [
+            { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: labels.delivery.cancel, icon: "close" },
+            { key: "submit", emits: [{ capabilityId: "submit", value: null }], label: labels.delivery.save, variant: "primary", icon: "save" },
+          ],
+          signalRoutes: {
+            emits: [
+              route(`${prefix}-delivery-cancel`, "close", "dialog", "close", deliveryOverlayAddress),
+              route(`${prefix}-delivery-commands-submit`, "submit", "submit", "activate", deliveryFormAddress),
+            ],
+            listens: [
+              { routeKey: `${prefix}-delivery-submit-loading`, capabilityId: "loading", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: deliverySubmitAddress },
+            ],
+          },
+        },
+      },
+    });
+    const formWidget = nodes.widget({
+      id: widgetIds.widgetDeliveryForm,
+      parentLayoutNodeId: layoutIds.layoutDelivery,
+      typeKey: "form",
+      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+      sortOrder: 0,
+      label: labels.delivery.title,
+      flags: PhiCmsFlags.NoTranslate,
+      config: {
+        formId: PHI_ACCOUNTING_FORM_IDS.entitlementDelivery,
+        formConfig: {},
+        // The Footer presses the Form; a second button in the Body would be a second way to do the same.
+        submit: "external",
+        feedback: { mode: "message", successText: labels.delivery.done },
+        execution: { mode: "handler" },
+        source: { providerKey: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY, resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.delivery },
+        openActionKey: DELIVERY_ACTION_KEY,
+        signalRoutes: {
+          emits: [
+            route(`${prefix}-delivery-success-close`, "submitSuccess", "dialog", "close", deliveryOverlayAddress),
+            // The Table's reload listener takes no value, and a listener matches on the value type too.
+            route(`${prefix}-delivery-success-reload`, "submitSuccess", "reload", "activate", entitlementsAddress),
+            { routeKey: `${prefix}-delivery-busy-emit`, capabilityId: "submitting", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: deliveryOverlayAddress },
+            { routeKey: `${prefix}-delivery-submit-loading-emit`, capabilityId: "submitting", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: deliverySubmitAddress },
+          ],
+          listens: [
+            route(`${prefix}-delivery-submit`, "submit", "submit", "activate", deliveryFormAddress),
+            tableAction(`${prefix}-delivery-record-open`, "recordOpen", deliveryFormAddress),
+          ],
+        },
+      },
+    });
+    return { dialog, form: formWidget };
+  };
+  const deliveryDialog = showEntitlements ? buildDeliveryDialog() : null;
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta,
@@ -285,12 +506,15 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
             // The member chosen, as the Tables' filters and as the addresses tiles' binding params.
             route(`${prefix}-controller-person`, "memberFiltersChange", "filters", "change", personAddress, "json", PHI_SIGNAL_VALUE_SCHEMAS.tableFilters),
             route(`${prefix}-controller-threads`, "memberFiltersChange", "filters", "change", threadsAddress, "json", PHI_SIGNAL_VALUE_SCHEMAS.tableFilters),
+            ...(showEntitlements
+              ? [route(`${prefix}-controller-entitlements`, "memberFiltersChange", "filters", "change", entitlementsAddress, "json", PHI_SIGNAL_VALUE_SCHEMAS.tableFilters)]
+              : []),
             route(`${prefix}-controller-addresses`, "memberParamsChange", "bindingParams", "change", addressesAddress, "json", PHI_SIGNAL_VALUE_SCHEMAS.tableBindingParams),
           ],
         },
       },
     }],
-    overlays: [noteDialog.dialog.overlay, replyDialog.dialog.overlay],
+    overlays: [noteDialog.dialog.overlay, replyDialog.dialog.overlay, ...(deliveryDialog ? [deliveryDialog.dialog.overlay] : [])],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
@@ -308,6 +532,7 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
       }),
       ...noteDialog.dialog.layouts,
       ...replyDialog.dialog.layouts,
+      ...(deliveryDialog ? deliveryDialog.dialog.layouts : []),
     ],
     contentWidgets: [
       /*
@@ -524,10 +749,12 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
         label: labels.conversation.label,
         config: reader("conversation"),
       }),
+      ...(showEntitlements ? [buildEntitlementsTable()] : []),
       noteDialog.form,
       replyDialog.form,
       ...noteDialog.dialog.widgets,
       ...replyDialog.dialog.widgets,
+      ...(deliveryDialog ? [deliveryDialog.form, ...deliveryDialog.dialog.widgets] : []),
     ],
   };
 }

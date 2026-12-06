@@ -16,7 +16,7 @@ and `scripts/validate-todos-wants.ts` refuses the entry once the catalog has one
 - **`sanitize-html` 2.18.2 reaches Sites with this release.** A fresh Site's `npm audit` listed moderate
   advisories fixed in 2.18.0 (GHSA-x3q4-9hxx-gx8m, GHSA-374f-7chj-9948, GHSA-cv27-6wvh-8x7j) against the
   2.17.7 pin; this package and `@phis/server` pin 2.18.2 since package update round 1 (2026-11-25).
-- **`phis.testedWith` reaches Sites with this release.** The peer range of `next` is `^16.4.6` now, and
+- **`phis.testedWith` reaches Sites with this release.** The peer range of `next` is `^16.5.0` now, and
   `package.json#phis.testedWith` ships in the manifest; 0.8.1 has neither, so until a release carries the
   field `phis init` pins a new Site to the set phis-server recorded when its CLI was built. A Server
   release builds its fallback set from the newest `@phis/ui` of its line on the registry, so this package

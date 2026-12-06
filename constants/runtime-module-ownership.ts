@@ -115,6 +115,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "form-handler/billing-series-replace": ["billing", "series-replace"],
   "form-handler/billing-settlement-record": ["billing", "settlement-record"],
   "form-handler/billing-write-off": ["billing", "write-off"],
+  // A delivery reported by staff in the customer file, relayed to Core's Accounting entitlements route.
+  "form-handler/accounting-entitlement-delivery": ["accounting", "entitlement-delivery"],
   // The Taxes Module's Forms, relayed to Core's Accounting > Taxes routes and its Settings route.
   "form-handler/taxes-change-open": ["taxes", "change-open"],
   "form-handler/taxes-change-replace": ["taxes", "change-replace"],
@@ -179,6 +181,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "forms/billing/series-edit": ["billing", "series-edit"],
   "forms/billing/series-replace": ["billing", "series-replace"],
   "forms/billing/settlement-record": ["billing", "settlement-record"],
+  "forms/accounting/entitlement-delivery": ["accounting", "entitlement-delivery"],
   "forms/billing/write-off": ["billing", "write-off"],
   "forms/taxes/change-open": ["taxes", "change-open"],
   "forms/taxes/change-replace": ["taxes", "change-replace"],
@@ -222,6 +225,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "options/admin-site-locales": ["localization", "admin-site-locales"],
   "options/cdn-names": ["cdn", "names"],
   "options/billing-issuers": ["billing", "issuers"],
+  "options/accounting-entitlement-products": ["accounting", "entitlement-products"],
   "options/billing-next-number": ["billing", "next-number"],
   "options/taxes-profiles": ["taxes", "profiles"],
   "options/core-site-locales": ["core", "site-locales"],
@@ -317,6 +321,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "signals/tree-state": ["core", "tree-state"],
   // The Site's product directory, the Accounting Area's own Page.
   "tables/accounting-products": ["accounting", "products"],
+  // A member's entitlements in the customer file, the Accounting Area's own Page.
+  "tables/accounting-entitlements": ["accounting", "entitlements"],
   "tables/builder-navigation": ["builder", "navigation"],
   // Billing documents of every issuer and the Site's number series, the Core module Billing's.
   "tables/billing-documents": ["billing", "documents"],

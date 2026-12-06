@@ -65,8 +65,68 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCO
     state_locked: "Locked",
     reply_title: "Reply",
     reply_send_label: "Send",
+    entitlements_title: "Entitlements",
+    entitlements_label: "customer entitlements",
+    entitlements_empty: definePhiMessageLabel("No entitlements to show."),
+    entitlements_empty_hint: definePhiMessageLabel("Choose a member above: what they hold, from every source, is listed here."),
+    entitlements_footer: definePhiMessageLabel("%1 entitlements on this page"),
+    column_product: "Product",
+    column_source: "Source",
+    column_reference: "Reference",
+    column_standing: "Standing",
+    column_until: "Counts until",
+    column_subscription: "Subscription",
+    column_quantity: "Quantity",
+    column_delivery: "Delivery",
+    column_created: "Since",
+    standing_valid: "Valid",
+    standing_not_started: "Not started",
+    standing_ended: "Ended",
+    standing_revoked: "Revoked",
+    standing_suspended: "Suspended",
+    standing_product_locked: "Product locked",
+    delivery_pending: "Pending",
+    delivery_delivered: "Delivered",
+    delivery_failed: "Failed",
+    delivery_not_reported: "Not reported",
+    // %1: the product, %2: how far it is delivered.
+    delivery_text: definePhiMessageLabel("%1: %2"),
+    delivery_action: "Set delivery",
+    delivery_title: "Set delivery",
+    delivery_save: "Save",
+    delivery_cancel: "Cancel",
+    delivery_done: definePhiMessageLabel("Delivery saved."),
   },
 });
+
+/** The delivery Form's words (`forms.ts`), under the keys its descriptor names. */
+const PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY, {
+  key: "accounting:entitlement-delivery-form",
+  ctx: PHI_TR_CTX_WEB_UI_LABEL,
+  labels: {
+    entry: "Entitlement",
+    current: "Delivered now",
+    product: "Product",
+    product_hint: definePhiMessageLabel("The entitlement's own product, or a part of its bundle."),
+    product_required: definePhiMessageLabel("Choose the product."),
+    state: "State",
+    state_pending: "Pending",
+    state_delivered: "Delivered",
+    state_failed: "Failed",
+    state_required: definePhiMessageLabel("Choose how far it is delivered."),
+    link: "Link",
+    link_hint: definePhiMessageLabel(
+      "Where the member finds it: a Page of the App. Left as it is, the current link stays; a Page replaces it, and None after a Page removes it.",
+    ),
+    link_label: "Link text",
+    link_label_hint: definePhiMessageLabel("What the link says. Empty: the product's title."),
+    link_label_length: definePhiMessageLabel("At most 80 characters."),
+  },
+});
+
+export async function getPhiAccountingEntitlementDeliveryFormLabels(options: PhiGlobalTranslatorOptions) {
+  return { ...await getPhiLabelSet(options, PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET) };
+}
 
 export async function getPhiAccountingCustomerFilePageLabels(options: PhiGlobalTranslatorOptions) {
   const labels = await getPhiLabelSet(options, PHI_CUSTOMER_FILE_PAGE_LABEL_SET);
@@ -136,5 +196,45 @@ export async function getPhiAccountingCustomerFilePageLabels(options: PhiGlobalT
     conversation: { label: labels.conversation_label, empty: labels.conversation_empty },
     ownFile: labels.own_file,
     reply: { title: labels.reply_title, send: labels.reply_send_label },
+    entitlements: {
+      title: labels.entitlements_title,
+      label: labels.entitlements_label,
+      empty: labels.entitlements_empty,
+      emptyHint: labels.entitlements_empty_hint,
+      footer: labels.entitlements_footer,
+      columns: {
+        product: labels.column_product,
+        source: labels.column_source,
+        reference: labels.column_reference,
+        standing: labels.column_standing,
+        until: labels.column_until,
+        subscription: labels.column_subscription,
+        quantity: labels.column_quantity,
+        delivery: labels.column_delivery,
+        created: labels.column_created,
+      },
+      standings: {
+        valid: labels.standing_valid,
+        "not-started": labels.standing_not_started,
+        ended: labels.standing_ended,
+        revoked: labels.standing_revoked,
+        suspended: labels.standing_suspended,
+        "product-locked": labels.standing_product_locked,
+      },
+      deliveryStates: {
+        pending: labels.delivery_pending,
+        delivered: labels.delivery_delivered,
+        failed: labels.delivery_failed,
+      },
+      notReported: labels.delivery_not_reported,
+      deliveryText: labels.delivery_text,
+    },
+    delivery: {
+      action: labels.delivery_action,
+      title: labels.delivery_title,
+      save: labels.delivery_save,
+      cancel: labels.delivery_cancel,
+      done: labels.delivery_done,
+    },
   };
 }

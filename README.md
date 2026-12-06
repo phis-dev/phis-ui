@@ -35,9 +35,9 @@ It does not own:
 
 | Package | Range |
 | --- | --- |
-| `next` | `^16.4.6` |
+| `next` | `^16.5.0` |
 | `react`, `react-dom` | `^19.2.8` |
-| `antd` | `^6.7.1` |
+| `antd` | `^6.7.2` |
 | `@ant-design/icons` | `^6.3.2` |
 
 The ranges say what the package accepts. The exact versions it is built and tested with stand in

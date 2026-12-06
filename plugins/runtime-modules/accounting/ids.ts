@@ -3,6 +3,7 @@ import type { PhiRuntimeModuleDefinition } from "../../../types/cms-plugins";
 import type { PhiRuntimeModuleId } from "../contracts";
 import { createPhiSharedRuntimeDataProviderKey } from "../../../constants/runtime-data-provider-key";
 import { createPhiPresetCmsInstanceIdMap } from "../../../types/cms-instance-id";
+import { createPhiFormId } from "../../../types/form-id";
 
 export const PHI_ACCOUNTING_RUNTIME_MODULE_ID =
   `${PHI_SHARED_PACKAGE_NAME}/modules/accounting` as const satisfies PhiRuntimeModuleId;
@@ -77,13 +78,53 @@ export const PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_IDS = {
     "widgetNoteCommands",
     "widgetReplyForm",
     "widgetReplyCommands",
+    "widgetEntitlements",
+    "widgetDeliveryForm",
+    "widgetDeliveryCommands",
   ]),
-  overlays: createPhiPresetCmsInstanceIdMap(PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_PRESET, ["overlayNote", "overlayReply"]),
+  overlays: createPhiPresetCmsInstanceIdMap(PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_PRESET, ["overlayNote", "overlayReply", "overlayDelivery"]),
   layouts: createPhiPresetCmsInstanceIdMap(PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_PRESET, [
     "layoutMember",
     "layoutNote",
     "layoutNoteFooter",
     "layoutReply",
     "layoutReplyFooter",
+    "layoutDelivery",
+    "layoutDeliveryFooter",
   ]),
 };
+
+/**
+ * A member's entitlements as Accounting reads them (phis-server `GET /api/site/accounting/entitlements?userId=`,
+ * Admin and Accountant): every entry of every source, newest first, with how far each product it delivers is
+ * delivered. Shown in the customer file.
+ */
+export const PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY = createPhiSharedRuntimeDataProviderKey("tables", "accounting-entitlements");
+
+/** The products one entry delivers -- its own and the parts of its bundle -- as the delivery Form's choices. */
+export const PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY = createPhiSharedRuntimeDataProviderKey("options", "accounting-entitlement-products");
+
+export const PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS = {
+  /** The member's entries, the `userId` filter naming the member. */
+  entitlements: "entitlements",
+  /** One entry as the delivery Form opens on it, read by its id; no Table lists it. */
+  delivery: "delivery",
+} as const;
+
+/** The binding params the entitlements Table hands its Provider: words the Provider writes into a row. */
+export const PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS = {
+  /** The words of a delivery state, by state. */
+  deliveryStateTexts: "deliveryStateTexts",
+  /** "%1: %2", a product and how far it is delivered. */
+  deliveryText: "deliveryText",
+  /** What a product nobody reported for yet is said to be. */
+  notReportedText: "notReportedText",
+} as const;
+
+export const PHI_ACCOUNTING_FORM_IDS = {
+  entitlementDelivery: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "accounting/entitlement-delivery"),
+} as const;
+
+export const PHI_ACCOUNTING_FORM_HANDLER_KEYS = {
+  entitlementDelivery: "site.accounting.entitlement-delivery",
+} as const;

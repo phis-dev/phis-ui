@@ -7,6 +7,7 @@ import {
   PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION,
   toPhiBillingDocumentRecord,
   toPhiBillingDocumentRow,
+  toPhiBillingOwnDocumentRecord,
   toPhiBillingSettlementRecord,
 } from "./documents-table";
 import { toPhiBillingSeriesRow } from "./series-table";
@@ -23,6 +24,7 @@ const document = (rest: Record<string, unknown> = {}) => ({
   presentment: null,
   status: "available",
   file: { contentType: "application/pdf", byteSize: 20480, sha256: "x" },
+  rendering: null,
   paymentState: { state: "paid", paidMinor: "3600", at: "2026-11-27T10:00:00.000Z" },
   subject: "user:5",
   consumerAddonId: "@phis/shop",
@@ -183,9 +185,13 @@ describe("the billing documents Provider", () => {
         paymentState: { state: "written-off", paidMinor: "1000", at: "2026-12-05T10:00:00.000Z" },
         settlements: [{
           at: "2026-12-01T10:00:00.000Z", minor: "1000", method: "transfer", paymentId: null, reference: "BANK-1",
-          recordedBy: "s-7", recordedAt: "2026-12-01T11:00:00.000Z",
+          recordedBy: "s-7", recordedByName: "Grace Hopper", recordedAt: "2026-12-01T11:00:00.000Z",
+        }, {
+          // Recorded by the issuer on its own, or by a member without a display name: nobody is named.
+          at: "2026-12-02T10:00:00.000Z", minor: "500", method: "cash", paymentId: null, reference: null,
+          recordedBy: "s-8", recordedByName: null, recordedAt: "2026-12-02T11:00:00.000Z",
         }],
-        writtenOff: { at: "2026-12-05T10:00:00.000Z", reason: "Insolvent", recordedBy: "s-7" },
+        writtenOff: { at: "2026-12-05T10:00:00.000Z", reason: "Insolvent", recordedBy: "s-7", recordedByName: "Grace Hopper" },
       }) as never,
       corrections: [document({
         id: "r1",
@@ -197,10 +203,13 @@ describe("the billing documents Provider", () => {
       corrected: null,
       series: null,
       voidReason: null,
-    }, "en", { methodTexts: { transfer: "Bank transfer" }, recordedByText: "Recorded by %1", reminderText: "Level %1, due %2" }, "UTC");
-    expect(record.settlementLines)
-      .toBe(`Dec 1, 2026 · ${formatPhisMoney({ currency: "CHF", minor: "1000" }, "en")} · Bank transfer · BANK-1 · Recorded by s-7`);
-    expect(record.writtenOffLine).toBe("Dec 5, 2026 · Insolvent · Recorded by s-7");
+    }, "en", { methodTexts: { transfer: "Bank transfer", cash: "Cash" }, recordedByText: "Recorded by %1", reminderText: "Level %1, due %2" }, "UTC");
+    // By the name Core answers, never the subject.
+    expect(record.settlementLines).toBe([
+      `Dec 1, 2026 · ${formatPhisMoney({ currency: "CHF", minor: "1000" }, "en")} · Bank transfer · BANK-1 · Recorded by Grace Hopper`,
+      `Dec 2, 2026 · ${formatPhisMoney({ currency: "CHF", minor: "500" }, "en")} · Cash`,
+    ].join("\n"));
+    expect(record.writtenOffLine).toBe("Dec 5, 2026 · Insolvent · Recorded by Grace Hopper");
     expect(record.reminderLines).toBe("M-2600001 · Level 1, due Dec 20, 2026");
     expect(record.paymentStatus).toBe("written-off");
   });
@@ -213,7 +222,9 @@ describe("the billing documents Provider", () => {
       document: "PHI-2600042 · PhiVoice AI Pro, yearly",
       total: formatPhisMoney({ currency: "CHF", minor: "3600" }, "en"),
       open: formatPhisMoney({ currency: "CHF", minor: "3000" }, "en"),
-      minor: "3000",
+      // The money field's value, in the document's currency, which the hidden `currency` field fixes.
+      currency: "CHF",
+      amount: { currency: "CHF", minor: "3000" },
       method: "transfer",
       reference: null,
       idempotencyKey: "key-1",
@@ -233,6 +244,75 @@ describe("the billing documents Provider", () => {
     expect(fetch.mock.calls[0]).toEqual([`/api/site/accounting/billing-documents/${open.id}`, expect.anything()]);
     expect(first.idempotencyKey).toEqual(expect.any(String));
     expect(first.idempotencyKey).not.toBe(second.idempotencyKey);
+  });
+
+  it("says while Core renders a document's file how often it tried, when it tries next, and why it failed", () => {
+    const record = (rendering: unknown) => toPhiBillingDocumentRecord({
+      document: document({ status: "pending", file: null, rendering }) as never,
+      corrections: [],
+      corrected: null,
+      series: null,
+      voidReason: null,
+    }, "en", { renderingText: "Rendering: %1 tries, next %2" }, "UTC");
+    const pending = record({ state: "pending", renderer: null, attempts: 2, error: "The renderer timed out.", nextAttemptAt: "2026-12-06T14:00:00.000Z" });
+    expect(pending.renderingLine).toBe("Rendering: 2 tries, next Dec 6, 2026, 2:00 PM");
+    expect(pending.renderingError).toBe("The renderer timed out.");
+    for (const done of [null, { state: "rendered", renderer: "@phis/pdf", attempts: 1, error: null, nextAttemptAt: null }]) {
+      expect(record(done)).toMatchObject({ renderingLine: null, renderingError: null });
+    }
+  });
+
+  it("reads the person's own document with how to pay it, its lines and totals", async () => {
+    const own = document({
+      paymentState: { state: "open", paidMinor: "0", at: "2026-11-27T10:00:00.000Z" },
+      creditedMinor: "0",
+      dueAt: "2026-12-27T00:00:00.000Z",
+      content: {
+        locale: "en",
+        currency: "CHF",
+        basis: "final",
+        seller: { name: "Phisys AG", addressLines: [], postalCode: null, city: null, country: "CH", taxId: null },
+        buyer: null,
+        lines: [{ description: "Pro", quantity: "1", unit: null, unitMinor: "3600", lineMinor: "3600", taxRate: "8.1", taxCategory: "standard", servicePeriod: null }],
+        totals: {
+          net: { currency: "CHF", minor: "3330" },
+          taxes: [{ rate: "8.1", jurisdiction: "CH", taxability: "taxable", base: { currency: "CHF", minor: "3330" }, tax: { currency: "CHF", minor: "270" } }],
+          total: { currency: "CHF", minor: "3600" },
+        },
+        servicePeriod: null,
+        notes: null,
+        payment: {
+          dueAt: "2026-12-27T00:00:00.000Z",
+          reference: "210000000003139471430009017",
+          referenceType: "qr-reference",
+          iban: "CH4431999123000889012",
+          bic: "POFICHBEXXX",
+          paymentCode: { scheme: "swiss-qr-bill", payload: "SPC\n0200\n1" },
+          payRoute: null,
+        },
+        reminder: null,
+      },
+    });
+    expect(toPhiBillingOwnDocumentRecord(own as never, "en", { taxText: "Tax %1 on %2: %3" }, "UTC")).toMatchObject({
+      dueAt: "2026-12-27",
+      openAmount: { currency: "CHF", minor: "3600" },
+      iban: "CH44 3199 9123 0008 8901 2",
+      bic: "POFICHBEXXX",
+      paymentReference: "21 00000 00003 13947 14300 09017",
+      paymentCode: "SPC\n0200\n1",
+      net: { currency: "CHF", minor: "3330" },
+      taxLines: `Tax 8.1% CH on ${formatPhisMoney({ currency: "CHF", minor: "3330" }, "en")}: ${formatPhisMoney({ currency: "CHF", minor: "270" }, "en")}`,
+    });
+    // A Provider's document has no content: the row, and nothing of how to pay it.
+    expect(toPhiBillingOwnDocumentRecord(document({ content: null }) as never, "en")).toMatchObject({ iban: null, paymentCode: null, lines: null, net: null });
+
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ document: own }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+    const record = await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.readRecord({
+      resourceKey: "own", rowIdentity: own.id, locale: "en", timeZone: "UTC", signal: new AbortController().signal,
+    });
+    expect(fetch.mock.calls[0]).toEqual([`/api/site/account/billing-documents/${own.id}`, expect.anything()]);
+    expect((record as Record<string, unknown>).iban).toBe("CH44 3199 9123 0008 8901 2");
   });
 
   it("opens a document in a tab of its own and downloads one in place, through the address Core signs", async () => {

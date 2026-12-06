@@ -232,7 +232,8 @@ describe("the product directory page", () => {
       expect.objectContaining({ key: "picture", fieldKey: "imageListPath", renderer: "image" }),
       expect.objectContaining({ key: "title", fieldKey: "title", imageFieldKey: "iconListPath" }),
     ]);
-    const [resource] = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS[0].resources;
+    const products = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
+    const [resource] = products?.kind === "table" ? products.resources : [];
     // The binding check the Table runs before it queries: actions, filters and the counted footer.
     const parsed = PHI_TABLE_WIDGET_DEFINITION.parseConfig(table!.config as Record<string, unknown>);
     expect(validatePhiTableWidgetBinding(parsed, resource)).toEqual([]);
@@ -274,7 +275,8 @@ describe("the product directory page", () => {
     // The record runs the Provider's release, named in its own actions, and the binding holds.
     const parsed = PHI_RECORD_WIDGET_DEFINITION.parseConfig(record.config as Record<string, unknown>);
     expect(parsed.actions).toEqual([{ key: "release", mode: "normal" }]);
-    const [resource] = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS[0].resources;
+    const products = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
+    const [resource] = products?.kind === "table" ? products.resources : [];
     expect(validatePhiRecordWidgetBinding(parsed, resource)).toEqual([]);
     // Named after the product it shows.
     expect(parsed.titleFromRecord).toEqual({ template: "Terms: %1", field: "id" });

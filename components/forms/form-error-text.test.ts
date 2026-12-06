@@ -52,6 +52,16 @@ describe("a Form's refusal text with values of the refusal", () => {
       .toBe("Lamp %2: nur noch 3.");
   });
 
+  it("reads a dotted path into the refusal: own data properties only, an index only into an array", () => {
+    const entry = parsePhiFormDescriptor(descriptor({
+      line: { template: { kind: "literal", value: "%1 is short." }, params: ["lines.0.label"], otherwise: { kind: "literal", value: "A line is short." } },
+    })).errors?.line;
+    if (!entry) throw new Error("line was not kept.");
+    expect(resolvePhiFormErrorText(entry, { lines: [{ label: "Lamp" }] })).toBe("Lamp is short.");
+    expect(resolvePhiFormErrorText(entry, { lines: { 0: { label: "Lamp" } } })).toBe("A line is short.");
+    expect(resolvePhiFormErrorText(entry, { lines: [Object.create({ label: "Lamp" })] })).toBe("A line is short.");
+  });
+
   it("says `otherwise` where the value is missing, empty, or neither a string nor a number", () => {
     const entry = parsedOutOfStock();
     const otherwise = "Something in your cart is not in stock in that quantity.";
@@ -76,13 +86,16 @@ describe("a Form's refusal text with values of the refusal", () => {
     expect(withTemplate("\"%1\" is %1.")).not.toThrow();
   });
 
-  it("refuses params that are not field names, repeat, or are none", () => {
+  it("refuses params that are neither field names nor dotted paths into the refusal, repeat, or are none", () => {
     const withParams = (params: unknown) => () => parsePhiFormDescriptor(descriptor({ out_of_stock: { ...OUT_OF_STOCK, params } }));
     expect(withParams([])).toThrow(/at least one/u);
     expect(withParams("product")).toThrow(/at least one/u);
-    expect(withParams(["product.title"])).toThrow(/field name/u);
-    expect(withParams([""])).toThrow(/field name/u);
-    expect(withParams([1])).toThrow(/field name/u);
+    // A dotted path into the refusal is a param (`isPhiFormAnswerPath`), an index after its first segment too.
+    expect(withParams(["product.title"])).not.toThrow();
+    expect(withParams(["lines.0.label"])).not.toThrow();
+    for (const param of ["", "product..title", "product.", ".title", "0.title", "lines.01", "lines.-1", "product title", 1]) {
+      expect(withParams([param])).toThrow(/field name or a dotted path/u);
+    }
     expect(() => parsePhiFormDescriptor(descriptor({
       out_of_stock: { ...OUT_OF_STOCK, template: { kind: "literal", value: "%1 %2" }, params: ["product", "product"] },
     }))).toThrow(/twice/u);
