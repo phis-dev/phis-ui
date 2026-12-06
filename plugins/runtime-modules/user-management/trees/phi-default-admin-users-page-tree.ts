@@ -3,7 +3,7 @@ import {
   PHI_CMS_DEFAULT_SLOT_INDEX,
 } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
-import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
+import { createPhiCmsPresetNodes, type PhiCmsPresetDialogInput } from "../../../../helpers/cms-preset-nodes";
 import type { PhiResolvedCmsPageTree, PhiCmsPageNode } from "../../../../types/cms";
 import type { PhiCmsOverlayConfig } from "../../../../types/cms-overlay";
 import type { PhiBlockRuntime } from "../../../../types";
@@ -24,11 +24,7 @@ import {
   PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS,
   PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS,
 } from "../addresses";
-import {
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_ADMIN_USERS_REGION_IDS = {
@@ -84,33 +80,64 @@ export async function buildPhiDefaultAdminUsersPageTree({
     reason: "User Management is still loading.",
   };
   const nodes = createPhiCmsPresetNodes(page);
-  const overlay = (
+  /*
+   * The footer of a Form dialog: Cancel and the dialog's own Save, both told to the Controller, which
+   * decides what a save means and when the dialog may close.
+   */
+  const commands = (mode: "create" | "edit"): NonNullable<PhiCmsPresetDialogInput["commands"]> => {
+    const [widgetId, footerLayoutNodeId, saveLabel] = mode === "create"
+      ? [PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetCreateCommands, PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreateFooter, widgetLabels.editor.createButton] as const
+      : [PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetEditCommands, PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEditFooter, widgetLabels.editor.saveButton] as const;
+    return {
+      footerLayoutNodeId,
+      widgetId,
+      label: `admin users ${mode} commands`,
+      footerLabel: `admin users ${mode} modal footer`,
+      config: {
+        key: `admin-users-${mode}-commands`,
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: widgetLabels.confirm.cancel, icon: "close" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: saveLabel, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: `admin-users-${mode}-command`,
+            capabilityId: "command",
+            scope: "page",
+            channel: `${mode}Command`,
+            action: "activate",
+            valueType: "string",
+            receiver: controllerAddress,
+          }],
+          listens: [{
+            routeKey: `admin-users-${mode}-save-loading`,
+            capabilityId: "loading",
+            scope: "page",
+            channel: "submitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", widgetId, "save"),
+          }],
+        },
+      },
+    };
+  };
+  const dialog = (
     id: typeof PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS[keyof typeof PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS],
     rootLayoutNodeId: typeof PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS[keyof typeof PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS],
     title: string,
     geometry: Pick<PhiCmsOverlayConfig, "size" | "maxSize">,
     key: string,
+    bodyLabel: string,
     formMode?: "create" | "edit",
-  ) => nodes.overlay({
+  ) => nodes.dialog({
     id,
-    overlayType: "modal",
     bodyLayoutNodeId: rootLayoutNodeId,
-    ...(formMode === "create"
-      ? {
-          footerPresentation: "actions" as const,
-          footerLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreateFooter,
-        }
-      : formMode === "edit"
-        ? {
-            footerPresentation: "actions" as const,
-            footerLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEditFooter,
-          }
-        : {
-            footerPresentation: "none" as const,
-            footerLayoutNodeId: null,
-          }),
     sortOrder: 0,
     label: key,
+    body: { label: bodyLabel, config: { anchor: { horizontal: "left", vertical: "top" } } },
+    ...(formMode ? { commands: commands(formMode) } : {}),
     config: {
       title,
       ...geometry,
@@ -192,6 +219,36 @@ export async function buildPhiDefaultAdminUsersPageTree({
     },
   ]);
 
+  const dialogs = [
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayCreate,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreate,
+      widgetLabels.editor.addTitle,
+      { size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN } },
+      "admin-users-create-modal",
+      "admin users create modal content",
+      "create",
+    ),
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayEdit,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEdit,
+      widgetLabels.editor.editTitle,
+      { size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN } },
+      "admin-users-edit-modal",
+      "admin users edit modal content",
+      "edit",
+    ),
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayHistory,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutHistory,
+      widgetLabels.history.title,
+      // A log of changes reads across: wide where the window is, and never more of it than nine tenths.
+      { size: { width: 980 }, maxSize: { width: "90vw" } },
+      "admin-users-history-modal",
+      "admin users history modal content",
+    ),
+  ];
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
@@ -247,65 +304,11 @@ export async function buildPhiDefaultAdminUsersPageTree({
         },
       },
     }],
-    overlays: [
-      overlay(
-        PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayCreate,
-        PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreate,
-        widgetLabels.editor.addTitle,
-        { size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN } },
-        "admin-users-create-modal",
-        "create",
-      ),
-      overlay(
-        PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayEdit,
-        PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEdit,
-        widgetLabels.editor.editTitle,
-        { size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN } },
-        "admin-users-edit-modal",
-        "edit",
-      ),
-      overlay(
-        PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayHistory,
-        PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutHistory,
-        widgetLabels.history.title,
-        // A log of changes reads across: wide where the window is, and never more of it than nine tenths.
-        { size: { width: 980 }, maxSize: { width: "90vw" } },
-        "admin-users-history-modal",
-      ),
-    ],
+    overlays: dialogs.map((built) => built.overlay),
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
-      ...([
-        [PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreate, "admin users create modal content"],
-        [PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEdit, "admin users edit modal content"],
-        [PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutHistory, "admin users history modal content"],
-      ] as const).map(([id, label]) => nodes.layout({
-        id,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label,
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      })),
-      ...([
-        [PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreateFooter, "admin users create modal footer"],
-        [PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEditFooter, "admin users edit modal footer"],
-      ] as const).map(([id, label]) => nodes.layout({
-        id,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label,
-        config: {},
-      })),
+      ...dialogs.flatMap((built) => built.layouts),
     ],
     contentWidgets: [
       nodes.widget({
@@ -620,46 +623,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
           },
         },
       })),
-      ...([
-        [PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetCreateCommands, PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutCreateFooter, "create", widgetLabels.editor.createButton],
-        [PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetEditCommands, PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutEditFooter, "edit", widgetLabels.editor.saveButton],
-      ] as const).map(([id, parentLayoutNodeId, mode, saveLabel]) => nodes.widget({
-        id,
-        parentLayoutNodeId,
-        typeKey: "command-toolbar",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: `admin users ${mode} commands`,
-        config: {
-          key: `admin-users-${mode}-commands`,
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: widgetLabels.confirm.cancel, icon: "close" },
-            { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: saveLabel, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: `admin-users-${mode}-command`,
-              capabilityId: "command",
-              scope: "page",
-              channel: `${mode}Command`,
-              action: "activate",
-              valueType: "string",
-              receiver: controllerAddress,
-            }],
-            listens: [{
-              routeKey: `admin-users-${mode}-save-loading`,
-              capabilityId: "loading",
-              scope: "page",
-              channel: "submitting",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalSubcontrolAddress("cms", id, "save"),
-            }],
-          },
-        },
-      })),
+      ...dialogs.flatMap((built) => built.widgets),
       nodes.widget({
         id: PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetHistoryTable,
         parentLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutHistory,

@@ -12,14 +12,16 @@ import { PHI_LAYOUT } from "../theme/phi-tokens";
  * A dialog is an Overlay with a body and a row of actions (OVERLAYS.md, "Structured dialogs"). Its footer
  * was always canonical -- the `overlay-actions` Layout preset, checked by the descriptor compiler -- and
  * its body and its buttons were not, so thirty dialogs drew four different bodies and three different
- * button rows. These are the other two halves of that contract, for a Preset that builds its dialog node
- * by node; `dialog` on `createPhiCmsPresetNodes` builds all of it from them.
+ * button rows. These are the other two halves of that contract. `dialog` on `createPhiCmsPresetNodes`
+ * builds every dialog from them, and the descriptor compiler checks a tree against them; no preset spreads
+ * them into a node of its own (`scripts/validate-dialog-builder.mjs`).
  *
  * - The body is the zone's ground: the Theme's wash, the base step in from the edge and the small step
  *   between what stands in it. It has no corner of its own -- the Modal has the one there is
  *   (`styles/layout.css`).
  *   A body its content fills to the edge -- an image to crop, a canvas to draw on -- takes the bleed body
- *   instead: the same ground, no inset, and its content draws no corner of its own either.
+ *   instead (`body.variant: "bleed"`): the same ground, no inset, and its content draws no corner of its
+ *   own either.
  * - The actions are one compact group, labelled, at the medium size: a dialog asks one question and its
  *   answers belong together.
  * - The width is as wide as its Form needs: the narrowest width that keeps a Form's labels beside its

@@ -1672,10 +1672,26 @@ A dialog is an Overlay with a body and a row of actions, and every dialog looks 
 Theme's wash, the base step in from the edge and the small step between what stands in it, with no corner of
 its own; the actions are one compact, labelled group. Build one with `dialog` on `createPhiCmsPresetNodes`,
 which returns the Overlay, its Layouts and its Command Toolbar for your tree's `overlays`, `layoutNodes` and
-`contentWidgets`. Building one node by node, spread `PHI_DIALOG_BODY_CONFIG` into the body Layout and
-`PHI_DIALOG_COMMANDS_CONFIG` into the toolbar (`@phis/ui/helpers`); the descriptor compiler refuses a modal
-whose body or actions say otherwise. A dialog whose content runs to its edges -- an image to crop, a canvas
--- takes `PHI_DIALOG_BLEED_BODY_CONFIG` instead: the same ground, no inset, and its content draws no corner.
+`contentWidgets`; the Widgets of the body are yours, placed in `bodyLayoutNodeId`. What differs between
+dialogs is said in its input, never by assembling the nodes yourself:
+
+- `body.config` -- what the body Layout carries besides the dialog's ground and inset (an `anchor`, a
+  Form's `labelEnd`); `body.label` its label, `<label> body` where it is not given.
+- `body.typeKey` -- `"flex-vertical"` (the default) stacks what the dialog holds; `"content"` holds one
+  thing that is the whole dialog; `"stack"` switches between views (its mount and transition in
+  `body.config`).
+- `body.variant: "bleed"` -- a body whose content runs to its edges, an image to crop or a canvas: the same
+  ground, no inset, and its content draws no corner.
+- `headerLayoutNodeId` -- a Header Layout of your own, built beside the dialog.
+- `commands.footerLabel` -- the footer Layout's label, `<label> footer` where it is not given; `commands.flags`
+  the toolbar's.
+- `config.size: null` -- no width of its own, for an editor whose Modal's `controlSize` decides it.
+
+The descriptor compiler refuses a modal whose body or actions are not the dialog's
+(`PHI_DIALOG_BODY_CONFIG`, `PHI_DIALOG_BLEED_BODY_CONFIG`, `PHI_DIALOG_COMMANDS_CONFIG`), and in phis-ui
+`scripts/validate-dialog-builder.mjs` refuses every modal Overlay and every use of those constants outside
+the dialog's own helpers: a dialog built node by node matched `dialog` on the day it was written and drifted
+from it every day after.
 
 A dialog is as wide as its Form needs, and an Overlay states its width as a block does, as its `size`
 (OVERLAYS.md, "Geometry"): one column takes `PHI_DIALOG_WIDTH_SINGLE_COLUMN`, and a Form of columns the room
@@ -2489,8 +2505,10 @@ describe("every preset tree keeps the tree contract", () => {
   Widget in a dialog, no `page-title` Widget, and no Widget of the Module's own that draws tables, button
   rows or dialogs ([Before you start](#before-you-start-a-staff-page-is-composed-not-drawn)).
 - Every dialog, a Form dialog included, is made with `nodes.dialog` ([Dialogs](#dialogs)), or with the
-  Settings page shell's `overlays` where the page is a Settings panel; no Overlay, body Layout and Command
-  Toolbar assembled by hand, and no builder, helper or tree copied from another Module or shell
+  Settings page shell's `overlays` where the page is a Settings panel (which builds them with
+  `nodes.dialog`; hand it the Form as `form: { descriptor }` and it takes the Form's width); no Overlay,
+  body Layout and Command Toolbar assembled by hand, no `PHI_DIALOG_*_CONFIG` spread into a node of your
+  own, and no builder, helper or tree copied from another Module or shell
   ([AGENTS.md](./AGENTS.md#before-you-copy-a-builder)).
 - Every `collection-view` is drawn by a shipped renderer where one draws its items -- the Media renderer
   for Assets of the Media library, the address renderer for a Site's addresses, the card View for records

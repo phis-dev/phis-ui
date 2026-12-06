@@ -366,8 +366,8 @@ assert.match(
 );
 assert.match(
   assetMediaPagePresetSource,
-  // The dialog's ground and inset, as every dialog body has them (`helpers/cms-dialog.ts`).
-  /typeKey: "content",[\s\S]*?id: PHI_ASSET_INSPECTOR_LAYOUT_IDS\.layoutMediaFocalRectBody,[\s\S]*?config: \{ \.\.\.PHI_DIALOG_BLEED_BODY_CONFIG \}/u,
+  // The dialog's ground without its inset, the body `dialog` builds for content that runs to the edges.
+  /bodyLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS\.layoutMediaFocalRectBody,[\s\S]*?body: \{ typeKey: "content", variant: "bleed" \}/u,
 );
 assert.match(
   assetMediaPagePresetSource,
@@ -379,7 +379,7 @@ assert.match(
 );
 assert.match(
   assetMediaPagePresetSource,
-  /typeKey: "command-toolbar",[\s\S]*?id: PHI_ASSET_INSPECTOR_WIDGET_IDS\.widgetMediaFocalRectCommands,[\s\S]*?parentLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS\.layoutMediaFocalRectFooter/u,
+  /commands: \{\s*footerLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS\.layoutMediaFocalRectFooter,\s*widgetId: PHI_ASSET_INSPECTOR_WIDGET_IDS\.widgetMediaFocalRectCommands,/u,
 );
 assert.match(builderClientManifestSource, /PhiCmsWidgetType\.AssetFocalRect/u);
 assert.doesNotMatch(commonClientManifestSource, /AssetFocalRect/u);
@@ -496,7 +496,7 @@ for (const field of parsePhiFormDescriptor(PHI_BUILDER_SIGNAL_WIRING_FORM.descri
 assert.match(builderPresetSource, /PHI_BUILDER_SIGNAL_WIRING_FORM_ID/u);
 assert.match(
   builderPresetSource,
-  /PHI_BUILDER_INSPECTOR_OVERLAY_IDS\.signalWiring,[\s\S]*?overlayType: "modal"[\s\S]*?footerPresentation: "actions"/u,
+  /nodes\.dialog\(\{\s*id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS\.signalWiring,[\s\S]*?commands: \{\s*footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS\.signalWiringFooter,/u,
   "Wiring is a preset-declared Modal whose actions live in the overlay footer.",
 );
 

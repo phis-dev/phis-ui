@@ -35,12 +35,18 @@ const presetDirectories = ["components/regions/presets"];
 const presetFilePattern = /(^|\/)presets\.tsx?$|(^|\/)presets\/|(^|\/)trees\/|^\/[a-z-]+-preset(-tree)?\.tsx?$/u;
 const moduleRoot = "plugins/runtime-modules";
 
-/** What marks an object as an Overlay node, and what the two halves of the pairing look like in source. */
-const overlayMarker = "overlayType:";
+/**
+ * What marks an object as an Overlay node, and what the two halves of the pairing look like in source.
+ *
+ * Its body: `nodes.overlay` and `nodes.dialog` both take a `bodyLayoutNodeId`, and a dialog -- every modal
+ * -- states no `overlayType`, which is how this check once counted two Overlays and passed.
+ */
+const overlayMarker = /\bbodyLayoutNodeId\b\s*[:,]/gu;
 const openRoutePattern = /capabilityId:\s*"open"/u;
 // A Table's row action or a Collection View's item action: both name the action in the message.
 const actionSchemas = ["PHI_SIGNAL_VALUE_SCHEMAS.tableAction", "PHI_SIGNAL_VALUE_SCHEMAS.collectionAction"];
-const openActionKeyPattern = /\bopenActionKey\s*:/u;
+// Written out or as a shorthand property (`openActionKey,` where a helper takes it as a parameter).
+const openActionKeyPattern = /\bopenActionKey\s*(?::|,|\}|$)/mu;
 // Stated as nothing is stated as nothing: `parsePhiCmsOverlayConfig` reads a missing key and a `null`
 // one into the same `null`, and `matchesOpenAction` refuses both.
 const emptyOpenActionKeyPattern = /\bopenActionKey\s*:\s*(null|undefined)\b/u;
@@ -149,14 +155,14 @@ let tableShapedOverlays = 0;
 
 for (const file of presetFiles) {
   const source = await readFile(path.join(repositoryRoot, file), "utf8");
-  if (!source.includes(overlayMarker)) {
+  const markers = [...source.matchAll(overlayMarker)].map((match) => match.index);
+  if (markers.length === 0) {
     continue;
   }
   const braces = readBracePositions(source);
   const seen = new Set();
 
-  let markerIndex = source.indexOf(overlayMarker);
-  while (markerIndex >= 0) {
+  for (const markerIndex of markers) {
     const overlay = readEnclosingObject(source, braces, markerIndex);
     if (overlay && !seen.has(overlay.start)) {
       seen.add(overlay.start);
@@ -188,7 +194,6 @@ for (const file of presetFiles) {
         );
       }
     }
-    markerIndex = source.indexOf(overlayMarker, markerIndex + overlayMarker.length);
   }
 }
 

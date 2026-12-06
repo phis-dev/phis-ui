@@ -36,7 +36,6 @@ import { getPhiEffectsWidgetLabels } from "../../../../components/widgets/label-
 import { getPhiInspectorWidgetLabels } from "../../../../components/widgets/label-sets/inspector";
 import { getPhiSignalsWidgetLabels } from "../../../../components/widgets/label-sets/signals";
 import type { PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
-import { PHI_DIALOG_BODY_CONFIG, PHI_DIALOG_COMMANDS_CONFIG } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { PHI_INSPECTOR_DRAWER_BODY_INSET, PHI_INSPECTOR_TABLE_PRESENTATION } from "../../../../helpers/cms-inspector-drawer";
 
@@ -123,6 +122,126 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
     ] satisfies PhiSignalRoute[];
   });
   const signalWiringForm = createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringForm);
+  const effectsDialog = nodes.dialog({
+    id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor,
+    headerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
+    bodyLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody,
+    sortOrder: 10,
+    label: "Builder effects",
+    body: {
+      typeKey: "stack",
+      config: {
+        mountPolicy: "eager",
+        slotTransition: "fade-over",
+        defaultActiveSlotKey: "slot_0",
+      },
+    },
+    config: {
+      title: effectsLabels.modalTitle,
+      // No width of its own: the `medium` Modal's.
+      size: null,
+      controlSize: "medium",
+      mountPolicy: "eager",
+      closeMode: "request",
+      signalRoutes: {
+        emits: [
+          { routeKey: "builder-effects-visibility", capabilityId: "openChange", scope: "area", channel: "effectsVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() },
+          { routeKey: "builder-effects-close-request", capabilityId: "closeRequest", scope: "area", channel: "effects", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiBuilderControllerAddress() },
+        ],
+        listens: [
+          { routeKey: "builder-effects-open", capabilityId: "open", scope: "area", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor) },
+          { routeKey: "builder-effects-close", capabilityId: "close", scope: "area", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsFooter,
+      widgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsCommands,
+      label: "Builder effects commands",
+      config: {
+        key: "builder-effects-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        /*
+         * The two buttons as one group, the way the Area settings footer states it: they are the two
+         * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
+         * follows from that and is not stated -- a compact group does not wrap.
+         */
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: effectsLabels.cancel, variant: "normal", icon: "close" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: effectsLabels.save, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{ routeKey: "builder-effects-command", capabilityId: "command", scope: "area", channel: "effects", action: "activate", valueType: "string", receiver: createPhiBuilderControllerAddress() }],
+          listens: [{
+            routeKey: "builder-effects-save-loading",
+            capabilityId: "loading",
+            scope: "area",
+            channel: "effectsSubmitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsCommands, "save"),
+          }],
+        },
+      },
+    },
+  });
+
+  /*
+   * Signal wiring. The Modal, its Form and its footer actions are declared here rather than built as a
+   * React Modal of its own -- the wiring surface predates the overlay contract and was dropped during the
+   * overlay consolidation because of it.
+   */
+  const signalWiringDialog = nodes.dialog({
+    id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring,
+    bodyLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringBody,
+    sortOrder: 11,
+    label: "Builder signal wiring",
+    config: {
+      title: signalsLabels.routes.modalTitle,
+      // No width of its own: the `medium` Modal's.
+      size: null,
+      controlSize: "medium",
+      mountPolicy: "eager",
+      closeMode: "request",
+      signalRoutes: {
+        emits: [
+          { routeKey: "builder-signal-wiring-close-request", capabilityId: "closeRequest", scope: "area", channel: "signalWiring", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiBuilderControllerAddress() },
+        ],
+        listens: [
+          { routeKey: "builder-signal-wiring-open", capabilityId: "open", scope: "area", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring) },
+          { routeKey: "builder-signal-wiring-close", capabilityId: "close", scope: "area", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringFooter,
+      widgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringCommands,
+      label: "Builder signal wiring commands",
+      config: {
+        key: "builder-signal-wiring-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        /*
+         * The two buttons as one group, the way the Area settings footer states it: they are the two
+         * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
+         * follows from that and is not stated -- a compact group does not wrap.
+         */
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: signalsLabels.routes.cancel, variant: "normal", icon: "close" },
+          /*
+           * The primary action reads "Apply", not "Save": it commits one route into the draft, and the
+           * Page is saved separately. It sets `icon: "save"` itself so the button keeps that mark, and the
+           * label and variant stay its own.
+           */
+          { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], label: signalsLabels.routes.apply, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{ routeKey: "builder-signal-wiring-command", capabilityId: "command", scope: "area", channel: "signalWiring", action: "activate", valueType: "string", receiver: createPhiBuilderControllerAddress() }],
+          listens: [],
+        },
+      },
+    },
+  });
+
   return {
     page,
     /*
@@ -188,61 +307,8 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
         },
       },
       })),
-      nodes.overlay({
-        id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor,
-        overlayType: "modal",
-        headerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
-        bodyLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsFooter,
-        sortOrder: 10,
-        label: "Builder effects",
-        config: {
-          title: effectsLabels.modalTitle,
-          controlSize: "medium",
-          mountPolicy: "eager",
-          closeMode: "request",
-          signalRoutes: {
-            emits: [
-              { routeKey: "builder-effects-visibility", capabilityId: "openChange", scope: "area", channel: "effectsVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() },
-              { routeKey: "builder-effects-close-request", capabilityId: "closeRequest", scope: "area", channel: "effects", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiBuilderControllerAddress() },
-            ],
-            listens: [
-              { routeKey: "builder-effects-open", capabilityId: "open", scope: "area", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor) },
-              { routeKey: "builder-effects-close", capabilityId: "close", scope: "area", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor) },
-            ],
-          },
-        },
-      }),
-      nodes.overlay({
-        /*
-         * Signal wiring. The Modal, its Form and its footer actions are declared here rather than built
-         * as a React Modal of its own -- the wiring surface predates the overlay contract and was dropped
-         * during the overlay consolidation because of it.
-         */
-        id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringFooter,
-        sortOrder: 11,
-        label: "Builder signal wiring",
-        config: {
-          title: signalsLabels.routes.modalTitle,
-          controlSize: "medium",
-          mountPolicy: "eager",
-          closeMode: "request",
-          signalRoutes: {
-            emits: [
-              { routeKey: "builder-signal-wiring-close-request", capabilityId: "closeRequest", scope: "area", channel: "signalWiring", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiBuilderControllerAddress() },
-            ],
-            listens: [
-              { routeKey: "builder-signal-wiring-open", capabilityId: "open", scope: "area", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring) },
-              { routeKey: "builder-signal-wiring-close", capabilityId: "close", scope: "area", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_OVERLAY_IDS.signalWiring) },
-            ],
-          },
-        },
-      }),
+      effectsDialog.overlay,
+      signalWiringDialog.overlay,
     ],
     layoutNodes: [
       ...([[
@@ -313,59 +379,8 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
         label: "Builder effects header",
         config: { anchor: { horizontal: "center", vertical: "middle" }, gap: 0, padding: 0 },
       }),
-      nodes.layout({
-        typeKey: "stack",
-        id: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder effects body",
-        config: {
-          surface: PHI_DIALOG_BODY_CONFIG.surface,
-          padding: PHI_DIALOG_BODY_CONFIG.padding,
-          mountPolicy: "eager",
-          slotTransition: "fade-over",
-          defaultActiveSlotKey: "slot_0",
-        },
-      }),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        id: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsFooter,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder effects footer",
-        config: {},
-      }),
-      nodes.layout({
-        /*
-         * The creation preset has to name the Layout's OWN kind. The horizontal Flex panel preset sets
-         * `paddingTop: 0` and `paddingBottom: 0` -- right for a row of controls, wrong for a column --
-         * and those per-side values outrank the scalar `padding` below, which is how the wiring body
-         * ended up with side padding only.
-         */
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        id: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringBody,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder signal wiring body",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-        },
-      }),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        id: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringFooter,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder signal wiring footer",
-        config: {},
-      }),
+      ...effectsDialog.layouts,
+      ...signalWiringDialog.layouts,
     ],
     contentWidgets: [
       ...([[
@@ -498,39 +513,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
           },
         });
       }),
-      nodes.widget({
-        typeKey: "command-toolbar",
-        id: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsCommands,
-        parentLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsFooter,
-        slotIndex: 0,
-        label: "Builder effects commands",
-        config: {
-          key: "builder-effects-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          /*
-           * The two buttons as one group, the way the Area settings footer states it: they are the two
-           * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
-           * follows from that and is not stated -- a compact group does not wrap.
-           */
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: effectsLabels.cancel, variant: "normal", icon: "close" },
-            { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: effectsLabels.save, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{ routeKey: "builder-effects-command", capabilityId: "command", scope: "area", channel: "effects", action: "activate", valueType: "string", receiver: createPhiBuilderControllerAddress() }],
-            listens: [{
-              routeKey: "builder-effects-save-loading",
-              capabilityId: "loading",
-              scope: "area",
-              channel: "effectsSubmitting",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsCommands, "save"),
-            }],
-          },
-        },
-      }),
+      ...effectsDialog.widgets,
       nodes.widget({
         typeKey: "form",
         id: PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringForm,
@@ -637,36 +620,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
           },
         },
       }),
-      nodes.widget({
-        typeKey: "command-toolbar",
-        id: PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringCommands,
-        parentLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringFooter,
-        slotIndex: 0,
-        label: "Builder signal wiring commands",
-        config: {
-          key: "builder-signal-wiring-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          /*
-           * The two buttons as one group, the way the Area settings footer states it: they are the two
-           * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
-           * follows from that and is not stated -- a compact group does not wrap.
-           */
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: signalsLabels.routes.cancel, variant: "normal", icon: "close" },
-            /*
-             * The primary action reads "Apply", not "Save": it commits one route into the draft, and the
-             * Page is saved separately. It sets `icon: "save"` itself so the button keeps that mark, and the
-             * label and variant stay its own.
-             */
-            { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], label: signalsLabels.routes.apply, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{ routeKey: "builder-signal-wiring-command", capabilityId: "command", scope: "area", channel: "signalWiring", action: "activate", valueType: "string", receiver: createPhiBuilderControllerAddress() }],
-            listens: [],
-          },
-        },
-      }),
+      ...signalWiringDialog.widgets,
     ],
   };
 }

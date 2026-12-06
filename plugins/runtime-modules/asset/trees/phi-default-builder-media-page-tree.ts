@@ -32,12 +32,7 @@ import {
   PHI_ASSET_MEDIA_PAGE_LAYOUT_IDS,
   PHI_ASSET_MEDIA_PAGE_WIDGET_IDS,
 } from "../media-page-ids";
-import {
-  PHI_DIALOG_BLEED_BODY_CONFIG,
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { PHI_INSPECTOR_DRAWER_BODY_INSET } from "../../../../helpers/cms-inspector-drawer";
 
@@ -74,6 +69,143 @@ export async function buildPhiDefaultBuilderMediaPageTree({
   const folderOverlay = createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate);
   const metadataForm = createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaMetadataForm);
   const folderForm = createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateForm);
+
+  const focalRectDialog = nodes.dialog({
+    id: PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect,
+    bodyLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectBody,
+    sortOrder: 1,
+    label: "Asset focal rectangle",
+    // The image is what is worked on, so it runs to the dialog's edges.
+    body: { typeKey: "content", variant: "bleed" },
+    config: {
+      title: assetLabels.editor.focalRectLabel ?? "Focal rectangle",
+      // No width of its own: the `large` Modal's, which the image fills.
+      size: null,
+      controlSize: "large",
+      flags: PhiCmsFlags.Centered,
+      mountPolicy: "remount",
+      closeMode: "immediate",
+      mask: { appearance: "normal" },
+      signalRoutes: {
+        listens: [
+          {
+            routeKey: "builder-media-focal-rect-open",
+            capabilityId: "open",
+            scope: "page",
+            channel: "focalRectDialog",
+            action: "open",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect),
+          },
+          {
+            routeKey: "builder-media-focal-rect-close",
+            capabilityId: "close",
+            scope: "page",
+            channel: "focalRectDialog",
+            action: "close",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect),
+          },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectFooter,
+      widgetId: PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFocalRectCommands,
+      label: "Asset focal rectangle commands",
+      config: {
+        key: "media-focal-rect-commands",
+        buttons: [
+          { key: "reset", emits: [{ capabilityId: "command", value: "reset" }], action: "reset" },
+          { key: "clear", emits: [{ capabilityId: "command", value: "clear" }], action: "clear" },
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
+          { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], action: "apply" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-media-focal-rect-command",
+            capabilityId: "command",
+            scope: "page",
+            channel: "focalRectCommand",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFocalRect),
+          }],
+        },
+      },
+    },
+  });
+
+  const folderCreateDialog = nodes.dialog({
+    id: PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate,
+    bodyLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateBody,
+    sortOrder: 2,
+    label: "Create asset folder",
+    body: { typeKey: "content" },
+    config: {
+      title: assetLabels.editor.createFolderTitle ?? "Create folder",
+      controlSize: "medium",
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      flags: PhiCmsFlags.Centered,
+      mountPolicy: "remount",
+      closeMode: "immediate",
+      mask: { appearance: "normal" },
+      signalRoutes: {
+        listens: [
+          {
+            routeKey: "builder-media-folder-create-open",
+            capabilityId: "open",
+            scope: "page",
+            channel: "dialog",
+            action: "open",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
+          },
+          {
+            routeKey: "builder-media-folder-create-close",
+            capabilityId: "close",
+            scope: "page",
+            channel: "dialog",
+            action: "close",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
+          },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateFooter,
+      widgetId: PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateCommands,
+      label: "Create asset folder commands",
+      config: {
+        key: "media-folder-create-commands",
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-media-folder-command",
+            capabilityId: "command",
+            scope: "area",
+            channel: "assetFolderCommand",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiAssetControllerAddress(),
+          }],
+          listens: [{
+            routeKey: "builder-media-folder-save-loading",
+            capabilityId: "loading",
+            scope: "page",
+            channel: "submitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateCommands, "save"),
+          }],
+        },
+      },
+    },
+  });
 
   return {
     page: nodes.page(),
@@ -197,85 +329,8 @@ export async function buildPhiDefaultBuilderMediaPageTree({
           },
         },
       }),
-      nodes.overlay({
-        id: PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectFooter,
-        sortOrder: 1,
-        label: "Asset focal rectangle",
-        config: {
-          title: assetLabels.editor.focalRectLabel ?? "Focal rectangle",
-          controlSize: "large",
-          flags: PhiCmsFlags.Centered,
-          mountPolicy: "remount",
-          closeMode: "immediate",
-          mask: { appearance: "normal" },
-          signalRoutes: {
-            listens: [
-              {
-                routeKey: "builder-media-focal-rect-open",
-                capabilityId: "open",
-                scope: "page",
-                channel: "focalRectDialog",
-                action: "open",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect),
-              },
-              {
-                routeKey: "builder-media-focal-rect-close",
-                capabilityId: "close",
-                scope: "page",
-                channel: "focalRectDialog",
-                action: "close",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFocalRect),
-              },
-            ],
-          },
-        },
-      }),
-      nodes.overlay({
-        id: PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateFooter,
-        sortOrder: 2,
-        label: "Create asset folder",
-        config: {
-          title: assetLabels.editor.createFolderTitle ?? "Create folder",
-          controlSize: "medium",
-          size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-          flags: PhiCmsFlags.Centered,
-          mountPolicy: "remount",
-          closeMode: "immediate",
-          mask: { appearance: "normal" },
-          signalRoutes: {
-            listens: [
-              {
-                routeKey: "builder-media-folder-create-open",
-                capabilityId: "open",
-                scope: "page",
-                channel: "dialog",
-                action: "open",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
-              },
-              {
-                routeKey: "builder-media-folder-create-close",
-                capabilityId: "close",
-                scope: "page",
-                channel: "dialog",
-                action: "close",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
-              },
-            ],
-          },
-        },
-      }),
+      focalRectDialog.overlay,
+      folderCreateDialog.overlay,
     ],
     regions: [
       nodes.region({
@@ -381,49 +436,8 @@ export async function buildPhiDefaultBuilderMediaPageTree({
         label: "dev media inspector footer",
         config: {},
       }),
-      nodes.layout({
-        typeKey: "content",
-        id: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectBody,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Asset focal rectangle body",
-        // The image is what is worked on, so it runs to the dialog's edges.
-        config: { ...PHI_DIALOG_BLEED_BODY_CONFIG },
-      }),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        id: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectFooter,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Asset focal rectangle footer",
-        config: {},
-      }),
-      nodes.layout({
-        typeKey: "content",
-        id: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateBody,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Create asset folder body",
-        config: {
-          surface: PHI_DIALOG_BODY_CONFIG.surface,
-          padding: PHI_DIALOG_BODY_CONFIG.padding,
-          margin: 0,
-        },
-      }),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        id: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateFooter,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Create asset folder footer",
-        config: {},
-      }),
+      ...focalRectDialog.layouts,
+      ...folderCreateDialog.layouts,
     ],
     contentWidgets: [
       nodes.widget({
@@ -757,71 +771,8 @@ export async function buildPhiDefaultBuilderMediaPageTree({
           },
         },
       }),
-      nodes.widget({
-        typeKey: "command-toolbar",
-        id: PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateCommands,
-        parentLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFolderCreateFooter,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Create asset folder commands",
-        config: {
-          key: "media-folder-create-commands",
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-            { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: "builder-media-folder-command",
-              capabilityId: "command",
-              scope: "area",
-              channel: "assetFolderCommand",
-              action: "activate",
-              valueType: "string",
-              receiver: createPhiAssetControllerAddress(),
-            }],
-            listens: [{
-              routeKey: "builder-media-folder-save-loading",
-              capabilityId: "loading",
-              scope: "page",
-              channel: "submitting",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalSubcontrolAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateCommands, "save"),
-            }],
-          },
-        },
-      }),
-      nodes.widget({
-        typeKey: "command-toolbar",
-        id: PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFocalRectCommands,
-        parentLayoutNodeId: PHI_ASSET_INSPECTOR_LAYOUT_IDS.layoutMediaFocalRectFooter,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Asset focal rectangle commands",
-        config: {
-          key: "media-focal-rect-commands",
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            { key: "reset", emits: [{ capabilityId: "command", value: "reset" }], action: "reset" },
-            { key: "clear", emits: [{ capabilityId: "command", value: "clear" }], action: "clear" },
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-            { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], action: "apply" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: "builder-media-focal-rect-command",
-              capabilityId: "command",
-              scope: "page",
-              channel: "focalRectCommand",
-              action: "activate",
-              valueType: "string",
-              receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFocalRect),
-            }],
-          },
-        },
-      }),
+      ...folderCreateDialog.widgets,
+      ...focalRectDialog.widgets,
     ],
   };
 }

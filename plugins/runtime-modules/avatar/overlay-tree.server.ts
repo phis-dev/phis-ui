@@ -5,7 +5,6 @@ import { createPhiSignalAddress } from "../../../types/signals";
 import type { PhiBlockRuntime } from "../../../types/widget-runtime";
 import { getPhiAvatarWidgetLabels } from "./labels";
 import { PHI_AVATAR_OVERLAY_IDS } from "./addresses";
-import { PHI_DIALOG_BODY_CONFIG } from "../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
@@ -27,63 +26,53 @@ export async function buildPhiAvatarAreaPickerOverlayTree({
   const labels = await getPhiAvatarWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   const nodes = createPhiCmsPresetNodes(page);
+  const pickerDialog = nodes.dialog({
+    id: ids.overlayPicker,
+    bodyLayoutNodeId: ids.layoutBody,
+    sortOrder: 0,
+    label: "app avatar picker",
+    config: {
+      title: labels.overlayTitle,
+      controlSize: "medium",
+      size: { width: 520 },
+      /*
+       * `immediate`, not `request`. Request mode keeps the Overlay open and emits a `closeRequest`
+       * for a Controller to answer -- and this Module has no Controller, so the X and the mask were
+       * asking a question nobody was listening for. Nothing here is transactional enough to need
+       * that: an upload abandoned mid-flight leaves a staging object and an expiring session, both
+       * of which the maintenance path already reaches.
+       */
+      closeMode: "immediate",
+      signalRoutes: {
+        listens: [
+          {
+            routeKey: "avatar-app-picker-open",
+            capabilityId: "open",
+            scope: "area",
+            channel: "dialog",
+            action: "activate",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", ids.overlayPicker),
+          },
+          {
+            routeKey: "avatar-app-picker-close",
+            capabilityId: "close",
+            scope: "area",
+            channel: "dialog",
+            action: "close",
+            valueType: "none",
+            receiver: createPhiSignalAddress("cms", ids.overlayPicker),
+          },
+        ],
+      },
+    },
+  });
+
   return {
     page,
     regions: [],
-    overlays: [nodes.overlay({
-      id: ids.overlayPicker,
-      overlayType: "modal",
-      bodyLayoutNodeId: ids.layoutBody,
-      sortOrder: 0,
-      label: "app avatar picker",
-      config: {
-        title: labels.overlayTitle,
-        controlSize: "medium",
-        size: { width: 520 },
-        /*
-         * `immediate`, not `request`. Request mode keeps the Overlay open and emits a `closeRequest`
-         * for a Controller to answer -- and this Module has no Controller, so the X and the mask were
-         * asking a question nobody was listening for. Nothing here is transactional enough to need
-         * that: an upload abandoned mid-flight leaves a staging object and an expiring session, both
-         * of which the maintenance path already reaches.
-         */
-        closeMode: "immediate",
-        signalRoutes: {
-          listens: [
-            {
-              routeKey: "avatar-app-picker-open",
-              capabilityId: "open",
-              scope: "area",
-              channel: "dialog",
-              action: "activate",
-              valueType: "none",
-              receiver: createPhiSignalAddress("cms", ids.overlayPicker),
-            },
-            {
-              routeKey: "avatar-app-picker-close",
-              capabilityId: "close",
-              scope: "area",
-              channel: "dialog",
-              action: "close",
-              valueType: "none",
-              receiver: createPhiSignalAddress("cms", ids.overlayPicker),
-            },
-          ],
-        },
-      },
-    })],
-    layoutNodes: [nodes.layout({
-      id: ids.layoutBody,
-      parentLayoutNodeId: null,
-      creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-      typeKey: "flex-vertical",
-      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-      sortOrder: 0,
-      label: "app avatar picker body",
-      config: {
-        ...PHI_DIALOG_BODY_CONFIG,
-      },
-    })],
+    overlays: [pickerDialog.overlay],
+    layoutNodes: pickerDialog.layouts,
     contentWidgets: [nodes.widget({
       id: ids.widgetUpload,
       parentLayoutNodeId: ids.layoutBody,

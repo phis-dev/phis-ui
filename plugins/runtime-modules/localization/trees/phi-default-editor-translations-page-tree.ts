@@ -28,7 +28,6 @@ import {
   PHI_LOCALIZATION_CONTROLLER_TYPE,
   createPhiLocalizationControllerAddress,
 } from "../controller/address";
-import { PHI_DIALOG_BODY_CONFIG, PHI_DIALOG_COMMANDS_CONFIG } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_EDITOR_TRANSLATIONS_REGION_IDS = { regionContent: -561 } as const;
@@ -58,6 +57,64 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
    */
   const sourceLocale = runtime.site.availableLocales.find((option) => option.code === runtime.site.sourceLocale);
   const sourceLocaleText = sourceLocale ? `${sourceLocale.label} (${sourceLocale.code})` : runtime.site.sourceLocale;
+  const editDialog = nodes.dialog({
+    id: PHI_EDITOR_TRANSLATION_OVERLAY_ID,
+    bodyLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_LAYOUT_ID,
+    sortOrder: 0,
+    label: "editor translation edit modal",
+    body: { label: "editor translation modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+    config: {
+      title: widgetLabels.actions.edit,
+      size: { width: 720 },
+      mountPolicy: "remount",
+      closeMode: "request",
+      signalRoutes: {
+        emits: [
+          { routeKey: "editor-translation-overlay-state", capabilityId: "openChange", scope: "page", channel: "state", action: "change", valueType: "boolean", receiver: createPhiLocalizationControllerAddress() },
+          { routeKey: "editor-translation-overlay-close-request", capabilityId: "closeRequest", scope: "page", channel: "dialog", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiLocalizationControllerAddress() },
+        ],
+        listens: [
+          { routeKey: "editor-translation-overlay-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
+          { routeKey: "editor-translation-overlay-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_FOOTER_LAYOUT_ID,
+      widgetId: PHI_EDITOR_TRANSLATION_COMMANDS_WIDGET_ID,
+      label: "editor translation commands",
+      footerLabel: "editor translation modal footer",
+      config: {
+        key: "editor-translation-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: widgetLabels.actions.cancel, icon: "close" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: widgetLabels.actions.save, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "editor-translation-command",
+            capabilityId: "command",
+            scope: "page",
+            channel: "command",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiLocalizationControllerAddress(),
+          }],
+          listens: [{
+            routeKey: "editor-translation-save-loading",
+            capabilityId: "loading",
+            scope: "page",
+            channel: "submitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", PHI_EDITOR_TRANSLATION_COMMANDS_WIDGET_ID, "save"),
+          }],
+        },
+      },
+    },
+  });
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     /*
@@ -83,61 +140,11 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
         },
       },
     }],
-    overlays: [nodes.overlay({
-      id: PHI_EDITOR_TRANSLATION_OVERLAY_ID,
-      overlayType: "modal",
-      bodyLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_LAYOUT_ID,
-      footerPresentation: "actions",
-      footerLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_FOOTER_LAYOUT_ID,
-      sortOrder: 0,
-      label: "editor translation edit modal",
-      config: {
-        title: widgetLabels.actions.edit,
-        size: { width: 720 },
-        mountPolicy: "remount",
-        closeMode: "request",
-        signalRoutes: {
-          emits: [
-            { routeKey: "editor-translation-overlay-state", capabilityId: "openChange", scope: "page", channel: "state", action: "change", valueType: "boolean", receiver: createPhiLocalizationControllerAddress() },
-            { routeKey: "editor-translation-overlay-close-request", capabilityId: "closeRequest", scope: "page", channel: "dialog", action: "close", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest, receiver: createPhiLocalizationControllerAddress() },
-          ],
-          listens: [
-            { routeKey: "editor-translation-overlay-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
-            { routeKey: "editor-translation-overlay-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
-          ],
-        },
-      },
-    })],
+    overlays: [editDialog.overlay],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
-      nodes.layout({
-        id: PHI_EDITOR_TRANSLATION_OVERLAY_LAYOUT_ID,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "editor translation modal content",
-        /*
-         * The Body's root Layout is its one padding owner (OVERLAYS.md, "Padding ownership"): the
-         * Modal adds none, so the Form stands one `base` in from every edge, as in every other dialog.
-         */
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      }),
-      nodes.layout({
-        id: PHI_EDITOR_TRANSLATION_OVERLAY_FOOTER_LAYOUT_ID,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "editor translation modal footer",
-        config: {},
-      }),
+      ...editDialog.layouts,
     ],
     contentWidgets: [
       nodes.widget({
@@ -327,43 +334,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           },
         },
       }),
-      nodes.widget({
-        id: PHI_EDITOR_TRANSLATION_COMMANDS_WIDGET_ID,
-        parentLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_FOOTER_LAYOUT_ID,
-        typeKey: "command-toolbar",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "editor translation commands",
-        config: {
-          key: "editor-translation-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: widgetLabels.actions.cancel, icon: "close" },
-            { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: widgetLabels.actions.save, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: "editor-translation-command",
-              capabilityId: "command",
-              scope: "page",
-              channel: "command",
-              action: "activate",
-              valueType: "string",
-              receiver: createPhiLocalizationControllerAddress(),
-            }],
-            listens: [{
-              routeKey: "editor-translation-save-loading",
-              capabilityId: "loading",
-              scope: "page",
-              channel: "submitting",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalSubcontrolAddress("cms", PHI_EDITOR_TRANSLATION_COMMANDS_WIDGET_ID, "save"),
-            }],
-          },
-        },
-      }),
+      ...editDialog.widgets,
     ],
   };
 }

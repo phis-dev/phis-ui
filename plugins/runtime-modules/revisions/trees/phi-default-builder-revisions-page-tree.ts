@@ -33,11 +33,7 @@ import {
   PHI_REVISIONS_PAGE_WIDGET_IDS,
   PHI_REVISIONS_TABLE_WIDGET_ID,
 } from "../page-ids";
-import {
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { PHI_BUILDER_REVISIONS_KIND_SEARCH_PARAM } from "../../../../helpers/cms-scope-search-params";
 
 /** Where the history's kind stands in the address, for a `page` condition. */
@@ -80,6 +76,116 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
     PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaCommands,
     "confirm",
   );
+
+  const deleteAreaDialog = nodes.dialog({
+    id: PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
+    bodyLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaBody,
+    sortOrder: 0,
+    label: "Builder delete area",
+    config: {
+      title: revisionsLabels.deleteArea.title,
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      /*
+       * `remount` rather than `lazy-keep`: the field is the confirmation, and a dialog that kept a
+       * half-typed Area key from the last time it was opened would carry an answer across to a
+       * question nobody asked again.
+       */
+      mountPolicy: "remount",
+      closeMode: "immediate",
+      signalRoutes: {
+        listens: [
+          {
+            routeKey: "builder-delete-area-open",
+            capabilityId: "open",
+            scope: "area",
+            channel: "dialog",
+            action: "activate",
+            valueType: "none",
+            receiver: createPhiSignalAddress(
+              "cms",
+              PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
+            ),
+          },
+          {
+            routeKey: "builder-delete-area-close",
+            capabilityId: "close",
+            scope: "area",
+            channel: "dialog",
+            action: "close",
+            valueType: "none",
+            receiver: createPhiSignalAddress(
+              "cms",
+              PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
+            ),
+          },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaFooter,
+      widgetId: PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaCommands,
+      label: "Builder delete area commands",
+      config: {
+        key: "delete-area-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          {
+            key: "cancel",
+            emits: [{ capabilityId: "close", value: null }],
+            label: revisionsLabels.deleteArea.cancel,
+            icon: "close",
+          },
+          {
+            key: "confirm",
+            emits: [{ capabilityId: "submit", value: null }],
+            label: revisionsLabels.deleteArea.confirm,
+            danger: true,
+            // Until the Area key is typed; the Controller switches it on (`deleteAreaConfirmEnabled`).
+            disabled: true,
+          },
+        ],
+        signalRoutes: {
+          emits: [
+            {
+              routeKey: "builder-delete-area-cancel",
+              capabilityId: "close",
+              scope: "area",
+              channel: "dialog",
+              action: "close",
+              valueType: "none",
+              receiver: createPhiSignalAddress(
+                "cms",
+                PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
+              ),
+            },
+            {
+              routeKey: "builder-delete-area-submit",
+              capabilityId: "submit",
+              scope: "page",
+              channel: "submit",
+              action: "activate",
+              valueType: "none",
+              receiver: createPhiSignalAddress(
+                "cms",
+                PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaForm,
+              ),
+            },
+          ],
+          listens: [
+            {
+              routeKey: "builder-delete-area-confirm-enabled",
+              capabilityId: "enabled",
+              scope: "page",
+              channel: "enabled",
+              action: "change",
+              valueType: "boolean",
+              receiver: deleteAreaConfirm,
+            },
+          ],
+        },
+      },
+    },
+  });
 
   return {
     page: nodes.page(),
@@ -144,54 +250,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
       },
     }],
     overlays: [
-      nodes.overlay({
-        id: PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaFooter,
-        sortOrder: 0,
-        label: "Builder delete area",
-        config: {
-          title: revisionsLabels.deleteArea.title,
-          size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-          /*
-           * `remount` rather than `lazy-keep`: the field is the confirmation, and a dialog that kept a
-           * half-typed Area key from the last time it was opened would carry an answer across to a
-           * question nobody asked again.
-           */
-          mountPolicy: "remount",
-          closeMode: "immediate",
-          signalRoutes: {
-            listens: [
-              {
-                routeKey: "builder-delete-area-open",
-                capabilityId: "open",
-                scope: "area",
-                channel: "dialog",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress(
-                  "cms",
-                  PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
-                ),
-              },
-              {
-                routeKey: "builder-delete-area-close",
-                capabilityId: "close",
-                scope: "area",
-                channel: "dialog",
-                action: "close",
-                valueType: "none",
-                receiver: createPhiSignalAddress(
-                  "cms",
-                  PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
-                ),
-              },
-            ],
-          },
-        },
-      }),
+      deleteAreaDialog.overlay,
     ],
     regions: [
       nodes.region({
@@ -252,28 +311,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
           padding: PHI_SPACE.base,
         },
       }),
-      nodes.layout({
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        id: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaBody,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder delete area body",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-        },
-      }),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        id: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaFooter,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder delete area footer",
-        config: {},
-      }),
+      ...deleteAreaDialog.layouts,
     ],
     contentWidgets: [
       /*
@@ -447,74 +485,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
           },
         },
       }),
-      nodes.widget({
-        typeKey: "command-toolbar",
-        id: PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaCommands,
-        parentLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaFooter,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder delete area commands",
-        config: {
-          key: "delete-area-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            {
-              key: "cancel",
-              emits: [{ capabilityId: "close", value: null }],
-              label: revisionsLabels.deleteArea.cancel,
-              icon: "close",
-            },
-            {
-              key: "confirm",
-              emits: [{ capabilityId: "submit", value: null }],
-              label: revisionsLabels.deleteArea.confirm,
-              danger: true,
-              // Until the Area key is typed; the Controller switches it on (`deleteAreaConfirmEnabled`).
-              disabled: true,
-            },
-          ],
-          signalRoutes: {
-            emits: [
-              {
-                routeKey: "builder-delete-area-cancel",
-                capabilityId: "close",
-                scope: "area",
-                channel: "dialog",
-                action: "close",
-                valueType: "none",
-                receiver: createPhiSignalAddress(
-                  "cms",
-                  PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
-                ),
-              },
-              {
-                routeKey: "builder-delete-area-submit",
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress(
-                  "cms",
-                  PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaForm,
-                ),
-              },
-            ],
-            listens: [
-              {
-                routeKey: "builder-delete-area-confirm-enabled",
-                capabilityId: "enabled",
-                scope: "page",
-                channel: "enabled",
-                action: "change",
-                valueType: "boolean",
-                receiver: deleteAreaConfirm,
-              },
-            ],
-          },
-        },
-      }),
+      ...deleteAreaDialog.widgets,
       nodes.widget({
         typeKey: "table",
         id: PHI_REVISIONS_TABLE_WIDGET_ID,

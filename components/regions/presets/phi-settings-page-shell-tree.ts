@@ -14,13 +14,13 @@ import type {
   PhiWidgetPlacementSignalRoutes,
 } from "../../../types/core-widget-placements";
 import type { PhiFormId } from "../../../types/form-id";
+import type { PhiFormDescriptor } from "@phis/contracts/forms";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
   createPhiSignalAddress,
   createPhiSignalSubcontrolAddress,
 } from "../../../types/signals";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "./phi-base-page-layout";
-import { PHI_DIALOG_BODY_CONFIG, PHI_DIALOG_COMMANDS_CONFIG } from "../../../helpers/cms-dialog";
 
 export type PhiSettingsPageShellWidgetSection = {
   kind?: "widget";
@@ -150,8 +150,14 @@ export type PhiSettingsPageShellOverlay = {
   submitLabel?: string;
   cancelLabel?: string;
   /**
-   * The Modal's `size`, for a Form that needs more or less than the Modal's own default: a block's pair,
-   * a dialog's width as `{ width: PHI_DIALOG_WIDTH_SINGLE_COLUMN }` (OVERLAYS.md, "Presentation config").
+   * The Form the dialog holds, as `nodes.dialog` takes it (`body.form`): the dialog is then as wide as
+   * that Form needs (`resolvePhiDialogFormGeometry`). Give it wherever the descriptor is at hand.
+   */
+  form?: { descriptor: PhiFormDescriptor };
+  /**
+   * The Modal's `size`, stated: a block's pair, a dialog's width as `{ width: PHI_DIALOG_WIDTH_SINGLE_COLUMN }`
+   * (OVERLAYS.md, "Presentation config"). It wins over the width `form` gives. With neither, the dialog
+   * states no width and the Modal takes its own.
    */
   size?: PhiRenderableBlockSize;
 };
@@ -228,6 +234,134 @@ export function buildPhiSettingsPageShellTree({
     page,
     regionId,
   });
+  /*
+   * The dialogs. Their Body and Footer Layouts are top-level nodes with no parent, because they belong to
+   * the Overlay and not to the page -- and because they are the padding owners the Modal shell
+   * deliberately has none of (OVERLAYS.md, "Padding ownership"). The Form in each body is placed with the
+   * other Widgets below; the Footer's Command Toolbar comes with the dialog.
+   */
+  const dialogs = overlays.map((overlay, overlayIndex) => {
+    const overlayAddress = createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!);
+    const formAddress = createPhiSignalAddress("cms", widgets[`${overlay.nodeKey}Form`]!);
+    return nodes.dialog({
+      id: overlayIds[overlay.nodeKey]!,
+      bodyLayoutNodeId: layouts[`${overlay.nodeKey}Body`]!,
+      sortOrder: overlayIndex,
+      label: overlay.title,
+      body: { label: overlay.title, ...(overlay.form ? { form: overlay.form } : {}) },
+      config: {
+        title: overlay.title,
+        // A stated width wins; a Form handed over gives the one it needs; neither states none.
+        size: overlay.size ?? (overlay.form ? undefined : null),
+        /*
+         * `remount` rather than `lazy-keep`: a dialog that creates a record and one that edits a row
+         * both start from what they were given, and a body kept from the last time would open showing
+         * the provider somebody looked at before.
+         */
+        mountPolicy: "remount",
+        /*
+         * `immediate`, because nothing is mounted to answer a close request; while the Form saves, its
+         * `submitting` route sets this Overlay `busy`, and a busy Overlay does not take a dismissal.
+         */
+        closeMode: "immediate",
+        openActionKey: overlay.openActionKey,
+        signalRoutes: {
+          listens: [
+            /*
+             * The Table's own action channel, or the Collection View's, filtered by `openActionKey`.
+             * Without the filter this Overlay would open for every action announced, delete included.
+             */
+            {
+              routeKey: `${overlay.nodeKey}-open`,
+              capabilityId: "open",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: overlay.openValueSchema ?? PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
+            },
+            {
+              routeKey: `${overlay.nodeKey}-close`,
+              capabilityId: "close",
+              scope: "page",
+              channel: "dialog",
+              action: "close",
+              valueType: "none",
+              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
+            },
+            {
+              routeKey: `${overlay.nodeKey}-busy`,
+              capabilityId: "busy",
+              scope: "page",
+              channel: "busy",
+              action: "change",
+              valueType: "boolean",
+              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
+            },
+          ],
+        },
+      },
+      commands: {
+        footerLayoutNodeId: layouts[`${overlay.nodeKey}Footer`]!,
+        widgetId: widgets[`${overlay.nodeKey}Commands`]!,
+        label: overlay.title,
+        footerLabel: overlay.title,
+        flags: PhiCmsFlags.NoTranslate,
+        config: {
+          key: `${overlay.nodeKey}-commands`,
+          buttons: [
+            {
+              key: "cancel",
+              emits: [{ capabilityId: "close", value: null }],
+              ...(overlay.cancelLabel ? { label: overlay.cancelLabel } : { action: "cancel" }),
+              icon: "close",
+            },
+            {
+              key: "submit",
+              emits: [{ capabilityId: "submit", value: null }],
+              ...(overlay.submitLabel ? { label: overlay.submitLabel } : { action: "save" }),
+              variant: "primary",
+            },
+          ],
+          signalRoutes: {
+            emits: [
+              {
+                routeKey: `${overlay.nodeKey}-cancel`,
+                capabilityId: "close",
+                scope: "page",
+                channel: "dialog",
+                action: "close",
+                valueType: "none",
+                receiver: overlayAddress,
+              },
+              {
+                routeKey: `${overlay.nodeKey}-commands-submit`,
+                capabilityId: "submit",
+                scope: "page",
+                channel: "submit",
+                action: "activate",
+                valueType: "none",
+                receiver: formAddress,
+              },
+            ],
+            listens: [
+              {
+                routeKey: `${overlay.nodeKey}-commands-submit-loading`,
+                capabilityId: "loading",
+                scope: "page",
+                channel: "loading",
+                action: "change",
+                valueType: "boolean",
+                receiver: createPhiSignalSubcontrolAddress("cms", widgets[`${overlay.nodeKey}Commands`]!, "submit"),
+              },
+            ],
+          },
+        },
+      },
+    });
+  });
+
   const layoutNodes: PhiCmsLayoutNode[] = [
     scaffold.layoutNode,
     // The Region carries the padding, the base scaffold the background; the Collapsible only stacks the panels.
@@ -281,36 +415,8 @@ export function buildPhiSettingsPageShellTree({
         },
       }),
     ),
-    /*
-     * The dialogs' zones. Top-level Layout nodes with no parent, because they belong to the Overlay and
-     * not to the page -- and because they are the padding owners the Modal shell deliberately has none
-     * of (OVERLAYS.md, "Padding ownership").
-     */
-    ...overlays.flatMap((overlay) => [
-      nodes.layout({
-        id: layouts[`${overlay.nodeKey}Body`]!,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: overlay.title,
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-        },
-      }),
-      nodes.layout({
-        id: layouts[`${overlay.nodeKey}Footer`]!,
-        parentLayoutNodeId: null,
-        // Empty config on purpose: the actions Footer takes its canonical padding from this preset alone.
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: overlay.title,
-        config: {},
-      }),
-    ]),
+    // The dialogs' zones (`dialogs` above).
+    ...dialogs.flatMap((dialog) => dialog.layouts),
   ];
 
   const contentWidgets: PhiCmsContentWidgetNode[] = [
@@ -411,7 +517,7 @@ export function buildPhiSettingsPageShellTree({
         }),
       ];
     }),
-    ...overlays.flatMap((overlay): PhiCmsContentWidgetNode[] => {
+    ...overlays.flatMap((overlay, overlayIndex): PhiCmsContentWidgetNode[] => {
       const overlayAddress = createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!);
       const formAddress = createPhiSignalAddress("cms", widgets[`${overlay.nodeKey}Form`]!);
       const { signalRoutes: extraSignalRoutes, ...configOverrides } = overlay.configOverrides ?? {};
@@ -492,66 +598,7 @@ export function buildPhiSettingsPageShellTree({
             },
           },
         }),
-        nodes.widget({
-          id: widgets[`${overlay.nodeKey}Commands`]!,
-          parentLayoutNodeId: layouts[`${overlay.nodeKey}Footer`]!,
-          typeKey: "command-toolbar",
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: overlay.title,
-          flags: PhiCmsFlags.NoTranslate,
-          config: {
-            key: `${overlay.nodeKey}-commands`,
-            ...PHI_DIALOG_COMMANDS_CONFIG,
-            buttons: [
-              {
-                key: "cancel",
-                emits: [{ capabilityId: "close", value: null }],
-                ...(overlay.cancelLabel ? { label: overlay.cancelLabel } : { action: "cancel" }),
-                icon: "close",
-              },
-              {
-                key: "submit",
-                emits: [{ capabilityId: "submit", value: null }],
-                ...(overlay.submitLabel ? { label: overlay.submitLabel } : { action: "save" }),
-                variant: "primary",
-              },
-            ],
-            signalRoutes: {
-              emits: [
-                {
-                  routeKey: `${overlay.nodeKey}-cancel`,
-                  capabilityId: "close",
-                  scope: "page",
-                  channel: "dialog",
-                  action: "close",
-                  valueType: "none",
-                  receiver: overlayAddress,
-                },
-                {
-                  routeKey: `${overlay.nodeKey}-commands-submit`,
-                  capabilityId: "submit",
-                  scope: "page",
-                  channel: "submit",
-                  action: "activate",
-                  valueType: "none",
-                  receiver: formAddress,
-                },
-              ],
-              listens: [
-                {
-                  routeKey: `${overlay.nodeKey}-commands-submit-loading`,
-                  capabilityId: "loading",
-                  scope: "page",
-                  channel: "loading",
-                  action: "change",
-                  valueType: "boolean",
-                  receiver: createPhiSignalSubcontrolAddress("cms", widgets[`${overlay.nodeKey}Commands`]!, "submit"),
-                },
-              ],
-            },
-          },
-        }),
+        ...dialogs[overlayIndex]!.widgets,
       ];
     }),
   ];
@@ -562,67 +609,7 @@ export function buildPhiSettingsPageShellTree({
       title: { msgId: 0, source: label, value: label },
       description: null,
     },
-    overlays: overlays.map((overlay, overlayIndex) => nodes.overlay({
-      id: overlayIds[overlay.nodeKey]!,
-      overlayType: "modal",
-      bodyLayoutNodeId: layouts[`${overlay.nodeKey}Body`]!,
-      footerPresentation: "actions",
-      footerLayoutNodeId: layouts[`${overlay.nodeKey}Footer`]!,
-      sortOrder: overlayIndex,
-      label: overlay.title,
-      config: {
-        title: overlay.title,
-        ...(overlay.size === undefined ? {} : { size: overlay.size }),
-        /*
-         * `remount` rather than `lazy-keep`: a dialog that creates a record and one that edits a row
-         * both start from what they were given, and a body kept from the last time would open showing
-         * the provider somebody looked at before.
-         */
-        mountPolicy: "remount",
-        /*
-         * `immediate`, because nothing is mounted to answer a close request; while the Form saves, its
-         * `submitting` route sets this Overlay `busy`, and a busy Overlay does not take a dismissal.
-         */
-        closeMode: "immediate",
-        openActionKey: overlay.openActionKey,
-        signalRoutes: {
-          listens: [
-            /*
-             * The Table's own action channel, or the Collection View's, filtered by `openActionKey`.
-             * Without the filter this Overlay would open for every action announced, delete included.
-             */
-            {
-              routeKey: `${overlay.nodeKey}-open`,
-              capabilityId: "open",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: overlay.openValueSchema ?? PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
-            },
-            {
-              routeKey: `${overlay.nodeKey}-close`,
-              capabilityId: "close",
-              scope: "page",
-              channel: "dialog",
-              action: "close",
-              valueType: "none",
-              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
-            },
-            {
-              routeKey: `${overlay.nodeKey}-busy`,
-              capabilityId: "busy",
-              scope: "page",
-              channel: "busy",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
-            },
-          ],
-        },
-      },
-    })),
+    overlays: dialogs.map((dialog) => dialog.overlay),
     regions: [scaffold.region],
     layoutNodes,
     contentWidgets,

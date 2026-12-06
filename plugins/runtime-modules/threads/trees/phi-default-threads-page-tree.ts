@@ -24,11 +24,7 @@ import { buildPhiThreadMessageFormConfig } from "../../../../components/forms/th
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { getPhiThreadPageLabels } from "../labels";
 import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
-import {
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 
 /** The content region of each Area's conversations Page. */
 const SYNTHETIC_THREADS_REGION_ID_BY_AREA = {
@@ -171,6 +167,97 @@ export async function buildPhiDefaultThreadsPageTree({
       },
     },
   });
+  /*
+   * The dialog that holds the form, and nothing else about it.
+   *
+   * `remount` because a half-typed conversation that survives a close is a draft nobody asked to
+   * keep, and `request` because closing one that is being submitted would leave a conversation half
+   * opened with nobody watching -- the Controller decides, which is what "request" means.
+   */
+  const newDialog = nodes.dialog({
+    id: overlayIds.overlayNew,
+    bodyLayoutNodeId: layoutIds.layoutNew,
+    sortOrder: 0,
+    label: "app-threads-new-modal",
+    body: { label: "app threads new modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+    config: {
+      title: labels.newConversationLabel,
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      mountPolicy: "remount",
+      closeMode: "request",
+      signalRoutes: {
+        emits: [{
+          routeKey: "app-threads-new-state",
+          capabilityId: "openChange",
+          scope: "page",
+          channel: "state",
+          action: "change",
+          valueType: "boolean",
+          receiver: controllerAddress,
+        }, {
+          routeKey: "app-threads-new-close-request",
+          capabilityId: "closeRequest",
+          scope: "page",
+          channel: "dialog",
+          action: "close",
+          valueType: "json",
+          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest,
+          receiver: controllerAddress,
+        }],
+        listens: [{
+          routeKey: "app-threads-new-open",
+          capabilityId: "open",
+          scope: "page",
+          channel: "dialog",
+          action: "activate",
+          valueType: "none",
+          receiver: overlayAddress,
+        }, {
+          routeKey: "app-threads-new-close",
+          capabilityId: "close",
+          scope: "page",
+          channel: "dialog",
+          action: "close",
+          valueType: "none",
+          receiver: overlayAddress,
+        }],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: layoutIds.layoutNewFooter,
+      widgetId: widgetIds.widgetNewCommands,
+      label: labels.openConversationLabel,
+      footerLabel: "app threads new modal footer",
+      config: {
+        key: "app-threads-new-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: labels.cancelLabel, icon: "close" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: labels.openConversationLabel, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "app-threads-new-command",
+            capabilityId: "command",
+            scope: "page",
+            channel: "command",
+            action: "activate",
+            valueType: "string",
+            receiver: controllerAddress,
+          }],
+          listens: [{
+            routeKey: "app-threads-new-save-loading",
+            capabilityId: "loading",
+            scope: "page",
+            channel: "submitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: saveButtonAddress,
+          }],
+        },
+      },
+    },
+  });
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
@@ -282,92 +369,12 @@ export async function buildPhiDefaultThreadsPageTree({
         },
       },
     }],
-    /*
-     * The dialog that holds the form, and nothing else about it.
-     *
-     * `remount` because a half-typed conversation that survives a close is a draft nobody asked to
-     * keep, and `request` because closing one that is being submitted would leave a conversation half
-     * opened with nobody watching -- the Controller decides, which is what "request" means.
-     */
-    overlays: [nodes.overlay({
-      id: overlayIds.overlayNew,
-      overlayType: "modal",
-      bodyLayoutNodeId: layoutIds.layoutNew,
-      footerPresentation: "actions",
-      footerLayoutNodeId: layoutIds.layoutNewFooter,
-      sortOrder: 0,
-      label: "app-threads-new-modal",
-      config: {
-        title: labels.newConversationLabel,
-        size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-        mountPolicy: "remount",
-        closeMode: "request",
-        signalRoutes: {
-          emits: [{
-            routeKey: "app-threads-new-state",
-            capabilityId: "openChange",
-            scope: "page",
-            channel: "state",
-            action: "change",
-            valueType: "boolean",
-            receiver: controllerAddress,
-          }, {
-            routeKey: "app-threads-new-close-request",
-            capabilityId: "closeRequest",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.overlayCloseRequest,
-            receiver: controllerAddress,
-          }],
-          listens: [{
-            routeKey: "app-threads-new-open",
-            capabilityId: "open",
-            scope: "page",
-            channel: "dialog",
-            action: "activate",
-            valueType: "none",
-            receiver: overlayAddress,
-          }, {
-            routeKey: "app-threads-new-close",
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: overlayAddress,
-          }],
-        },
-      },
-    }), replyDialog.overlay],
+    overlays: [newDialog.overlay, replyDialog.overlay],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
       ...replyDialog.layouts,
-      nodes.layout({
-        id: layoutIds.layoutNew,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "app threads new modal content",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      }),
-      nodes.layout({
-        id: layoutIds.layoutNewFooter,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "app threads new modal footer",
-        config: {},
-      }),
+      ...newDialog.layouts,
     ],
     contentWidgets: [
       nodes.widget({
@@ -673,43 +680,7 @@ export async function buildPhiDefaultThreadsPageTree({
           },
         },
       }),
-      nodes.widget({
-        id: widgetIds.widgetNewCommands,
-        parentLayoutNodeId: layoutIds.layoutNewFooter,
-        typeKey: "command-toolbar",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.openConversationLabel,
-        config: {
-          key: "app-threads-new-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: labels.cancelLabel, icon: "close" },
-            { key: "save", emits: [{ capabilityId: "command", value: "save" }], label: labels.openConversationLabel, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: "app-threads-new-command",
-              capabilityId: "command",
-              scope: "page",
-              channel: "command",
-              action: "activate",
-              valueType: "string",
-              receiver: controllerAddress,
-            }],
-            listens: [{
-              routeKey: "app-threads-new-save-loading",
-              capabilityId: "loading",
-              scope: "page",
-              channel: "submitting",
-              action: "change",
-              valueType: "boolean",
-              receiver: saveButtonAddress,
-            }],
-          },
-        },
-      }),
+      ...newDialog.widgets,
       nodes.widget({
         id: widgetIds.widgetConversation,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,

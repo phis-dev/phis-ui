@@ -23,13 +23,16 @@ import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../types/cms";
 import { createPhiPresetCmsInstanceIdMap } from "../types/cms-instance-id";
 import type { PhiFormDescriptor } from "../types";
 import {
+  PHI_DIALOG_BLEED_BODY_CONFIG,
   PHI_DIALOG_BODY_CONFIG,
+  PHI_DIALOG_COMMANDS_CONFIG,
   PHI_DIALOG_WIDTH,
   PHI_DIALOG_WIDTH_SINGLE_COLUMN,
   isPhiFormSingleColumn,
   resolvePhiDialogFormGeometry,
 } from "./cms-dialog";
-import { createPhiCmsPresetNodes } from "./cms-preset-nodes";
+import { resolvePhiLayoutCreationPreset } from "./cms-layout-defaults";
+import { createPhiCmsPresetNodes, type PhiCmsPresetDialogInput } from "./cms-preset-nodes";
 
 /* A dialog is as wide as its Form needs: one column narrow, columns as wide as they need. */
 
@@ -245,7 +248,7 @@ const ids = createPhiPresetCmsInstanceIdMap({
   domain: "page",
   ownerModuleId: "@phis/ui/modules/dialog-width-test",
   presetKey: "dialog-width-test",
-}, ["overlay", "body", "form", "secondForm", "wrapper"]);
+}, ["overlay", "body", "footer", "commands", "form", "secondForm", "wrapper"]);
 
 const FORM_ID = "@phis/ui/modules/dialog-width-test/forms/one";
 
@@ -296,6 +299,112 @@ describe("dialog on createPhiCmsPresetNodes", () => {
     expect(dialogTree({ form: ONE_COLUMN }).overlays[0]!.config).not.toHaveProperty("maxSize");
     const limit = { width: "80vw" };
     expect(dialogTree({ form: WIDE_TWO_COLUMNS, config: { maxSize: limit } }).overlays[0]!.config.maxSize).toBe(limit);
+  });
+});
+
+/*
+ * What a dialog may say about itself besides its width: the body's kind and edge, the footer's label, and
+ * no width at all. Each is built to pass the descriptor compiler's dialog checks as it is built.
+ */
+describe("dialog's body, footer and stated width", () => {
+  const build = (input: Partial<PhiCmsPresetDialogInput>) => {
+    const nodes = createPhiCmsPresetNodes(page);
+    const dialog = nodes.dialog({
+      id: ids.overlay,
+      bodyLayoutNodeId: ids.body,
+      sortOrder: 0,
+      label: "dialog",
+      config: { title: "Dialog" },
+      commands: {
+        footerLayoutNodeId: ids.footer,
+        widgetId: ids.commands,
+        label: "dialog commands",
+        config: { key: "dialog-commands", buttons: [] },
+      },
+      ...input,
+    });
+    const tree: PhiResolvedCmsPageTree = {
+      page: nodes.page({}),
+      pageMeta: { title: { msgId: 0, source: "Example", value: "Example" }, description: null },
+      regions: [],
+      overlays: [dialog.overlay],
+      layoutNodes: dialog.layouts,
+      contentWidgets: dialog.widgets,
+    };
+    const body = dialog.layouts.find((layout) => layout.id === ids.body)!;
+    const footer = dialog.layouts.find((layout) => layout.id === ids.footer);
+    return { dialog, tree, body, footer, findings: checkPhiPresetTreeContract(tree, { page }) };
+  };
+
+  it("builds a vertical Flex body under the panel preset, with the dialog's ground over what the caller adds", () => {
+    const { body, footer, dialog, findings } = build({
+      body: { config: { anchor: { horizontal: "left", vertical: "top" }, padding: 0, surface: null } },
+    });
+    expect(findings).toEqual([]);
+    // The node the panel preset makes of a vertical Flex with that config, and nothing else.
+    expect(body).toEqual(createPhiCmsPresetNodes(page).layout({
+      typeKey: "flex-vertical",
+      id: ids.body,
+      parentLayoutNodeId: null,
+      slotIndex: 0,
+      label: "dialog body",
+      creationPreset: { layoutKind: "verticalflex", preset: "panel" },
+      config: { anchor: { horizontal: "left", vertical: "top" }, ...PHI_DIALOG_BODY_CONFIG },
+    }));
+    expect(body.label).toBe("dialog body");
+    expect(footer?.label).toBe("dialog footer");
+    expect(dialog.widgets[0]!.config).toMatchObject(PHI_DIALOG_COMMANDS_CONFIG);
+  });
+
+  it("builds a Content body without a creation preset, inset or bled to the edges", () => {
+    const inset = build({ body: { typeKey: "content" } });
+    expect(inset.findings).toEqual([]);
+    expect(inset.body.config).toEqual(PHI_DIALOG_BODY_CONFIG);
+
+    const bleed = build({ body: { typeKey: "content", variant: "bleed", label: "image" } });
+    expect(bleed.findings).toEqual([]);
+    expect(bleed.body.config).toEqual(PHI_DIALOG_BLEED_BODY_CONFIG);
+    expect(bleed.body.label).toBe("image");
+  });
+
+  it("builds a Stack body with the ground and the inset and no margin, which a Stack does not have", () => {
+    const { body, findings } = build({
+      body: { typeKey: "stack", config: { mountPolicy: "eager", defaultActiveSlotKey: "slot_0" } },
+    });
+    expect(findings).toEqual([]);
+    expect(body.config).toEqual({
+      mountPolicy: "eager",
+      defaultActiveSlotKey: "slot_0",
+      surface: PHI_DIALOG_BODY_CONFIG.surface,
+      padding: PHI_DIALOG_BODY_CONFIG.padding,
+    });
+  });
+
+  it("labels the footer as it is told, and carries the toolbar's flags", () => {
+    const { footer, dialog } = build({
+      commands: {
+        footerLayoutNodeId: ids.footer,
+        widgetId: ids.commands,
+        label: "Save the thing",
+        footerLabel: "Save the thing",
+        flags: 4,
+        config: { key: "dialog-commands", buttons: [] },
+      },
+    });
+    expect(footer?.label).toBe("Save the thing");
+    expect(footer?.config).toEqual(resolvePhiLayoutCreationPreset("flex", "overlay-actions"));
+    expect(dialog.widgets[0]!.flags).toBe(4);
+  });
+
+  it("states no width at `size: null`, a Form handed over or not, and keeps the rest of its config", () => {
+    for (const form of [undefined, { descriptor: WIDE_TWO_COLUMNS }]) {
+      const { dialog, findings } = build({
+        body: form ? { form } : {},
+        config: { title: "Dialog", size: null, controlSize: "large" },
+      });
+      expect(findings).toEqual([]);
+      expect(dialog.overlay.config).toEqual({ title: "Dialog", controlSize: "large" });
+    }
   });
 });
 

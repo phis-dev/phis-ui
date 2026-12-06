@@ -8,6 +8,7 @@ import {
 } from "./cms-node-factories";
 import { PhiCmsStatus } from "../constants/phi-cms";
 import {
+  PHI_DIALOG_BLEED_BODY_CONFIG,
   PHI_DIALOG_BODY_CONFIG,
   PHI_DIALOG_COMMANDS_CONFIG,
   PHI_DIALOG_WIDTH,
@@ -108,30 +109,75 @@ export type PhiCmsPresetOverlayInput = {
  * long as the dialog can see the Form it holds: given `body.form`, its `size` takes the width that Form
  * needs, and a Form whose columns stand only at `wide` a `maxSize` of the window as well
  * (`resolvePhiDialogFormGeometry`); given none, `PHI_DIALOG_WIDTH`. A `size` or `maxSize` in `config` is
- * the caller's own, for a table or an editor that needs more, and replaces that pair whole.
+ * the caller's own, for a table or an editor that needs more, and replaces that pair whole; `size: null`
+ * states none, and the Modal takes the width of its `controlSize` -- an editor whose content decides
+ * its own measure (the focal rectangle, the Builder's effects and wiring).
+ *
+ * The body is a vertical Flex unless it says otherwise (`body.typeKey`), and inset unless its content
+ * runs to the edges (`body.variant`). A header is the caller's own Layout, named by `headerLayoutNodeId`.
  */
 export type PhiCmsPresetDialogInput = {
   id: PhiCmsInstanceId;
   bodyLayoutNodeId: PhiCmsInstanceId;
   sortOrder: number;
   label: string | null;
-  /** The Overlay's config: title, mount and close policy, open action, routes. `size` and `maxSize` follow `body.form`. */
+  /**
+   * The Overlay's config: title, mount and close policy, open action, routes. `size` and `maxSize` follow
+   * `body.form`; `size: null` states none.
+   */
   config: Record<string, unknown>;
   headerLayoutNodeId?: PhiCmsInstanceId | null;
   /**
    * The body Layout: its label, the config it carries besides the dialog's own (anything but its gap,
    * padding and ground), and the Form the Preset places in it, which the dialog takes its width from.
    */
-  body?: { label?: string; config?: Record<string, unknown>; form?: { descriptor: PhiFormDescriptor } };
+  body?: {
+    label?: string;
+    /**
+     * The body Layout's kind. A vertical Flex (the default, under the `panel` creation preset) stacks what
+     * the dialog holds; a Content Layout holds one thing -- an image to crop, a Form that is the whole
+     * dialog -- and a Stack switches between views. A Stack has no margin, so it takes the dialog's ground
+     * and inset without one.
+     */
+    typeKey?: PhiCmsPresetDialogBodyTypeKey;
+    /**
+     * `bleed` for a body whose content runs to its edges: the dialog's ground without the inset
+     * (`PHI_DIALOG_BLEED_BODY_CONFIG`). `standard`, the default, is `PHI_DIALOG_BODY_CONFIG`.
+     */
+    variant?: "standard" | "bleed";
+    config?: Record<string, unknown>;
+    form?: { descriptor: PhiFormDescriptor };
+  };
   /** The actions, where the dialog has any. */
   commands?: {
     footerLayoutNodeId: PhiCmsInstanceId;
     widgetId: PhiCmsInstanceId;
     label: string;
+    /** The footer Layout's label; `<label> footer` where it is not given. */
+    footerLabel?: string;
     flags?: number;
     config: Omit<PhiCommandToolbarWidgetPlacement, "compact" | "showLabels" | "controlSize">;
   };
 };
+
+/** The Layouts a dialog's body may be (`PhiCmsPresetDialogInput["body"]["typeKey"]`). */
+type PhiCmsPresetDialogBodyTypeKey = "flex-vertical" | "content" | "stack";
+
+/**
+ * The body Layout's own part of its config: the dialog's ground and inset for its kind.
+ *
+ * The descriptor compiler checks the same thing (`checkDialogBody`): the whole of the config on a vertical
+ * Flex or a bleed body, the ground and the inset on a Layout of another kind.
+ */
+function resolvePhiCmsPresetDialogBodyConfig(
+  typeKey: PhiCmsPresetDialogBodyTypeKey,
+  variant: "standard" | "bleed",
+): Record<string, unknown> {
+  const config = variant === "bleed" ? PHI_DIALOG_BLEED_BODY_CONFIG : PHI_DIALOG_BODY_CONFIG;
+  if (typeKey !== "stack") return { ...config };
+  const { margin: _margin, ...withoutMargin } = config;
+  return withoutMargin;
+}
 
 /** The two things a Preset changes about the Page row it was built for; everything else is kept. */
 export type PhiCmsPresetPageInput = Partial<Pick<PhiCmsPageNode, "pageType" | "layoutConfig">>;
@@ -240,19 +286,27 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
      * in `bodyLayoutNodeId` from slot 0.
      */
     dialog(input: PhiCmsPresetDialogInput) {
+      const bodyTypeKey = input.body?.typeKey ?? "flex-vertical";
       const body = this.layout({
-        typeKey: "flex-vertical",
+        typeKey: bodyTypeKey,
         id: input.bodyLayoutNodeId,
         parentLayoutNodeId: null,
         slotIndex: 0,
         label: input.body?.label ?? `${input.label ?? "dialog"} body`,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        config: { ...input.body?.config, ...PHI_DIALOG_BODY_CONFIG },
+        ...(bodyTypeKey === "flex-vertical"
+          ? { creationPreset: { layoutKind: "verticalflex" as const, preset: "panel" as const } }
+          : {}),
+        config: {
+          ...input.body?.config,
+          ...resolvePhiCmsPresetDialogBodyConfig(bodyTypeKey, input.body?.variant ?? "standard"),
+        },
       });
       const form = input.body?.form;
-      const config = {
+      const { size, ...stated } = input.config;
+      const config: Record<string, unknown> = size === null ? stated : {
         ...(form ? resolvePhiDialogFormGeometry(form.descriptor) : { size: { width: PHI_DIALOG_WIDTH } }),
-        ...input.config,
+        ...(size === undefined ? {} : { size }),
+        ...stated,
       };
       const commands = input.commands;
       if (!commands) {
@@ -289,7 +343,7 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
             id: commands.footerLayoutNodeId,
             parentLayoutNodeId: null,
             slotIndex: 0,
-            label: `${input.label ?? "dialog"} footer`,
+            label: commands.footerLabel ?? `${input.label ?? "dialog"} footer`,
             creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
             config: {},
           }),

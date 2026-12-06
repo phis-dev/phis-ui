@@ -2,7 +2,6 @@ import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
-import { resolvePhiDialogFormGeometry } from "../../../../helpers/cms-dialog";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime, PhiFormDescriptor } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
@@ -137,7 +136,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
     openActionKey,
     formId,
     // The dialog takes the width its Form needs.
-    size: resolvePhiDialogFormGeometry(descriptorOf(formId)).size,
+    form: { descriptor: descriptorOf(formId) },
     label: title,
     submitLabel: labels.dialogs.save,
     cancelLabel: labels.dialogs.cancel,

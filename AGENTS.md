@@ -117,7 +117,12 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
 
 - **A Form in a dialog, and any dialog, is built with `nodes.dialog`** from `createPhiCmsPresetNodes`
   (`@phis/ui/helpers`). Reference: `phis-licenses`, `src/trees/form-dialog.ts`. A Module that assembles an
-  Overlay, its body Layout and its Command Toolbar itself has copied a builder.
+  Overlay, its body Layout and its Command Toolbar itself has copied a builder. phis-ui's own dialogs,
+  the Settings shell's and the Builder's included, were moved onto it the same day: a body of another
+  kind, one that bleeds to its edges, a footer label of its own or no width at all are options of
+  `dialog`, not reasons to build one by hand. `scripts/validate-dialog-builder.mjs` (in
+  `runtime-modules:check`) refuses a modal Overlay, or a `PHI_DIALOG_*_CONFIG`, anywhere outside the
+  dialog's helpers.
 - **Never copy builder or helper code out of another Module or a shell.** If what you need is not
   reachable from your package, stop and ask: moving it to a shared place is a decision for the operator,
   and a duplicate is not one of the options.

@@ -153,7 +153,18 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
         openActionKey: "reply",
         signalRoutes: {
           listens: [
-            tableAction(`${prefix}-${kind}-open`, "open", overlayAddress),
+            // Spelled out rather than through `tableAction`, so the schema stands beside `openActionKey`
+            // where `validate-overlay-open-action-keys` reads the pair.
+            {
+              routeKey: `${prefix}-${kind}-open`,
+              capabilityId: "open",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: overlayAddress,
+            },
             route(`${prefix}-${kind}-close`, "close", "dialog", "close", overlayAddress),
           ],
         },

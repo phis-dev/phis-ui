@@ -56,6 +56,19 @@ An Overlay is not:
 
 A Page preset builds a dialog -- a Form dialog included -- with `nodes.dialog` from `createPhiCmsPresetNodes`
 ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#dialogs)), never with a copy of another Module's builder.
+So does an Area Overlay preset, and so does every modal in phis-ui: Pages, the Settings page shell, the
+Builder's Area settings and page metadata, its Effects editor and Signal wiring, the Media library's focal
+rectangle and the login and avatar Overlays. What sets one dialog apart is an option of `dialog` -- the
+body's Layout (`body.typeKey`: a vertical Flex, a Content Layout, a Stack), a body that runs to its edges
+(`body.variant: "bleed"`), a Header Layout of the preset's own (`headerLayoutNodeId`), the footer's label
+(`commands.footerLabel`), and no width of its own (`config.size: null`, where the Modal's `controlSize`
+decides). A Drawer is not a dialog: it is built with `nodes.overlay`.
+
+| Failure | What to do |
+| --- | --- |
+| `validate-dialog-builder`: `... declares a modal Overlay by hand` | Build it with `nodes.dialog`; put the Overlay, `layouts` and `widgets` it returns into the tree, and say what differs through the options above. |
+| `validate-dialog-builder`: `` ... spells `PHI_DIALOG_BODY_CONFIG` `` (or the bleed or commands one) | The body or toolbar is built beside the dialog. Hand the body's own config to `body.config` and the buttons to `commands.config`; the builder applies the constants. |
+| `validate-overlay-open-action-keys`: an Overlay states `openActionKey` and has no `open` route with the `tableAction` schema, while the dialog does open | The route is built by a helper the source check cannot read. Spell the `open` route where the dialog states `openActionKey`. |
 
 An Overlay a Page preset declares stays the Module's as long as nobody has stored it. A stored Page -- a
 Site's saved snapshot of that preset -- holds no copy of it, and four rules follow:

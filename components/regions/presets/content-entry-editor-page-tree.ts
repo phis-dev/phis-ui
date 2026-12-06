@@ -28,11 +28,7 @@ import type { PhiProviderResourceSource } from "../../../types/runtime-data-prov
 import { PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY } from "../../forms/content-entry-forms";
 import { PHI_CONTENT_ENTRY_CURATION_NONE_CONFIG_KEYS } from "../../forms/content-entry-curation-config";
 import { PHI_SITE_LOCALES_CONFIG_KEY } from "../../forms/site-locales-config";
-import {
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../helpers/cms-dialog";
 
 /**
  * The words of an editor Page that differ by kind; everything else is the shared Label Set's.
@@ -170,62 +166,64 @@ function buildEntryDialogNodes(
   const formAddress = createPhiSignalAddress("cms", input.ids.form);
   const prefix = `${input.routePrefix}-${input.key}`;
 
-  return {
-    overlay: nodes.overlay({
-      id: input.ids.overlay,
-      overlayType: "modal",
-      bodyLayoutNodeId: input.ids.body,
-      footerPresentation: "actions",
+  const dialog = nodes.dialog({
+    id: input.ids.overlay,
+    bodyLayoutNodeId: input.ids.body,
+    sortOrder: DIALOG_SORT_ORDER[input.key],
+    label: `${input.routePrefix} ${input.key} modal`,
+    body: {
+      label: `${input.routePrefix} ${input.key} modal content`,
+      config: { anchor: { horizontal: "center", vertical: "top" }, borders: false },
+    },
+    config: {
+      title: input.title,
+      // Every Form of an entry is one column (helpers/cms-dialog.ts).
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      mountPolicy: "remount",
+      /*
+       * `immediate`: there is nobody to ask. `request` exists so a Controller can refuse while a save
+       * is in flight, and the price of not having one is that the X closes a dialog mid-save -- the
+       * save still lands, because the Form's submit is already on its way to Core.
+       */
+      closeMode: "immediate",
+      openActionKey: input.openActionKey,
+      signalRoutes: {
+        listens: [
+          { routeKey: `${prefix}-overlay-open`, capabilityId: "open", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: overlayAddress },
+          { routeKey: `${prefix}-overlay-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+        ],
+      },
+    },
+    commands: {
       footerLayoutNodeId: input.ids.footer,
-      sortOrder: DIALOG_SORT_ORDER[input.key],
-      label: `${input.routePrefix} ${input.key} modal`,
+      widgetId: input.ids.commands,
+      label: `${input.routePrefix} ${input.key} commands`,
+      footerLabel: `${input.routePrefix} ${input.key} modal footer`,
       config: {
-        title: input.title,
-        // Every Form of an entry is one column (helpers/cms-dialog.ts).
-        size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-        mountPolicy: "remount",
+        key: `${prefix}-commands`,
+        textSource: PHI_TEXT_SOURCE_PRESET,
         /*
-         * `immediate`: there is nobody to ask. `request` exists so a Controller can refuse while a save
-         * is in flight, and the price of not having one is that the X closes a dialog mid-save -- the
-         * save still lands, because the Form's submit is already on its way to Core.
+         * The two buttons as one group, the way every other overlay footer states it: they are the two
+         * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
+         * follows from that and is not stated -- a compact group does not wrap.
          */
-        closeMode: "immediate",
-        openActionKey: input.openActionKey,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: input.cancelLabel, icon: "close" },
+          { key: "save", emits: [{ capabilityId: "submit", value: null }], label: input.saveLabel, variant: "primary", icon: "save" },
+        ],
         signalRoutes: {
-          listens: [
-            { routeKey: `${prefix}-overlay-open`, capabilityId: "open", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: overlayAddress },
-            { routeKey: `${prefix}-overlay-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          emits: [
+            { routeKey: `${prefix}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+            { routeKey: `${prefix}-save`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
           ],
         },
       },
-    }),
-    layouts: [
-      nodes.layout({
-        id: input.ids.body,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: `${input.routePrefix} ${input.key} modal content`,
-        // The Body's root Layout is its one padding owner (OVERLAYS.md): the Modal adds none.
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "center", vertical: "top" },
-          borders: false,
-        },
-      }),
-      nodes.layout({
-        id: input.ids.footer,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-        typeKey: "flex",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: `${input.routePrefix} ${input.key} modal footer`,
-        config: {},
-      }),
-    ],
+    },
+  });
+
+  return {
+    overlay: dialog.overlay,
+    layouts: dialog.layouts,
     widgets: [
       nodes.widget({
         id: input.ids.form,
@@ -268,34 +266,7 @@ function buildEntryDialogNodes(
           },
         },
       }),
-      nodes.widget({
-        id: input.ids.commands,
-        parentLayoutNodeId: input.ids.footer,
-        typeKey: "command-toolbar",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: `${input.routePrefix} ${input.key} commands`,
-        config: {
-          key: `${prefix}-commands`,
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          ...PHI_DIALOG_COMMANDS_CONFIG,
-          /*
-           * The two buttons as one group, the way every other overlay footer states it: they are the two
-           * ends of a single decision, and a gap between them reads as two unrelated offers. Wrapping
-           * follows from that and is not stated -- a compact group does not wrap.
-           */
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: input.cancelLabel, icon: "close" },
-            { key: "save", emits: [{ capabilityId: "submit", value: null }], label: input.saveLabel, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [
-              { routeKey: `${prefix}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-              { routeKey: `${prefix}-save`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
-            ],
-          },
-        },
-      }),
+      ...dialog.widgets,
     ],
   };
 }

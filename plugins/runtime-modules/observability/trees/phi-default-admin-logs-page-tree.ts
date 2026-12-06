@@ -10,7 +10,6 @@ import { getPhiAdminLogsPageLabels } from "./admin-logs-label-set";
 import { getPhiObservabilityLogsWidgetLabels } from "../../../../components/widgets/label-sets/observability-logs";
 import { PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
-import { PHI_DIALOG_BODY_CONFIG } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_ADMIN_LOGS_REGION_IDS = {
@@ -58,70 +57,60 @@ export async function buildPhiDefaultAdminLogsPageTree({
   });
 
   const nodes = createPhiCmsPresetNodes(page);
+  const detailDialog = nodes.dialog({
+    id: SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail,
+    bodyLayoutNodeId: SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS.layoutDetail,
+    sortOrder: 0,
+    label: "observability log detail modal",
+    body: { label: "observability log detail modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+    config: {
+      title: widgetLabels.detail.title,
+      size: { width: 960 },
+      mountPolicy: "lazy-keep",
+      /*
+       * Which row action this modal is for, which it has to say itself.
+       *
+       * The Table announces one thing -- a row action happened, and here is which one -- and every
+       * listener decides whether it was meant: the Record Widget by its `openActionKey`, and this
+       * Overlay by the same field. Left unsaid, a Table-shaped `open` opens for nothing rather than
+       * for everything (`matchesOpenAction`), which is a modal that silently never comes up.
+       */
+      openActionKey: "view",
+      signalRoutes: {
+        emits: [{
+          routeKey: "admin-logs-detail-modal-open-change",
+          capabilityId: "openChange",
+          scope: "page",
+          channel: "state",
+          action: "change",
+          valueType: "boolean",
+          receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail),
+        }],
+        listens: [{
+          routeKey: "admin-logs-detail-modal-open",
+          capabilityId: "open",
+          scope: "page",
+          channel: "action",
+          action: "activate",
+          valueType: "json",
+          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+          receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail),
+        }],
+      },
+    },
+  });
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
       title: { msgId: 0, source: "Logs", value: labels.pageTitle },
       description: { msgId: 0, source: "Inspect site-scoped runtime logs from the current site process.", value: labels.pageDescription },
     },
-    overlays: [nodes.overlay({
-      id: SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail,
-      overlayType: "modal",
-      bodyLayoutNodeId: SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS.layoutDetail,
-      sortOrder: 0,
-      label: "observability log detail modal",
-      config: {
-        title: widgetLabels.detail.title,
-        size: { width: 960 },
-        mountPolicy: "lazy-keep",
-        /*
-         * Which row action this modal is for, which it has to say itself.
-         *
-         * The Table announces one thing -- a row action happened, and here is which one -- and every
-         * listener decides whether it was meant: the Record Widget by its `openActionKey`, and this
-         * Overlay by the same field. Left unsaid, a Table-shaped `open` opens for nothing rather than
-         * for everything (`matchesOpenAction`), which is a modal that silently never comes up.
-         */
-        openActionKey: "view",
-        signalRoutes: {
-          emits: [{
-            routeKey: "admin-logs-detail-modal-open-change",
-            capabilityId: "openChange",
-            scope: "page",
-            channel: "state",
-            action: "change",
-            valueType: "boolean",
-            receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail),
-          }],
-          listens: [{
-            routeKey: "admin-logs-detail-modal-open",
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail),
-          }],
-        },
-      },
-    })],
+    overlays: [detailDialog.overlay],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
-      nodes.layout({
-        id: SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS.layoutDetail,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "observability log detail modal content",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      }),
+      ...detailDialog.layouts,
     ],
     contentWidgets: [
       nodes.widget({

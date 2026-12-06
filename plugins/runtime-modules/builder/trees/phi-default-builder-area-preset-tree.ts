@@ -74,11 +74,7 @@ import {
 import { PHI_BUILDER_PAGE_META_FORM_ID } from "../page-meta-form";
 import { PHI_BUILDER_AREA_SETTINGS_FORM_ID } from "../area-settings-form";
 import { getPhiBuilderNavigationPageLabels } from "./builder-navigation-label-set";
-import {
-  PHI_DIALOG_BODY_CONFIG,
-  PHI_DIALOG_COMMANDS_CONFIG,
-  PHI_DIALOG_WIDTH_SINGLE_COLUMN,
-} from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_DEV_REGION_IDS = {
@@ -830,6 +826,253 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
   const builderPageKey = presetKey.replace(/^builder-/, "").replace(/-page$/, "") || "dashboard";
   const builderPageTitleSource = resolveBuilderPageTitleSource(builderPageKey);
   const builderPageTitle = resolveBuilderPageTitle(labels, builderPageKey, builderPageTitleSource);
+
+  /*
+   * The Area settings dialog. Its form is the container, not the decoration.
+   *
+   * It states the label column once and everything inside inherits it, which is what makes four
+   * labelled Controls read as two columns rather than four differently indented rows.
+   */
+  const areaSettingsDialog = nodes.dialog({
+    id: PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings,
+    bodyLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsBody,
+    sortOrder: 0,
+    label: "Builder area settings",
+    config: {
+      title: labels.areaSettings.title,
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      /*
+       * Mounted with the Page rather than on first open, because the controls inside show state
+       * rather than ask for it.
+       *
+       * The controller states the Area's four answers when the dialog opens, and a signal is
+       * delivered once: whichever mount is standing at that moment gets it, and any later one
+       * shows its resting value as though the Area had said so. Under Strict Mode every lazy
+       * mount is immediately a remount, which is exactly the case that loses it.
+       */
+      mountPolicy: "eager",
+      closeMode: "immediate",
+      signalRoutes: {
+        listens: [
+          { routeKey: "builder-area-settings-open-dialog", capabilityId: "open", scope: "page", channel: "areaSettingsDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings) },
+          { routeKey: "builder-area-settings-close-dialog", capabilityId: "close", scope: "page", channel: "areaSettingsDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsFooter,
+      widgetId: PHI_BUILDER_AREA_SETTINGS_WIDGET_IDS.areaSettingsCommands,
+      label: "Area settings commands",
+      config: {
+        key: "area-settings-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        /*
+         * The two buttons as one group rather than as two things that happen to stand near
+         * each other: they are the two ends of a single decision, and a gap between them
+         * reads as two unrelated offers.
+         */
+        /*
+         * Two buttons, because the Form holds the answers until one of them is pressed.
+         *
+         * The controls used to write into the draft the moment they were answered, and then
+         * there was nothing to confirm and nothing to take back. A Form answers as a record:
+         * "done" asks it for what it holds and the controller writes that, so leaving has to
+         * be sayable as well -- otherwise the only way out of a half-typed dialog is to make
+         * the change.
+         */
+        buttons: [{
+          key: "cancel",
+          emits: [{ capabilityId: "command", value: "cancel" }],
+          action: "cancel",
+        }, {
+          key: "close",
+          emits: [{ capabilityId: "command", value: "close" }],
+          variant: "primary" as const,
+          label: labels.areaSettings.close,
+          icon: "save",
+        }],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-area-settings-close",
+            capabilityId: "command",
+            scope: "area",
+            channel: "areaSettings",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiBuilderControllerAddress(),
+          }],
+        },
+      },
+    },
+  });
+
+  const pageMetaDialog = nodes.dialog({
+    id: PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor,
+    bodyLayoutNodeId: PHI_BUILDER_PAGE_META_LAYOUT_IDS.body,
+    sortOrder: 0,
+    label: "Builder page metadata",
+    config: {
+      title: labels.pages.pageMeta,
+      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      mountPolicy: "lazy-keep",
+      closeMode: "immediate",
+      signalRoutes: {
+        emits: [{ routeKey: "builder-page-meta-visibility", capabilityId: "openChange", scope: "area", channel: "pageMetaVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() }],
+        listens: [
+          { routeKey: "builder-page-meta-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
+          { routeKey: "builder-page-meta-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
+          { routeKey: "builder-page-meta-title", capabilityId: "title", scope: "page", channel: "title", action: "change", valueType: "string", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_PAGE_META_LAYOUT_IDS.footer,
+      widgetId: PHI_BUILDER_PAGE_META_WIDGET_IDS.commands,
+      label: "Page metadata commands",
+      config: {
+        key: "page-meta-commands",
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-page-meta-command",
+            capabilityId: "command",
+            scope: "area",
+            channel: "pageMeta",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiBuilderControllerAddress(),
+          }],
+          listens: [{
+            routeKey: "builder-page-meta-save-label",
+            capabilityId: "label",
+            scope: "page",
+            channel: "label",
+            action: "change",
+            valueType: "string",
+            receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.commands, "save"),
+          }, {
+            routeKey: "builder-page-meta-save-loading",
+            capabilityId: "loading",
+            scope: "page",
+            channel: "pageMetaSubmitting",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.commands, "save"),
+          }],
+        },
+      },
+    },
+  });
+
+  const moduleDetailDialog = nodes.dialog({
+    id: PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail,
+    bodyLayoutNodeId: PHI_BUILDER_MODULE_DETAIL_LAYOUT_IDS.body,
+    sortOrder: 0,
+    label: "Builder module detail",
+    config: {
+      title: modulesLabels?.detail.title ?? "Module details",
+      size: { width: 640 },
+      mountPolicy: "lazy-keep",
+      closeMode: "immediate",
+      signalRoutes: {
+        listens: [
+          { routeKey: "builder-module-detail-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
+          { routeKey: "builder-module-detail-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
+        ],
+      },
+    },
+  });
+
+  const moduleUsageDialog = nodes.dialog({
+    id: PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage,
+    bodyLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageBody,
+    sortOrder: 0,
+    label: "Builder module usage",
+    config: {
+      title: modulesLabels?.usage.title ?? "This Module draws on pages",
+      size: { width: 680 },
+      mountPolicy: "lazy-keep",
+      closeMode: "immediate",
+      signalRoutes: {
+        listens: [
+          { routeKey: "builder-module-usage-open", capabilityId: "open", scope: "page", channel: "moduleUsageDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage) },
+          { routeKey: "builder-module-usage-close", capabilityId: "close", scope: "page", channel: "moduleUsageDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageFooter,
+      widgetId: PHI_BUILDER_MODULE_USAGE_WIDGET_IDS.moduleUsageCommands,
+      label: "Builder module usage commands",
+      config: {
+        key: "module-usage-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: modulesLabels?.usage.cancel ?? "Keep it on", icon: "close" },
+          { key: "confirm", emits: [{ capabilityId: "command", value: "confirm" }], variant: "primary" as const, label: modulesLabels?.usage.confirm ?? "Switch off anyway", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-module-usage-command",
+            capabilityId: "command",
+            scope: "area",
+            channel: "moduleUsage",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiBuilderControllerAddress(),
+          }],
+        },
+      },
+    },
+  });
+
+  const publicRoutesDialog = nodes.dialog({
+    id: PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes,
+    bodyLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesBody,
+    sortOrder: 0,
+    label: "Builder public route collision",
+    config: {
+      title: modulesLabels?.publicRoutes.title ?? "Public addresses are taken",
+      size: { width: 720 },
+      mountPolicy: "lazy-keep",
+      closeMode: "immediate",
+      signalRoutes: {
+        emits: [{ routeKey: "builder-public-routes-visibility", capabilityId: "openChange", scope: "area", channel: "publicRoutesVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() }],
+        listens: [
+          { routeKey: "builder-public-routes-open", capabilityId: "open", scope: "page", channel: "publicRoutesDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes) },
+          { routeKey: "builder-public-routes-close", capabilityId: "close", scope: "page", channel: "publicRoutesDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes) },
+        ],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesFooter,
+      widgetId: PHI_BUILDER_PUBLIC_ROUTES_WIDGET_IDS.publicRoutesCommands,
+      label: "Builder public route collision commands",
+      config: {
+        key: "public-routes-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: modulesLabels?.publicRoutes.cancel ?? "Cancel", icon: "close" },
+          { key: "assign", emits: [{ capabilityId: "command", value: "assign" }], variant: "primary" as const, label: modulesLabels?.publicRoutes.assign ?? "Enable", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "builder-public-routes-command",
+            capabilityId: "command",
+            scope: "area",
+            channel: "publicRoutes",
+            action: "activate",
+            valueType: "string",
+            receiver: createPhiBuilderControllerAddress(),
+          }],
+        },
+      },
+    },
+  });
+
   return {
     page: nodes.page(),
     pageMeta: {
@@ -852,121 +1095,11 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
        * own: the controller opens and closes it on the two commands, and every control inside writes
        * into the structure draft as it is answered.
        */
-      ...(isStructurePage ? [nodes.overlay({
-        id: PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsFooter,
-        sortOrder: 0,
-        label: "Builder area settings",
-        config: {
-          title: labels.areaSettings.title,
-          size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-          /*
-           * Mounted with the Page rather than on first open, because the controls inside show state
-           * rather than ask for it.
-           *
-           * The controller states the Area's four answers when the dialog opens, and a signal is
-           * delivered once: whichever mount is standing at that moment gets it, and any later one
-           * shows its resting value as though the Area had said so. Under Strict Mode every lazy
-           * mount is immediately a remount, which is exactly the case that loses it.
-           */
-          mountPolicy: "eager",
-          closeMode: "immediate",
-          signalRoutes: {
-            listens: [
-              { routeKey: "builder-area-settings-open-dialog", capabilityId: "open", scope: "page", channel: "areaSettingsDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings) },
-              { routeKey: "builder-area-settings-close-dialog", capabilityId: "close", scope: "page", channel: "areaSettingsDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_AREA_SETTINGS_OVERLAY_IDS.overlayAreaSettings) },
-            ],
-          },
-        },
-      })] : []),
-      ...(isPagesPage ? [nodes.overlay({
-        id: PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_PAGE_META_LAYOUT_IDS.body,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_PAGE_META_LAYOUT_IDS.footer,
-        sortOrder: 0,
-        label: "Builder page metadata",
-        config: {
-          title: labels.pages.pageMeta,
-          size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
-          mountPolicy: "lazy-keep",
-          closeMode: "immediate",
-          signalRoutes: {
-            emits: [{ routeKey: "builder-page-meta-visibility", capabilityId: "openChange", scope: "area", channel: "pageMetaVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() }],
-            listens: [
-              { routeKey: "builder-page-meta-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
-              { routeKey: "builder-page-meta-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
-              { routeKey: "builder-page-meta-title", capabilityId: "title", scope: "page", channel: "title", action: "change", valueType: "string", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
-            ],
-          },
-        },
-      })] : []),
-      ...(isModulesPage ? [nodes.overlay({
-        id: PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_MODULE_DETAIL_LAYOUT_IDS.body,
-        sortOrder: 0,
-        label: "Builder module detail",
-        config: {
-          title: modulesLabels?.detail.title ?? "Module details",
-          size: { width: 640 },
-          mountPolicy: "lazy-keep",
-          closeMode: "immediate",
-          signalRoutes: {
-            listens: [
-              { routeKey: "builder-module-detail-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
-              { routeKey: "builder-module-detail-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
-            ],
-          },
-        },
-      })] : []),
-      ...(isModulesPage ? [nodes.overlay({
-        id: PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageFooter,
-        sortOrder: 0,
-        label: "Builder module usage",
-        config: {
-          title: modulesLabels?.usage.title ?? "This Module draws on pages",
-          size: { width: 680 },
-          mountPolicy: "lazy-keep",
-          closeMode: "immediate",
-          signalRoutes: {
-            listens: [
-              { routeKey: "builder-module-usage-open", capabilityId: "open", scope: "page", channel: "moduleUsageDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage) },
-              { routeKey: "builder-module-usage-close", capabilityId: "close", scope: "page", channel: "moduleUsageDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_OVERLAY_IDS.overlayModuleUsage) },
-            ],
-          },
-        },
-      })] : []),
-      ...(isModulesPage ? [nodes.overlay({
-        id: PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes,
-        overlayType: "modal",
-        bodyLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesBody,
-        footerPresentation: "actions",
-        footerLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesFooter,
-        sortOrder: 0,
-        label: "Builder public route collision",
-        config: {
-          title: modulesLabels?.publicRoutes.title ?? "Public addresses are taken",
-          size: { width: 720 },
-          mountPolicy: "lazy-keep",
-          closeMode: "immediate",
-          signalRoutes: {
-            emits: [{ routeKey: "builder-public-routes-visibility", capabilityId: "openChange", scope: "area", channel: "publicRoutesVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() }],
-            listens: [
-              { routeKey: "builder-public-routes-open", capabilityId: "open", scope: "page", channel: "publicRoutesDialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes) },
-              { routeKey: "builder-public-routes-close", capabilityId: "close", scope: "page", channel: "publicRoutesDialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_OVERLAY_IDS.overlayPublicRoutes) },
-            ],
-          },
-        },
-      })] : []),
+      ...(isStructurePage ? [areaSettingsDialog.overlay] : []),
+      ...(isPagesPage ? [pageMetaDialog.overlay] : []),
+      ...(isModulesPage ? [moduleDetailDialog.overlay] : []),
+      ...(isModulesPage ? [moduleUsageDialog.overlay] : []),
+      ...(isModulesPage ? [publicRoutesDialog.overlay] : []),
     ],
     regions: [
       ...(isStructurePage || isPagesPage || isNavigationPage || isModulesPage
@@ -1132,118 +1265,9 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
             }),
           ]
         : []),
-      ...(isModulesPage ? [
-        nodes.layout({
-          creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-          typeKey: "flex-vertical",
-          id: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageBody,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder module usage body",
-          config: {
-            ...PHI_DIALOG_BODY_CONFIG,
-          },
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-          typeKey: "flex",
-          id: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageFooter,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder module usage footer",
-          config: {},
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-          typeKey: "flex-vertical",
-          id: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesBody,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder public route collision body",
-          config: {
-            ...PHI_DIALOG_BODY_CONFIG,
-          },
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-          typeKey: "flex",
-          id: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesFooter,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder public route collision footer",
-          config: {},
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-          typeKey: "flex-vertical",
-          id: PHI_BUILDER_MODULE_DETAIL_LAYOUT_IDS.body,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder module detail body",
-          config: {
-            ...PHI_DIALOG_BODY_CONFIG,
-          },
-        }),
-      ] : []),
-      ...(isStructurePage ? [
-        /*
-         * The form is the container, not the decoration.
-         *
-         * It states the label column once and everything inside inherits it, which is what makes four
-         * labelled Controls read as two columns rather than four differently indented rows.
-         */
-        nodes.layout({
-          creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-          typeKey: "flex-vertical",
-          id: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsBody,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder area settings body",
-          config: {
-            ...PHI_DIALOG_BODY_CONFIG,
-          },
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-          typeKey: "flex",
-          id: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsFooter,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder area settings footer",
-          config: {},
-        }),
-      ] : []),
-      ...(isPagesPage ? [
-        nodes.layout({
-          creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-          typeKey: "flex-vertical",
-          id: PHI_BUILDER_PAGE_META_LAYOUT_IDS.body,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder page metadata body",
-          config: {
-            ...PHI_DIALOG_BODY_CONFIG,
-          },
-        }),
-        nodes.layout({
-          creationPreset: { layoutKind: "flex", preset: "overlay-actions" },
-          typeKey: "flex",
-          id: PHI_BUILDER_PAGE_META_LAYOUT_IDS.footer,
-          parentLayoutNodeId: null,
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          sortOrder: 0,
-          label: "Builder page metadata footer",
-          config: {},
-        }),
-      ] : []),
+      ...(isModulesPage ? [...moduleUsageDialog.layouts, ...publicRoutesDialog.layouts, ...moduleDetailDialog.layouts] : []),
+      ...(isStructurePage ? areaSettingsDialog.layouts : []),
+      ...(isPagesPage ? pageMetaDialog.layouts : []),
     ],
     contentWidgets: [
       ...(isPagesPage ? [
@@ -1264,49 +1288,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
             },
           },
         }),
-        nodes.widget({
-          typeKey: "command-toolbar",
-          id: PHI_BUILDER_PAGE_META_WIDGET_IDS.commands,
-          parentLayoutNodeId: PHI_BUILDER_PAGE_META_LAYOUT_IDS.footer,
-          slotIndex: 0,
-          label: "Page metadata commands",
-          config: {
-            key: "page-meta-commands",
-            ...PHI_DIALOG_COMMANDS_CONFIG,
-            buttons: [
-              { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-              { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
-            ],
-            signalRoutes: {
-              emits: [{
-                routeKey: "builder-page-meta-command",
-                capabilityId: "command",
-                scope: "area",
-                channel: "pageMeta",
-                action: "activate",
-                valueType: "string",
-                receiver: createPhiBuilderControllerAddress(),
-              }],
-              listens: [{
-                routeKey: "builder-page-meta-save-label",
-                capabilityId: "label",
-                scope: "page",
-                channel: "label",
-                action: "change",
-                valueType: "string",
-                receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.commands, "save"),
-              }, {
-                routeKey: "builder-page-meta-save-loading",
-                capabilityId: "loading",
-                scope: "page",
-                channel: "pageMetaSubmitting",
-                action: "change",
-                valueType: "boolean",
-                receiver: createPhiSignalSubcontrolAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.commands, "save"),
-              }],
-            },
-          },
-        }),
+        ...pageMetaDialog.widgets,
       ] : []),
       ...(isStructurePage
         ? [
@@ -1464,55 +1446,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                 },
               },
             }),
-            nodes.widget({
-              typeKey: "command-toolbar",
-              id: PHI_BUILDER_AREA_SETTINGS_WIDGET_IDS.areaSettingsCommands,
-              parentLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsFooter,
-              slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-              sortOrder: 0,
-              label: "Area settings commands",
-              config: {
-                key: "area-settings-commands",
-                textSource: PHI_TEXT_SOURCE_PRESET,
-                ...PHI_DIALOG_COMMANDS_CONFIG,
-                /*
-                 * The two buttons as one group rather than as two things that happen to stand near
-                 * each other: they are the two ends of a single decision, and a gap between them
-                 * reads as two unrelated offers.
-                 */
-                /*
-                 * Two buttons, because the Form holds the answers until one of them is pressed.
-                 *
-                 * The controls used to write into the draft the moment they were answered, and then
-                 * there was nothing to confirm and nothing to take back. A Form answers as a record:
-                 * "done" asks it for what it holds and the controller writes that, so leaving has to
-                 * be sayable as well -- otherwise the only way out of a half-typed dialog is to make
-                 * the change.
-                 */
-                buttons: [{
-                  key: "cancel",
-                  emits: [{ capabilityId: "command", value: "cancel" }],
-                  action: "cancel",
-                }, {
-                  key: "close",
-                  emits: [{ capabilityId: "command", value: "close" }],
-                  variant: "primary" as const,
-                  label: labels.areaSettings.close,
-                  icon: "save",
-                }],
-                signalRoutes: {
-                  emits: [{
-                    routeKey: "builder-area-settings-close",
-                    capabilityId: "command",
-                    scope: "area",
-                    channel: "areaSettings",
-                    action: "activate",
-                    valueType: "string",
-                    receiver: createPhiBuilderControllerAddress(),
-                  }],
-                },
-              },
-            }),
+            ...areaSettingsDialog.widgets,
             nodes.widget({
               typeKey: "command-toolbar",
               id: SYNTHETIC_DEV_WIDGET_IDS.widgetToolbar,
@@ -1863,34 +1797,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                   },
                 },
               }),
-              nodes.widget({
-                typeKey: "command-toolbar",
-                id: PHI_BUILDER_MODULE_USAGE_WIDGET_IDS.moduleUsageCommands,
-                parentLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageFooter,
-                slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-                sortOrder: 0,
-                label: "Builder module usage commands",
-                config: {
-                  key: "module-usage-commands",
-                  textSource: PHI_TEXT_SOURCE_PRESET,
-                  ...PHI_DIALOG_COMMANDS_CONFIG,
-                  buttons: [
-                    { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: modulesLabels?.usage.cancel ?? "Keep it on", icon: "close" },
-                    { key: "confirm", emits: [{ capabilityId: "command", value: "confirm" }], variant: "primary" as const, label: modulesLabels?.usage.confirm ?? "Switch off anyway", icon: "save" },
-                  ],
-                  signalRoutes: {
-                    emits: [{
-                      routeKey: "builder-module-usage-command",
-                      capabilityId: "command",
-                      scope: "area",
-                      channel: "moduleUsage",
-                      action: "activate",
-                      valueType: "string",
-                      receiver: createPhiBuilderControllerAddress(),
-                    }],
-                  },
-                },
-              }),
+              ...moduleUsageDialog.widgets,
               nodes.widget({
                 typeKey: "simple-text",
                 /* Label set text, translated already; a second pass would hand the translator a non-source text. */
@@ -1967,34 +1874,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                   },
                 },
               }),
-              nodes.widget({
-                typeKey: "command-toolbar",
-                id: PHI_BUILDER_PUBLIC_ROUTES_WIDGET_IDS.publicRoutesCommands,
-                parentLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesFooter,
-                slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-                sortOrder: 0,
-                label: "Builder public route collision commands",
-                config: {
-                  key: "public-routes-commands",
-                  textSource: PHI_TEXT_SOURCE_PRESET,
-                  ...PHI_DIALOG_COMMANDS_CONFIG,
-                  buttons: [
-                    { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], label: modulesLabels?.publicRoutes.cancel ?? "Cancel", icon: "close" },
-                    { key: "assign", emits: [{ capabilityId: "command", value: "assign" }], variant: "primary" as const, label: modulesLabels?.publicRoutes.assign ?? "Enable", icon: "save" },
-                  ],
-                  signalRoutes: {
-                    emits: [{
-                      routeKey: "builder-public-routes-command",
-                      capabilityId: "command",
-                      scope: "area",
-                      channel: "publicRoutes",
-                      action: "activate",
-                      valueType: "string",
-                      receiver: createPhiBuilderControllerAddress(),
-                    }],
-                  },
-                },
-              }),
+              ...publicRoutesDialog.widgets,
               nodes.widget({
                 typeKey: "table",
                 id: PHI_BUILDER_MODULE_DETAIL_WIDGET_IDS.fields,

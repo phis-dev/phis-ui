@@ -12,7 +12,7 @@ import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/c
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
-import { PHI_DIALOG_BODY_CONFIG, PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { getPhiAdminCdnPageLabels } from "./admin-cdn-label-set";
 import { getPhiCdnUploadWidgetLabels } from "../widgets/upload/labels";
@@ -91,6 +91,40 @@ export async function buildPhiDefaultAdminCdnPageTree({
   });
   const nodes = createPhiCmsPresetNodes(page);
 
+  const detail = nodes.dialog({
+    id: OVERLAY_IDS.overlayDetail,
+    bodyLayoutNodeId: LAYOUT_IDS.layoutDetail,
+    sortOrder: 0,
+    label: "cdn file detail modal",
+    body: { label: "cdn file detail modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+    config: {
+      title: labels.detail.title,
+      size: { width: 960 },
+      mountPolicy: "lazy-keep",
+      openActionKey: "view",
+      signalRoutes: {
+        emits: [{
+          routeKey: "admin-cdn-detail-modal-open-change",
+          capabilityId: "openChange",
+          scope: "page",
+          channel: "state",
+          action: "change",
+          valueType: "boolean",
+          receiver: createPhiSignalAddress("cms", WIDGET_IDS.widgetDetail),
+        }],
+        listens: [{
+          routeKey: "admin-cdn-detail-modal-open",
+          capabilityId: "open",
+          scope: "page",
+          channel: "action",
+          action: "activate",
+          valueType: "json",
+          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+          receiver: createPhiSignalAddress("cms", OVERLAY_IDS.overlayDetail),
+        }],
+      },
+    },
+  });
   const upload = nodes.dialog({
     id: OVERLAY_IDS.overlayUpload,
     bodyLayoutNodeId: LAYOUT_IDS.layoutUpload,
@@ -152,59 +186,14 @@ export async function buildPhiDefaultAdminCdnPageTree({
       },
     },
     overlays: [
-      nodes.overlay({
-        id: OVERLAY_IDS.overlayDetail,
-        overlayType: "modal",
-        bodyLayoutNodeId: LAYOUT_IDS.layoutDetail,
-        sortOrder: 0,
-        label: "cdn file detail modal",
-        config: {
-          title: labels.detail.title,
-          size: { width: 960 },
-          mountPolicy: "lazy-keep",
-          openActionKey: "view",
-          signalRoutes: {
-            emits: [{
-              routeKey: "admin-cdn-detail-modal-open-change",
-              capabilityId: "openChange",
-              scope: "page",
-              channel: "state",
-              action: "change",
-              valueType: "boolean",
-              receiver: createPhiSignalAddress("cms", WIDGET_IDS.widgetDetail),
-            }],
-            listens: [{
-            routeKey: "admin-cdn-detail-modal-open",
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: createPhiSignalAddress("cms", OVERLAY_IDS.overlayDetail),
-          }],
-          },
-        },
-      }),
+      detail.overlay,
       upload.overlay,
       check.overlay,
     ],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
-      nodes.layout({
-        id: LAYOUT_IDS.layoutDetail,
-        parentLayoutNodeId: null,
-        creationPreset: { layoutKind: "verticalflex", preset: "panel" },
-        typeKey: "flex-vertical",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "cdn file detail modal content",
-        config: {
-          ...PHI_DIALOG_BODY_CONFIG,
-          anchor: { horizontal: "left", vertical: "top" },
-        },
-      }),
+      ...detail.layouts,
       ...upload.layouts,
       ...check.layouts,
     ],
