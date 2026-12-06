@@ -59,6 +59,16 @@ const PLANS: PhiFormFieldDescriptor = {
 
 const DESCRIPTOR: PhiFormDescriptor = { schemaVersion: 1, key: "listing", fields: [PLANS] };
 
+/* The dialog's fields once the text field's primitive has loaded; until then each stands as its read-only placeholder. */
+function loadedInputs(dialog: HTMLElement) {
+  return waitFor(() => {
+    const inputs = [...dialog.querySelectorAll("input")] as HTMLInputElement[];
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.filter((input) => input.getAttribute("aria-busy") === "true")).toEqual([]);
+    return inputs;
+  });
+}
+
 describe("the list field's config", () => {
   it("is read strictly, and a column draws its field by what the field holds", () => {
     const config = readPhiFormListFieldConfig(PLANS);
@@ -171,7 +181,7 @@ describe("a list field in a Form", () => {
       expect(element?.textContent).toContain("Yearly");
       return element!;
     });
-    const inputs = [...dialog.querySelectorAll("input")] as HTMLInputElement[];
+    const inputs = await loadedInputs(dialog);
     expect(inputs.map((input) => input.value).slice(0, 2)).toEqual(["Yearly", "yearly"]);
     await act(async () => { fireEvent.change(inputs[1]!, { target: { value: "monthly" } }); });
     await act(async () => { fireEvent.click(screen.getByText("Übernehmen")); });
@@ -194,7 +204,7 @@ describe("a list field in a Form", () => {
     const dialog = await waitFor(() => document.querySelector(".ant-modal") as HTMLElement);
     await act(async () => { fireEvent.click(screen.getByText("Übernehmen")); });
     await waitFor(() => expect(dialog.textContent).toContain("A title is required."));
-    const [title] = [...dialog.querySelectorAll("input")] as HTMLInputElement[];
+    const [title] = await loadedInputs(dialog);
     await act(async () => { fireEvent.change(title!, { target: { value: "Lifetime" } }); });
     await act(async () => { fireEvent.click(screen.getByText("Übernehmen")); });
     await waitFor(() => expect(screen.getByText("Lifetime")).toBeTruthy());

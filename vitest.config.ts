@@ -20,6 +20,14 @@ import { defineConfig } from "vitest/config";
  * real catalog and assert invariants over all of it, which fixtures would defeat.
  */
 export default defineConfig({
+  /*
+   * `next/dynamic` as an App Router build resolves it: `React.lazy` under the hood, so a server render that
+   * waits for Suspense (`prerender`) draws what a lazily loaded Control draws, as the Site's does. The
+   * package's own entry is the Pages Router one, which renders nothing until it has loaded.
+   */
+  resolve: {
+    alias: { "next/dynamic": "next/dist/api/app-dynamic" },
+  },
   test: {
     environment: "node",
     clearMocks: true,

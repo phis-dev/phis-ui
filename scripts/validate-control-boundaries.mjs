@@ -102,10 +102,14 @@ const exclusiveInputPrimitiveOwners = new Map([
   ["Slider", "components/controls/phi-slider-control.tsx"],
 ]);
 
+/*
+ * Menu and Dropdown live in one adapter that both their Controls load lazily: the Dropdown's menu is the
+ * Menu, and one `import()` keeps the shared stack in one chunk group instead of a copy per Widget.
+ */
 const navigationPrimitiveOwners = new Map([
-  ["Menu", "components/controls/phi-menu-control.tsx"],
+  ["Menu", "components/controls/phi-menu-control-adapter.tsx"],
   ["Tabs", "components/controls/phi-tabs-control.tsx"],
-  ["Dropdown", "components/controls/phi-dropdown-control.tsx"],
+  ["Dropdown", "components/controls/phi-menu-control-adapter.tsx"],
   ["Steps", "components/controls/phi-steps-control.tsx"],
 ]);
 

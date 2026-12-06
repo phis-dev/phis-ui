@@ -1,23 +1,23 @@
 "use client";
 
-import { Input, theme } from "antd";
-import type {
-  ChangeEvent,
-  CSSProperties,
-  FocusEventHandler,
-  KeyboardEventHandler,
-  ReactNode,
-  Ref,
+import dynamic from "next/dynamic";
+import {
+  Suspense,
+  type CSSProperties,
+  type FocusEventHandler,
+  type KeyboardEventHandler,
+  type ReactNode,
+  type Ref,
 } from "react";
 
 import type { PhiControlSize, PhiControlVariant } from "../../types/control";
-import type {
-  PhiTextControlInputRef,
-  PhiTextControlTextAreaRef,
-  PhiTextInputType,
+import {
+  resolvePhiTextInputKind,
+  type PhiTextControlInputRef,
+  type PhiTextControlTextAreaRef,
+  type PhiTextInputType,
 } from "./phi-text-types";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
-import { PhiIcon } from "../shell/phi-icon";
 
 export type PhiTextControlPresentation = "input" | "password" | "textarea" | "hidden";
 
@@ -71,202 +71,74 @@ export type PhiTextControlProps = {
   inputStyle?: CSSProperties;
 };
 
-type ResolvedTextInputKind = {
-  type: "text" | "url" | "tel" | "email" | "password" | "search";
-  inputMode?: "text" | "url" | "tel" | "email" | "search" | "numeric";
-};
-
-function resolveTextInputKind(inputType: PhiTextInputType | null | undefined): ResolvedTextInputKind {
-  switch (inputType) {
-    case "url":
-      return { type: "url", inputMode: "url" };
-    case "phone":
-      return { type: "tel", inputMode: "tel" };
-    case "email":
-      return { type: "email", inputMode: "email" };
-    case "password":
-      return { type: "password", inputMode: "text" };
-    case "search":
-      return { type: "search", inputMode: "search" };
-    case "digits":
-      return { type: "text", inputMode: "numeric" };
-    case "text":
-    default:
-      return { type: "text", inputMode: "text" };
-  }
-}
-
 /*
- * The first line of a text area, where its clear button belongs.
- *
- * Ant Design hangs the button absolutely from the box's top at `paddingXS`, which is the middle of the
- * first line only for a text area at its own padding. A field restyled to stand in its text -- no
- * padding, the text's own type, as the inline editors are -- had the cross half a line below its line.
- * Where the field states its own top padding, the button is given one line of the field from there,
- * with the cross in its middle: `1lh` in the field's type. A field at Ant Design's padding keeps
- * Ant Design's place.
+ * The field itself: Ant Design's Input stack, loaded through one `import()` for every text field of a page
+ * (`phi-text-control-adapter.tsx`), with the page when it is rendered on the server.
  */
-function readBlockStartPadding(style: CSSProperties | undefined): string | null {
-  const value = style?.paddingBlockStart ?? style?.paddingTop ?? style?.paddingBlock ?? style?.padding;
-  if (value == null) return null;
-  if (typeof value === "number") return `${value}px`;
-  // The first value of a shorthand, read past the spaces inside a `calc()`.
-  const text = String(value).trim();
-  let depth = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (character === "(") depth += 1;
-    else if (character === ")") depth -= 1;
-    else if (depth === 0 && /\s/u.test(character ?? "")) return text.slice(0, index);
-  }
-  return text || null;
-}
+const PhiTextControlAdapter = dynamic(() =>
+  import("./phi-text-control-adapter").then((module) => module.PhiTextControlAdapter));
 
-function resolveTextAreaClearStyle(
-  style: CSSProperties | undefined,
-  inputStyle: CSSProperties | undefined,
-): CSSProperties | null {
-  const fieldPadding = readBlockStartPadding(inputStyle);
-  if (fieldPadding == null) return null;
-  const boxPadding = readBlockStartPadding(style) ?? "0px";
-  const type: CSSProperties = inputStyle?.font != null
-    ? { font: inputStyle.font }
-    : {
-        fontSize: inputStyle?.fontSize ?? "inherit",
-        lineHeight: inputStyle?.lineHeight ?? "inherit",
-        fontFamily: inputStyle?.fontFamily ?? "inherit",
-      };
-  return {
-    ...type,
-    insetBlockStart: `calc(${boxPadding} + ${fieldPadding})`,
-    height: "1lh",
-    display: "flex",
-    alignItems: "center",
-  };
-}
+const PLACEHOLDER_SIZE_CLASS = { small: " ant-input-sm", medium: "", large: " ant-input-lg" } as const;
 
-export function PhiTextControl({
+/**
+ * The field as it stands until the primitive has loaded -- a field mounted in the browser rather than
+ * rendered with the page: the element the primitive draws, with its classes, so the structure CSS gives
+ * it the size and look it will have, showing the value and taking nothing. A hidden field carries its
+ * value for a form the browser submits.
+ */
+function PhiTextControlPlaceholder({
   id,
   name,
   value,
-  label,
-  description,
-  inputType = "text",
-  presentation = "input",
-  disabled = false,
-  readOnly = false,
-  allowClear = true,
-  clearLabel,
+  inputType,
+  presentation,
   placeholder,
   ariaLabel,
-  prefix,
-  autoFocus,
-  autoComplete,
-  minLength,
-  maxLength,
+  labelledBy,
   rows,
-  cols,
-  autoSize,
-  tabIndex,
   size,
-  variant,
-  inputRef,
-  textareaRef,
-  onChange,
-  onPressEnter,
-  onKeyDown,
-  onFocus,
-  onBlur,
-  onClear,
+  variant = "outlined",
+  disabled,
   style,
-  inputStyle,
-}: PhiTextControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
-  const resolvedKind = resolveTextInputKind(inputType);
-  const { token } = theme.useToken();
-  const stableAllowClear = {
-    disabled: !allowClear,
-    clearIcon: (
-      <PhiIcon name="close" size={token.fontSizeIcon} ariaLabel={clearLabel} />
-    ),
-  };
-  const commonProps = {
-    ref: inputRef,
+}: Pick<PhiTextControlProps, "id" | "name" | "value" | "inputType" | "presentation" | "placeholder" | "ariaLabel" | "rows" | "size" | "variant" | "disabled" | "style"> & {
+  labelledBy?: string;
+}) {
+  if (presentation === "hidden") {
+    return <input type="hidden" id={id} name={name} value={value ?? ""} readOnly />;
+  }
+  const className = `ant-input ant-input-${variant}${PLACEHOLDER_SIZE_CLASS[size ?? "medium"]}${disabled ? " ant-input-disabled" : ""}`;
+  const common = {
     id,
     name,
+    className,
+    value: value ?? "",
+    placeholder,
     "aria-label": ariaLabel,
     "aria-labelledby": labelledBy,
-    autoFocus,
-    autoComplete,
-    minLength,
-    maxLength,
-    disabled: disabled || (!onChange && !readOnly),
-    placeholder,
-    readOnly,
-    size,
-    variant,
-    tabIndex,
-    value: value ?? "",
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      onChange?.(event.target.value),
-    onFocus,
-    onBlur,
-    onKeyDown,
+    "aria-busy": true,
+    disabled,
+    readOnly: true,
     style,
   };
+  return presentation === "textarea"
+    ? <textarea {...common} rows={rows} />
+    : <input {...common} type={presentation === "password" ? "password" : resolvePhiTextInputKind(inputType).type} />;
+}
 
-  if (presentation === "hidden") {
-    return <Input {...commonProps} type="hidden" />;
-  }
-
-  let control: ReactNode;
-  if (presentation === "textarea") {
-    control = (
-      <Input.TextArea
-        {...commonProps}
-        styles={{
-          ...(inputStyle ? { textarea: inputStyle } : {}),
-          ...(allowClear ? { clear: resolveTextAreaClearStyle(style, inputStyle) ?? undefined } : {}),
-        }}
-        ref={textareaRef}
-        allowClear={stableAllowClear}
-        onClear={onClear}
-        autoSize={autoSize}
-        rows={rows}
-        cols={cols}
-        onPressEnter={onPressEnter}
-      />
-    );
-  } else if (presentation === "password") {
-    control = (
-      <Input.Password
-        {...commonProps}
-        styles={inputStyle ? { input: inputStyle } : undefined}
-        allowClear={stableAllowClear}
-        onClear={onClear}
-        prefix={prefix}
-        onPressEnter={onPressEnter}
-      />
-    );
-  } else {
-    control = (
-      <Input
-        {...commonProps}
-        styles={inputStyle ? { input: inputStyle } : undefined}
-        allowClear={stableAllowClear}
-        inputMode={resolvedKind.inputMode}
-        prefix={prefix}
-        suffix={resolvedKind.type === "search" ? <PhiIcon name="search" size="inherit" /> : undefined}
-        type={resolvedKind.type}
-        onClear={onClear}
-        onPressEnter={onPressEnter}
-      />
+export function PhiTextControl({ label, description, ...field }: PhiTextControlProps) {
+  const { labelId, labelledBy } = usePhiControlLabel(label, field.ariaLabel);
+  if (field.presentation === "hidden") {
+    return (
+      <Suspense fallback={<PhiTextControlPlaceholder {...field} />}>
+        <PhiTextControlAdapter {...field} labelledBy={labelledBy} />
+      </Suspense>
     );
   }
-
   return (
-    <PhiLabeledControl label={label} labelId={labelId} description={description} fill={style?.width === "100%"}>
-      {control}
+    <PhiLabeledControl label={label} labelId={labelId} description={description} fill={field.style?.width === "100%"}>
+      <Suspense fallback={<PhiTextControlPlaceholder {...field} labelledBy={labelledBy} />}>
+        <PhiTextControlAdapter {...field} labelledBy={labelledBy} />
+      </Suspense>
     </PhiLabeledControl>
   );
 }

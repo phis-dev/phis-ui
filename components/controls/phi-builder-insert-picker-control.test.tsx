@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerenderToNodeStream } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 
 import { PhiBuilderIcon } from "../shell/phi-builder-icon";
@@ -29,8 +30,9 @@ function item(key: string, kind: "layout" | "widget", packageName: string): PhiB
   };
 }
 
-function render(section: "layout" | "widget", packageFilters: string[] = []) {
-  return renderToStaticMarkup(createElement(PhiBuilderInsertPickerControl, {
+/* Rendered with `prerender`, which waits for the lazily loaded search field as a server render does. */
+async function render(section: "layout" | "widget", packageFilters: string[] = []) {
+  const { prelude } = await prerenderToNodeStream(createElement(PhiBuilderInsertPickerControl, {
     open: true,
     trigger: createElement("button", { type: "button" }, "Insert"),
     items: [
@@ -50,6 +52,9 @@ function render(section: "layout" | "widget", packageFilters: string[] = []) {
     onWidgetCategoryFiltersChange: () => {},
     onChange: () => {},
   }));
+  let html = "";
+  for await (const chunk of prelude) html += String(chunk);
+  return html;
 }
 
 /*
@@ -58,34 +63,34 @@ function render(section: "layout" | "widget", packageFilters: string[] = []) {
  * field over a list with square corners.
  */
 describe("the Builder's insert picker", () => {
-  it("searches in the small search field the other pickers use", () => {
-    const markup = render("widget");
+  it("searches in the small search field the other pickers use", async () => {
+    const markup = await render("widget");
     expect(markup).toMatch(/<input[^>]*type="search"/u);
     expect(markup).toContain("ant-input-affix-wrapper-sm");
     expect(markup).not.toContain("ant-input-borderless");
     expect(markup).toContain('placeholder="Search widgets"');
   });
 
-  it("keeps its header controls small", () => {
-    const markup = render("widget");
+  it("keeps its header controls small", async () => {
+    const markup = await render("widget");
     expect(markup).toContain("ant-segmented-sm");
     expect(markup).toContain("ant-select-sm");
   });
 
-  it("names its filters and its section switch, which have no visible label", () => {
-    const markup = render("widget");
+  it("names its filters and its section switch, which have no visible label", async () => {
+    const markup = await render("widget");
     expect(markup).toContain('aria-label="Filter categories"');
     expect(markup).toContain('aria-label="Filter packages"');
     expect(markup).toMatch(/<div[^>]*aria-label="Insert a layout or a widget"[^>]*class="[^"]*ant-segmented/u);
   });
 
-  it("draws no square corner of its own", () => {
-    expect(render("widget")).not.toContain("border-radius:0");
-    expect(render("layout")).not.toContain("border-radius:0");
+  it("draws no square corner of its own", async () => {
+    expect(await render("widget")).not.toContain("border-radius:0");
+    expect(await render("layout")).not.toContain("border-radius:0");
   });
 
-  it("still lists one section, narrowed by the package filter", () => {
-    const markup = render("layout", ["@phis/shop"]);
+  it("still lists one section, narrowed by the package filter", async () => {
+    const markup = await render("layout", ["@phis/shop"]);
     expect(markup).toContain(">grid<");
     expect(markup).not.toContain(">flex<");
     expect(markup).not.toContain(">markdown<");

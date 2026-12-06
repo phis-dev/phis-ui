@@ -1,11 +1,18 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
-import { Menu } from "antd";
+import dynamic from "next/dynamic";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { ItemType } from "antd/es/menu/interface";
 
 import { usePhiConfig } from "../root/phi-config-provider";
 import type { PhiMenuSelectionStyle } from "./phi-menu-control-vocabulary";
+
+/*
+ * The Menu primitive, from the file the Dropdown loads it from too: one chunk group for both, however
+ * many Widgets on a page draw a menu (`phi-menu-control-adapter.tsx`).
+ */
+const PhiMenuControlAdapter = dynamic(() =>
+  import("./phi-menu-control-adapter").then((module) => module.PhiMenuControlAdapter));
 
 export type PhiMenuControlDivider = {
   type: "divider";
@@ -124,7 +131,7 @@ export function PhiMenuControl({
   selectionStyle,
   style,
 }: PhiMenuControlProps) {
-  const { mode: themeMode } = usePhiConfig();
+  const { mode: themeMode, token } = usePhiConfig();
   const resolvedMenuTheme = menuTheme ?? themeMode;
   /*
    * What a Menu changes about Ant Design's own Menu, as classes and custom properties rather than a
@@ -166,32 +173,38 @@ export function PhiMenuControl({
     return null;
   }
 
+  /*
+   * Until the primitive has loaded -- a menu mounted in the browser rather than rendered with the page --
+   * a horizontal menu holds the row it will take; a stacked one has no height to hold yet.
+   */
   return (
-    <Menu
-      className={modifiers}
-      classNames={{ popup: { root: `${modifiers} phi-menu-control__popup` } }}
-      styles={{ popup: { root: presentationVars } }}
-      mode={mode}
-      theme={resolvedMenuTheme}
-      selectedKeys={selectedKeys ? [...selectedKeys] : undefined}
-      items={toPhiAntdMenuItems(items)}
-      {...(mode === "inline"
-        ? {
-          inlineCollapsed: collapsed,
-          inlineIndent,
-          defaultOpenKeys: selectedKeys ? resolvePhiMenuOpenKeys(items, selectedKeys) : [],
-        }
-        : {})}
-      style={{
-        ...presentationVars,
-        background: "transparent",
-        width: "100%",
-        minWidth: 0,
-        ...(mode === "inline"
-          ? { height: "auto", borderInlineEnd: "none" }
-          : { borderBottom: "none" }),
-        ...style,
-      }}
-    />
+    <Suspense fallback={mode === "horizontal" ? <div style={{ minHeight: token.controlHeight }} /> : null}>
+      <PhiMenuControlAdapter
+        className={modifiers}
+        classNames={{ popup: { root: `${modifiers} phi-menu-control__popup` } }}
+        styles={{ popup: { root: presentationVars } }}
+        mode={mode}
+        theme={resolvedMenuTheme}
+        selectedKeys={selectedKeys ? [...selectedKeys] : undefined}
+        items={toPhiAntdMenuItems(items)}
+        {...(mode === "inline"
+          ? {
+            inlineCollapsed: collapsed,
+            inlineIndent,
+            defaultOpenKeys: selectedKeys ? resolvePhiMenuOpenKeys(items, selectedKeys) : [],
+          }
+          : {})}
+        style={{
+          ...presentationVars,
+          background: "transparent",
+          width: "100%",
+          minWidth: 0,
+          ...(mode === "inline"
+            ? { height: "auto", borderInlineEnd: "none" }
+            : { borderBottom: "none" }),
+          ...style,
+        }}
+      />
+    </Suspense>
   );
 }

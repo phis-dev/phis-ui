@@ -97,6 +97,19 @@ keeps such shared Control code apart with some margin and changes nothing for sh
 below 16,000. A Site's own `turbopackChunking` keys win over it, and a Site that turns minification before
 chunking off gets Next's own (unminified, 2.5 times larger) defaults instead.
 
+A threshold only moves the problem, so the large Control stacks that several Widgets draw are loaded through
+one lazy boundary each. Every Widget is a lazily loaded Render Client, a chunk group of its own, and a
+primitive two of them import statically is code both groups contain: Turbopack keeps it in a shared chunk
+only as long as no small piece of either group is merged into that chunk, and then copies it into each.
+The contact page loaded Ant Design's Input stack (about 51 kB minified) once for the search box and once
+for the Form, and the Menu with its Dropdown three and two times. Now `PhiTextControl` and `PhiOtpControl`
+load the Input stack from `components/controls/phi-text-control-adapter.tsx`, and `PhiMenuControl` and
+`PhiDropdownControl` load Menu and Dropdown from `components/controls/phi-menu-control-adapter.tsx`, each
+with `next/dynamic`: one `import()` of one file is one chunk group, the same files for every Widget that
+asks for it, and a server render preloads them with the page. Until a stack has loaded in the browser, the
+Control draws what holds its place -- the field's element with its classes, the trigger alone, the row's
+height. A new Control over a stack this size that more than one Widget draws follows the same shape.
+
 These entrypoints must remain physically separate. A generic Area switch, namespace import, or shared
 index that statically reaches every manifest would merge Admin/Builder implementations back into the
 Public Client graph under App Router and Turbopack.

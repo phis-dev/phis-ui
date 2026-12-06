@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
-import { Input } from "antd";
-import type { OTPRef } from "antd/es/input/OTP";
+import dynamic from "next/dynamic";
+import { Suspense, type ReactNode, type Ref } from "react";
 
 import type { PhiControlSize, PhiControlVariant } from "../../types/control";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { usePhiConfig } from "../root/phi-config-provider";
+
+/*
+ * The cells: Ant Design's `Input.OTP`, from the file every text field loads the Input stack from
+ * (`phi-text-control-adapter.tsx`), so a code Form beside a text field loads it once.
+ */
+const PhiOtpControlAdapter = dynamic(() =>
+  import("./phi-text-control-adapter").then((module) => module.PhiOtpControlAdapter));
 
 /**
  * A code of known length, entered one character per cell.
@@ -57,65 +64,19 @@ export type PhiOtpControlProps = {
   handleRef?: Ref<PhiOtpControlHandle>;
 };
 
-const DIGITS_ONLY = /\D/gu;
-const NOT_ALPHANUMERIC = /[^0-9a-zA-Z]/gu;
 
-export function PhiOtpControl({
-  value,
-  label,
-  description,
-  ariaLabel,
-  length = 6,
-  characters = "digits",
-  mask,
-  disabled = false,
-  readOnly = false,
-  autoFocus,
-  size,
-  variant,
-  onChange,
-  onComplete,
-  onFocus,
-  onBlur,
-  handleRef,
-}: PhiOtpControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
-  const otpRef = useRef<OTPRef | null>(null);
-  useImperativeHandle(handleRef, () => ({
-    focus: () => otpRef.current?.focus(),
-    blur: () => otpRef.current?.blur(),
-  }), []);
-
-  // Ant Design focuses the first cell only when it mounts with autoFocus; a control that is asked to
-  // focus later, or re-rendered into view, asks explicitly.
-  useEffect(() => {
-    if (autoFocus && !disabled) otpRef.current?.focus();
-  }, [autoFocus, disabled]);
-
-  const control = (
-    <Input.OTP
-      ref={otpRef}
-      aria-label={ariaLabel}
-      aria-labelledby={labelledBy}
-      length={length}
-      mask={mask}
-      size={size}
-      variant={variant}
-      disabled={disabled || (!onChange && !onComplete && !readOnly)}
-      autoComplete="one-time-code"
-      inputMode={characters === "digits" ? "numeric" : "text"}
-      formatter={(next) => next.replace(characters === "digits" ? DIGITS_ONLY : NOT_ALPHANUMERIC, "")}
-      value={value ?? ""}
-      onInput={(cells) => {
-        if (!readOnly) onChange?.(cells.join(""));
-      }}
-      onChange={(complete) => {
-        if (!readOnly) onComplete?.(complete);
-      }}
-      onFocus={onFocus ? () => onFocus() : undefined}
-      onBlur={onBlur ? () => onBlur() : undefined}
-    />
+export function PhiOtpControl({ label, description, ...cells }: PhiOtpControlProps) {
+  const { labelId, labelledBy } = usePhiControlLabel(label, cells.ariaLabel);
+  const { token } = usePhiConfig();
+  const height = cells.size === "small"
+    ? token.controlHeightSM
+    : cells.size === "large" ? token.controlHeightLG : token.controlHeight;
+  // Until the primitive has loaded -- cells mounted in the browser -- their row is held at the height it will take.
+  return (
+    <PhiLabeledControl label={label} labelId={labelId} description={description}>
+      <Suspense fallback={<div style={{ minHeight: height }} />}>
+        <PhiOtpControlAdapter {...cells} labelledBy={labelledBy} />
+      </Suspense>
+    </PhiLabeledControl>
   );
-
-  return <PhiLabeledControl label={label} labelId={labelId} description={description}>{control}</PhiLabeledControl>;
 }

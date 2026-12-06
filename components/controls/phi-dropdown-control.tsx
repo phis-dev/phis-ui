@@ -1,8 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   cloneElement,
   isValidElement,
+  Suspense,
   useCallback,
   useRef,
   useState,
@@ -11,10 +13,16 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { Dropdown } from "antd";
 
 import { toPhiAntdMenuItems, type PhiMenuControlItem } from "./phi-menu-control";
 import { joinPhiClassNames } from "../../helpers/class-names";
+
+/*
+ * The Dropdown primitive, from the file `PhiMenuControl` loads the Menu from: the menu a Dropdown opens is
+ * that Menu, and one chunk group holds both (`phi-menu-control-adapter.tsx`).
+ */
+const PhiDropdownControlAdapter = dynamic(() =>
+  import("./phi-menu-control-adapter").then((module) => module.PhiDropdownControlAdapter));
 
 /**
  * Ant Design reopens a hover-and-click dropdown when the click that should close it lands on the
@@ -97,20 +105,23 @@ export function PhiDropdownControl({
     })
     : children;
 
+  // Until the primitive has loaded -- a dropdown mounted in the browser -- the trigger stands alone, as it does closed.
   return (
-    <Dropdown
-      menu={{
-        items: toPhiAntdMenuItems(items),
-        ...(selectedKeys
-          ? { selectable: true, selectedKeys: [...selectedKeys] }
-          : {}),
-      }}
-      trigger={["hover", "click"]}
-      open={resolvedOpen}
-      onOpenChange={handleOpenChange}
-    >
-      {trigger}
-    </Dropdown>
+    <Suspense fallback={trigger}>
+      <PhiDropdownControlAdapter
+        menu={{
+          items: toPhiAntdMenuItems(items),
+          ...(selectedKeys
+            ? { selectable: true, selectedKeys: [...selectedKeys] }
+            : {}),
+        }}
+        trigger={["hover", "click"]}
+        open={resolvedOpen}
+        onOpenChange={handleOpenChange}
+      >
+        {trigger}
+      </PhiDropdownControlAdapter>
+    </Suspense>
   );
 }
 
