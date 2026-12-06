@@ -8,7 +8,10 @@ import {
   resolvePhiCmsTreeRuntimeRegistry,
 } from "./phi-cms-runtime-registry";
 import { loadPhiCmsRootRequest } from "../../server-helpers/cms-root";
-import { materializePhiRuntimeControllerSettings } from "../runtime/runtime-controller-materialization";
+import {
+  materializePhiRuntimeControllerSettings,
+  selectPhiAreaRunControllerSettings,
+} from "../runtime/runtime-controller-materialization";
 import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
 import { resolvePhiRuntimeControllerDefinitions } from "../../plugins/runtime-modules/resolver";
 import {
@@ -61,12 +64,22 @@ const loadPhiCmsAreaRenderScopeCached = cache(async function loadPhiCmsAreaRende
     moduleScope: runtimeModuleScope,
     trees: filteredLayoutTree ? [filteredLayoutTree] : [],
   });
+  /*
+   * The `area` Controllers this Area runs on every Page: the ones its shell uses. A Page reads the same
+   * answer to know which it configures and which it mounts itself (`phi-cms-page-render-scope.tsx`).
+   */
+  const areaRunControllerSettings = selectPhiAreaRunControllerSettings({
+    tree: filteredLayoutTree,
+    settings: runtimeModuleScope.moduleSet.areaControllerSettings,
+    index: runtimeModuleScope.moduleSet,
+  });
   return {
     rootScope,
     runtime,
     runtimeModuleScope,
     filteredLayoutTree,
     runtimeRegistry,
+    areaRunControllerSettings,
   };
 });
 
@@ -82,14 +95,14 @@ const loadPhiCmsAreaRenderControllersCached = cache(async function loadPhiCmsAre
   pathKey: string,
   cmsBridge: PhiCmsSiteBridge,
 ) {
-  const { filteredLayoutTree, runtimeModuleScope } =
+  const { filteredLayoutTree, runtimeModuleScope, areaRunControllerSettings } =
     await loadPhiCmsAreaRenderScopeCached(root, pathKey, cmsBridge);
   const registeredControllerSettings = filteredLayoutTree
     ? materializePhiRuntimeControllerSettings({
         tree: filteredLayoutTree,
         ownerMountScope: "area",
         widgetPluginsByType: runtimeModuleScope.widgetDefinitionsByType,
-        baseSettings: runtimeModuleScope.moduleSet.areaControllerSettings,
+        baseSettings: areaRunControllerSettings,
         activeControllerTypes: [...runtimeModuleScope.moduleSet.controllerDescriptorsByType.keys()],
         // The Area's Overlays render deferred (`PhiCmsOverlayRenderer`), so their Controllers do too.
         excludedOverlayIds: new Set(filteredLayoutTree.overlays

@@ -8,6 +8,8 @@ import type { PhiCmsInstanceId } from "../../types/cms-instance-id";
 import type {
   PhiRuntimeControllerSetting,
   PhiCmsWidgetRuntimeControllerRequirementResolver,
+  PhiRuntimeModuleControllerDescriptor,
+  PhiRuntimeModuleId,
 } from "../../types/cms-plugins";
 
 type RuntimeControllerMaterializationWidgetMeta = {
@@ -105,6 +107,113 @@ export function collectPhiRuntimeControllerConfigOverlays({
   return [...readTreeControllerSettings(tree, ownerMountScope).values()]
     .filter((setting) => enclosingKeys.has(buildControllerKey(setting)) && setting.config != null)
     .map((setting) => ({ type: setting.type, instanceKey: setting.instanceKey, config: setting.config! }));
+}
+
+/** What a tree's nodes and Controllers are owned by, as the Area's resolved Module set states it. */
+export type PhiRuntimeControllerUseIndex = {
+  installedOwnerModuleIdByWidgetType: ReadonlyMap<string, PhiRuntimeModuleId>;
+  installedOwnerModuleIdByLayoutType: ReadonlyMap<string, PhiRuntimeModuleId>;
+  ownerModuleIdByControllerType: ReadonlyMap<string, PhiRuntimeModuleId>;
+  controllerDescriptorsByType: ReadonlyMap<string, Pick<PhiRuntimeModuleControllerDescriptor, "allowedMountScopes">>;
+};
+
+/** Every config and route a tree carries, as one text: read once per tree, however many Controllers ask. */
+const treeAddressTexts = new WeakMap<PhiResolvedCmsRenderableTree, string>();
+
+function readTreeAddressText(tree: PhiResolvedCmsRenderableTree) {
+  let text = treeAddressTexts.get(tree);
+  if (text === undefined) {
+    text = JSON.stringify([
+      tree.contentWidgets.map((widget) => widget.config),
+      tree.layoutNodes.map((node) => node.config),
+      tree.overlays,
+      tree.controllerSettings ?? [],
+    ]);
+    treeAddressTexts.set(tree, text);
+  }
+  return text;
+}
+
+/**
+ * Whether a tree uses the Module that owns a Controller: a Widget or Layout of that Module stands in it
+ * (its Overlays included), the tree configures the Controller (`controllerSettings`), or a route or config
+ * in it names the Controller's address -- a Core Button sending a product to the cart, a Table whose row
+ * opens what the Controller answers. What a Widget declares it needs is `requiredRuntimeControllers` and
+ * is materialized as before.
+ */
+function treeUsesController(
+  tree: PhiResolvedCmsRenderableTree,
+  controllerType: string,
+  index: PhiRuntimeControllerUseIndex,
+) {
+  const moduleId = index.ownerModuleIdByControllerType.get(controllerType);
+  if (moduleId === undefined) return false;
+  if (tree.contentWidgets.some((widget) => index.installedOwnerModuleIdByWidgetType.get(widget.widgetType) === moduleId)) {
+    return true;
+  }
+  if (tree.layoutNodes.some((node) => index.installedOwnerModuleIdByLayoutType.get(node.widgetType) === moduleId)) {
+    return true;
+  }
+  if ((tree.controllerSettings ?? []).some((setting) => setting.type === controllerType)) return true;
+  return readTreeAddressText(tree).includes(`controller:${controllerType}:`);
+}
+
+/** Whether a Controller may be mounted by a Page: an `area` Controller that allows it can be left to the Pages. */
+function allowsPageMount(controllerType: string, index: PhiRuntimeControllerUseIndex) {
+  return index.controllerDescriptorsByType.get(controllerType)?.allowedMountScopes.includes("page") === true;
+}
+
+/**
+ * The `area` Controllers the Area's own render mounts: the ones its shell uses.
+ *
+ * An `area` Controller used to run on every Page of every Area its Module is active in, so the Shop's cart
+ * and checkout loaded on a landing page that sells nothing. Now the Area's tree decides: its Header,
+ * Footer, Sider and Overlays are on every Page, so a Module they use -- a cart badge in the Header -- runs
+ * for the whole Area and outlives a navigation, as before. A Module only Pages use is left to them
+ * (`selectPhiPageAreaControllerSettings`). A Controller that allows only `area` scope has nowhere else to
+ * run, so it still runs for the whole Area while its Module is active.
+ */
+export function selectPhiAreaRunControllerSettings({
+  tree,
+  settings,
+  index,
+}: {
+  tree: PhiResolvedCmsRenderableTree | null;
+  settings: readonly PhiRuntimeControllerSetting[];
+  index: PhiRuntimeControllerUseIndex;
+}): PhiRuntimeControllerSetting[] {
+  return settings.filter((setting) =>
+    !allowsPageMount(setting.type, index) || (tree != null && treeUsesController(tree, setting.type, index)));
+}
+
+/**
+ * The `area` Controllers a Page mounts for itself: the ones it uses and the Area does not run.
+ *
+ * Mounted at `page` scope, at the address the Area would have used, so nothing that sends to them has to
+ * know who mounted them. They are replaced with every navigation, like every Page Controller: a Module
+ * whose state must outlive the Page keeps it where it survives (MODULES.md, "State in a Controller").
+ * `uses` adds what the tree cannot say by itself -- the Page's Tour, for the Controller that takes Tours.
+ */
+export function selectPhiPageAreaControllerSettings({
+  tree,
+  settings,
+  areaRunSettings,
+  index,
+  uses,
+}: {
+  tree: PhiResolvedCmsRenderableTree;
+  settings: readonly PhiRuntimeControllerSetting[];
+  areaRunSettings: readonly PhiRuntimeControllerSetting[];
+  index: PhiRuntimeControllerUseIndex;
+  uses?: (controllerType: string) => boolean;
+}): PhiRuntimeControllerSetting[] {
+  const areaRunKeys = new Set(areaRunSettings.map(buildControllerKey));
+  return settings
+    .filter((setting) =>
+      !areaRunKeys.has(buildControllerKey(setting)) &&
+      allowsPageMount(setting.type, index) &&
+      (uses?.(setting.type) === true || treeUsesController(tree, setting.type, index)))
+    .map((setting) => ({ ...setting, mountScope: "page" as const }));
 }
 
 export function materializePhiWidgetRuntimeControllerSettings({

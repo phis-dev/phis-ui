@@ -51,7 +51,8 @@ type PhiTourRun = {
   presented: number | null;
 };
 
-const TOUR_LISTEN_FILTER = { scopes: ["area"], channels: ["tour"] } as const;
+/* `page` too: a Page that carries a Tour mounts this Controller itself where the Area does not run it. */
+const TOUR_LISTEN_FILTER = { scopes: ["area", "page"], channels: ["tour"] } as const;
 
 function PhiTourControllerView({ address, config }: { address: PhiSignalAddress; config: PhiTourControllerConfig }) {
   const partition = usePhiSignalRuntimePartition();
@@ -73,19 +74,20 @@ function PhiTourControllerView({ address, config }: { address: PhiSignalAddress;
   const offeredRef = useRef<string | null>(null);
   const available = tour != null;
 
-  const announce = useCallback((correlationId?: string) => {
+  const say = useCallback((availableNow: boolean, correlationId?: string) => {
     dispatchSignal({
       scope: "area",
       channel: "tour",
       action: "change",
-      value: { available },
+      value: { available: availableNow },
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tourAvailability,
       sender: address,
       receiver: "broadcast",
       ...(correlationId ? { correlationId } : {}),
     });
-  }, [address, available, dispatchSignal]);
+  }, [address, dispatchSignal]);
+  const announce = useCallback((correlationId?: string) => say(available, correlationId), [available, say]);
 
   const record = useCallback((finished: PhiResolvedPageTour, status: PhiTourProgressStatus) => {
     if (progressRef.current === null) return;
@@ -106,6 +108,11 @@ function PhiTourControllerView({ address, config }: { address: PhiSignalAddress;
   useEffect(() => {
     announce();
   }, [announce]);
+  /*
+   * Mounted by the Page that carries the Tour, this Controller leaves with that Page; a button in the
+   * Area's shell stays, and is told that nothing is offered any more.
+   */
+  useEffect(() => () => say(false), [say]);
   useEffect(() => {
     if (!tour) {
       offeredRef.current = null;

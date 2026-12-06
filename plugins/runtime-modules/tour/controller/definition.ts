@@ -16,8 +16,10 @@ export type PhiTourControllerConfig = {
 /**
  * Runs the Tour of whichever Page is shown (design/TOURS.md).
  *
- * The Area mounts it once, and every Page that carries a Tour hands it in as a Page overlay of this
- * config -- the `pageTour` flag is what tells the Page resolution that this Controller takes it. From
+ * A Page that carries a Tour mounts it and hands the Tour in as its config; where the Area runs it (its
+ * shell uses the Tour Module), the Page hands it in as a Page overlay of this config instead -- the
+ * `pageTour` flag is what tells the Page resolution that this Controller takes it. A Page without a Tour
+ * mounts nothing for it, and a Tour button in the shell, unanswered, stays hidden. From
  * there it is the whole workflow: whether a Tour is available, starting one when the button asks or once
  * on a first visit, waiting for each step's target, and keeping the viewer's progress.
  */
@@ -29,7 +31,11 @@ export const PHI_TOUR_RUNTIME_CONTROLLER_DEFINITION = {
   description: "Offers and runs the Tour of the shown Page, and keeps where each person stands in it.",
   iconFamily: "tour",
   flags: [PHI_PAGE_TOUR_CONTROLLER_FLAG],
-  allowedMountScopes: ["area"],
+  /*
+   * `page` as well: the Area runs it only where its shell uses the Module, and a Page that carries a Tour
+   * mounts it for itself everywhere else (`selectPhiPageAreaControllerSettings`).
+   */
+  allowedMountScopes: ["area", "page"],
   runtimeSignals: {
     emits: [
       /*

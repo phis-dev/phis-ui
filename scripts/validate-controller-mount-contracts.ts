@@ -212,6 +212,33 @@ for (const file of PHI_ASSET_CONTROLLER_CODE_HOSTS.keys()) {
   );
 }
 
+/*
+ * An `area` Controller runs where its Module is used, never on every Page of its Area by default.
+ *
+ * The resolver lists every `area` Controller of the Area's active Modules (`areaControllerSettings`); that
+ * list is what the Area *may* run. Until 2026-12-06 the Area's host mounted it as it stood, and the Shop's
+ * cart and checkout loaded on a landing page that sells nothing. What a host mounts is now chosen from it:
+ * `selectPhiAreaRunControllerSettings` keeps what the shell uses, `selectPhiPageAreaControllerSettings`
+ * gives a Page what it uses and the Area does not run (plugins/runtime-modules/area-controller-use.test.ts).
+ * A file that reads the list anywhere else is handing it to a host whole, and fails here.
+ */
+const AREA_CONTROLLER_SELECTIONS = /\bselectPhi(?:AreaRun|PageArea)ControllerSettings\(/u;
+for (const file of ["components", "next", "plugins", "server-helpers", "gateway"]
+  .flatMap((directory) => listSourceFiles(path.join(repositoryRoot, directory)))) {
+  const relative = repositoryRelative(file);
+  if (relative === "plugins/runtime-modules/resolver.ts" || relative.startsWith("plugins/runtime-modules/builder/")) continue;
+  const source = readFileSync(file, "utf8");
+  for (const [lineIndex, line] of source.split("\n").entries()) {
+    if (!/\bmoduleSet\.areaControllerSettings\b/u.test(line)) continue;
+    if (/^\s*settings:\s/u.test(line) && AREA_CONTROLLER_SELECTIONS.test(source)) continue;
+    failures.push(
+      `${relative}:${lineIndex + 1} reads the Area's \`area\` Controllers as they stand. Hand them to ` +
+      "`selectPhiAreaRunControllerSettings` or `selectPhiPageAreaControllerSettings` " +
+      "(components/runtime/runtime-controller-materialization.ts): a host mounts only what its tree uses.",
+    );
+  }
+}
+
 assert.deepEqual(failures, [], `\n${failures.join("\n")}\n`);
 
 console.log(

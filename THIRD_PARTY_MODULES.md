@@ -993,9 +993,21 @@ export const PhiStatusControllerClient =
 
 Choose the mount policy on the Module definition:
 
-- `area`: mount `default` while the Module is active in an Area;
+- `area`: mount `default` where the Area uses the Module -- for the whole Area when its shell holds a
+  Widget or Layout of the Module, configures the Controller or routes to its address; for one Page, at
+  `page` scope, when only that Page does; nowhere otherwise. Declare `allowedMountScopes: ["area",
+  "page"]`: a Controller that allows only `area` runs on every Page of the Area while the Module is
+  active, which a live Area's Module must not;
 - `demand`: expose the Controller type and materialize concrete instances only from CMS requirements;
 - `site`: reserved for the `core` Module and unavailable to normal Modules.
+
+**Client code loads only where the Page uses the Module.** A visitor of a Page that holds nothing of
+yours loads none of your Controller and none of your Widgets; that is decided on the server per Page
+([MODULES.md](./MODULES.md#client-code-loads-only-where-the-page-uses-the-module)). So a Controller
+mounted by a Page is replaced with every navigation: what must outlast one -- a cart -- lives in a
+scoped store (`@phis/ui/state`), and the Controller reads it back when it mounts. What does load on every
+Page of the Areas you serve is your Client door's static graph (section 8): keep it to identifiers and
+`dynamic(() => import(...))` calls.
 
 The Controller's address is `controller:<pluginKey>/<controllerKey>:<instanceKey>`; for the example
 above that is `controller:@acme/status/modules/status/controller/default:default`. Handler keys, Area

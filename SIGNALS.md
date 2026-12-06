@@ -323,7 +323,9 @@ type PhiSignalRoute = {
   coupling routes exist to remove, and which held only while one piece of code owned both ends.
 - Who runs a Controller is still its mount policy's answer, and a setting reaches whichever one runs
   (`components/runtime/runtime-controller-materialization.ts`). Three mount policies, three answers to
-  who mounts: `site` and `area` are mounted for the scope they name whether anything asks or not, and
+  who mounts: `site` is mounted for the Site whether anything asks or not; `area` where the Area uses its
+  Module -- by the Area when its shell does, by a Page at `page` scope when only that Page does, by nobody
+  otherwise ([MODULES.md](./MODULES.md#client-code-loads-only-where-the-page-uses-the-module)); and
   `demand` is mounted by whoever needs it -- a tree through `controllerSettings`, or a Widget through its
   `requiredRuntimeControllers` (a `conditionStateRequest` route, the Auth step's `authWorkflowRequest`,
   a Widget that draws the Asset Controller's state or whose placement routes to it; a media picker
@@ -333,7 +335,8 @@ type PhiSignalRoute = {
   asking means no Controller, and a Module whose policy is `demand` must allow every scope it is asked
   at (`allowedMountScopes`). Where the setting goes:
   - a `demand` Controller nothing else mounts is mounted in the tree's scope;
-  - one the Area already runs (`area` policy) is not mounted a second time by a Page: the Page's config
+  - one the Area already runs (`area` policy, used by its shell) is not mounted a second time by a
+    Page: the Page's config
     is laid over the running one for as long as the Page is shown (`PhiRuntimeControllerConfigOverlays`),
     which is how the Theme Page tells the Theme Controller about its toolbar. (The Asset Controller is
     `demand`: the Media Page's setting mounts it for the Page, with the routes to its inspector.) A key

@@ -1,12 +1,13 @@
 import { cache, type ReactNode } from "react";
 
 import type { PhiBlockRuntime } from "../../types";
-import type { PhiCmsSiteBridge } from "../../types/cms-plugins";
+import type { PhiCmsSiteBridge, PhiRuntimeControllerSetting } from "../../types/cms-plugins";
 import type { loadPhiCmsRootRequest } from "../../server-helpers/cms-root";
 import { PhiRuntimeControllerServerHost } from "../runtime/runtime-controller-server-host";
 import {
   collectPhiRuntimeControllerConfigOverlays,
   materializePhiRuntimeControllerSettings,
+  selectPhiPageAreaControllerSettings,
 } from "../runtime/runtime-controller-materialization";
 import { PhiRuntimeControllerConfigOverlays } from "../runtime/runtime-controller-config-overlays";
 import { createPhiControllerSignalAddress } from "../../types/signals";
@@ -42,6 +43,7 @@ type PhiCmsResolvedRootRequest = NonNullable<Awaited<ReturnType<typeof loadPhiCm
 const resolvePhiCmsPageRenderBase = cache(async (
   cmsBridge: PhiCmsSiteBridge,
   resolvedRequest: PhiCmsResolvedRootRequest,
+  areaRunControllerSettings: readonly PhiRuntimeControllerSetting[],
 ) => {
   const runtimeModuleScope = await resolvePhiCmsAreaRuntimeModuleScope({
     cmsBridge,
@@ -71,7 +73,25 @@ const resolvePhiCmsPageRenderBase = cache(async (
     trees: [filteredPageTree],
   });
   // What the Area runs for every Page: a Page setting for one of these configures it, it is not a second.
-  const enclosingSettings = runtimeModuleScope.moduleSet.areaControllerSettings;
+  const enclosingSettings = areaRunControllerSettings;
+  /*
+   * The `area` Controllers this Page uses and the Area leaves to its Pages (`selectPhiAreaRunControllerSettings`):
+   * the Page mounts them itself. The Controller that takes Tours is used by a Page that carries one, and is
+   * handed the Tour as its config here rather than through an overlay.
+   */
+  const pageTourControllerTypes = new Set(pageTour
+    ? pageTourControllers.map((descriptor) => `${descriptor.pluginKey}/${descriptor.key}`)
+    : []);
+  const pageAreaControllerSettings = selectPhiPageAreaControllerSettings({
+    tree: filteredPageTree,
+    settings: runtimeModuleScope.moduleSet.areaControllerSettings,
+    areaRunSettings: enclosingSettings,
+    index: runtimeModuleScope.moduleSet,
+    uses: (controllerType) => pageTourControllerTypes.has(controllerType),
+  }).map((setting) => pageTourControllerTypes.has(setting.type)
+    ? { ...setting, config: { ...(setting.config ?? {}), [PHI_PAGE_TOUR_CONFIG_KEY]: pageTour } }
+    : setting);
+  const pageMountedTypes = new Set(pageAreaControllerSettings.map((setting) => setting.type));
   const controllerConfigOverlays = collectPhiRuntimeControllerConfigOverlays({
     tree: filteredPageTree,
     ownerMountScope: "page",
@@ -89,7 +109,8 @@ const resolvePhiCmsPageRenderBase = cache(async (
     };
   });
   if (pageTour) {
-    controllerConfigOverlays.push(...pageTourControllers.map((descriptor) => ({
+    controllerConfigOverlays.push(...pageTourControllers.filter((descriptor) =>
+      !pageMountedTypes.has(`${descriptor.pluginKey}/${descriptor.key}`)).map((descriptor) => ({
       address: createPhiControllerSignalAddress(descriptor.pluginKey, descriptor.key, "default"),
       config: { [PHI_PAGE_TOUR_CONFIG_KEY]: pageTour },
     })));
@@ -99,6 +120,7 @@ const resolvePhiCmsPageRenderBase = cache(async (
     filteredPageTree,
     runtimeRegistry,
     enclosingSettings,
+    pageAreaControllerSettings,
     controllerConfigOverlays: controllerConfigOverlays as readonly (typeof controllerConfigOverlays)[number][],
   };
 });
@@ -113,21 +135,31 @@ const resolvePhiCmsPageRenderBase = cache(async (
 export async function resolvePhiCmsPageRenderScope({
   cmsBridge,
   resolvedRequest,
+  areaRunControllerSettings,
   regionTypes,
   includeOverlays = false,
 }: {
   cmsBridge: PhiCmsSiteBridge;
   resolvedRequest: PhiCmsResolvedRootRequest;
+  /** The `area` Controllers the Area runs (`loadPhiCmsAreaRenderScope`); the rest are the Page's to mount. */
+  areaRunControllerSettings: readonly PhiRuntimeControllerSetting[];
   regionTypes: number[];
   includeOverlays?: boolean;
 }) {
-  const base = await resolvePhiCmsPageRenderBase(cmsBridge, resolvedRequest);
+  const base = await resolvePhiCmsPageRenderBase(cmsBridge, resolvedRequest, areaRunControllerSettings);
   const { runtimeModuleScope, filteredPageTree } = base;
+  /*
+   * The `area` Controllers the Page mounts itself are mounted once, by the Page (the call that renders the
+   * Content Region and the Page's Overlays). A Region slot renders beside it and treats them as running.
+   */
   const pageControllerSettings = materializePhiRuntimeControllerSettings({
     tree: filteredPageTree,
     ownerMountScope: "page",
     widgetPluginsByType: runtimeModuleScope.widgetDefinitionsByType,
-    enclosingSettings: base.enclosingSettings,
+    baseSettings: includeOverlays ? base.pageAreaControllerSettings : null,
+    enclosingSettings: includeOverlays
+      ? base.enclosingSettings
+      : [...base.enclosingSettings, ...base.pageAreaControllerSettings],
     activeControllerTypes: [...runtimeModuleScope.moduleSet.controllerDescriptorsByType.keys()],
     regionTypes,
     ...(includeOverlays ? { includeOverlays: true } : {}),

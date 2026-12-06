@@ -360,7 +360,8 @@ demanded types, loads them in parallel, and caches loader promises by Module, ty
 A Controller-bearing Module declares `controllerMountPolicy`:
 
 - `site` -- reserved for the `core` Module; mounted once by the Root Layout;
-- `area` -- the `default` instance mounts while the Module is active in the Area;
+- `area` -- the `default` instance mounts where the Area uses the Module (below), at the one address
+  `controller:<type>:default` whichever host mounts it;
 - `demand` -- instances are materialized only from CMS instances that require them
   (`requiredRuntimeControllers`), with `mountScope` `area` for shell-owned and `page` for Page-owned
   instances. The Form controller works this way, and so does the Asset Controller: its Module is active
@@ -403,6 +404,50 @@ This is not a third policy and there is no field for it. A Controller that needs
 does not get there by being registered in the luckier tree -- that would make correctness depend on a
 position nobody chose deliberately -- it keeps what must survive somewhere that survives. Consequently
 nothing may be held in a Page-hosted Controller that a Page after it depends on.
+
+### Client code loads only where the Page uses the Module
+
+No Module's client code belongs on a Page that does not use it. The public landing page loads its
+switches and the Widgets placed on it -- not the Shop, Support, Threads or Forms, unless a Widget of that
+Module stands there (a cart badge in the Header legitimately brings the Shop's cart). This holds for
+Core Modules and installed ones alike, and it is decided on the server per Page, so what a Page needs is
+preloaded with it and absent everywhere else:
+
+- **Render Clients, Data Providers, Calendar adapters** load through the Area's Client manifest, each a
+  literal `dynamic(() => import(...))` (`scripts/validate-area-client-reach.mjs`, rule 6): a type the
+  Page does not draw is a stub in the manifest, never its implementation.
+- **`demand` Controllers** mount where a tree states them or a Widget asks (`requiredRuntimeControllers`).
+- **`area` Controllers** mount where the Area uses their Module
+  (`components/runtime/runtime-controller-materialization.ts`). A tree uses a Module when a Widget or
+  Layout of that Module stands in it, Overlays included; when it configures the Module's Controller
+  (`controllerSettings`); or when a route or config in it names the Controller's address -- a Core Button
+  that puts a product in the cart. Then:
+  - the Area's shell (the Area tree: Header, Footer, Siders, Overlays) uses it: the Area's Layout mounts
+    it, it runs on every Page and survives a client navigation, as before
+    (`selectPhiAreaRunControllerSettings`);
+  - only a Page uses it: that Page mounts it at `page` scope, once, from the Page's own host
+    (`selectPhiPageAreaControllerSettings`), and it is replaced with every navigation. A Page's
+    `controllerSettings` for it become that instance's config rather than an overlay;
+  - nothing uses it: nothing mounts, and its chunk is never requested.
+
+  This needs `page` among the Controller's `allowedMountScopes`. A Controller that allows only `area`
+  has nowhere else to run and still runs for the whole Area while its Module is active; that is right
+  for the Builder's workspace Controllers and wrong for anything a visitor's page carries, so a live
+  Area's Module allows `page`. A Controller mounted by a Page keeps nothing a later Page depends on: what
+  must outlast a navigation lives where it survives (a scoped store, `@phis/ui/state`), as the Shop's
+  cart does.
+  The Tour Controller is mounted by the Page that carries a Tour, which hands the Tour in as its config;
+  a Page without a Tour mounts nothing for it, and a Tour button in the shell stays hidden there.
+- **Registrations** -- the Area's Client manifest itself and a package's Client door
+  (`phiModuleClientContributions`) -- are still imported statically per Area: the door's own static
+  graph (its ids, the `dynamic` stubs, Data Provider loaders) is on every Page of the Areas it serves.
+  Keep a door thin: it imports identifiers and `dynamic(() => import(...))` calls, never a contract,
+  a parser or a Control. Loading registrations per Module where a Page uses it is a change of the
+  generated Client file and of `collectPhiSiteModuleClientContributions` and waits for its decision
+  (TODOS.md).
+
+`scripts/validate-controller-mount-contracts.ts` refuses a host that mounts the Area's `area`
+Controllers as they stand, and `plugins/runtime-modules/area-controller-use.test.ts` holds the decision.
 
 ### Module selection: one tolerant reader, one strict writer
 
