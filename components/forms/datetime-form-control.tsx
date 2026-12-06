@@ -2,12 +2,40 @@
 
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 import { PhiDatePickerControl } from "../controls/phi-date-picker-control";
-import { isPhiIsoDate, isPhiTemporalSelection, type PhiTemporalSelection } from "../../types/calendar";
-import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../types/calendar-keys";
+import { usePhiCalendarAdapterClient } from "../runtime/runtime-module-calendar-adapter-client-manifest";
+import {
+  isPhiIsoDate,
+  isPhiTemporalSelection,
+  type PhiCalendarSystemId,
+  type PhiTemporalSelection,
+} from "../../types/calendar";
+import { readPhiFormCalendarFieldConfig, readPhiFormDateTimeFieldConfig } from "./temporal-field";
+import { readZoneWallTime } from "../../helpers/zone-wall-time";
 
 const EMPTY_DATE_TIME_SELECTION: PhiTemporalSelection = { mode: "single", value: null };
 
-function buildSelection(value: unknown, timeZone: string): PhiTemporalSelection {
+/*
+ * The field's calendar (`config.calendarAdapterKey`, `temporal-field.ts`): the adapter that draws the picker, and
+ * the calendar system the selection handed to it is in. The value itself stays ISO in every calendar;
+ * the adapter shows it and takes it in its own, and answers with the ISO day or instant it means.
+ */
+function useFieldCalendar(field: PhiFormFieldProviderProps["field"]) {
+  const { calendarAdapterKey } = readPhiFormCalendarFieldConfig(field.config);
+  return { adapterKey: calendarAdapterKey, calendarSystem: usePhiCalendarAdapterClient(calendarAdapterKey).calendarSystem };
+}
+
+/**
+ * The wall time an instant reads as in `timeZone`, `YYYY-MM-DDTHH:mm:ss`: what the picker shows and what
+ * it converts a pick back through, in the same zone. It once showed the instant's UTC wall time and
+ * converted a pick through the field's zone, so a held 10:00Z in Zurich read 10:00 and, picked again
+ * unchanged, was sent as 09:00Z.
+ */
+function readZoneLocalDateTime(instant: string, timeZone: string) {
+  const { isoDate, isoTime } = readZoneWallTime(instant, timeZone);
+  return `${isoDate}T${isoTime}`;
+}
+
+function buildSelection(value: unknown, timeZone: string, calendar: PhiCalendarSystemId): PhiTemporalSelection {
   if (typeof value !== "string" || !value.trim() || Number.isNaN(Date.parse(value))) {
     return EMPTY_DATE_TIME_SELECTION;
   }
@@ -17,8 +45,8 @@ function buildSelection(value: unknown, timeZone: string): PhiTemporalSelection 
     value: {
       kind: "datetime",
       value: {
-        calendar: "gregory",
-        localDateTime: instant.slice(0, 19),
+        calendar,
+        localDateTime: readZoneLocalDateTime(instant, timeZone),
         timeZone,
         instant,
       },
@@ -48,14 +76,13 @@ export function PhiDateTimeFormControl({
   size,
   getPopupContainer,
 }: PhiFormFieldProviderProps) {
-  const timeZone = typeof field.config?.timeZone === "string" && field.config.timeZone.trim()
-    ? field.config.timeZone.trim()
-    : "UTC";
+  const { timeZone } = readPhiFormDateTimeFieldConfig(field.config);
+  const { adapterKey, calendarSystem } = useFieldCalendar(field);
 
   return (
     <PhiDatePickerControl
-      adapterKey={PHI_GREGORY_CALENDAR_ADAPTER_KEY}
-      selection={buildSelection(value, timeZone)}
+      adapterKey={adapterKey}
+      selection={buildSelection(value, timeZone, calendarSystem)}
       selectionMode="single"
       precision="datetime"
       showTime
@@ -77,17 +104,19 @@ export function PhiDateTimeFormControl({
   );
 }
 
-function buildDaySelection(value: unknown): PhiTemporalSelection {
+function buildDaySelection(value: unknown, calendar: PhiCalendarSystemId): PhiTemporalSelection {
   return isPhiIsoDate(value)
-    ? { mode: "single", value: { kind: "date", value: { calendar: "gregory", isoDate: value } } }
+    ? { mode: "single", value: { kind: "date", value: { calendar, isoDate: value } } }
     : EMPTY_DATE_TIME_SELECTION;
 }
 
 /**
  * The shared `date` field provider Control: one calendar day. Its Form value is `YYYY-MM-DD` as picked,
- * with no time and no zone to convert through, or `null` once cleared -- never `""` (FORMS.md).
+ * with no time and no zone to convert through, or `null` once cleared -- never `""` (FORMS.md). The day
+ * is shown and picked in the field's calendar (`config.calendarAdapterKey`); the value is the ISO day all the same.
  */
 export function PhiDateFormControl({
+  field,
   value,
   onChange,
   placeholder,
@@ -96,10 +125,11 @@ export function PhiDateFormControl({
   size,
   getPopupContainer,
 }: PhiFormFieldProviderProps) {
+  const { adapterKey, calendarSystem } = useFieldCalendar(field);
   return (
     <PhiDatePickerControl
-      adapterKey={PHI_GREGORY_CALENDAR_ADAPTER_KEY}
-      selection={buildDaySelection(value)}
+      adapterKey={adapterKey}
+      selection={buildDaySelection(value, calendarSystem)}
       selectionMode="single"
       precision="date"
       // A day is not converted through a zone; the picker reads one only for an instant.

@@ -55,6 +55,10 @@ const PhiLazyDateTimeFormControl = lazyPhiFormFieldControl(() =>
   import("./datetime-form-control").then((module) => module.PhiDateTimeFormControl));
 const PhiLazyDateFormControl = lazyPhiFormFieldControl(() =>
   import("./datetime-form-control").then((module) => module.PhiDateFormControl));
+const PhiLazyTimeFormControl = lazyPhiFormFieldControl(() =>
+  import("./time-form-control").then((module) => module.PhiTimeFormControl));
+const PhiLazyDisplayFormControl = lazyPhiFormFieldControl(() =>
+  import("./display-form-control").then((module) => module.PhiDisplayFormControl));
 // Collection header, then the Table's or Tree's head and at least one row.
 const PhiLazyCompoundTableFormControl = lazyPhiFormFieldControl(() =>
   import("./compound-form-controls").then((module) => module.PhiCompoundTableFormControl), 3);
@@ -327,6 +331,12 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.date, {
       Control: PhiLazyDateFormControl,
+    }),
+    phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.time, {
+      Control: PhiLazyTimeFormControl,
+    }),
+    phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.display, {
+      Control: PhiLazyDisplayFormControl,
     }),
   ],
   validationRules: [

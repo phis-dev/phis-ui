@@ -311,6 +311,7 @@ const PHI_TAXES_FORMS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTI
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     day_required: definePhiMessageLabel("Choose the day."),
+    row: "Row",
     proposal: "Proposal",
     open_profile_hint: definePhiMessageLabel("The profile whose table the row is proposed for."),
     country: "Country",

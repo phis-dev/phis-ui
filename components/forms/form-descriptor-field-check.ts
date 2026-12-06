@@ -4,6 +4,12 @@ import { readPhiFlagsFieldConfig } from "./flags-field";
 import { readPhiMoneyFieldConfig } from "./money-field";
 import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
 import { readPhiFormListFieldConfig } from "./list-field";
+import {
+  readPhiFormCalendarFieldConfig,
+  readPhiFormDateTimeFieldConfig,
+  readPhiFormTimeFieldConfig,
+} from "./temporal-field";
+import { readPhiFormDisplayFieldConfig } from "./display-field";
 
 /**
  * What a Form's fields break of the rules their Controls read them by, as messages, checked where the
@@ -23,6 +29,10 @@ import { readPhiFormListFieldConfig } from "./list-field";
  *   A field type of a Module is not judged here: only that Module knows what its field holds.
  * - a `list` field's config (`readPhiFormListFieldConfig`), and its entry fields as a level of their own,
  *   by these same rules; entry fields (`fields`) on a field of Core's that is no list, which nothing reads.
+ * - a `date` or `datetime` field's `calendarAdapterKey`, an adapter key (`readPhiFormCalendarFieldConfig`), and a `datetime` field's
+ *   `timeZone`, a zone `Intl` knows -- whether
+ *   an active Module registers that adapter is the Area's to know; a `time` field's `seconds`; a `display`
+ *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit.
  *
  * A validation rule naming a Provider nobody declares is refused by catalog construction, which knows
  * the Area's Providers (`plugins/runtime-modules/resolver.ts`); this check knows only the descriptor.
@@ -62,6 +72,15 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.list) {
         readPhiFormListFieldConfig(field);
         findings.push(...checkPhiFormDescriptorFields({ fields: field.fields ?? [] }, `${within}${field.key}.`));
+      } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.date ||
+        field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.datetime) {
+        readPhiFormCalendarFieldConfig(field.config);
+        if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.datetime) readPhiFormDateTimeFieldConfig(field.config);
+      } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.time) {
+        readPhiFormTimeFieldConfig(field.config);
+      } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.display) {
+        readPhiFormDisplayFieldConfig(field.config);
+        if (field.validation?.length) findings.push(`${where} is a display field, which sends nothing and validates nothing.`);
       }
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);

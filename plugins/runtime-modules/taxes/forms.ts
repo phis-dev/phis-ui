@@ -55,9 +55,6 @@ const RATE_FLAG_TEXTS = {
   sourced: "Follow the rate sources",
 } as const;
 
-/** Shown and sent as it stands. */
-const FIXED = { disabled: true } as const;
-
 const hidden = (key: string, initialValue?: string): PhiFormFieldDescriptor => ({
   key,
   fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden,
@@ -123,12 +120,14 @@ const flags: PhiFormFieldDescriptor = {
   initialValue: [],
 };
 
-/** The record's own line, shown so the dialog says which row, change or registration it acts on. */
+/**
+ * The record's own line, shown so the dialog says which row, change, registration or preset it acts on:
+ * a `display` field, which the submit leaves out, so Core gets only the fields its route names.
+ */
 const summary = (key: string, labelKey: string, text: string): PhiFormFieldDescriptor => ({
   key,
-  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
   label: label(labelKey, text),
-  config: FIXED,
 });
 
 const ratesProfile = (hintKey: string, hint: string): PhiFormFieldDescriptor => ({
@@ -146,8 +145,8 @@ const ratesProfile = (hintKey: string, hint: string): PhiFormFieldDescriptor => 
 /*
  * The proposals of a rates profile's table (`POST .../profiles/{profile}/changes`), each a change that waits
  * for a person's confirmation on the Changes page: nothing of the table changes before. Core takes flat
- * fields and refuses any field a kind does not name, so these Forms hold no line naming the row: every
- * field of a Form is sent, a disabled one too.
+ * fields and refuses any field a kind does not name, so a line naming the row is a `display` field
+ * (`summary`), which is never sent.
  */
 
 /**
@@ -205,6 +204,7 @@ const CHANGE_REPLACE_DESCRIPTOR: PhiFormDescriptor = {
     hidden("profile"),
     hidden("kind", "replace"),
     hidden("rateId"),
+    summary("summary", "row", "Row"),
     day("validFrom", "replace_from", "From", "The first day the changed row applies; the row ends the day before."),
     taxability(true),
     rate(true),
@@ -223,6 +223,7 @@ const CHANGE_CLOSE_DESCRIPTOR: PhiFormDescriptor = {
     hidden("profile"),
     hidden("kind", "close"),
     hidden("rateId"),
+    summary("summary", "row", "Row"),
     day("validTo", "valid_to", "Last day", "The last day the row applies. The change waits for a person's confirmation."),
   ],
 };

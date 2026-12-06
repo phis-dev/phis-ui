@@ -1,4 +1,5 @@
 import { isPhiRecord } from "../helpers/is-record";
+import { readZoneWallTime } from "../helpers/zone-wall-time";
 import type { ReactNode } from "react";
 
 import type { PhiControlSize, PhiControlVariant } from "./control";
@@ -182,9 +183,8 @@ export type PhiCalendarAdapterClientDefinition = {
   load: () => Promise<PhiCalendarAdapterClient>;
 };
 
-export function isPhiCalendarAdapterKey(value: unknown): value is PhiCalendarAdapterKey {
-  return typeof value === "string" && /^@[^/]+\/[^/]+(?:\/modules\/[^/]+)?\/calendars\/[^/]+$/.test(value);
-}
+// Beside the Gregorian key, so a reader of a key alone does not bring this file (`calendar-keys.ts`).
+export { isPhiCalendarAdapterKey } from "./calendar-keys";
 
 export function isPhiIsoDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -278,30 +278,9 @@ export function isPhiTemporalValue(value: unknown): value is PhiTemporalValue {
  * calendar's zone, cannot drift. A timed event covers every day from the one it starts on to the one it
  * ends on -- one that ends exactly at midnight does not reach into the next day.
  */
-const phiCalendarZoneDateFormatters = new Map<string, Intl.DateTimeFormat>();
-
 function readPhiCalendarZoneDate(instant: string, timeZone: string) {
-  let formatter = phiCalendarZoneDateFormatters.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    phiCalendarZoneDateFormatters.set(timeZone, formatter);
-  }
-  const parts = Object.fromEntries(
-    formatter.formatToParts(new Date(instant)).map((part) => [part.type, part.value]),
-  );
-  return {
-    isoDate: `${parts.year}-${parts.month}-${parts.day}`,
-    atMidnight: parts.hour === "00" && parts.minute === "00" && parts.second === "00",
-  };
+  const { isoDate, isoTime } = readZoneWallTime(instant, timeZone);
+  return { isoDate, atMidnight: isoTime === "00:00:00" };
 }
 
 function addPhiIsoDays(isoDate: string, days: number) {

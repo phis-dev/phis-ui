@@ -49,6 +49,7 @@ import {
   PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS,
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
   fillPhiFormNullWhenEmptyFields,
+  omitPhiFormDisplayFields,
 } from "../forms/form-provider-contract";
 import {
   phiFormCellOpensColumn,
@@ -601,10 +602,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         const held = form.getFieldValue(key);
         return held === undefined ? [] : [[key, held]];
       }));
-      await onSubmit(fillPhiFormNullWhenEmptyFields(
+      // A field that only shows a value is never part of what is sent (`display`).
+      await onSubmit(omitPhiFormDisplayFields(descriptor.fields, fillPhiFormNullWhenEmptyFields(
         descriptor.fields,
         omitPhiFormEmptyOptionFields(descriptor.fields, { ...kept, ...values }),
-      ));
+      )));
     } finally {
       setSubmitting(false);
       onSubmittingChange?.(false);

@@ -110,10 +110,14 @@ const NEXT_PREVIEW_FIELD: PhiFormFieldDescriptor = {
   },
 };
 
-/** The series' next number as its record has it: its counter, not the template's first. */
+/**
+ * The series' next number as its record has it: its counter, not the template's first. Only shown -- the
+ * change (`PATCH .../billing-series/{id}`) takes `label`, `kinds` and `sources` -- so a `display` field,
+ * which the submit leaves out.
+ */
 const NEXT_RECORD_FIELD: PhiFormFieldDescriptor = {
   key: "next",
-  fieldProviderKey: PHI_BILLING_NEXT_NUMBER_FIELD_PROVIDER_KEY,
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
   label: label("fields.next", "Next number"),
   description: label("fields.nextHint", "What the next document would be numbered now. Nothing is reserved."),
 };

@@ -6,7 +6,8 @@ import { PhiTypographyControl } from "../../../components/controls/phi-typograph
 /**
  * The next number of a series, read-only (`forms.ts`): the one option the `nextNumber` Provider answered
  * for the template and reset the Form holds -- the number, or, disabled, the rule the template breaks --
- * or, on a Form without that Provider, the number the series' record holds. Nothing yet: a dash.
+ * or, until it answers, the number the series' record holds. Nothing yet: a dash. A Form that only shows
+ * the record's number, with no preview, uses the `display` field.
  */
 export function PhiBillingNextNumberFormControl({ field, options, value }: PhiFormFieldProviderProps) {
   const answer = field.optionsProvider ? options?.[0] : undefined;

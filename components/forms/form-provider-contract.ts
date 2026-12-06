@@ -56,15 +56,18 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   flags: createPhiSharedFormProviderKey("field", "flags"),
   // Spelled beside its label keys, as the table field is.
   list: PHI_FORM_LIST_FIELD_PROVIDER_KEY,
+  time: createPhiSharedFormProviderKey("field", "time"),
+  display: createPhiSharedFormProviderKey("field", "display"),
 } as const;
 
 /**
  * The field types whose empty value is `null`: the Form sends `null` for one that holds nothing -- never
- * absent, never `""` -- so a handler reads "no day" the one way, whether nobody touched the field or
- * somebody cleared it (`PhiFormControl`'s submit).
+ * absent, never `""` -- so a handler reads "no day" or "no time" the one way, whether nobody touched the
+ * field or somebody cleared it (`PhiFormControl`'s submit).
  */
 const PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
   PHI_FORM_FIELD_PROVIDER_KEYS.date,
+  PHI_FORM_FIELD_PROVIDER_KEYS.time,
 ]);
 
 /**
@@ -79,6 +82,27 @@ export function fillPhiFormNullWhenEmptyFields(
     Object.hasOwn(values, field.key) && (values[field.key] === undefined || values[field.key] === ""));
   if (empty.length === 0) return values;
   return { ...values, ...Object.fromEntries(empty.map((field) => [field.key, null])) };
+}
+
+/** The field types that show a value and never send it: the `display` field (`display-field.ts`). */
+const PHI_FORM_DISPLAY_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
+  PHI_FORM_FIELD_PROVIDER_KEYS.display,
+]);
+
+/**
+ * What a submit sends without the fields that only show a value: their keys are left out, whatever they
+ * hold, so a handler -- and a Core route that refuses a field it does not name -- never sees them
+ * (`PhiFormControl`'s submit).
+ */
+export function omitPhiFormDisplayFields(
+  fields: readonly Pick<PhiFormFieldDescriptor, "key" | "fieldProviderKey">[],
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  const shown = fields.filter((field) => PHI_FORM_DISPLAY_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey) &&
+    Object.hasOwn(values, field.key));
+  if (shown.length === 0) return values;
+  const keys = new Set(shown.map((field) => field.key));
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.has(key)));
 }
 
 /**
@@ -259,7 +283,11 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
     title: "Date and time",
     valueType: "string",
     presentation: "control",
-    settingsFields: [{ key: "timeZone", type: "string", label: "Time zone" }],
+    settingsFields: [
+      { key: "timeZone", type: "string", label: "Time zone" },
+      // How it is shown and picked; the value stays an ISO instant (`temporal-field.ts`).
+      { key: "calendarAdapterKey", type: "calendar-adapter", label: "Calendar" },
+    ],
   },
   /*
    * A byte count an administrator reads in megabytes. Appended rather than placed beside Number,
@@ -446,7 +474,48 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
    * (`PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS`). A day Core keeps in the Site's time zone -- the first
    * day a rate applies -- is this, not `datetime`, which holds an instant.
    */
-  { key: PHI_FORM_FIELD_PROVIDER_KEYS.date, title: "Date", valueType: "string", presentation: "control" },
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.date,
+    title: "Date",
+    valueType: "string",
+    presentation: "control",
+    // How the day is shown and picked; the value stays `YYYY-MM-DD` (`temporal-field.ts`).
+    settingsFields: [{ key: "calendarAdapterKey", type: "calendar-adapter", label: "Calendar" }],
+  },
+  /*
+   * A wall-clock time, no date and no zone -- opening hours, a daily cut-off: `HH:MM`, or `HH:MM:SS` with
+   * `seconds`, `null` when empty (`PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS`). A moment is `datetime`.
+   */
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.time,
+    title: "Time",
+    valueType: "string",
+    presentation: "control",
+    settingsFields: [{ key: "seconds", type: "boolean", label: "With seconds" }],
+  },
+  /*
+   * A value shown and never sent: the record's line a dialog acts on, a value for the reader to check.
+   * `json` because it shows what it is given -- a text, a number, a list of them -- and holds no shape of
+   * its own; its key is left out of every submit (`omitPhiFormDisplayFields`, `display-field.ts`).
+   */
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.display,
+    title: "Display",
+    valueType: "json",
+    presentation: "control",
+    settingsFields: [
+      {
+        key: "format",
+        type: "choice",
+        label: "Format",
+        options: [
+          { value: "text", label: "Text" },
+          { value: "date", label: "Date" },
+          { value: "datetime", label: "Date and time" },
+        ] as { value: string; label: string }[],
+      },
+    ],
+  },
 ] as const satisfies readonly PhiSharedFormFieldTypeDescriptor[];
 
 export const PHI_SHARED_FORM_VALIDATION_PROVIDER_DESCRIPTORS = [

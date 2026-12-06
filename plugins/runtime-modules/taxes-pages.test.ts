@@ -172,16 +172,36 @@ describe("the Taxes Module", () => {
     expect(forms.every((form) => typeof form.feedback.successText === "string")).toBe(true);
   });
 
-  it("sends a proposal only the fields Core takes for its kind, its days on the date field", () => {
-    // phis-server POST .../profiles/:key/changes refuses any other field; `profile` is the path's.
+  it("sends each route only the fields Core takes, its days on the date field and the record's line shown, not sent", () => {
+    /*
+     * phis-server POST .../profiles/:key/changes refuses any other field for a kind; the other routes
+     * ignore one. A `{name}` of the path (`profile`, `id`) leaves the body. A line naming the record is a
+     * `display` field, which the submit leaves out.
+     */
     const taken = {
       [PHI_TAXES_FORM_IDS.changeOpen]: ["kind", "country", "region", "category", "taxability", "rate", "jurisdiction", "label", "flags", "validFrom", "validTo"],
       [PHI_TAXES_FORM_IDS.changeReplace]: ["kind", "rateId", "validFrom", "rate", "taxability", "label", "jurisdiction", "flags"],
       [PHI_TAXES_FORM_IDS.changeClose]: ["kind", "rateId", "validTo"],
+      [PHI_TAXES_FORM_IDS.changeConfirm]: ["effectiveOn"],
+      [PHI_TAXES_FORM_IDS.changeReject]: ["reason"],
+      [PHI_TAXES_FORM_IDS.registrationEnd]: ["expiresAt"],
+      [PHI_TAXES_FORM_IDS.presetImport]: ["source", "preset", "from", "sourced"],
     };
+    const shown = {
+      [PHI_TAXES_FORM_IDS.changeReplace]: ["summary"],
+      [PHI_TAXES_FORM_IDS.changeClose]: ["summary"],
+      [PHI_TAXES_FORM_IDS.changeConfirm]: ["summary"],
+      [PHI_TAXES_FORM_IDS.changeReject]: ["summary"],
+      [PHI_TAXES_FORM_IDS.registrationEnd]: ["jurisdiction"],
+      [PHI_TAXES_FORM_IDS.presetImport]: ["label"],
+    } as Record<string, string[]>;
     for (const [formId, fields] of Object.entries(taken)) {
       const descriptor = PHI_TAXES_RUNTIME_MODULE_FORMS.find((form) => form.formId === formId)!.descriptor;
-      expect(descriptor.fields.map((field) => field.key).filter((key) => key !== "profile").sort()).toEqual([...fields].sort());
+      const display = (field: { fieldProviderKey: string }) => field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.display;
+      const path = ["profile", "id"];
+      expect(descriptor.fields.filter((field) => !display(field)).map((field) => field.key)
+        .filter((key) => !path.includes(key)).sort()).toEqual([...fields].sort());
+      expect(descriptor.fields.filter(display).map((field) => field.key)).toEqual(shown[formId] ?? []);
       const flags = descriptor.fields.find((field) => field.key === "flags");
       if (flags) expect(flags.fieldProviderKey).toBe(PHI_FORM_FIELD_PROVIDER_KEYS.checkboxGroup);
     }

@@ -625,9 +625,9 @@ plan dialog and saved with the listing in one submit.
   `scripts/validate-form-field-rows.mjs` (in `runtime-modules:check`) refuses each of those shapes; the
   places that had one when it came stand in its temporary list until they are moved.
 - Core field providers: `text`, `email`, `password`, `textarea`, `hidden`, `honeypot`, `checkbox`,
-  `select`, `url`, `tel`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `switch`,
-  `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`, `color`,
-  `money`, `country`, `address`, `flags`, `list`. The Asset Module
+  `select`, `url`, `tel`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `time`,
+  `switch`, `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`,
+  `color`, `money`, `country`, `address`, `flags`, `list`, `display`. The Asset Module
   owns `media-asset` (below); it is not part of the shared registry.
 - A `select` field may be emptied when its `config.allowClear` is `true`, for a choice whose empty answer
   means something ("the Site's own language"), and takes a typed value beside its options when its
@@ -649,7 +649,30 @@ plan dialog and saved with the listing in one submit.
   With no day the field holds `null`, and a submit sends `null` for it whether nobody touched it or
   somebody cleared it -- never absent and never `""` (`PHI_FORM_NULL_WHEN_EMPTY_FIELD_PROVIDER_KEYS`,
   filled in `PhiFormControl`'s submit for a field the submit holds), so a handler reads "no day" one way.
-  Whether a day is required is the `required` rule.
+  Whether a day is required is the `required` rule. The day is shown and picked in the field's calendar
+  ([Calendars](#calendars)); the value is the ISO day in every calendar.
+- `datetime` is one moment: the value is an ISO instant (`2026-12-06T10:00:00.000Z`), `null` with none. It
+  is shown and picked as the wall time it reads in `config.timeZone`, an IANA zone (`UTC` where none is
+  stated, refused where `Intl` does not know it), and a pick is converted back through the same zone, so a
+  moment picked again unchanged is the same instant (`PhiDateTimeFormControl`).
+- `time` is a wall-clock time, no date, no zone and no calendar -- opening hours, a daily cut-off: a time
+  that means the same on every day and wherever it is read. The value is `HH:MM`, or `HH:MM:SS` where
+  `config.seconds` is `true` (`PhiTimeFormControl`, `components/forms/time-form-control.tsx`, drawn by
+  `PhiTimePickerControl`), and `null` with no time, sent as the `date` field's is -- never absent and never
+  `""`. A time picked is written in the precision the field takes, so a held `08:30:15` picked again
+  without `seconds` becomes `08:30`. A moment -- a time on a day, somewhere -- is a `datetime`, not a day
+  and a time in two fields.
+- `display` shows a value and never sends it: the line of the record a dialog acts on ("DE · general ·
+  taxable 19 %"), a value the reader checks before confirming. It takes its value as every field does --
+  the record the Form opens on, `initialValue`, the placement's `initialValues` -- and draws it as text in
+  the Form's size (`PhiDisplayFormControl`, `components/forms/display-form-control.tsx`), a dash with
+  none; `config.format` is `text` (the default), `date` (a day in the page's locale) or `datetime` (a moment
+  in the page's locale and the Site's zone), read strictly (`components/forms/display-field.ts`). Its key
+  is left out of every submit, whatever it holds (`omitPhiFormDisplayFields`, in `PhiFormControl`'s
+  submit), so a Core route that refuses a field it does not name never sees it. It is a field of the Form
+  all the same, so `titleFromRecord` may name it ([Form Widget](#form-widget)). It validates nothing: a rule
+  on it is refused where the Form is made. A `text` field with `config.disabled` or the Form's `readOnly`
+  is not this: it is shown and sent -- every field of a Form is, a disabled one too.
 - `storage-size` is a byte count shown in megabytes. The value the form carries is bytes at every
   moment -- the Control converts on the way in and on the way out (`components/forms/storage-size.ts`),
   so a handler, a validator and an API payload see the unit a limit is stored and enforced in, and a
@@ -989,6 +1012,30 @@ plan dialog and saved with the listing in one submit.
   filled honeypot.
 - Client validation is interaction feedback, never a security boundary.
 
+### Calendars
+
+A `date` and a `datetime` field are shown and picked in a calendar, and their value is ISO in every one:
+`YYYY-MM-DD` for a day, an ISO instant for a moment. Core and every Add-on receive the same shape whichever
+calendar the reader saw, so no handler converts between calendars and no stored value depends on one.
+
+- `config.calendarAdapterKey` names the calendar -- the setting's name in the `date-input` Widget too: a
+  registered calendar adapter's key (`PhiCalendarAdapterKey`,
+  `<package>/calendars/<id>`), the Gregorian one (`PHI_GREGORY_CALENDAR_ADAPTER_KEY`, the Core Module's)
+  where none is stated. It is the adapter mechanism the `date-input` Widget and the calendar Controls use:
+  a Module registers an adapter in its definition's `calendarAdapters` and its Client loader in the Area's
+  Client manifest (phis-calendar's Buddhist adapter is one), and the field draws its picker through it
+  (`PhiDatePickerControl`, `usePhiCalendarAdapterClient`). The adapter is handed the ISO value in its own
+  calendar system and answers the ISO day or instant the reader's pick means. The Inspector offers the
+  setting as a `calendar-adapter` field, the adapters of the Area.
+- Read strictly (`components/forms/temporal-field.ts`): a value that is no adapter key is refused where
+  the Form is made and throws in the field; an adapter no active Module of the Area registers throws where
+  the picker asks for it, naming the adapter.
+- A Form whose handler must keep the reader's calendar -- a date of a religious calendar stored as such --
+  needs more than a display: RFC 9557 writes the calendar beside the ISO value as an annotation
+  (`2026-12-06[u-ca=hebrew]`, the calendar ids of BCP 47 that adapters already use: `gregory`, `buddhist`).
+  No field sends it yet; it would be an opt-in of the field, and the Core route taking such a value has to
+  accept the annotated form first.
+
 ### Checked where it is made
 
 What a field's Control would throw on while a page is drawn is checked where the Form is made (owner,
@@ -996,7 +1043,10 @@ What a field's Control would throw on while a page is drawn is checked where the
 (`components/forms/form-descriptor-field-check.ts`): a `money` field's config as the Control reads it --
 exactly one of `currency`, `currencyField`, `currencies` or an `optionsProvider`, every currency stated an
 ISO 4217 code a payment accepts, whole minor-unit bounds -- and a `currencyField` naming another field of
-the same Form; a `flags` field's written options as bits named once, with `requires` naming two of them.
+the same Form; a `flags` field's written options as bits named once, with `requires` naming two of them;
+a `date` or `datetime` field's `calendarAdapterKey` an adapter key ([Calendars](#calendars)), a `datetime`
+field's `timeZone` a zone `Intl` knows; a `time` field's `seconds` a flag; a `display` field's `format` one
+of its three, and no validation rule on it.
 Each finding names the Form id. A package runs it in its tests over every Form it ships, as phis-ui runs it
 over its own (`plugins/runtime-modules/preset-text-sources.test.ts`); a Site never loads it. A rule naming
 a validation Provider no active Module declares is refused by catalog construction
@@ -1202,7 +1252,8 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   empty one; the Form does not look for its Overlay. The create dialog's Form has no record and no
   `titleFromRecord`, so its dialog keeps its title. The descriptor compiler refuses the option without a
   `source`, without a `recordTitle` route, with a field that is not one of the Form's (a record answers for
-  the Form's fields: a value only the title reads is a hidden field), and a route to an Overlay of the tree
+  the Form's fields: a value only the title and the reader read is a `display` field, which is never sent;
+  a `hidden` one is), and a route to an Overlay of the tree
   that does not listen on its `title`:
 
   ```ts

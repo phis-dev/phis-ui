@@ -49,6 +49,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "form-field/checkbox-group": ["core", "checkbox-group"],
   "form-field/datetime": ["core", "datetime"],
   "form-field/date": ["core", "date"],
+  "form-field/time": ["core", "time"],
+  "form-field/display": ["core", "display"],
   "form-field/email": ["core", "email"],
   "form-field/hidden": ["core", "hidden"],
   "form-field/honeypot": ["core", "honeypot"],
