@@ -536,7 +536,8 @@ and row actions, with no client Widget of its own.
    ([section 2](#2-define-an-optional-controller)) answers only what needs state beyond that
    ([OVERLAYS.md](./OVERLAYS.md), "A dialog needs no Controller unless it keeps state"; [SIGNALS.md](./SIGNALS.md)).
 3. **Create and edit forms are Form Widgets in a dialog** (`dialog` on `createPhiCmsPresetNodes`,
-   [Dialogs](#dialogs), [FORMS.md](./FORMS.md)), not a modal your Widget opens. The Form's own layout
+   [Dialogs](#dialogs), [FORMS.md](./FORMS.md)), not a modal your Widget opens and not a builder copied
+   from another Module or shell. The Form's own layout
    places the labels: beside the field from 377px of Form width, above it only below that
    (`PHI_FORM_DEFAULT_LAYOUT`). A dialog drawn by hand never gets that, which is why its labels stack.
 4. **The page carries no heading of its own.** A staff Area's header bar already shows the Page title as
@@ -1661,6 +1662,12 @@ both directions. The contract cannot drift from what the Inspector writes.
 
 ### Dialogs
 
+**A Form in a dialog, and every other dialog, is built with `nodes.dialog` from `createPhiCmsPresetNodes`.**
+Not with an Overlay and Layouts assembled by hand, and never with a copy of another Module's or a shell's
+builder; if what you need is not reachable, stop and ask
+([AGENTS.md](./AGENTS.md#before-you-copy-a-builder)). The reference to follow is `phis-licenses`,
+`src/trees/form-dialog.ts` (a Form dialog opened by a Table, closing and reloading it on success).
+
 A dialog is an Overlay with a body and a row of actions, and every dialog looks the same: the body is the
 Theme's wash, the base step in from the edge and the small step between what stands in it, with no corner of
 its own; the actions are one compact, labelled group. Build one with `dialog` on `createPhiCmsPresetNodes`,
@@ -2481,6 +2488,10 @@ describe("every preset tree keeps the tree contract", () => {
 - On a staff page: every list is a `table` Widget on a provider with its actions, every form a Form
   Widget in a dialog, no `page-title` Widget, and no Widget of the Module's own that draws tables, button
   rows or dialogs ([Before you start](#before-you-start-a-staff-page-is-composed-not-drawn)).
+- Every dialog, a Form dialog included, is made with `nodes.dialog` ([Dialogs](#dialogs)), or with the
+  Settings page shell's `overlays` where the page is a Settings panel; no Overlay, body Layout and Command
+  Toolbar assembled by hand, and no builder, helper or tree copied from another Module or shell
+  ([AGENTS.md](./AGENTS.md#before-you-copy-a-builder)).
 - Every `collection-view` is drawn by a shipped renderer where one draws its items -- the Media renderer
   for Assets of the Media library, the address renderer for a Site's addresses, the card View for records
   as cards -- and its Provider declares the actions that renderer offers (for the Media renderer `add`,
@@ -3117,6 +3128,8 @@ for the provider and still discloses the page it comes from.
 
 ## Boundary checklist
 
+- Nothing is copied from another Module, a shell or a package: a helper that is not reachable is asked for,
+  not duplicated ([AGENTS.md](./AGENTS.md#before-you-copy-a-builder)). Dialogs come from `nodes.dialog`.
 - Server catalog files contain metadata and lazy imports, not Client components.
 - Definition/config files are safe for both Server and Client imports. Transitively: a definition is
   reachable from Client code -- Label Sets bind to it, and the package's root door exports it -- so

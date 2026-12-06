@@ -111,6 +111,7 @@ with the same parser.
 
 - A descriptor with `actions` or `presentation` is rejected. Reset, cancel, and close are not part of a
   descriptor.
+- A Form in a dialog is placed with `nodes.dialog` ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#dialogs)).
 - `submit` describes the Form's button: what it says and where on the Form's grid it stands. Whether it
   is drawn is not the descriptor's to say -- the same Form stands on a Page with its button under the
   fields and in a dialog whose footer carries the button. The Form Widget's `submit` decides that.

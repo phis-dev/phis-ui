@@ -54,6 +54,9 @@ An Overlay is not:
 
 ### Page preset Overlays
 
+A Page preset builds a dialog -- a Form dialog included -- with `nodes.dialog` from `createPhiCmsPresetNodes`
+([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#dialogs)), never with a copy of another Module's builder.
+
 An Overlay a Page preset declares stays the Module's as long as nobody has stored it. A stored Page -- a
 Site's saved snapshot of that preset -- holds no copy of it, and four rules follow:
 

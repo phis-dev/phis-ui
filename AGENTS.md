@@ -108,6 +108,25 @@ Media library page upload into the open Folder, and the upload flow and Core's i
 What was missing was narrower -- no upload inside the `media-asset` field's picker -- and the report had
 read the field's documentation, not the Module's.
 
+## Before you copy a builder
+
+On 2026-12-06 the Taxes Module needed a Form dialog. The Settings page shell builds one, but the shell
+could not be edited, so the agent copied its builder node for node into the Module. The shared way
+already existed and is public: `dialog` on `createPhiCmsPresetNodes`
+([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#dialogs)). The copy was removed.
+
+- **A Form in a dialog, and any dialog, is built with `nodes.dialog`** from `createPhiCmsPresetNodes`
+  (`@phis/ui/helpers`). Reference: `phis-licenses`, `src/trees/form-dialog.ts`. A Module that assembles an
+  Overlay, its body Layout and its Command Toolbar itself has copied a builder.
+- **Never copy builder or helper code out of another Module or a shell.** If what you need is not
+  reachable from your package, stop and ask: moving it to a shared place is a decision for the operator,
+  and a duplicate is not one of the options.
+- **"Follow the pattern of Module X" means its page and navigation structure**, not the shortcuts it takes
+  inside. Before you reuse how X builds something, look up the documented building block for it
+  ([the Foundation list](./THIRD_PARTY_MODULES.md#before-you-start-what-the-foundation-already-has),
+  the section of the owner document). X may be older than the block, or may use a door only its own repo
+  can reach.
+
 ## Working rules
 
 - Use `pnpm` for local commands. Documentation is written in English.
