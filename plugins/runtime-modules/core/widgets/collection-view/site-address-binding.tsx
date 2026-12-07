@@ -61,10 +61,10 @@ export type PhiSiteAddressRendererLabels = {
 
 export const PHI_SITE_ADDRESS_RENDERER_DEFAULT_LABELS: PhiSiteAddressRendererLabels = {
   purposes: {
-    billing: "Billing",
-    shipping: "Shipping",
-    defaultBilling: "Default billing",
-    defaultShipping: "Default shipping",
+    billing: "Billing address",
+    shipping: "Shipping address",
+    defaultBilling: "Default billing address",
+    defaultShipping: "Default shipping address",
   },
   actions: {
     edit: "Change",
