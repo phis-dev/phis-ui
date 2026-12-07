@@ -219,10 +219,12 @@ for (const file of PHI_ASSET_CONTROLLER_CODE_HOSTS.keys()) {
  * list is what the Area *may* run. Until 2026-12-06 the Area's host mounted it as it stood, and the Shop's
  * cart and checkout loaded on a landing page that sells nothing. What a host mounts is now chosen from it:
  * `selectPhiAreaRunControllerSettings` keeps what the shell uses, `selectPhiPageAreaControllerSettings`
- * gives a Page what it uses and the Area does not run (plugins/runtime-modules/area-controller-use.test.ts).
+ * gives a Page what it uses and the Area does not run (plugins/runtime-modules/area-controller-use.test.ts),
+ * and `selectPhiCmsAreaShellControllerSettings` splits the first into what the boundary runs on every Page
+ * and what runs with the shell only (components/cms/phi-cms-area-shell-use.ts).
  * A file that reads the list anywhere else is handing it to a host whole, and fails here.
  */
-const AREA_CONTROLLER_SELECTIONS = /\bselectPhi(?:AreaRun|PageArea)ControllerSettings\(/u;
+const AREA_CONTROLLER_SELECTIONS = /\bselectPhi(?:AreaRun|PageArea|CmsAreaShell)ControllerSettings\(/u;
 for (const file of ["components", "next", "plugins", "server-helpers", "gateway"]
   .flatMap((directory) => listSourceFiles(path.join(repositoryRoot, directory)))) {
   const relative = repositoryRelative(file);
@@ -233,8 +235,9 @@ for (const file of ["components", "next", "plugins", "server-helpers", "gateway"
     if (/^\s*settings:\s/u.test(line) && AREA_CONTROLLER_SELECTIONS.test(source)) continue;
     failures.push(
       `${relative}:${lineIndex + 1} reads the Area's \`area\` Controllers as they stand. Hand them to ` +
-      "`selectPhiAreaRunControllerSettings` or `selectPhiPageAreaControllerSettings` " +
-      "(components/runtime/runtime-controller-materialization.ts): a host mounts only what its tree uses.",
+      "`selectPhiAreaRunControllerSettings`, `selectPhiCmsAreaShellControllerSettings` or " +
+      "`selectPhiPageAreaControllerSettings` (components/runtime/runtime-controller-materialization.ts): " +
+      "a host mounts only what its tree uses.",
     );
   }
 }

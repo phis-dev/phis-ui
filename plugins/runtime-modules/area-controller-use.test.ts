@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { PhiCmsContentWidgetNode, PhiCmsLayoutNode, PhiResolvedCmsRenderableTree } from "../../types/cms";
+import type {
+  PhiCmsContentWidgetNode,
+  PhiCmsLayoutNode,
+  PhiCmsOverlayNode,
+  PhiCmsRegionNode,
+  PhiResolvedCmsRenderableTree,
+} from "../../types/cms";
 import type { PhiRuntimeControllerSetting, PhiRuntimeModuleId } from "../../types/cms-plugins";
 import { PHI_TOUR_RUNTIME_CONTROLLER_DEFINITION } from "./tour/controller/definition";
 import {
@@ -9,6 +15,8 @@ import {
   selectPhiPageAreaControllerSettings,
   type PhiRuntimeControllerUseIndex,
 } from "../../components/runtime/runtime-controller-materialization";
+import { selectPhiCmsAreaShellControllerSettings } from "../../components/cms/phi-cms-area-shell-use";
+import { PhiCmsRegionType } from "../../constants/phi-cms";
 
 /*
  * An `area` Controller runs where its Module is used, not on every Page of every Area its Module is active
@@ -204,5 +212,49 @@ describe("which `area` Controllers a Page mounts for itself", () => {
     }))).toEqual([`page:${SHOP_CONTROLLER}`]);
     // The Tour Controller can be mounted by the Page that carries a Tour, so a Page without one loads none.
     expect(PHI_TOUR_RUNTIME_CONTROLLER_DEFINITION.allowedMountScopes).toContain("page");
+  });
+});
+
+/*
+ * The landing page draws no shell (`chrome: "none"`), so what a Region uses runs with the shell and not
+ * around the landing page (2026-12-07); the Overlays and the Area's own settings render above both.
+ */
+describe("which `area` Controllers run around the landing page and which with the shell", () => {
+  function areaTree(placed: "header" | "overlay"): PhiResolvedCmsRenderableTree {
+    return {
+      regions: [{ id: 1, regionType: PhiCmsRegionType.HeaderMain, rootLayoutNodeId: "a:header", config: {} } as unknown as PhiCmsRegionNode],
+      overlays: [{ id: "a:overlay", bodyLayoutNodeId: "a:overlay-body", config: {} } as unknown as PhiCmsOverlayNode],
+      layoutNodes: [
+        { id: "a:header", parentLayoutNodeId: null, widgetType: "@phis/ui/modules/core/layouts/stack", config: {} },
+        { id: "a:overlay-body", parentLayoutNodeId: null, widgetType: "@phis/ui/modules/core/layouts/stack", config: {} },
+      ] as unknown as PhiCmsLayoutNode[],
+      contentWidgets: [{
+        id: "a:basket",
+        parentLayoutNodeId: placed === "header" ? "a:header" : "a:overlay-body",
+        widgetType: BASKET,
+        config: {},
+      }] as unknown as PhiCmsContentWidgetNode[],
+      controllerSettings: [],
+    };
+  }
+
+  it("runs the Shop with the shell where only the Header's cart badge uses it, never around the landing page", () => {
+    const { area, shell, all } = selectPhiCmsAreaShellControllerSettings({ tree: areaTree("header"), settings: AREA_SETTINGS, index });
+    expect(types(area)).toEqual([`area:${STATUS_CONTROLLER}`]);
+    expect(types(shell)).toEqual([`area:${SHOP_CONTROLLER}`]);
+    expect(types(all)).toEqual([`area:${SHOP_CONTROLLER}`, `area:${STATUS_CONTROLLER}`]);
+    // The landing page that sells something mounts the Shop itself, since nothing around it runs one.
+    expect(types(selectPhiPageAreaControllerSettings({
+      tree: tree({ widgets: [{ widgetType: BASKET }] }),
+      settings: AREA_SETTINGS,
+      areaRunSettings: area,
+      index,
+    }))).toEqual([`page:${SHOP_CONTROLLER}`]);
+  });
+
+  it("runs the Shop around every Page, the landing page included, where an Overlay uses it", () => {
+    const { area, shell } = selectPhiCmsAreaShellControllerSettings({ tree: areaTree("overlay"), settings: AREA_SETTINGS, index });
+    expect(types(area)).toEqual([`area:${SHOP_CONTROLLER}`, `area:${STATUS_CONTROLLER}`]);
+    expect(shell).toEqual([]);
   });
 });

@@ -2761,8 +2761,9 @@ export const phiModuleClientContributions = definePhiModuleClientContributions({
   the Area it is open in.
 - The door is not imported by the Site. `phis module` writes it into the generated Client file of each
   Area the package's Modules serve as `{ moduleIds, Door: dynamic(() => import("<pkg>/client").then(openPhiSiteModuleClientDoor)) }`,
-  and the Site opens it where a rendered tree uses one of those Modules: the Area's shell (Header, Footer,
-  Siders, Overlays) for every Page, one Page for itself, a Form for the Modules its fields come from. A
+  and the Site opens it where a rendered tree uses one of those Modules: the Area's Overlays for every
+  Page, its Header, Footer and Siders for every Page they are drawn on (not the landing page, which draws
+  no shell), one Page for itself, a Form for the Modules its fields come from. A
   tree uses a Module when it names anything under the Module's id -- a Widget or Layout type, a route or
   condition request to its Controller, a Provider, a Form, an item renderer -- or mounts its Controller
   ([MODULES.md](./MODULES.md#client-code-loads-only-where-the-page-uses-the-module)). So every identifier

@@ -35,7 +35,6 @@ import {
 import { isPhiCmsGatewayAuthError } from "../../gateway/errors";
 import { PhiRuntimeControllerServerHost } from "../runtime/runtime-controller-server-host";
 import { PhiRuntimeModuleClientDoors } from "../runtime/runtime-module-client-doors";
-import { collectPhiRuntimeModuleClientUse } from "../runtime/runtime-module-client-use";
 import { PhiRuntimeModuleProvider } from "../runtime/runtime-module-context";
 import { PhiWidgetFailureAudienceProvider } from "../widgets/shared/widget-failure-audience";
 import { canPhiViewerReadWidgetFailures } from "../widgets/shared/widget-failure-staff";
@@ -265,18 +264,17 @@ export async function PhiCmsAreaBoundary({
   const areaControllers = await loadPhiCmsAreaRenderControllers({ root, path: path ?? pagePath, cmsBridge });
 
   /*
-   * The Client doors the Area's shell needs -- its Header, Footer, Siders and Overlays, and the Controllers it
-   * mounts. A Page opens the doors of its own Modules inside these (`PhiCmsPageRuntimeHosts`).
+   * The Client doors and Controllers of the whole Area: its Overlays, its own `controllerSettings`, what
+   * allows only `area`, and what every scope resolves by key. They are here, above both branches, so a
+   * navigation between the landing page and a Page keeps them mounted. What only the Header, Footer and
+   * Siders use opens and mounts with the shell (`PhiCmsAreaShell`), which the landing page does not draw
+   * (`phi-cms-area-shell-use.ts`). A Page opens the doors of its own Modules inside these
+   * (`PhiCmsPageRuntimeHosts`).
    */
-  const areaClientModuleIds = collectPhiRuntimeModuleClientUse({
-    trees: filteredLayoutTree ? [filteredLayoutTree] : [],
-    moduleSet: runtimeModuleScope.moduleSet,
-    controllerSettings: areaControllers.registeredControllerSettings,
-    uiProviderModuleIds: scope.runtimeRegistry.uiProviderModuleIds,
-  });
+  const areaControllerSettings = areaControllers.area.controllerSettings;
 
   return (
-    <PhiRuntimeModuleClientDoors moduleIds={areaClientModuleIds}>
+    <PhiRuntimeModuleClientDoors moduleIds={areaControllers.area.clientModuleIds}>
     <PhiSignalRuntimePartitionProvider
       id={`area:${runtime.site.key}:${runtime.area}`}
       kind="area"
@@ -314,9 +312,9 @@ export async function PhiCmsAreaBoundary({
             <PhiRuntimeModuleDataProviderHost
               providerKeys={[...scope.runtimeRegistry.dataProviderDescriptorsByKey.keys()]}
             >
-              {areaControllers.registeredControllerSettings && areaControllers.registeredControllerSettings.length > 0 ? (
+              {areaControllerSettings.length > 0 ? (
                 <PhiRuntimeControllerServerHost
-                  controllers={areaControllers.registeredControllerSettings}
+                  controllers={areaControllerSettings}
                   runtime={runtime}
                   registry={areaControllers.controllerDefinitionsByType}
                   controllerModuleIdsByType={runtimeModuleScope.moduleSet.ownerModuleIdByControllerType}
@@ -486,7 +484,29 @@ export async function PhiCmsAreaShell({
     headerTopRoom,
   );
 
+  /*
+   * What only the Regions drawn here use: their Modules' Client doors and the `area` Controllers they run
+   * for every Page in the shell. Here rather than in the boundary, so the landing page, which draws no
+   * shell, loads neither; a navigation from it to a Page mounts the shell, and these with it.
+   */
+  const { shell: shellUse, controllerDefinitionsByType } = await loadPhiCmsAreaRenderControllers({
+    root,
+    path: path ?? pagePath,
+    cmsBridge,
+  });
+
   return (
+    <PhiRuntimeModuleClientDoors moduleIds={shellUse.clientModuleIds}>
+    {shellUse.controllerSettings.length > 0 ? (
+      <PhiRuntimeControllerServerHost
+        controllers={shellUse.controllerSettings}
+        runtime={runtime}
+        registry={controllerDefinitionsByType}
+        controllerModuleIdsByType={scope.runtimeModuleScope.moduleSet.ownerModuleIdByControllerType}
+        runtimeModuleCatalog={runtimeRegistry.runtimeModuleCatalog}
+        serverCapabilities={runtimeRegistry.serverCapabilities}
+      />
+    ) : null}
     <PhiCmsShell
       content={children}
       headerPaneStickyTop={headerPaneStickyTop}
@@ -549,6 +569,7 @@ export async function PhiCmsAreaShell({
         />
       ) : undefined}
     />
+    </PhiRuntimeModuleClientDoors>
   );
 }
 

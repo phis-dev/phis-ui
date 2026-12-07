@@ -409,7 +409,8 @@ nothing may be held in a Page-hosted Controller that a Page after it depends on.
 
 No Module's client code belongs on a Page that does not use it. The public landing page loads its
 switches and the Widgets placed on it -- not the Shop, Support, Threads or Forms, unless a Widget of that
-Module stands there (a cart badge in the Header legitimately brings the Shop's cart). This holds for
+Module stands there (a cart badge in the Header legitimately brings the Shop's cart to the Pages the
+Header is drawn on, which the landing page is not). This holds for
 Core Modules and installed ones alike, and it is decided on the server per Page, so what a Page needs is
 preloaded with it and absent everywhere else:
 
@@ -422,9 +423,14 @@ preloaded with it and absent everywhere else:
   Layout of that Module stands in it, Overlays included; when it configures the Module's Controller
   (`controllerSettings`); or when a route or config in it names the Controller's address -- a Core Button
   that puts a product in the cart. Then:
-  - the Area's shell (the Area tree: Header, Footer, Siders, Overlays) uses it: the Area's Layout mounts
-    it, it runs on every Page and survives a client navigation, as before
-    (`selectPhiAreaRunControllerSettings`);
+  - the Area tree uses it: the Area's Layouts mount it and it survives a client navigation, as before
+    (`selectPhiAreaRunControllerSettings`). Where depends on the part that uses it
+    (`components/cms/phi-cms-area-shell-use.ts`): an Overlay or the Area's own `controllerSettings` --
+    the boundary (`PhiCmsAreaBoundary`) mounts it on every Page, the landing page included; only a Region
+    of the shell -- Header, Footer, Siders -- the shell (`PhiCmsAreaShell`) mounts it on every Page it
+    draws, which is every Page but the Area's root, the landing page (`chrome: "none"`). A landing page
+    that uses such a Module mounts it itself at `page` scope (`readPhiCmsAreaControllersAroundPage`), and
+    a navigation from the landing page to a Page mounts the shell and the Controller with it;
   - only a Page uses it: that Page mounts it at `page` scope, once, from the Page's own host
     (`selectPhiPageAreaControllerSettings`), and it is replaced with every navigation. A Page's
     `controllerSettings` for it become that instance's config rather than an overlay;
@@ -448,18 +454,24 @@ preloaded with it and absent everywhere else:
   to its Controller, its Providers, Forms and renderers, Overlays and Preset-made nodes included), when
   the scope mounts its Controller, or when a node needs its UI provider; a Module that declares Calendar
   adapters or media sources is used everywhere, because a date or a picker resolves them by key. The
-  Area's shell opens its doors around the whole Area (`PhiCmsAreaBoundary`), a Page around itself and
-  its Controllers (`PhiCmsPageRuntimeHosts`), the error Page around itself, and a Form around itself for
-  the Modules its descriptor names (`PhiFormWidget`); `PhiRuntimeModuleClientDoors` opens each door
-  once, inside the boundary's `PhiSiteModuleClientDoorsProvider`. A door is a `dynamic` chunk, so the
-  server render preloads it with the Page and a client navigation that needs one it has not opened
-  loads it then. The Builder and the Editor open every door of their Area from the start.
+  Area boundary (`PhiCmsAreaBoundary`) opens around the whole Area the doors of what renders on every
+  Page -- the Overlays, the Area's own Controller settings and the Controllers it mounts, the Modules used
+  everywhere; the shell (`PhiCmsAreaShell`) opens the doors of what only its Header, Footer and Siders use,
+  with the Controllers it mounts for them, and only where it is drawn, so the landing page
+  (`chrome: "none"`) loads none of it -- a cart badge in the Header brings the Shop to every Page but
+  the landing page. A Page opens around itself and its Controllers (`PhiCmsPageRuntimeHosts`), the
+  error Page around itself, and a Form around itself for the Modules its descriptor names
+  (`PhiFormWidget`); `PhiRuntimeModuleClientDoors` opens each door once, inside the boundary's
+  `PhiSiteModuleClientDoorsProvider`. A door is a `dynamic` chunk, so the server render preloads it with
+  the Page and a client navigation that needs one it has not opened loads it then -- from the landing
+  page to a Page, the shell's. The Builder and the Editor open every door of their Area from the start.
   The Core manifests' stubs (`plugins/runtime-modules/client-manifests/common.ts`) are first-party and
   static: of their 79 entries 7 belong to a Module other than Core (Search, Avatar, Video, Dashboard and
   two UI providers), about 0.5 kB decoded, less than a chunk of their own costs per request.
 
 `scripts/validate-controller-mount-contracts.ts` refuses a host that mounts the Area's `area`
-Controllers as they stand, and `plugins/runtime-modules/area-controller-use.test.ts` holds the decision;
+Controllers as they stand, and `plugins/runtime-modules/area-controller-use.test.ts` holds the decision,
+the landing page's included;
 `plugins/runtime-modules/site-module-client-doors.test.tsx` holds which doors a scope opens, and
 `scripts/validate-site-module-seam.ts` that every Area host hands its doors on.
 

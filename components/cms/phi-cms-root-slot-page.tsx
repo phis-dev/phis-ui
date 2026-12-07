@@ -8,7 +8,7 @@ import { loadPhiCmsRootRequest } from "../../server-helpers/cms-root";
 import { resolvePhiCmsPageRedirect } from "./phi-cms-page-redirect";
 import { isPhiCmsGatewayAuthError } from "../../gateway/errors";
 import { PhiCmsPageRuntimeHosts, resolvePhiCmsPageRenderScope } from "./phi-cms-page-render-scope";
-import { loadPhiCmsAreaRenderScope } from "./phi-cms-area-render-scope";
+import { loadPhiCmsAreaRenderScope, readPhiCmsAreaControllersAroundPage } from "./phi-cms-area-render-scope";
 
 export type PhiCmsRootSlotPageProps = {
   root: string;
@@ -97,11 +97,13 @@ export async function PhiCmsRootSlotPage({
     return null;
   }
 
-  const { areaRunControllerSettings } = await loadPhiCmsAreaRenderScope({ root, path, cmsBridge });
   const scope = await resolvePhiCmsPageRenderScope({
     cmsBridge,
     resolvedRequest,
-    areaRunControllerSettings,
+    areaRunControllerSettings: readPhiCmsAreaControllersAroundPage(
+      await loadPhiCmsAreaRenderScope({ root, path, cmsBridge }),
+      path,
+    ),
     regionTypes: [regionType],
   });
   const filteredRegion = findRenderableRegion(scope.filteredPageTree, regionType);

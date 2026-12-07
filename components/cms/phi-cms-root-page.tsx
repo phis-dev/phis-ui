@@ -16,7 +16,7 @@ import { PhiCmsPageMetaSignalEmitter } from "./phi-cms-page-meta-signal-emitter"
 import { isPhiCmsGatewayAuthError } from "../../gateway/errors";
 import { PhiCmsRegionType } from "../../constants/phi-cms";
 import { PhiCmsPageRuntimeHosts, resolvePhiCmsPageRenderScope } from "./phi-cms-page-render-scope";
-import { loadPhiCmsAreaRenderScope } from "./phi-cms-area-render-scope";
+import { loadPhiCmsAreaRenderScope, readPhiCmsAreaControllersAroundPage } from "./phi-cms-area-render-scope";
 
 export type PhiCmsRootPageProps = {
   root: string;
@@ -98,12 +98,17 @@ export async function PhiCmsRootPage({
     isRevisionPreview,
   });
 
-  // The Area's answer to which `area` Controllers it runs, so the Page mounts the ones it uses and the Area does not.
-  const { areaRunControllerSettings } = await loadPhiCmsAreaRenderScope({ root, path, cmsBridge });
+  /*
+   * The Area's answer to which `area` Controllers run around this Page -- the shell's only where it is drawn --
+   * so the Page mounts the ones it uses and the Area does not.
+   */
   const scope = await resolvePhiCmsPageRenderScope({
     cmsBridge,
     resolvedRequest,
-    areaRunControllerSettings,
+    areaRunControllerSettings: readPhiCmsAreaControllersAroundPage(
+      await loadPhiCmsAreaRenderScope({ root, path, cmsBridge }),
+      path,
+    ),
     regionTypes: [PhiCmsRegionType.Content],
     includeOverlays: true,
   });

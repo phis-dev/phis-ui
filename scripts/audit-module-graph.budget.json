@@ -26,7 +26,7 @@
       "clientBytes": 0
     },
     "./cms": {
-      "runtimeBytes": 2157730,
+      "runtimeBytes": 2168353,
       "clientBytes": 872808
     },
     "./cms/error-page": {
@@ -62,15 +62,15 @@
       "clientBytes": 0
     },
     "./cms/root-layout": {
-      "runtimeBytes": 1973890,
+      "runtimeBytes": 1984326,
       "clientBytes": 826199
     },
     "./cms/root-page": {
-      "runtimeBytes": 2031829,
+      "runtimeBytes": 2041412,
       "clientBytes": 814326
     },
     "./cms/root-slot-page": {
-      "runtimeBytes": 1840098,
+      "runtimeBytes": 1849612,
       "clientBytes": 725855
     },
     "./constants": {
@@ -182,7 +182,7 @@
       "clientBytes": 0
     },
     "./next/area-route": {
-      "runtimeBytes": 2201570,
+      "runtimeBytes": 2212193,
       "clientBytes": 876505
     },
     "./next/areas/accounting": {
@@ -246,7 +246,7 @@
       "clientBytes": 84194
     },
     "./next/overlay-zones": {
-      "runtimeBytes": 1817958,
+      "runtimeBytes": 1829913,
       "clientBytes": 718748
     },
     "./next/overlay-zones-client": {
