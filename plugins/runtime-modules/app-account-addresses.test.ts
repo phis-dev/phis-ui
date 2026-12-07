@@ -143,6 +143,9 @@ describe("the account's numbers and addresses", () => {
       ["address", PHI_FORM_FIELD_PROVIDER_KEYS.address],
       ["flags", PHI_FORM_FIELD_PROVIDER_KEYS.flags],
     ]);
+    // The person's wish for billing documents by post is a bit of the same field (contracts 0.11.1).
+    const flagsField = editForm.descriptor.fields.find((field) => field.key === "flags")!;
+    expect(flagsField.options?.map((option) => option.value)).toContain(String(PhisSiteAddressFlags.PaperDocuments));
   });
 
   it("reads an address's flags as marks and tags, and sets a default by sending it again", () => {
@@ -150,6 +153,10 @@ describe("the account's numbers and addresses", () => {
     expect(toPhiSiteAddressRow(address)).toMatchObject({
       id: 3, lines: "Main 1, 3000 Bern, CH", billing: true, shipping: false, purposes: ["billing"],
     });
+    expect(toPhiSiteAddressRow({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }))
+      .toMatchObject({ paperDocuments: true, purposes: ["billing", "paperDocuments"] });
+    expect(buildPhiAppAddressDefaultRequest({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }, "makeDefaultBilling").flags)
+      .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.PaperDocuments);
     expect(buildPhiAppAddressDefaultRequest(address, "makeDefaultShipping").flags)
       .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Shipping | PhisSiteAddressFlags.DefaultShipping);
   });

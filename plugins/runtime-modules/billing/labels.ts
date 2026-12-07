@@ -58,6 +58,28 @@ const PHI_BILLING_DOCUMENTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLI
     mark_voided: "Voided",
     mark_credited: "Credited",
     mark_detached: "Detached",
+    mark_issued_by_core: "Issued by the dunning",
+    mark_dunning_ended: "Dunning ended",
+    column_delivery: "Delivery",
+    column_delivery_hint: definePhiMessageLabel("How the document reaches its buyer: by email, or printed and posted."),
+    delivery_email: "Email",
+    delivery_paper: "Post",
+    // %1: the day and time it went out.
+    delivery_sent_text: definePhiMessageLabel("Sent %1"),
+    delivery_pending_text: definePhiMessageLabel("Not sent yet"),
+    action_mark_sent: "Mark as sent",
+    action_deliver_email: "Send by email instead",
+    action_deliver_paper: "Send by post instead",
+    mark_sent_title: definePhiMessageLabel("Mark this document as sent?"),
+    mark_sent_text: definePhiMessageLabel("Only once it is printed and posted, or packed with the goods. It leaves the list to print, and the next reminder may follow from then."),
+    mark_sent_ok: "Mark as sent",
+    deliver_email_title: definePhiMessageLabel("Send this document by email instead?"),
+    deliver_email_text: definePhiMessageLabel("Core sends it to the buyer's email address and it leaves the list to print. A guest's document cannot go by email."),
+    deliver_email_ok: "Send by email",
+    deliver_paper_title: definePhiMessageLabel("Send this document by post instead?"),
+    deliver_paper_text: definePhiMessageLabel("No email goes out; the document waits in the list to print until it is marked as sent."),
+    deliver_paper_ok: "Send by post",
+    delivery_cancel: "Cancel",
     for_invoice: definePhiMessageLabel("For invoice %1"),
     action_open: "Open",
     action_download: "Download",
@@ -144,6 +166,7 @@ const PHI_BILLING_ACCOUNTING_DOCUMENTS_PAGE_LABEL_SET = definePhiRuntimeModuleLa
     detail_reminders: "Reminders",
     detail_rendering: "Rendering",
     detail_rendering_error: "Last rendering error",
+    detail_delivery_state: "Sent",
     settle_title: "Record a payment",
     settle_ok: "Record",
     settle_done: definePhiMessageLabel("Payment recorded."),
@@ -270,6 +293,147 @@ const PHI_BILLING_SERIES_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BIL
   },
 });
 
+/** The Accounting Settings page "Billing settings": the delivery default and Core's dunning, four Tables. */
+const PHI_BILLING_SETTINGS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLING_RUNTIME_MODULE_IDENTITY, {
+  key: `preset:${PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings}`,
+  ctx: PHI_TR_CTX_WEB_UI_LABEL,
+  labels: {
+    page_title: "Billing settings",
+    page_description: definePhiMessageLabel("How invoices, credit notes and reminders reach the buyer, and how Core reminds of open invoices."),
+    not_staff: definePhiMessageLabel("Billing settings are for the site roles Admin and Accountant."),
+    site_title: "Delivery and dunning",
+    site_description: definePhiMessageLabel(
+      "The way documents go out unless the buyer's address asks for post or the issuer chooses, the number series reminders are numbered from, the default interest and whether a reminder fee carries VAT. Each change is saved at once.",
+    ),
+    site_label: "Delivery and dunning of the site",
+    column_delivery: "Delivery",
+    column_delivery_hint: definePhiMessageLabel("Email: Core sends the document. Post: it waits in the list to print."),
+    column_series: "Reminder numbers",
+    column_series_hint: definePhiMessageLabel("An open number series that numbers reminders. Without one Core does not remind."),
+    column_interest_rate: "Default interest",
+    column_interest_rate_hint: definePhiMessageLabel("Per cent a year, charged by the levels that charge interest. Empty for none."),
+    column_fee_taxable: "Fees with VAT",
+    column_fee_taxable_hint: definePhiMessageLabel(
+      "On: a reminder fee carries VAT as the invoice's tax says (Switzerland, Liechtenstein). Off: it is outside the scope of VAT (Germany, Austria). Interest never carries VAT.",
+    ),
+    column_state: "Dunning",
+    column_state_hint: definePhiMessageLabel("Whether Core reminds, or what it still needs."),
+    column_saved: "Saved",
+    state_ready: "Running",
+    state_series: "Needs a number series",
+    state_renderer: "Needs a document renderer",
+    delivery_email: "Email",
+    delivery_paper: "Post",
+    delivery_invoice: "As the invoice",
+    no_series: "None: Core does not remind yet",
+    levels_title: "Levels",
+    levels_description: definePhiMessageLabel(
+      "A level follows once the due date, or the last reminder's, passed by its grace period while the invoice is open and the last reminder went out. After the final reminder Core reminds no more and lists the invoice under Dunning, ended.",
+    ),
+    levels_label: "Dunning levels",
+    column_level: "Level",
+    column_active: "On",
+    column_active_hint: definePhiMessageLabel("Only the payment reminder can be switched off."),
+    column_grace_days: "Grace period",
+    column_grace_days_hint: definePhiMessageLabel("Days after the due date, or the last reminder's, until this level follows. 1 to 365."),
+    grace_days_unit: "days",
+    column_level_delivery: "Delivery",
+    column_level_delivery_hint: definePhiMessageLabel("As the invoice: the way the invoice went. Post here sends this level by post, a registered final reminder for instance. The buyer's wish for post always wins."),
+    column_interest: "Interest",
+    column_interest_hint: definePhiMessageLabel("This level's reminder charges the default interest on what is overdue."),
+    column_fees: "Fees",
+    column_fees_hint: definePhiMessageLabel("Set by currency below. A currency without a fee is charged none."),
+    level_1: "Payment reminder",
+    level_2: "First reminder",
+    level_3: "Final reminder",
+    fees_title: "Fees by currency",
+    fees_description: definePhiMessageLabel(
+      "The fee a level charges in each currency, as an amount such as 20 or 20.00. Empty for none. Currencies with a fee come first; search for any other.",
+    ),
+    fees_label: "Dunning fees by currency",
+    column_currency: "Currency",
+    fees_search: "Search currency",
+    fees_footer: definePhiMessageLabel("%1 currencies"),
+    suggestions_title: "Suggestions by country",
+    suggestions_description: definePhiMessageLabel(
+      "What the law of a country suggests. Nothing is applied by itself: Apply sets that country's fees, its interest where it states a rate, and whether fees carry VAT. Check them against your terms.",
+    ),
+    suggestions_label: "Suggestions by country",
+    column_country: "Country",
+    column_suggested_fees: "Fees",
+    column_note: "Legal basis",
+    base_rate: "Tied to the base rate: enter it yourself",
+    note_ch: definePhiMessageLabel("Default interest 5 % a year (Art. 104 CO). Reminder fees only where the terms agreed them; they carry VAT."),
+    note_li: definePhiMessageLabel("Default interest 5 % a year (Liechtenstein ABGB). Reminder fees only where the terms agreed them; they carry VAT."),
+    note_de: definePhiMessageLabel(
+      "Default interest 5 points above the base rate for consumers, 9 points for businesses (§ 288 BGB); towards businesses a lump sum of EUR 40 (§ 288 (5) BGB). Fees: actual costs only.",
+    ),
+    note_at: definePhiMessageLabel(
+      "Default interest 4 % a year for consumers (§ 1000 ABGB); between businesses 9.2 points above the base rate (§ 456 UGB) and EUR 40 (§ 458 UGB).",
+    ),
+    action_apply: "Apply",
+    apply_title: definePhiMessageLabel("Apply this country's suggestion?"),
+    apply_text: definePhiMessageLabel(
+      "Its fees replace the fees in its currency, its rate the default interest where it states one, and it sets whether fees carry VAT. Fees in other currencies, grace periods and ways stay.",
+    ),
+    apply_ok: "Apply",
+    // %1: the country code.
+    applied: definePhiMessageLabel("Applied the suggestion for %1. Reload the tables above to see it."),
+    conflict: definePhiMessageLabel("Somebody saved the billing settings in the meantime. Reload the tables and make your change again."),
+    fee_invalid: definePhiMessageLabel("Enter the fee as an amount in the currency, such as 20 or 20.00. Empty for none."),
+    rate_invalid: definePhiMessageLabel("Enter the rate in per cent a year, more than 0 and at most 100: 5 or 9.12. Empty for none."),
+    confirm_cancel: "Cancel",
+  },
+});
+
+/** The Accounting page "Dunning": the open invoices past their due date, and those whose dunning ended. */
+const PHI_BILLING_DUNNING_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLING_RUNTIME_MODULE_IDENTITY, {
+  key: `preset:${PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning}`,
+  ctx: PHI_TR_CTX_WEB_UI_LABEL,
+  labels: {
+    page_title: "Dunning",
+    page_description: definePhiMessageLabel("Open invoices past their due date, which Core reminds of level by level."),
+    not_staff: definePhiMessageLabel("Dunning is for the site roles Admin and Accountant."),
+    hint: definePhiMessageLabel(
+      "Ended: Core reminds of these invoices no more. Record a payment once it arrives, or write off what is open. A credit note is issued by the Add-on that issued the invoice; collection is handed over outside the site.",
+    ),
+    table_label: "Invoices in dunning",
+    filter_ended: "Ended",
+    column_level: "Reached",
+    column_reminders: "Reminders",
+    column_next: "Next step",
+    next_not_due: "Waits for the due date",
+    next_not_sent: "Waits until the last reminder went out",
+    next_pending: "Waits for the last reminder's file",
+    next_remind: "Reminds next",
+    next_end: "Ends the dunning",
+    // %1: the day.
+    next_at: definePhiMessageLabel("On %1"),
+    level_none: "None yet",
+    level_1: "Payment reminder",
+    level_2: "First reminder",
+    level_3: "Final reminder",
+    empty_title: definePhiMessageLabel("No invoice in dunning."),
+    empty_text: definePhiMessageLabel("Every invoice is paid or not yet due, or none ended its dunning."),
+  },
+});
+
+/** The Accounting page "To print": documents going out by post that have not gone out yet. */
+const PHI_BILLING_TO_PRINT_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLING_RUNTIME_MODULE_IDENTITY, {
+  key: `preset:${PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint}`,
+  ctx: PHI_TR_CTX_WEB_UI_LABEL,
+  labels: {
+    page_title: "To print",
+    page_description: definePhiMessageLabel(
+      "Invoices, credit notes and reminders going out by post, oldest first. Open each one, print it from the browser, post it and mark it as sent.",
+    ),
+    not_staff: definePhiMessageLabel("The list to print is for the site roles Admin and Accountant."),
+    table_label: "Documents to print",
+    empty_title: definePhiMessageLabel("Nothing to print."),
+    empty_text: definePhiMessageLabel("Every document going out by post has been sent."),
+  },
+});
+
 export async function getPhiBillingDocumentLabels(options: PhiGlobalTranslatorOptions) {
   const labels = await getPhiLabelSet(options, PHI_BILLING_DOCUMENTS_LABEL_SET);
   return {
@@ -329,7 +493,27 @@ export async function getPhiBillingDocumentLabels(options: PhiGlobalTranslatorOp
     taxText: labels.tax_text,
     renderingText: labels.rendering_text,
     issuerKinds: { merchant: labels.issuer_merchant, provider: labels.issuer_provider },
-    marks: { voided: labels.mark_voided, credited: labels.mark_credited, detached: labels.mark_detached },
+    marks: {
+      voided: labels.mark_voided,
+      credited: labels.mark_credited,
+      detached: labels.mark_detached,
+      issuedByCore: labels.mark_issued_by_core,
+      dunningEnded: labels.mark_dunning_ended,
+    },
+    delivery: {
+      column: labels.column_delivery,
+      hint: labels.column_delivery_hint,
+      channels: { email: labels.delivery_email, paper: labels.delivery_paper },
+      sentText: labels.delivery_sent_text,
+      pendingText: labels.delivery_pending_text,
+      actions: { markSent: labels.action_mark_sent, deliverByEmail: labels.action_deliver_email, deliverOnPaper: labels.action_deliver_paper },
+      confirm: {
+        markSent: { title: labels.mark_sent_title, text: labels.mark_sent_text, ok: labels.mark_sent_ok },
+        deliverByEmail: { title: labels.deliver_email_title, text: labels.deliver_email_text, ok: labels.deliver_email_ok },
+        deliverOnPaper: { title: labels.deliver_paper_title, text: labels.deliver_paper_text, ok: labels.deliver_paper_ok },
+      },
+      cancel: labels.delivery_cancel,
+    },
     forInvoice: labels.for_invoice,
     actions: {
       open: labels.action_open,
@@ -419,6 +603,7 @@ export async function getPhiBillingAccountingDocumentsPageLabels(options: PhiGlo
       reminders: labels.detail_reminders,
       rendering: labels.detail_rendering,
       renderingError: labels.detail_rendering_error,
+      deliveryState: labels.detail_delivery_state,
     },
     settle: { title: labels.settle_title, ok: labels.settle_ok, done: labels.settle_done, periodRefused: labels.settle_period_refused },
     writeOff: { title: labels.write_off_title, ok: labels.write_off_ok, done: labels.write_off_done, doneOf: labels.write_off_done_of },
@@ -502,4 +687,104 @@ export async function getPhiBillingSeriesFormLabels(options: PhiGlobalTranslator
 /** The payment and write-off Forms' words, under the keys their descriptors name (`forms.ts`). */
 export async function getPhiBillingDocumentFormLabels(options: PhiGlobalTranslatorOptions) {
   return { ...await getPhiLabelSet(options, PHI_BILLING_DOCUMENT_FORM_LABEL_SET) };
+}
+
+export async function getPhiBillingSettingsPageLabels(options: PhiGlobalTranslatorOptions) {
+  const labels = await getPhiLabelSet(options, PHI_BILLING_SETTINGS_PAGE_LABEL_SET);
+  const levels = { 1: labels.level_1, 2: labels.level_2, 3: labels.level_3 };
+  return {
+    pageTitle: labels.page_title,
+    pageDescription: labels.page_description,
+    notStaff: labels.not_staff,
+    site: {
+      title: labels.site_title,
+      description: labels.site_description,
+      label: labels.site_label,
+      columns: {
+        delivery: { title: labels.column_delivery, hint: labels.column_delivery_hint },
+        series: { title: labels.column_series, hint: labels.column_series_hint },
+        interestRate: { title: labels.column_interest_rate, hint: labels.column_interest_rate_hint },
+        feeTaxable: { title: labels.column_fee_taxable, hint: labels.column_fee_taxable_hint },
+        state: { title: labels.column_state, hint: labels.column_state_hint },
+        saved: labels.column_saved,
+      },
+      states: { ready: labels.state_ready, series: labels.state_series, renderer: labels.state_renderer },
+    },
+    channels: { email: labels.delivery_email, paper: labels.delivery_paper },
+    levelChannels: { invoice: labels.delivery_invoice, email: labels.delivery_email, paper: labels.delivery_paper },
+    noSeries: labels.no_series,
+    levels: {
+      title: labels.levels_title,
+      description: labels.levels_description,
+      label: labels.levels_label,
+      names: levels,
+      columns: {
+        level: labels.column_level,
+        active: { title: labels.column_active, hint: labels.column_active_hint },
+        graceDays: { title: labels.column_grace_days, hint: labels.column_grace_days_hint, unit: labels.grace_days_unit },
+        delivery: { title: labels.column_level_delivery, hint: labels.column_level_delivery_hint },
+        interest: { title: labels.column_interest, hint: labels.column_interest_hint },
+        fees: { title: labels.column_fees, hint: labels.column_fees_hint },
+      },
+    },
+    fees: {
+      title: labels.fees_title,
+      description: labels.fees_description,
+      label: labels.fees_label,
+      currency: labels.column_currency,
+      search: labels.fees_search,
+      footer: labels.fees_footer,
+    },
+    suggestions: {
+      title: labels.suggestions_title,
+      description: labels.suggestions_description,
+      label: labels.suggestions_label,
+      columns: { country: labels.column_country, currency: labels.column_currency, fees: labels.column_suggested_fees, note: labels.column_note },
+      baseRate: labels.base_rate,
+      notes: { CH: labels.note_ch, LI: labels.note_li, DE: labels.note_de, AT: labels.note_at },
+      apply: { label: labels.action_apply, title: labels.apply_title, text: labels.apply_text, ok: labels.apply_ok },
+      applied: labels.applied,
+    },
+    conflict: labels.conflict,
+    feeInvalid: labels.fee_invalid,
+    rateInvalid: labels.rate_invalid,
+    confirmCancel: labels.confirm_cancel,
+  };
+}
+
+export async function getPhiBillingDunningPageLabels(options: PhiGlobalTranslatorOptions) {
+  const labels = await getPhiLabelSet(options, PHI_BILLING_DUNNING_PAGE_LABEL_SET);
+  return {
+    pageTitle: labels.page_title,
+    pageDescription: labels.page_description,
+    notStaff: labels.not_staff,
+    hint: labels.hint,
+    tableLabel: labels.table_label,
+    filterEnded: labels.filter_ended,
+    columns: { level: labels.column_level, reminders: labels.column_reminders, next: labels.column_next },
+    next: {
+      "not-due": labels.next_not_due,
+      "not-sent": labels.next_not_sent,
+      pending: labels.next_pending,
+      remind: labels.next_remind,
+      end: labels.next_end,
+    },
+    nextAt: labels.next_at,
+    levelNone: labels.level_none,
+    levels: { 1: labels.level_1, 2: labels.level_2, 3: labels.level_3 },
+    emptyTitle: labels.empty_title,
+    emptyText: labels.empty_text,
+  };
+}
+
+export async function getPhiBillingToPrintPageLabels(options: PhiGlobalTranslatorOptions) {
+  const labels = await getPhiLabelSet(options, PHI_BILLING_TO_PRINT_PAGE_LABEL_SET);
+  return {
+    pageTitle: labels.page_title,
+    pageDescription: labels.page_description,
+    notStaff: labels.not_staff,
+    tableLabel: labels.table_label,
+    emptyTitle: labels.empty_title,
+    emptyText: labels.empty_text,
+  };
 }

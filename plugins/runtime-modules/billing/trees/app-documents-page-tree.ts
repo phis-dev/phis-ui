@@ -16,6 +16,7 @@ import {
 import { getPhiBillingAppDocumentsPageLabels, getPhiBillingDocumentLabels } from "../labels";
 import {
   buildPhiBillingDocumentColumns,
+  buildPhiBillingDocumentDeliveryColumn,
   buildPhiBillingDocumentFooter,
   buildPhiBillingDocumentOpenActions,
   buildPhiBillingDocumentParams,
@@ -154,7 +155,9 @@ export async function buildPhiBillingAppDocumentsPageTree({
               renderer: "money",
               align: "right",
               sizing: { mode: "content" },
-            }]),
+            },
+            // How it reaches the person: by email, or by post, and whether it went out.
+            buildPhiBillingDocumentDeliveryColumn(documents)]),
             emptyState: { title: labels.emptyTitle, description: labels.emptyText },
             footer: buildPhiBillingDocumentFooter(documents),
             controlSize: "small",

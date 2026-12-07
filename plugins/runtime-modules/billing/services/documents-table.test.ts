@@ -7,6 +7,7 @@ import {
   PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION,
   toPhiBillingDocumentRecord,
   toPhiBillingDocumentRow,
+  toPhiBillingDunningRow,
   toPhiBillingOwnDocumentRecord,
   toPhiBillingSettlementRecord,
 } from "./documents-table";
@@ -313,6 +314,77 @@ describe("the billing documents Provider", () => {
     });
     expect(fetch.mock.calls[0]).toEqual([`/api/site/account/billing-documents/${own.id}`, expect.anything()]);
     expect((record as Record<string, unknown>).iban).toBe("CH44 3199 9123 0008 8901 2");
+  });
+
+  it("says how a document reaches its buyer, and what Accounting may still do about it", () => {
+    const paper = toPhiBillingDocumentRow(document({ delivery: { channel: "paper", at: null } }) as never, {
+      deliveryPendingText: "Noch nicht versandt",
+    });
+    expect(paper).toMatchObject({
+      delivery: "paper", deliveredAt: null, deliveryLine: "Noch nicht versandt", printPending: true, toEmail: true, toPaper: false,
+    });
+    const sent = toPhiBillingDocumentRow(document({ delivery: { channel: "email", at: "2026-12-07T09:14:00.000Z" } }) as never, undefined, "en", "UTC");
+    expect(sent).toMatchObject({ delivery: "email", deliveredAt: "2026-12-07T09:14:00.000Z", printPending: false, toEmail: false, toPaper: false });
+    expect(sent.deliveryLine).toMatch(/^Sent /u);
+    // Still to go out by e-mail: it may go on paper instead; a voided one goes nowhere.
+    expect(toPhiBillingDocumentRow(document({ delivery: { channel: "email", at: null } }) as never)).toMatchObject({ toPaper: true, printPending: false });
+    expect(toPhiBillingDocumentRow(document({ status: "voided", delivery: { channel: "paper", at: null } }) as never))
+      .toMatchObject({ printPending: false, toEmail: false });
+    // A document Core does not deliver says nothing about it.
+    expect(toPhiBillingDocumentRow(document({ delivery: null }) as never)).toMatchObject({ delivery: null, deliveryLine: null, printPending: false });
+    expect(toPhiBillingDocumentRow(document({ flags: PhisBillingDocumentFlag.IssuedByCore | PhisBillingDocumentFlag.DunningEnded }) as never).marks)
+      .toEqual(["issuedByCore", "dunningEnded"]);
+  });
+
+  it("reads the documents to print and the dunning list, running or ended, and changes a document's delivery", async () => {
+    const fetch = vi.fn(async (url: string) => {
+      if (url.includes("/dunning")) {
+        return new Response(JSON.stringify({
+          rows: [{
+            invoice: document({ paymentState: { state: "open", paidMinor: "0", at: null }, dueAt: "2026-11-01T00:00:00.000Z" }),
+            level: 1,
+            reminders: [document({ id: "r1", kind: "reminder", number: "MAH-1" })],
+            next: { action: "wait", reason: "not-due", at: "2026-12-15T00:00:00.000Z" },
+          }],
+          cursor: null,
+        }), { status: 200 });
+      }
+      if (url.endsWith("/delivery")) return new Response(JSON.stringify({ document: document() }), { status: 200 });
+      return answer([document({ delivery: { channel: "paper", at: null } })]);
+    });
+    vi.stubGlobal("fetch", fetch);
+    const toPrint = await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.query({
+      resourceKey: "to-print", query: { pageSize: 50 }, locale: "en", timeZone: "UTC",
+    } as never);
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe("/api/site/accounting/billing-documents/to-print?limit=50");
+    expect(toPrint.rows[0]).toMatchObject({ printPending: true });
+    const ended = await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.query({
+      resourceKey: "dunning", query: { pageSize: 50, filters: { ended: true } }, locale: "en", timeZone: "UTC",
+      params: { levelTexts: { 1: "Zahlungserinnerung" }, nextAtText: "Am %1" },
+    } as never);
+    expect(String((fetch.mock.calls[1] as unknown[])[0])).toBe("/api/site/accounting/dunning?limit=50&state=ended");
+    expect(ended.rows[0]).toMatchObject({ level: "1", reminderNumbers: ["MAH-1"], next: "not-due", settleable: true });
+    expect(ended.rows[0]!.nextLine).toMatch(/^Am /u);
+    await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.query({
+      resourceKey: "dunning", query: { pageSize: 50, filters: {} }, locale: "en", timeZone: "UTC",
+    } as never);
+    expect(String((fetch.mock.calls[2] as unknown[])[0])).toBe("/api/site/accounting/dunning?limit=50&state=running");
+    const result = await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.mutate({
+      kind: "action", resourceKey: "to-print", actionKey: "markSent", rowIdentity: "doc-1", query: {}, signal: new AbortController().signal,
+    } as never);
+    expect(result).toEqual({ status: "accepted", invalidation: "view" });
+    const [url, init] = fetch.mock.calls[3] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/site/accounting/billing-documents/doc-1/delivery");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ action: "sent" });
+  });
+
+  it("names the next step of an invoice in dunning: the level it reminds of, or nothing once it ended", () => {
+    const entry = (next: unknown) => ({ invoice: document(), level: 2, reminders: [], next }) as never;
+    expect(toPhiBillingDunningRow(entry({ action: "remind", level: 3, at: null }), { levelTexts: { 3: "Letzte Mahnung" } }))
+      .toMatchObject({ next: "remind", nextLine: "Letzte Mahnung", level: "2" });
+    expect(toPhiBillingDunningRow(entry({ action: "end", at: null }))).toMatchObject({ next: "end", nextLine: null });
+    expect(toPhiBillingDunningRow(entry(null))).toMatchObject({ next: null, nextLine: null });
   });
 
   it("opens a document in a tab of its own and downloads one in place, through the address Core signs", async () => {

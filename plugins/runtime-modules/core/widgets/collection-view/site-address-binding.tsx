@@ -65,6 +65,7 @@ export const PHI_SITE_ADDRESS_RENDERER_DEFAULT_LABELS: PhiSiteAddressRendererLab
     shipping: "Shipping address",
     defaultBilling: "Default billing address",
     defaultShipping: "Default shipping address",
+    paperDocuments: "Documents by post",
   },
   actions: {
     edit: "Change",

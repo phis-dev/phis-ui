@@ -63,6 +63,9 @@ const PAGES = {
   [PHI_BILLING_PAGE_PRESET_KEYS.appDocuments]: page("/billing", 2),
   [PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments]: page("/billing", 16),
   [PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries]: page("/settings/number-series", 16),
+  [PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning]: page("/dunning", 16),
+  [PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint]: page("/to-print", 16),
+  [PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings]: page("/settings/billing", 16),
 } as const;
 
 async function loadTree(presetKey: keyof typeof PAGES, roleFlags: number = PhiBaseRole.Accountant) {
@@ -90,6 +93,9 @@ describe("the Billing Module", () => {
     expect(routeIn("app", "/phis/ui/billing")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.appDocuments);
     expect(routeIn("accounting", "/phis/ui/billing")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments);
     expect(routeIn("accounting", "/phis/ui/settings/number-series")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries);
+    expect(routeIn("accounting", "/phis/ui/dunning")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning);
+    expect(routeIn("accounting", "/phis/ui/to-print")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint);
+    expect(routeIn("accounting", "/phis/ui/settings/billing")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
   });
 
   it("offers the Accounting entries to Admin and Accountant, Number series in the Settings container, and the App's to every member", () => {
@@ -101,7 +107,10 @@ describe("the Billing Module", () => {
     ])).toEqual([
       [PHI_BILLING_PAGE_PRESET_KEYS.appDocuments, "main", null],
       [PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments, "main", staff],
+      [PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning, "main", staff],
+      [PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint, "main", staff],
       [PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, "settings", staff],
+      [PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, "settings", staff],
     ]);
   });
 
@@ -122,7 +131,7 @@ describe("the Billing Module", () => {
       }).find(({ navKey }) => navKey === "accounting:sidebar")!;
       return surface.items.map((item) => [item.label.defaultMessage, item.children.map((child) => child.label.defaultMessage)]);
     };
-    expect(sidebar(true)).toContainEqual(["Settings", ["Number series"]]);
+    expect(sidebar(true)).toContainEqual(["Settings", ["Number series", "Billing settings"]]);
     expect(sidebar(false).map(([label]) => label)).not.toContain("Settings");
   });
 
@@ -134,7 +143,13 @@ describe("the Billing Module", () => {
   });
 
   it("says to a Maintainer that the Accounting pages are Admin's and Accountant's, and reads nothing for them", async () => {
-    for (const presetKey of [PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments, PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries] as const) {
+    for (const presetKey of [
+      PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments,
+      PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries,
+      PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning,
+      PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint,
+      PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings,
+    ] as const) {
       const tree = await loadTree(presetKey, PhiBaseRole.Maintainer);
       expect(tree.contentWidgets.map((widget) => widget.widgetType)).toEqual([PhiCmsWidgetType.SimpleText]);
       expect(tree.overlays).toEqual([]);
@@ -147,7 +162,15 @@ describe("the Billing Module", () => {
     const config = table.config as {
       features: { actions: { row: { key: string; confirm?: unknown; visibleWhen?: unknown }[] }; filters: { key: string }[] };
     };
-    expect(config.features.actions.row.map((action) => action.key)).toEqual(["view", "open", "download", "retry", "settle", "writeOff"]);
+    expect(config.features.actions.row.map((action) => action.key))
+      .toEqual(["view", "open", "download", "retry", "settle", "writeOff", "markSent", "deliverByEmail", "deliverOnPaper"]);
+    // Each delivery act asks first and shows only where the row says it applies.
+    expect(config.features.actions.row.filter((action) => ["markSent", "deliverByEmail", "deliverOnPaper"].includes(action.key))
+      .map((action) => [action.visibleWhen, Boolean(action.confirm)])).toEqual([
+      [{ source: "row", valuePath: "printPending", operator: "truthy" }, true],
+      [{ source: "row", valuePath: "toEmail", operator: "truthy" }, true],
+      [{ source: "row", valuePath: "toPaper", operator: "truthy" }, true],
+    ]);
     expect(config.features.actions.row.find((action) => action.key === "retry")?.confirm).toBeDefined();
     for (const key of ["settle", "writeOff"]) {
       expect(config.features.actions.row.find((action) => action.key === key)?.visibleWhen)
@@ -207,5 +230,56 @@ describe("the Billing Module", () => {
       .map((widget) => (widget.config as { formId: string }).formId);
     expect(forms).toEqual([PHI_BILLING_FORM_IDS.seriesCreate, PHI_BILLING_FORM_IDS.seriesEdit, PHI_BILLING_FORM_IDS.seriesReplace]);
     expect(checkPhiPresetForms(PHI_BILLING_RUNTIME_MODULE_FORMS)).toEqual([]);
+  });
+
+  it("lists the documents to print, opens each one, and marks it as sent or sends it by email instead", async () => {
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint);
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const config = table.config as { source: { resourceKey: string }; features: { actions: { row: { key: string; execution: string }[] } } };
+    expect(config.source.resourceKey).toBe("to-print");
+    expect(config.features.actions.row.map((action) => [action.key, action.execution])).toEqual([
+      ["open", "provider"], ["download", "provider"], ["markSent", "provider"], ["deliverByEmail", "provider"], ["deliverOnPaper", "provider"],
+    ]);
+  });
+
+  it("lists the invoices in dunning, switches to those whose dunning ended, and offers what Accounting can already do with them", async () => {
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning);
+    expect(tree.contentWidgets.map((widget) => widget.widgetType).slice(0, 2)).toEqual([PhiCmsWidgetType.SimpleText, PhiCmsWidgetType.Table]);
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const config = table.config as {
+      source: { resourceKey: string; params: Record<string, unknown> };
+      presentation: { columns: { key: string }[] };
+      features: { filters: { key: string; type: string; defaultValue?: unknown }[]; actions: { row: { key: string }[] } };
+    };
+    expect(config.source.resourceKey).toBe("dunning");
+    expect(config.source.params.levelTexts).toEqual({ 1: "Payment reminder", 2: "First reminder", 3: "Final reminder" });
+    expect(config.features.filters).toEqual([expect.objectContaining({ key: "ended", type: "boolean", defaultValue: false })]);
+    expect(config.presentation.columns.map((column) => column.key)).toEqual(expect.arrayContaining(["level", "reminders", "next", "marks"]));
+    expect(config.features.actions.row.map((action) => action.key)).toEqual(["open", "download", "settle", "writeOff"]);
+    const forms = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
+      .map((widget) => (widget.config as { formId: string; source: { resourceKey: string } }));
+    expect(forms.map((form) => [form.formId, form.source.resourceKey])).toEqual([
+      [PHI_BILLING_FORM_IDS.settlementRecord, "settlement"],
+      [PHI_BILLING_FORM_IDS.writeOff, "settlement"],
+    ]);
+  });
+
+  it("edits the billing settings in four Tables, cell by cell, and applies a country's suggestion only after asking", async () => {
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
+    const tables = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Table)
+      .map((widget) => widget.config as {
+        source: { resourceKey: string; params: Record<string, unknown> };
+        presentation: { columns: { key: string; editor?: unknown }[] };
+        features: { editing?: { mode: string }; actions?: { row: { key: string; confirm?: unknown }[] } };
+      });
+    expect(tables.map((table) => table.source.resourceKey)).toEqual(["site", "levels", "fees", "suggestions"]);
+    const editable = (index: number) => tables[index]!.presentation.columns.filter((column) => column.editor).map((column) => column.key);
+    expect(editable(0)).toEqual(["delivery", "series", "interestRate", "feeTaxable"]);
+    expect(editable(1)).toEqual(["active", "graceDays", "delivery", "interest"]);
+    expect(editable(2)).toEqual(["level1", "level2", "level3"]);
+    expect(editable(3)).toEqual([]);
+    expect(tables.slice(0, 3).map((table) => table.features.editing?.mode)).toEqual(["cell", "cell", "cell"]);
+    expect(tables[3]!.features.actions?.row.map((action) => [action.key, Boolean(action.confirm)])).toEqual([["apply", true]]);
+    expect(Object.keys(tables[0]!.source.params)).toEqual(expect.arrayContaining(["conflictText", "noSeriesText", "noteTexts"]));
   });
 });

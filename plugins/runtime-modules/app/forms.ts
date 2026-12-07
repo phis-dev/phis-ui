@@ -156,6 +156,12 @@ const ADDRESS_FLAG_OPTIONS = [
   { value: String(PhisSiteAddressFlags.Shipping), label: label("shipping", "Shipping address") },
   { value: String(PhisSiteAddressFlags.DefaultBilling), label: label("defaultBilling", "Default for billing") },
   { value: String(PhisSiteAddressFlags.DefaultShipping), label: label("defaultShipping", "Default for shipping") },
+  // The person's wish, which beats every default of the Site and of a seller (contracts 0.11.1).
+  {
+    value: String(PhisSiteAddressFlags.PaperDocuments),
+    label: label("paperDocuments", "Billing documents by post"),
+    description: label("paperDocumentsHint", "Invoices, reminders and credit notes to this address come on paper instead of by email."),
+  },
 ];
 
 function addressDescriptor(formId: PhiFormId, mode: "create" | "edit"): PhiFormDescriptor {

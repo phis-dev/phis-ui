@@ -94,19 +94,47 @@ function readListAnswer(value: unknown) {
   return { documents: value.documents as ListedDocument[], cursor: value.cursor as string | null };
 }
 
-/** The bits of `flags` as one tag each, for the marks a row shows. */
+/**
+ * The bits of `flags` as one tag each, for the marks a row shows: `issuedByCore` on a reminder Core issued
+ * on the merchant's behalf, `dunningEnded` on an invoice Core reminds of no more (contracts 0.11.1).
+ */
 function readMarks(flags: number) {
   return [
     ...((flags & PhisBillingDocumentFlag.Voided) !== 0 ? ["voided"] : []),
     ...((flags & PhisBillingDocumentFlag.Credited) !== 0 ? ["credited"] : []),
     ...((flags & PhisBillingDocumentFlag.Detached) !== 0 ? ["detached"] : []),
+    ...((flags & PhisBillingDocumentFlag.IssuedByCore) !== 0 ? ["issuedByCore"] : []),
+    ...((flags & PhisBillingDocumentFlag.DunningEnded) !== 0 ? ["dunningEnded"] : []),
   ];
 }
 
+/**
+ * How the document reaches its buyer (`delivery`, contracts 0.11.1): the way, when it went out and the
+ * same in the Page's words, and what Accounting may still do about it -- one on paper waiting to go out
+ * is marked sent once printed, and one still to go out changes its way. Nothing for a document Core does
+ * not deliver (`null`: a receipt, a Provider's, a guest's the issuer hands on itself).
+ */
+function readDelivery(document: ListedDocument, params: Record<string, unknown> | undefined, locale: string, timeZone: string) {
+  const delivery = document.delivery ?? null;
+  if (!delivery) return { delivery: null, deliveredAt: null, deliveryLine: null, printPending: false, toEmail: false, toPaper: false };
+  const waiting = delivery.at === null;
+  const live = document.status !== "voided" && document.status !== "failed";
+  return {
+    delivery: delivery.channel,
+    deliveredAt: delivery.at,
+    deliveryLine: waiting
+      ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.deliveryPendingText, "Not sent yet", false)
+      : readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.deliverySentText, "Sent %1").replace("%1", formatInstant(delivery.at!, locale, timeZone)),
+    printPending: waiting && delivery.channel === "paper" && document.status === "available",
+    toEmail: waiting && live && delivery.channel === "paper",
+    toPaper: waiting && live && delivery.channel === "email",
+  };
+}
+
 /** A text the Page hands its binding (`PHI_BILLING_DOCUMENT_PARAM_KEYS`), or the English where it hands none. */
-function readParamText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
+function readParamText(params: Record<string, unknown> | undefined, key: string, fallback: string, placeholder = true) {
   const value = params?.[key];
-  return typeof value === "string" && value.includes("%1") ? value : fallback;
+  return typeof value === "string" && (placeholder ? value.includes("%1") : Boolean(value.trim())) ? value : fallback;
 }
 
 function readForInvoiceText(params: Record<string, unknown> | undefined) {
@@ -188,6 +216,7 @@ export function toPhiBillingDocumentRow(
     correctsLabel: correctsNumber ? readForInvoiceText(params).replace("%1", correctsNumber) : null,
     retainUntil: document.retainUntil,
     available: document.status === "available",
+    ...readDelivery(document, params, locale, timeZone),
   };
 }
 
@@ -237,13 +266,107 @@ function buildListParams(request: PhiTableProviderQueryRequest) {
   return params;
 }
 
+/** Where a resource's documents are opened and acted on: the person's own, or Accounting's for every staff list. */
 function pathOf(resourceKey: string) {
   if (resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.own) return ACCOUNT_PATH;
-  if (resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site) return ACCOUNTING_PATH;
+  if (resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site || resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.toPrint ||
+    resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.dunning) return ACCOUNTING_PATH;
   throw new PhiTableProviderError("resource-not-found", `Unknown billing documents resource "${resourceKey}".`);
 }
 
+function pageLimit(request: PhiTableProviderQueryRequest) {
+  const { pageSize } = request.query;
+  return String(Math.min(MAX_PAGE_SIZE, pageSize && pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE));
+}
+
+/** "To print" (`GET .../billing-documents/to-print`): available documents on paper not gone out yet, oldest first. */
+async function queryToPrint(request: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const params = new URLSearchParams({ limit: pageLimit(request) });
+  if (request.query.cursor) params.set("cursor", request.query.cursor);
+  const reply = await requestPhiJson(`${ACCOUNTING_PATH}/to-print?${params.toString()}`, { signal: request.signal });
+  if (!reply.ok) throw readRefusal(reply, "The documents to print");
+  const { documents, cursor } = readListAnswer(reply.payload);
+  for (const document of documents) if (document.number) numbersById.set(document.id, document.number);
+  const now = Date.now();
+  return {
+    rows: documents.map((document) => toPhiBillingDocumentRow(document, request.params, request.locale, request.timeZone, now)),
+    nextCursor: cursor,
+  };
+}
+
+type DunningNext =
+  | { action: "wait"; reason: "not-due" | "not-sent" | "pending"; at: string | null }
+  | { action: "remind"; level: number; at: null }
+  | { action: "end"; at: null };
+
+type DunningRow = { invoice: ListedDocument; level: number | null; reminders: ListedDocument[]; next: DunningNext | null };
+
+function isDunningRow(value: unknown): value is DunningRow {
+  return isPhiRecord(value) && isListedDocument(value.invoice) &&
+    (value.level === null || typeof value.level === "number") &&
+    Array.isArray(value.reminders) && value.reminders.every(isListedDocument) &&
+    (value.next === null || (isPhiRecord(value.next) && typeof value.next.action === "string"));
+}
+
+function levelText(params: Record<string, unknown> | undefined, level: number) {
+  const texts = params?.[PHI_BILLING_DOCUMENT_PARAM_KEYS.levelTexts];
+  const text = isPhiRecord(texts) ? texts[String(level)] : undefined;
+  return typeof text === "string" && text ? text : String(level);
+}
+
+/**
+ * One invoice of the dunning list as a row: the invoice's list row, the highest level reminded of so far,
+ * its reminders by number, and what Core does next -- the step as one value, and its day or level in the
+ * Page's words. `next` is null once the dunning ended.
+ */
+export function toPhiBillingDunningRow(
+  entry: DunningRow,
+  params?: Record<string, unknown>,
+  locale = "en",
+  timeZone = "UTC",
+  now = Date.now(),
+): Record<string, unknown> {
+  const next = entry.next;
+  const step = next === null ? null : next.action === "wait" ? next.reason : next.action;
+  const nextLine = next === null ? null
+    : next.action === "remind" ? levelText(params, next.level)
+      : next.action === "wait" && next.at
+        ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.nextAtText, "On %1").replace("%1", formatDay(next.at, locale, timeZone))
+        : null;
+  return {
+    ...toPhiBillingDocumentRow(entry.invoice, params, locale, timeZone, now),
+    level: entry.level === null ? null : String(entry.level),
+    reminderNumbers: entry.reminders.map((reminder) => reminder.number ?? reminder.label),
+    next: step,
+    nextLine,
+  };
+}
+
+/**
+ * The dunning list (`GET /api/site/accounting/dunning`): `running` while Core still reminds, `ended` with
+ * the filter `ended` switched on -- the invoices whose last level passed, to be written off, credited or
+ * handed to collection. Longest overdue first.
+ */
+async function queryDunning(request: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const params = new URLSearchParams({ limit: pageLimit(request), state: request.query.filters?.ended === true ? "ended" : "running" });
+  if (request.query.cursor) params.set("cursor", request.query.cursor);
+  const reply = await requestPhiJson(`/api/site/accounting/dunning?${params.toString()}`, { signal: request.signal });
+  if (!reply.ok) throw readRefusal(reply, "The dunning list");
+  const payload = reply.payload;
+  if (!isPhiRecord(payload) || !Array.isArray(payload.rows) || !payload.rows.every(isDunningRow) ||
+    (payload.cursor !== null && typeof payload.cursor !== "string")) {
+    throw new PhiTableProviderError("invalid-response", "The dunning answer is not in the shape Core states.");
+  }
+  const now = Date.now();
+  return {
+    rows: (payload.rows as DunningRow[]).map((entry) => toPhiBillingDunningRow(entry, request.params, request.locale, request.timeZone, now)),
+    nextCursor: payload.cursor as string | null,
+  };
+}
+
 async function queryDocuments(request: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  if (request.resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.toPrint) return await queryToPrint(request);
+  if (request.resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.dunning) return await queryDunning(request);
   const path = pathOf(request.resourceKey);
   const reply = await requestPhiJson(`${path}?${buildListParams(request).toString()}`, { signal: request.signal });
   if (!reply.ok) throw readRefusal(reply, "The billing documents");
@@ -545,6 +668,13 @@ async function openDocument(request: PhiTableProviderMutationRequest, id: string
   return { status: "accepted", invalidation: "none" } satisfies PhiTableProviderMutationResult;
 }
 
+/** The delivery acts by action key, as Core takes them (`POST .../billing-documents/{id}/delivery`). */
+const DELIVERY_ACTIONS: Readonly<Record<string, "sent" | "email" | "paper">> = {
+  markSent: "sent",
+  deliverByEmail: "email",
+  deliverOnPaper: "paper",
+};
+
 async function mutateDocuments(request: PhiTableProviderMutationRequest): Promise<PhiTableProviderMutationResult> {
   if (request.kind !== "action") {
     throw new PhiTableProviderError("mutation-not-supported", "Billing documents are never edited.");
@@ -553,6 +683,17 @@ async function mutateDocuments(request: PhiTableProviderMutationRequest): Promis
   if (!id) throw new PhiTableProviderError("invalid-action-value", `"${request.actionKey}" acts on one document.`);
   if (request.actionKey === "open") return await openDocument(request, id, "inline");
   if (request.actionKey === "download") return await openDocument(request, id, "attachment");
+  const delivery = DELIVERY_ACTIONS[request.actionKey];
+  if (delivery && request.resourceKey !== PHI_BILLING_DOCUMENT_RESOURCE_KEYS.own) {
+    const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(id)}/delivery`, {
+      method: "POST",
+      body: { action: delivery },
+      signal: request.signal,
+    });
+    if (!reply.ok) throw readRefusal(reply, "Changing the delivery");
+    // Marked sent, it leaves "to print"; its acts change with its delivery: the list is read again.
+    return { status: "accepted", invalidation: "view" };
+  }
   if (request.actionKey === "retry" && request.resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site) {
     const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(id)}/retry`, { method: "POST", signal: request.signal });
     if (!reply.ok) throw readRefusal(reply, "Fetching the document again");

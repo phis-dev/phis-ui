@@ -9,9 +9,9 @@ function text(value: unknown) {
 
 /**
  * One address of a Site's book (`PhisSiteAddress`) as a Table and an edit Form read it: its parts, one by
- * one and as the `address` field's value, the flags as four marks, as tags and as the number, and the parts
- * after the name on one line. Only the purposes and
- * defaults are read off the flags; Core lists no `Superseded` or `Removed` address to an account or a
+ * one and as the `address` field's value, the flags as five marks, as tags and as the number, and the parts
+ * after the name on one line. Only the purposes,
+ * defaults and the wish for paper documents are read off the flags; Core lists no `Superseded` or `Removed` address to an account or a
  * customer file. Shared by the account's own addresses and staff's customer file.
  */
 export function toPhiSiteAddressRow(address: Record<string, unknown>) {
@@ -22,6 +22,8 @@ export function toPhiSiteAddressRow(address: Record<string, unknown>) {
     shipping: has(PhisSiteAddressFlags.Shipping),
     defaultBilling: has(PhisSiteAddressFlags.DefaultBilling),
     defaultShipping: has(PhisSiteAddressFlags.DefaultShipping),
+    // The person's wish: invoices, reminders and credit notes to this address come on paper.
+    paperDocuments: has(PhisSiteAddressFlags.PaperDocuments),
   };
   const place = [text(address.postalCode), text(address.city)].filter(Boolean).join(" ");
   return {

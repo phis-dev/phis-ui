@@ -18,7 +18,14 @@ const PAYMENT_COLORS = {
   paid: "success",
   "written-off": "default",
 } as const;
-const MARK_COLORS = { voided: "default", credited: "processing", detached: "warning" } as const;
+const MARK_COLORS = {
+  voided: "default",
+  credited: "processing",
+  detached: "warning",
+  issuedByCore: "default",
+  dunningEnded: "error",
+} as const;
+const DELIVERY_COLORS = { email: "default", paper: "processing" } as const;
 
 /**
  * The columns of a document list: date, kind, number, description, issuer, total, state, payment and due
@@ -100,7 +107,51 @@ export function buildPhiBillingDocumentParams(labels: Labels) {
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.recordedByText]: labels.recordedByText,
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.taxText]: labels.taxText,
     [PHI_BILLING_DOCUMENT_PARAM_KEYS.renderingText]: labels.renderingText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.deliverySentText]: labels.delivery.sentText,
+    [PHI_BILLING_DOCUMENT_PARAM_KEYS.deliveryPendingText]: labels.delivery.pendingText,
   };
+}
+
+/** How a document reaches its buyer, for staff: the way as a tag, and under it when it went out or that it waits. */
+export function buildPhiBillingDocumentDeliveryColumn(labels: Labels): PhiTableColumnDefinition {
+  return {
+    key: "delivery",
+    fieldKey: "delivery",
+    title: labels.delivery.column,
+    description: labels.delivery.hint,
+    renderer: "badge",
+    valueMap: labels.delivery.channels,
+    tagColorMap: DELIVERY_COLORS,
+    secondary: { fieldKey: "deliveryLine" },
+    sizing: { mode: "content" },
+  };
+}
+
+/**
+ * Accounting's acts on a document's delivery, each asking first: mark one on paper as sent once printed and
+ * posted, and send one still to go out by email instead of by post or the other way. Each shows only where
+ * the row says it applies; Core refuses the rest.
+ */
+export function buildPhiBillingDocumentDeliveryActions(labels: Labels): PhiTableActionDefinition[] {
+  const act = (key: "markSent" | "deliverByEmail" | "deliverOnPaper", icon: string, when: string): PhiTableActionDefinition => ({
+    key,
+    label: labels.delivery.actions[key],
+    icon,
+    display: "icon",
+    execution: "provider",
+    visibleWhen: { source: "row", valuePath: when, operator: "truthy" },
+    confirm: {
+      title: labels.delivery.confirm[key].title,
+      description: labels.delivery.confirm[key].text,
+      okText: labels.delivery.confirm[key].ok,
+      cancelText: labels.delivery.cancel,
+    },
+  });
+  return [
+    act("markSent", "check", "printPending"),
+    act("deliverByEmail", "mail", "toEmail"),
+    act("deliverOnPaper", "file-text", "toPaper"),
+  ];
 }
 
 /** Open (in a tab of its own) and Download, each through a signed address Core gives for the one document. */
@@ -111,4 +162,4 @@ export function buildPhiBillingDocumentOpenActions(labels: Labels): PhiTableActi
   ];
 }
 
-export const PHI_BILLING_DOCUMENT_COLORS = { status: STATUS_COLORS, payment: PAYMENT_COLORS, marks: MARK_COLORS } as const;
+export const PHI_BILLING_DOCUMENT_COLORS = { status: STATUS_COLORS, payment: PAYMENT_COLORS, marks: MARK_COLORS, delivery: DELIVERY_COLORS } as const;

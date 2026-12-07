@@ -16,6 +16,9 @@ import { PHI_BILLING_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS, PHI_BILLING_FORM_HAND
  *   read-only detail and Retry for a Provider's document whose fetching was given up.
  * - Accounting, `Number series`: the series issued documents are numbered from, defined by Admin and
  *   Accountant; a template that has numbered anything is replaced by a new series, never changed.
+ * - Accounting, `Dunning`, `To print` and `Billing settings` (contracts 0.11.1, owner, 2026-12-07): the
+ *   invoices Core reminds of, the documents going out by post, and the delivery default and dunning
+ *   settings they follow.
  *
  * A Core module and not an Add-on's pages, because the documents come from several issuers and no one of
  * them owns the list. Switched per Area like the CDN Module: off, its pages are gone. Off by default and in

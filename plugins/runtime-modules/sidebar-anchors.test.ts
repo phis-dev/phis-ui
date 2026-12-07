@@ -105,6 +105,8 @@ describe("the first-party sidebars", () => {
       "Customer file",
       "Product directory",
       "Documents",
+      "Dunning",
+      "To print",
       "Taxes",
       "  Rates",
       "  Changes",
@@ -115,6 +117,7 @@ describe("the first-party sidebars", () => {
       "Conversations",
       "Settings",
       "  Number series",
+      "  Billing settings",
       "  Taxes",
       "Admin",
     ]);

@@ -17,6 +17,12 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
       (await import("./services/series-table")).PhiBillingSeriesTableProviderClient,
   },
   {
+    key: PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS.settings,
+    ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
+    loadLive: async () =>
+      (await import("./services/settings-table")).PhiBillingSettingsTableProviderClient,
+  },
+  {
     key: PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS.issuers,
     ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
     loadLive: async () =>

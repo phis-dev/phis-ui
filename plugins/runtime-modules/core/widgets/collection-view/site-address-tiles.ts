@@ -5,8 +5,11 @@ import type { PhiCollectionProviderResourceDescriptor } from "../../../../../typ
  * from drawing it. Pure and React-free, so the rules are tested as rules.
  */
 
-/** The four marks a tile shows as tags, in this order: what the address is for, then what it is the default for. */
-export const PHI_SITE_ADDRESS_PURPOSES = ["billing", "shipping", "defaultBilling", "defaultShipping"] as const;
+/**
+ * The marks a tile shows as tags, in this order: what the address is for, what it is the default for, and
+ * the person's wish to have billing documents sent there on paper (`PaperDocuments`).
+ */
+export const PHI_SITE_ADDRESS_PURPOSES = ["billing", "shipping", "defaultBilling", "defaultShipping", "paperDocuments"] as const;
 export type PhiSiteAddressPurpose = (typeof PHI_SITE_ADDRESS_PURPOSES)[number];
 
 /**

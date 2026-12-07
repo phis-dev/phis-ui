@@ -327,6 +327,8 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   // Billing documents of every issuer and the Site's number series, the Core module Billing's.
   "tables/billing-documents": ["billing", "documents"],
   "tables/billing-series": ["billing", "series"],
+  // The Site's delivery default and Core's dunning settings, Billing's Settings page.
+  "tables/billing-settings": ["billing", "settings"],
   "tables/taxes-rates": ["taxes", "rates"],
   "tables/taxes-changes": ["taxes", "changes"],
   "tables/taxes-sources": ["taxes", "sources"],

@@ -39,6 +39,7 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCO
     purpose_shipping: "Shipping address",
     purpose_default_billing: "Default billing address",
     purpose_default_shipping: "Default shipping address",
+    purpose_paper_documents: "Documents by post",
     file_title: "File",
     file_label: "customer file entries",
     file_empty: definePhiMessageLabel("Choose a member to read their file."),
@@ -159,6 +160,7 @@ export async function getPhiAccountingCustomerFilePageLabels(options: PhiGlobalT
         shipping: labels.purpose_shipping,
         defaultBilling: labels.purpose_default_billing,
         defaultShipping: labels.purpose_default_shipping,
+        paperDocuments: labels.purpose_paper_documents,
       },
     },
     threads: {

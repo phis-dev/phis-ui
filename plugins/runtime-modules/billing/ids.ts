@@ -21,6 +21,8 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS = {
   documents: createPhiSharedRuntimeDataProviderKey("tables", "billing-documents"),
   /** The Site's number series. */
   series: createPhiSharedRuntimeDataProviderKey("tables", "billing-series"),
+  /** The Site's billing settings: the delivery default and Core's dunning, as Tables edited cell by cell. */
+  settings: createPhiSharedRuntimeDataProviderKey("tables", "billing-settings"),
   /** The installed Add-ons a series may let number from it (their manifest declares `billing.issues`). */
   issuers: createPhiSharedRuntimeDataProviderKey("options", "billing-issuers"),
   /** The number a template would give the next document now, as Core answers it. */
@@ -31,6 +33,22 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS = {
 export const PHI_BILLING_DOCUMENT_RESOURCE_KEYS = {
   own: "own",
   site: "site",
+  /** Accounting's "to print": available documents on paper that have not gone out yet. */
+  toPrint: "to-print",
+  /** Accounting's dunning list: the Site's merchant invoices open past their due date, one row each. */
+  dunning: "dunning",
+} as const;
+
+/**
+ * The resources of the billing settings Provider (phis-server `GET/PUT /api/site/accounting/billing-settings`):
+ * one settings value, read and written whole, shown as four Tables -- the Site's row, the three levels, the
+ * fees by currency and the countries' suggestions.
+ */
+export const PHI_BILLING_SETTINGS_RESOURCE_KEYS = {
+  site: "site",
+  levels: "levels",
+  fees: "fees",
+  suggestions: "suggestions",
 } as const;
 
 export const PHI_BILLING_SERIES_RESOURCE_KEY = "series";
@@ -58,6 +76,32 @@ export const PHI_BILLING_DOCUMENT_PARAM_KEYS = {
   taxText: "taxText",
   /** "Waiting to be rendered: %1 attempts so far, the next at %2", while Core renders a document's file. */
   renderingText: "renderingText",
+  /** "Sent %1", under a document's delivery once it went out; %1 the day and time. */
+  deliverySentText: "deliverySentText",
+  /** "Not sent yet", under a document's delivery while it waits. */
+  deliveryPendingText: "deliveryPendingText",
+  /** The words of a dunning level by level ("1": "Payment reminder"), for the dunning list's lines. */
+  levelTexts: "levelTexts",
+  /** "On %1", what the dunning list says beside a next step that waits for a day. */
+  nextAtText: "nextAtText",
+} as const;
+
+/** The binding params the settings Tables hand their Provider: words it writes into rows and answers. */
+export const PHI_BILLING_SETTINGS_PARAM_KEYS = {
+  /** The choice of no number series ("None: Core does not remind yet"). */
+  noSeriesText: "noSeriesText",
+  /** Said where somebody saved the settings in between (409); the Tables then read them again. */
+  conflictText: "conflictText",
+  /** "Applied the suggestion for %1. Reload the Tables above to see it.", %1 the country. */
+  appliedText: "appliedText",
+  /** Said for a fee that is no amount in the currency's minor units. */
+  feeInvalidText: "feeInvalidText",
+  /** Said for a default interest that is no rate in per cent. */
+  rateInvalidText: "rateInvalidText",
+  /** What a suggestion says in place of a rate where the law ties it to a base rate. */
+  baseRateText: "baseRateText",
+  /** The legal basis of a country's suggestion in the reader's language, by country; Core's English otherwise. */
+  noteTexts: "noteTexts",
 } as const;
 
 /** The Pages the Module brings, by the keys their nodes' preset ids are derived from. */
@@ -65,6 +109,9 @@ export const PHI_BILLING_PAGE_PRESET_KEYS = {
   appDocuments: "app-billing-documents-page",
   accountingDocuments: "accounting-billing-documents-page",
   accountingSeries: "accounting-billing-series-page",
+  accountingSettings: "accounting-billing-settings-page",
+  accountingDunning: "accounting-billing-dunning-page",
+  accountingToPrint: "accounting-billing-to-print-page",
 } as const;
 
 export const PHI_BILLING_FORM_IDS = {

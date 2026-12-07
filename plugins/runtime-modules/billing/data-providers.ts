@@ -5,6 +5,7 @@ import {
   PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_BILLING_RUNTIME_MODULE_ID,
   PHI_BILLING_SERIES_RESOURCE_KEY,
+  PHI_BILLING_SETTINGS_RESOURCE_KEYS,
   PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
 } from "./ids";
 
@@ -35,6 +36,11 @@ const PAYMENT_STATUS_OPTIONS = [
   ...PAYMENT_STATE_OPTIONS.slice(0, 2),
   { value: "overdue", label: "Overdue" },
   ...PAYMENT_STATE_OPTIONS.slice(2),
+];
+
+const DELIVERY_OPTIONS = [
+  { value: "email", label: "E-mail" },
+  { value: "paper", label: "Paper" },
 ];
 
 const SETTLEMENT_METHOD_OPTIONS = [
@@ -84,6 +90,17 @@ const DOCUMENT_FIELDS: PhiTableProviderFieldDefinition[] = [
   { key: "retainUntil", title: "Kept until", type: "datetime" },
   // Open and Download need a document that is there to open.
   { key: "available", title: "Available", type: "boolean" },
+  // How it reaches its buyer (`PhisBillingDocument.delivery`): `email` or `paper`, null where the issuer does.
+  { key: "delivery", title: "Delivery", type: "enum", options: DELIVERY_OPTIONS },
+  // When it went out (sent by Core or marked sent); null while it waits.
+  { key: "deliveredAt", title: "Sent", type: "datetime" },
+  // The same in the Page's words ("Sent 12 Dec 2026, 09:14", "Not sent yet"), from the binding's texts.
+  { key: "deliveryLine", title: "Delivery (line)", type: "string" },
+  // Still to go out on paper: on "to print", marked sent there.
+  { key: "printPending", title: "Waiting to be printed", type: "boolean" },
+  // Still to go out, so its way can change: by e-mail instead of on paper, or the other way.
+  { key: "toEmail", title: "Can go out by e-mail instead", type: "boolean" },
+  { key: "toPaper", title: "Can go out on paper instead", type: "boolean" },
 ];
 
 /** What only the staff record reads (`GET /api/site/accounting/billing-documents/:id`). */
@@ -124,6 +141,55 @@ const OWN_DETAIL_FIELDS: PhiTableProviderFieldDefinition[] = [
   // `PhisPaymentMoney`: the total before tax.
   { key: "net", title: "Net", type: "json" },
   { key: "taxLines", title: "Taxes", type: "string" },
+];
+
+/*
+ * Accounting's acts on a document's delivery (`POST .../billing-documents/{id}/delivery`): marked sent once
+ * printed and posted, and the way of one still to go out changed. Core refuses what does not apply (409).
+ */
+const DELIVERY_ACTIONS = [
+  {
+    key: "markSent",
+    title: "Mark as sent",
+    scope: "row" as const,
+    intent: "write" as const,
+    confirmation: "required" as const,
+    visibleWhen: { source: "row" as const, valuePath: "printPending", operator: "truthy" as const },
+  },
+  {
+    key: "deliverByEmail",
+    title: "Send by e-mail instead",
+    scope: "row" as const,
+    intent: "write" as const,
+    confirmation: "required" as const,
+    visibleWhen: { source: "row" as const, valuePath: "toEmail", operator: "truthy" as const },
+  },
+  {
+    key: "deliverOnPaper",
+    title: "Send on paper instead",
+    scope: "row" as const,
+    intent: "write" as const,
+    confirmation: "required" as const,
+    visibleWhen: { source: "row" as const, valuePath: "toPaper", operator: "truthy" as const },
+  },
+];
+
+/** What the dunning list reads of an invoice besides its list fields (`GET /api/site/accounting/dunning`). */
+const DUNNING_FIELDS: PhiTableProviderFieldDefinition[] = [
+  // The highest reminder level so far, of every issuer: "1", "2", "3"; null for none.
+  { key: "level", title: "Level", type: "enum", options: [{ value: "1", label: "Payment reminder" }, { value: "2", label: "First reminder" }, { value: "3", label: "Final reminder" }] },
+  // The invoice's reminders, oldest first, by number.
+  { key: "reminderNumbers", title: "Reminders", type: "json" },
+  // What Core does next while it still reminds; null once the dunning ended.
+  { key: "next", title: "Next step", type: "enum", options: [
+    { value: "not-due", label: "Waiting for the due date" },
+    { value: "not-sent", label: "Waiting for the last reminder to go out" },
+    { value: "pending", label: "Waiting for the last reminder's file" },
+    { value: "remind", label: "Reminds next" },
+    { value: "end", label: "Ends the dunning" },
+  ] },
+  // The next step's day or level in the Page's words.
+  { key: "nextLine", title: "Next step (line)", type: "string" },
 ];
 
 const OPEN_ACTIONS = [
@@ -204,7 +270,37 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             confirmation: "required",
             visibleWhen: { source: "row", valuePath: "retryable", operator: "truthy" },
           },
+          ...DELIVERY_ACTIONS,
         ],
+      },
+      {
+        resourceKey: PHI_BILLING_DOCUMENT_RESOURCE_KEYS.toPrint,
+        title: "Billing documents to print",
+        rowIdentityPath: "id",
+        recordRead: false,
+        fields: DOCUMENT_FIELDS,
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "cursor",
+        },
+        actions: [...OPEN_ACTIONS, ...DELIVERY_ACTIONS],
+      },
+      {
+        resourceKey: PHI_BILLING_DOCUMENT_RESOURCE_KEYS.dunning,
+        title: "Invoices in dunning",
+        // The invoice's id: the payment and write-off Forms read the invoice by it.
+        rowIdentityPath: "id",
+        recordRead: false,
+        fields: [...DOCUMENT_FIELDS, ...DUNNING_FIELDS],
+        query: {
+          search: false,
+          filterFields: ["ended"],
+          sorting: "none",
+          pagination: "cursor",
+        },
+        actions: OPEN_ACTIONS,
       },
       {
         resourceKey: PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
@@ -283,6 +379,110 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             disabledWhen: { source: "row", valuePath: "closed", operator: "truthy" },
           },
         ],
+      },
+    ],
+  },
+  {
+    key: PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS.settings,
+    ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Billing settings",
+    description: "How billing documents reach their buyer by default, and Core's dunning: levels, fees, interest.",
+    resources: [
+      {
+        resourceKey: PHI_BILLING_SETTINGS_RESOURCE_KEYS.site,
+        title: "Delivery and dunning of the Site",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          // The Site's default way, which the buyer's wish and the issuer's choice beat.
+          { key: "delivery", title: "Delivery", type: "enum", options: DELIVERY_OPTIONS, required: true, mutable: true },
+          // The key of the open series that numbers reminders; "" for none (Core does not remind yet).
+          { key: "series", title: "Number series", type: "string", mutable: true, rowOptionsPath: "seriesOptions" },
+          // The open series that number reminders, and none, as `[{ value, label }]`.
+          { key: "seriesOptions", title: "Number series to choose from", type: "json" },
+          // Per cent a year as a decimal ("5", "9.12"); "" for no interest.
+          { key: "interestRate", title: "Default interest", type: "string", mutable: true },
+          // `dunning.flags & FeeTaxable`: a reminder fee carries VAT.
+          { key: "feeTaxable", title: "Fees with VAT", type: "boolean", mutable: true },
+          // What keeps Core's dunning from running (`missing`), or `ready`.
+          { key: "state", title: "Dunning", type: "enum[]", options: [
+            { value: "ready", label: "Running" },
+            { value: "series", label: "No number series for reminders" },
+            { value: "renderer", label: "No renderer for documents" },
+          ] },
+          { key: "updatedAt", title: "Saved", type: "datetime" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+        actions: [],
+      },
+      {
+        resourceKey: PHI_BILLING_SETTINGS_RESOURCE_KEYS.levels,
+        title: "Dunning levels",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "level", title: "Level", type: "enum", options: [{ value: "1", label: "Payment reminder" }, { value: "2", label: "First reminder" }, { value: "3", label: "Final reminder" }] },
+          // Only the payment reminder can be switched off.
+          { key: "switchable", title: "Can be switched off", type: "boolean" },
+          {
+            key: "active",
+            title: "On",
+            type: "boolean",
+            mutable: true,
+            mutableWhen: { source: "row", valuePath: "switchable", operator: "truthy" },
+          },
+          { key: "graceDays", title: "Grace period", type: "number", mutable: true, required: true, constraints: { min: 1, max: 365, step: 1, precision: 0 } },
+          // The level's way; `invoice` for none of its own (the invoice's, else the Site's).
+          { key: "delivery", title: "Delivery", type: "enum", mutable: true, required: true, options: [{ value: "invoice", label: "As the invoice" }, ...DELIVERY_OPTIONS] },
+          { key: "interest", title: "Charges interest", type: "boolean", mutable: true },
+          // The level's fees as one line ("CHF 20.00 · EUR 5.00"), edited by currency in the fees Table.
+          { key: "fees", title: "Fees", type: "string" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+        actions: [],
+      },
+      {
+        resourceKey: PHI_BILLING_SETTINGS_RESOURCE_KEYS.fees,
+        title: "Dunning fees by currency",
+        rowIdentityPath: "currency",
+        fields: [
+          { key: "currency", title: "Currency", type: "string", required: true },
+          // The fee in the currency's major unit as typed ("20", "20.00"); "" for none.
+          { key: "level1", title: "Payment reminder", type: "string", mutable: true },
+          { key: "level2", title: "First reminder", type: "string", mutable: true },
+          { key: "level3", title: "Final reminder", type: "string", mutable: true },
+          // A fee is set in this currency at any level.
+          { key: "used", title: "In use", type: "boolean" },
+        ],
+        query: { search: true, filterFields: [], sorting: "none", pagination: "offset", total: true },
+        actions: [],
+      },
+      {
+        resourceKey: PHI_BILLING_SETTINGS_RESOURCE_KEYS.suggestions,
+        title: "Suggestions by country",
+        rowIdentityPath: "country",
+        fields: [
+          { key: "country", title: "Country", type: "string", required: true },
+          { key: "currency", title: "Currency", type: "string" },
+          // The three fees in the currency, as one line.
+          { key: "fees", title: "Fees", type: "string" },
+          // Per cent a year, or the Page's words where the law ties it to a base rate.
+          { key: "interestRate", title: "Default interest", type: "string" },
+          { key: "feeTaxable", title: "Fees with VAT", type: "boolean" },
+          // The legal basis, in the Page's words where it has them, else Core's English.
+          { key: "note", title: "Legal basis", type: "string" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+        actions: [{
+          key: "apply",
+          title: "Apply",
+          scope: "row",
+          intent: "write",
+          confirmation: "required",
+        }],
       },
     ],
   },
