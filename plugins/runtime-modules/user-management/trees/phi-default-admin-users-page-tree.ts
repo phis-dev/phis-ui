@@ -92,6 +92,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
       footerLayoutNodeId,
       widgetId,
       label: `admin users ${mode} commands`,
+      flags: PhiCmsFlags.NoTranslate,
       footerLabel: `admin users ${mode} modal footer`,
       config: {
         key: `admin-users-${mode}-commands`,

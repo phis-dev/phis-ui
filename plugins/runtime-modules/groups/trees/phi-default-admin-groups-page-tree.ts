@@ -126,6 +126,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         footerLayoutNodeId: ids.footer,
         widgetId: ids.commands,
         label: text.submit,
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           key: `admin-groups-${workflow}-commands`,
           textSource: PHI_TEXT_SOURCE_PRESET,

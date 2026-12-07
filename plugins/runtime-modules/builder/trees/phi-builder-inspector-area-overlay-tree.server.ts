@@ -158,6 +158,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
       footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsFooter,
       widgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsCommands,
       label: "Builder effects commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "builder-effects-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,
@@ -217,6 +218,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
       footerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.signalWiringFooter,
       widgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringCommands,
       label: "Builder signal wiring commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "builder-signal-wiring-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,

@@ -125,6 +125,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
       footerLayoutNodeId: PHI_REVISIONS_DELETE_AREA_LAYOUT_IDS.deleteAreaFooter,
       widgetId: PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaCommands,
       label: "Builder delete area commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "delete-area-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,
@@ -328,6 +329,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
         slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Right,
         sortOrder: 0,
         label: "dev revisions area shell delete",
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           key: "revisions-area-shell-delete",
           textSource: PHI_TEXT_SOURCE_PRESET,

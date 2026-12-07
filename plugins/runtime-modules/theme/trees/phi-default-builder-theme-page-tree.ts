@@ -386,6 +386,12 @@ export async function buildPhiDefaultBuilderThemePageTree({
         slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Left,
         sortOrder: 0,
         label: "Brand set select",
+        /*
+         * Its entries are the Site's record, not the Module's words: "Revision #29 · Derived from Phisys"
+         * names a revision and a Set, and sent to the translator it became a catalogue message per
+         * revision. The Controller states the same entries again as written once the Theme is read.
+         */
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           value: resolvePhiThemeSelectionValue(runtime.site.key, {
             published: runtime.site.themeRevision?.publishedRevisionId != null,
@@ -459,6 +465,7 @@ export async function buildPhiDefaultBuilderThemePageTree({
         slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Left,
         sortOrder: 0,
         label: "Brand preview mode switch",
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           defaultChecked: runtime.site.theme?.mode === "dark",
           checkedLabel: labels.themeSwitch.dark,

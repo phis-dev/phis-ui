@@ -282,6 +282,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
         sortOrder: 3,
         label: labels.membership.submit,
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           key: "app-groups-membership-commands",
           textSource: PHI_TEXT_SOURCE_PRESET,

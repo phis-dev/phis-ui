@@ -56,9 +56,10 @@ vi.mock("../../server-helpers/content-entry-page", () => ({
   loadPhiContentEntryPage: async (_runtime: unknown, { slug }: { slug: string }) =>
     ({ entry: { title: "Sample", subtitle: "", slug }, related: [] }),
 }));
-vi.stubGlobal("fetch", async (input: unknown) => {
+const noCore = async (input: unknown) => {
   throw new Error(`no Core in this test: ${String(input)}`);
-});
+};
+vi.stubGlobal("fetch", noCore);
 
 import { PHI_CORE_ROLE_PROVIDER_ID } from "@phis/contracts/access";
 
@@ -73,6 +74,8 @@ import type { PhiBlockRuntime } from "../../types";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../types/cms";
 import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 import { PHI_EMPTY_MODULE_MEDIA_LOADER } from "../../types/module-media";
+import { clearPhiTranslationCache } from "../../helpers/translation-cache";
+import { translatePhiCmsTreeWidgetTexts, type PhiWidgetTextDefinition } from "../../server-helpers/cms-widget-texts";
 
 /**
  * Whose words phis-ui's own Presets write (`helpers/preset-text-source-check.ts`), and whether their
@@ -88,7 +91,7 @@ import { PHI_EMPTY_MODULE_MEDIA_LOADER } from "../../types/module-media";
 
 const ALL_BASE_ROLE_FLAGS = 0b111_1111;
 
-const runtime = {
+const englishRuntime = {
   locale: { current: "en" },
   site: {
     id: 1,
@@ -104,6 +107,24 @@ const runtime = {
     groupClaims: [],
   },
 } as unknown as PhiBlockRuntime;
+
+/**
+ * A reader of another language, on a Site with a published and a draft Theme revision: the record a
+ * Preset may show but must never hand the translator as a message of its own.
+ */
+const THEME_REVISION_IDS = { publishedRevisionId: 7301, workingDraftRevisionId: 7302 } as const;
+const germanRuntime = {
+  ...englishRuntime,
+  locale: { current: "de" },
+  site: {
+    ...englishRuntime.site,
+    availableLocales: [{ code: "en", label: "English" }, { code: "de", label: "Deutsch" }],
+    themeRevision: THEME_REVISION_IDS,
+  },
+} as unknown as PhiBlockRuntime;
+
+/** What this test's translator answers: the message, marked as translated, so an answer sent back shows. */
+const TRANSLATED_MARK = "\u27e6de\u27e7";
 
 /**
  * Loaders that cannot be built in a unit test, with the reason. Keyed `<kind> <moduleId>/<presetKey>`.
@@ -156,7 +177,7 @@ type PresetLoad = {
   load: () => PhiResolvedCmsPageTree | Promise<PhiResolvedCmsPageTree>;
 };
 
-function collectPresetLoads(): PresetLoad[] {
+function collectPresetLoads(runtime: PhiBlockRuntime = englishRuntime): PresetLoad[] {
   const loads = new Map<string, PresetLoad>();
   const seenModules = new Set<PhiRuntimeModuleId>();
   for (const { moduleId, catalogEntry } of PHI_BUILDER_RUNTIME_MODULE_AREA_CONTRIBUTIONS) {
@@ -210,8 +231,11 @@ function collectPresetLoads(): PresetLoad[] {
 const firstPartyDataProviders = [...PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG.values()]
   .flatMap((entry) => entry.definition.dataProviders ?? []);
 
-async function collectProblems(check: (tree: PhiResolvedCmsPageTree) => readonly { node: string; message: string }[]) {
-  const loads = collectPresetLoads();
+async function collectProblems(
+  check: (tree: PhiResolvedCmsPageTree) => readonly { node: string; message: string }[] | Promise<readonly { node: string; message: string }[]>,
+  runtime: PhiBlockRuntime = englishRuntime,
+) {
+  const loads = collectPresetLoads(runtime);
   expect(loads.length).toBeGreaterThan(0);
   for (const key of Object.keys(UNBUILDABLE)) {
     expect(loads.some((load) => load.key === key), `${key} is excused but no longer shipped`).toBe(true);
@@ -227,7 +251,7 @@ async function collectProblems(check: (tree: PhiResolvedCmsPageTree) => readonly
       problems.push(`${key}: does not build (${error instanceof Error ? error.message : String(error)})`);
       continue;
     }
-    for (const finding of check(tree)) {
+    for (const finding of await check(tree)) {
       problems.push(`${key} -> ${finding.node}: ${finding.message}`);
     }
   }
@@ -238,6 +262,53 @@ describe("phis-ui's Presets", () => {
   it("say of every Widget with text whose words it holds", async () => {
     const problems = await collectProblems(checkPhiPresetTextSources);
     expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  /*
+   * A Label Set answers in the reader's language, so a Widget holding its words is `NoTranslate`
+   * (`server-helpers/cms-widget-texts.ts`). One that is not sends them to the translator again, and Core
+   * keeps "Hell" -- German for "Light" -- as a new English message and answers it "Hölle" (2026-12-07).
+   * Every Preset is built for a German reader and its Widgets' words go through the renderer's pass; no
+   * message reaching Core may be an answer it gave, nor carry the Site's record (a revision's number).
+   */
+  it("never send words a Label Set already translated, or the Site's record, as messages", async () => {
+    const sent: { ctx: string; msg: string }[] = [];
+    vi.stubGlobal("fetch", async (_input: unknown, init?: { body?: string }) => {
+      const body = JSON.parse(init?.body ?? "{}") as { msg?: string; msgs?: string[]; ctx?: string };
+      const msgs = body.msgs ?? [body.msg ?? ""];
+      sent.push(...msgs.map((msg) => ({ ctx: body.ctx ?? "", msg })));
+      const answer = (msg: string) => `${TRANSLATED_MARK}${msg}`;
+      return new Response(
+        JSON.stringify(body.msgs ? { translations: msgs.map(answer) } : { translation: answer(body.msg ?? "") }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    try {
+      const definitions = new Map<string, PhiWidgetTextDefinition>(
+        [...PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG.values()].flatMap((entry) =>
+          entry.widgets.map(({ definition }) => [`${definition.pluginKey}/${definition.typeKey}`, definition] as const)),
+      );
+      const registry = { runtimeWidgetPluginsByType: definitions, previewWidgetPluginsByType: new Map() } as never;
+      const problems = await collectProblems(async (tree) => {
+        const unknown = tree.contentWidgets.filter((widget) => !definitions.has(widget.widgetType));
+        // Asked afresh per tree: an answer kept from the last one would hide what this one sends.
+        clearPhiTranslationCache();
+        sent.length = 0;
+        await translatePhiCmsTreeWidgetTexts(tree, registry, germanRuntime);
+        return [
+          ...unknown.map((widget) => ({ node: widget.label ?? String(widget.id), message: `no definition for ${widget.widgetType}` })),
+          ...sent
+            .filter(({ msg }) => msg.includes(TRANSLATED_MARK))
+            .map(({ ctx, msg }) => ({ node: msg, message: `sent to the translator again (${ctx}); flag its node NoTranslate` })),
+          ...sent
+            .filter(({ msg }) => Object.values(THEME_REVISION_IDS).some((id) => msg.includes(String(id))))
+            .map(({ ctx, msg }) => ({ node: msg, message: `the Site's record sent as a message (${ctx})` })),
+        ];
+      }, germanRuntime);
+      expect(problems, problems.join("\n")).toEqual([]);
+    } finally {
+      vi.stubGlobal("fetch", noCore);
+    }
   });
 
   it("bind every Table, Tree and record Widget to what its Provider declares", async () => {

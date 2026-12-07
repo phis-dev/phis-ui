@@ -83,6 +83,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
       footerLayoutNodeId: PHI_EDITOR_TRANSLATION_OVERLAY_FOOTER_LAYOUT_ID,
       widgetId: PHI_EDITOR_TRANSLATION_COMMANDS_WIDGET_ID,
       label: "editor translation commands",
+      flags: PhiCmsFlags.NoTranslate,
       footerLabel: "editor translation modal footer",
       config: {
         key: "editor-translation-commands",
@@ -154,6 +155,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
         slotIndex: PHI_CMS_SEQUENTIAL_LAYOUT_SLOTS[0].slotIndex,
         sortOrder: 0,
         label: "editor source locale",
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           text: sourceLocaleText,
           textSource: PHI_TEXT_SOURCE_PRESET,

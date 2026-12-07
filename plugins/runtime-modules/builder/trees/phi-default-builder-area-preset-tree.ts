@@ -679,6 +679,7 @@ export async function buildPhiDefaultBuilderAreaPresetTree({
         slotIndex: 1,
         sortOrder: 10,
         label: "Debug switch",
+        flags: PhiCmsFlags.NoTranslate,
         config: {
           label: labels.themeSwitch.debug,
           defaultChecked: false,
@@ -863,6 +864,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
       footerLayoutNodeId: PHI_BUILDER_AREA_SETTINGS_LAYOUT_IDS.areaSettingsFooter,
       widgetId: PHI_BUILDER_AREA_SETTINGS_WIDGET_IDS.areaSettingsCommands,
       label: "Area settings commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "area-settings-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,
@@ -1007,6 +1009,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
       footerLayoutNodeId: PHI_BUILDER_MODULE_USAGE_LAYOUT_IDS.moduleUsageFooter,
       widgetId: PHI_BUILDER_MODULE_USAGE_WIDGET_IDS.moduleUsageCommands,
       label: "Builder module usage commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "module-usage-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,
@@ -1051,6 +1054,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
       footerLayoutNodeId: PHI_BUILDER_PUBLIC_ROUTES_LAYOUT_IDS.publicRoutesFooter,
       widgetId: PHI_BUILDER_PUBLIC_ROUTES_WIDGET_IDS.publicRoutesCommands,
       label: "Builder public route collision commands",
+      flags: PhiCmsFlags.NoTranslate,
       config: {
         key: "public-routes-commands",
         textSource: PHI_TEXT_SOURCE_PRESET,
@@ -1299,6 +1303,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
               slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Left,
               sortOrder: 0,
               label: "Sider full height switch",
+              flags: PhiCmsFlags.NoTranslate,
               config: {
                 label: siderFullHeightLabel,
                 defaultChecked: true,
@@ -1421,6 +1426,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
               slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Right,
               sortOrder: 0,
               label: "dev area settings action",
+              flags: PhiCmsFlags.NoTranslate,
               config: {
                 key: "areaSettingsAction",
                 textSource: PHI_TEXT_SOURCE_PRESET,
@@ -1466,6 +1472,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                 slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Left,
                 sortOrder: 0,
                 label: "dev pages select",
+                flags: PhiCmsFlags.NoTranslate,
                 config: {
                   key: "pageSelect",
                   textSource: PHI_TEXT_SOURCE_PRESET,
@@ -1499,6 +1506,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                 slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Middle,
                 sortOrder: 0,
                 label: "Page title input",
+                flags: PhiCmsFlags.NoTranslate,
                 config: {
                   text: "",
                   placeholder: labels.pages.form.title,
@@ -1529,6 +1537,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                 slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Right,
                 sortOrder: 0,
                 label: "dev pages meta toolbar",
+                flags: PhiCmsFlags.NoTranslate,
                 config: {
                   key: "pageMetaToolbar",
                   textSource: PHI_TEXT_SOURCE_PRESET,

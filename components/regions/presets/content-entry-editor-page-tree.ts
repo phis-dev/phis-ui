@@ -198,6 +198,7 @@ function buildEntryDialogNodes(
       footerLayoutNodeId: input.ids.footer,
       widgetId: input.ids.commands,
       label: `${input.routePrefix} ${input.key} commands`,
+      flags: PhiCmsFlags.NoTranslate,
       footerLabel: `${input.routePrefix} ${input.key} modal footer`,
       config: {
         key: `${prefix}-commands`,

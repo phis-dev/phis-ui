@@ -227,6 +227,7 @@ export async function buildPhiDefaultThreadsPageTree({
       footerLayoutNodeId: layoutIds.layoutNewFooter,
       widgetId: widgetIds.widgetNewCommands,
       label: labels.openConversationLabel,
+      flags: PhiCmsFlags.NoTranslate,
       footerLabel: "app threads new modal footer",
       config: {
         key: "app-threads-new-commands",
