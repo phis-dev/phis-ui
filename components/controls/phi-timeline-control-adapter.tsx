@@ -23,19 +23,39 @@ const PHI_TIMELINE_TONE_COLOR = {
   danger: PHI_COLOR.error,
 } satisfies Record<PhiTimelineTone, string>;
 
+/*
+ * Ant Design gives a title a column of its own on the other side of the line, also in `start` and `end`
+ * -- half the width each. Where a taking-turns Timeline has too little room for that
+ * (`PhiTimelineControl`), the title goes above the entry's text instead, and both stand on one side.
+ */
+export type PhiTimelineControlAdapterProps = PhiTimelineControlProps & { titleAboveContent?: boolean };
+
+function entryTitle(item: PhiTimelineControlProps["items"][number]) {
+  return item.title && item.time ? `${item.time} · ${item.title}` : item.title ?? item.time;
+}
+
 export function PhiTimelineControlAdapter({
   items,
   placement = "start",
   ariaLabel,
-}: PhiTimelineControlProps) {
+  titleAboveContent = false,
+}: PhiTimelineControlAdapterProps) {
   return (
     <Timeline
       aria-label={ariaLabel}
       mode={placement}
       items={items.map((item) => ({
         key: item.key,
-        title: item.title && item.time ? `${item.time} · ${item.title}` : item.title ?? item.time,
-        content: item.content,
+        ...(titleAboveContent
+          ? {
+            content: (
+              <>
+                {entryTitle(item) ? <div className="phi-timeline__title">{entryTitle(item)}</div> : null}
+                {item.content}
+              </>
+            ),
+          }
+          : { title: entryTitle(item), content: item.content }),
         icon: item.icon ? <PhiIcon name={item.icon} size="inherit" /> : undefined,
         color: item.tone ? PHI_TIMELINE_TONE_COLOR[item.tone] : undefined,
         loading: item.pending,

@@ -1147,6 +1147,12 @@ a[data-phi-external-mark]::after {
  */
 .phi-timeline--alternate {
   container: phi-timeline / inline-size;
+  /* A size container takes no width from its content: it takes the room it is given (the Widget fills inline). */
+  inline-size: 100%;
+}
+
+.phi-timeline__title {
+  font-weight: var(--phi-font-weight-strong);
 }
 
 .phi-timeline__single {

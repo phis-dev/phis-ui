@@ -13,6 +13,7 @@ import {
 import { PHI_SPACER_WIDGET_DEFINITION } from "../runtime-modules/core/widgets/spacer/config";
 import { PHI_STEPS_WIDGET_DEFINITION } from "../runtime-modules/core/widgets/steps/config";
 import { PHI_CHECKBOX_GROUP_WIDGET_DEFINITION } from "../runtime-modules/core/widgets/checkbox-group/config";
+import { PHI_TIMELINE_WIDGET_DEFINITION } from "../runtime-modules/core/widgets/timeline/config";
 import { PHI_TAB_BAR_WIDGET_DEFINITION } from "../../components/widgets/config/stack-tabs";
 import type { PhiSlotSizePolicyByConfig } from "../../types/slot-size-policy";
 import { resolvePhiRenderableBlockGeometry } from "../../types/renderable-block-geometry";
@@ -309,6 +310,20 @@ describe("the Steps size policy", () => {
 
   it("is as wide and as high as its content when vertical", () => {
     expect(policyFor({ orientation: "vertical" })).toEqual({ inline: "intrinsic", block: "intrinsic" });
+  });
+});
+
+describe("the Timeline's size policy", () => {
+  const policyFor = (config: Record<string, unknown>) =>
+    resolvePhiSlotSizePolicy(PHI_TIMELINE_WIDGET_DEFINITION.slotSizePolicy, "widget", config);
+
+  it("fills the inline axis when it takes turns, which measures the room it is given", () => {
+    expect(policyFor({ placement: "alternate" })).toEqual({ inline: "fill", block: "intrinsic" });
+  });
+
+  it("is as wide as its content on one side", () => {
+    expect(policyFor({ placement: "start" })).toEqual({ inline: "intrinsic", block: "intrinsic" });
+    expect(policyFor({})).toEqual({ inline: "intrinsic", block: "intrinsic" });
   });
 });
 

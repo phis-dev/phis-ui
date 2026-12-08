@@ -58,7 +58,12 @@ export const PHI_TIMELINE_WIDGET_DEFINITION = {
   category: "content",
   icon: "antd:history-outlined",
   iconFamily: "basic",
-  slotSizePolicy: "intrinsic",
+  /*
+   * Taking turns needs the width it is given: the line stands in the middle, and the copy that goes to one
+   * side below 610px measures its room as a size container, which takes no width from its content -- in a
+   * slot as wide as its content it was 0, and every letter stood on a line of its own.
+   */
+  slotSizePolicy: { configField: "placement", byValue: { alternate: "fill-inline" }, otherwise: "intrinsic" },
   runtimeSignals: {
     emits: [],
     listens: [

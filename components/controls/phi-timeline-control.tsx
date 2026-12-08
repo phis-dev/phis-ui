@@ -25,7 +25,8 @@ export type PhiTimelineControlProps = {
   items: readonly PhiTimelineControlItem[];
   /**
    * Which side the entries stand on; `alternate` takes turns where the Timeline has the room, and puts
-   * every entry on the end side of the line where it has less than 610px (`styles/controls.css`).
+   * every entry, its title above its text, on the end side of the line where it has less than 610px
+   * (`styles/controls.css`).
    */
   placement?: "start" | "end" | "alternate";
   ariaLabel?: string;
@@ -77,7 +78,7 @@ export function PhiTimelineControl(props: PhiTimelineControlProps) {
       </div>
       <div className="phi-timeline__single">
         <Suspense fallback={fallback}>
-          <PhiTimelineControlAdapter {...props} placement="start" />
+          <PhiTimelineControlAdapter {...props} placement="start" titleAboveContent />
         </Suspense>
       </div>
     </div>
