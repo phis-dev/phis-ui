@@ -23,7 +23,10 @@ export type PhiTimelineControlItem = {
 
 export type PhiTimelineControlProps = {
   items: readonly PhiTimelineControlItem[];
-  /** Which side the entries stand on; `alternate` takes turns. */
+  /**
+   * Which side the entries stand on; `alternate` takes turns where the Timeline has the room, and puts
+   * every entry on the end side of the line where it has less than 610px (`styles/controls.css`).
+   */
   placement?: "start" | "end" | "alternate";
   ariaLabel?: string;
 };
@@ -52,9 +55,31 @@ export function PhiTimelineControl(props: PhiTimelineControlProps) {
       ))}
     </ol>
   );
+  if (props.placement !== "alternate") {
+    return (
+      <Suspense fallback={fallback}>
+        <PhiTimelineControlAdapter {...props} />
+      </Suspense>
+    );
+  }
+  /*
+   * Taking turns halves the width each entry has, which a phone or a narrow column cannot spare. The
+   * Timeline is drawn both ways and its own room picks one (`styles/controls.css`): nothing moves when
+   * the page hydrates, as a measured switch would, and Ant Design's layout rules stay its own. The copy
+   * not shown is `display: none`, so a screen reader meets the entries once.
+   */
   return (
-    <Suspense fallback={fallback}>
-      <PhiTimelineControlAdapter {...props} />
-    </Suspense>
+    <div className="phi-timeline phi-timeline--alternate">
+      <div className="phi-timeline__alternate">
+        <Suspense fallback={fallback}>
+          <PhiTimelineControlAdapter {...props} />
+        </Suspense>
+      </div>
+      <div className="phi-timeline__single">
+        <Suspense fallback={fallback}>
+          <PhiTimelineControlAdapter {...props} placement="start" />
+        </Suspense>
+      </div>
+    </div>
   );
 }

@@ -1137,3 +1137,28 @@ a[data-phi-external-mark]::after {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 2h8v8h-2V5.4l-8.3 8.3-1.4-1.4L10.6 4H6z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 2h8v8h-2V5.4l-8.3 8.3-1.4-1.4L10.6 4H6z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* --- Timeline ------------------------------------------------------------------------------------ */
+
+/*
+ * A Timeline that takes turns (`PhiTimelineControl`, placement `alternate`) is drawn twice, alternating
+ * and on one side, and its own room decides which one shows: below 610px the two sides would halve text
+ * that is narrow already, so every entry stands beside the line on one side, as on a phone.
+ */
+.phi-timeline--alternate {
+  container: phi-timeline / inline-size;
+}
+
+.phi-timeline__single {
+  display: none;
+}
+
+@container phi-timeline (width < 610px) {
+  .phi-timeline__alternate {
+    display: none;
+  }
+
+  .phi-timeline__single {
+    display: block;
+  }
+}
