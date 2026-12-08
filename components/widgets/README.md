@@ -169,6 +169,10 @@ editor interaction and chrome; a Widget owns its visual and domain content.
   Builder-owned authoring context in the editable Canvas. `authoring.updateConfig()` is the only way to
   request a Draft config patch; authoring code never imports the Builder store, builds Controller
   addresses, or persists through runtime signals.
+- A Widget hands `authoring.updateConfig()` only the patch of the fields it changed, never the whole parsed
+  config. A parsed config has been normalised: a field the reader could not read is already replaced by its
+  default there (a stored access policy it could not read would come back as `anyone`), and writing the whole
+  value back would persist that replacement over what the Site stored.
 - Lazy authoring bodies and their loading skeletons inherit the definition's `slotSizePolicy` and register
   no signal receiver while loading.
 - The full interaction cover applies to Widget leaves only. Layout scaffolds keep nested slots and child

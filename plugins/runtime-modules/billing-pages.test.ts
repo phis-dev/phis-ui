@@ -136,7 +136,7 @@ describe("the Billing Module", () => {
   });
 
   it.each(Object.keys(PAGES) as (keyof typeof PAGES)[])("builds %s to the preset contracts, its Tables to the Provider's resources", async (presetKey) => {
-    const tree = await loadTree(presetKey);
+    const tree = await loadTree(presetKey, PhiBaseRole.Admin);
     expect(checkPhiPresetTreeContract(tree, { page: PAGES[presetKey], forms: PHI_BILLING_RUNTIME_MODULE_FORMS })).toEqual([]);
     expect(checkPhiPresetTables(tree, { dataProviders: PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
     expect(checkPhiPresetTextSources(tree)).toEqual([]);
@@ -223,8 +223,24 @@ describe("the Billing Module", () => {
     expect(feedback).toEqual([["periodRefusal.error"], ["document.number"]]);
   });
 
+  it("shows an Accountant the settings and the number series read-only: no editing, no dialogs, no actions", async () => {
+    const series = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries);
+    expect(series.overlays).toEqual([]);
+    const seriesTable = series.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!.config as {
+      features: { actions?: unknown }; signalRoutes: { emits: unknown[] };
+    };
+    expect(seriesTable.features.actions).toBeUndefined();
+    expect(seriesTable.signalRoutes.emits).toEqual([]);
+    const settings = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
+    for (const widget of settings.contentWidgets.filter((entry) => entry.widgetType === PhiCmsWidgetType.Table)) {
+      const features = (widget.config as { features: { editing?: { mode: string }; actions?: unknown } }).features;
+      expect(features.editing?.mode ?? "none").toBe("none");
+      expect(features.actions).toBeUndefined();
+    }
+  });
+
   it("adds, changes and replaces a series in dialogs of its Forms, and closes one after asking", async () => {
-    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries);
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, PhiBaseRole.Admin);
     expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "edit", "replace"]);
     const forms = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
       .map((widget) => (widget.config as { formId: string }).formId);
@@ -265,7 +281,7 @@ describe("the Billing Module", () => {
   });
 
   it("edits the billing settings in four Tables, cell by cell, and applies a country's suggestion only after asking", async () => {
-    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
+    const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, PhiBaseRole.Admin);
     const tables = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Table)
       .map((widget) => widget.config as {
         source: { resourceKey: string; params: Record<string, unknown> };

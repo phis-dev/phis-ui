@@ -15,7 +15,7 @@ import {
   PHI_BILLING_SETTINGS_PARAM_KEYS as PARAMS,
   PHI_BILLING_SETTINGS_RESOURCE_KEYS as RESOURCES,
 } from "../ids";
-import { PHI_BILLING_STAFF_ACCESS } from "../access";
+import { PHI_BILLING_SETTINGS_ACCESS, PHI_BILLING_STAFF_ACCESS } from "../access";
 import { getPhiBillingSettingsPageLabels } from "../labels";
 
 const SYNTHETIC_REGION_ID = -590;
@@ -98,7 +98,8 @@ export async function buildPhiBillingAccountingSettingsPageTree({
     pagination: { enabled: false },
     sorting: { mode: "none" },
     tools: { mode: "self-contained", reload: true },
-    editing: { mode: "cell" },
+    // An Accountant reads the settings; only the Site's administrator edits them.
+    editing: { mode: canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS) ? "cell" : "none" },
   } as const;
 
   const tree = buildPhiSettingsPageShellTree({
@@ -299,7 +300,7 @@ export async function buildPhiBillingAccountingSettingsPageTree({
               pagination: { enabled: false },
               sorting: { mode: "none" },
               tools: { mode: "self-contained", reload: true },
-              actions: {
+              actions: !canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS) ? undefined : {
                 row: [{
                   key: "apply",
                   label: labels.suggestions.apply.label,

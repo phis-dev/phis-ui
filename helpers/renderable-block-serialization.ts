@@ -20,7 +20,9 @@ import type {
 import { readPhiSurface } from "../types/surface";
 import {
   PHI_VIEWER_ACCESS_ANYONE,
+  PHI_VIEWER_ACCESS_SITE_ADMIN,
   readPhiViewerAccessPolicy,
+  type PhiViewerAccessPolicy,
 } from "../types/access";
 import {
   PHI_RENDERABLE_BLOCK_DEFAULT_RENDER_MODE,
@@ -328,6 +330,18 @@ function normalizeRenderableBlockEffects(value: unknown): PhiRenderableBlockEffe
   };
 }
 
+/**
+ * `anyone` only where no policy is stored. A stored policy this reader cannot read (unknown kind, roles
+ * without flags, an invalid role name) never widens to `anyone`: it narrows to the Site administrator, so a
+ * block stays hidden from everybody else until its policy is repaired.
+ */
+function normalizeRenderableBlockAccessPolicy(value: Record<string, unknown>): PhiViewerAccessPolicy {
+  if (!Object.prototype.hasOwnProperty.call(value, "accessPolicy") || value.accessPolicy === undefined) {
+    return PHI_VIEWER_ACCESS_ANYONE;
+  }
+  return readPhiViewerAccessPolicy(value.accessPolicy) ?? PHI_VIEWER_ACCESS_SITE_ADMIN;
+}
+
 function normalizeRenderableBlockBase(value: unknown): PhiRenderableBlockBase {
   if (!isPhiRecord(value)) {
     return createPhiRenderableBlockDefaults();
@@ -344,9 +358,7 @@ function normalizeRenderableBlockBase(value: unknown): PhiRenderableBlockBase {
       value.visibility === "visible"
         ? value.visibility
         : PHI_RENDERABLE_BLOCK_DEFAULT_VISIBILITY,
-    accessPolicy:
-      readPhiViewerAccessPolicy(value.accessPolicy) ??
-      PHI_VIEWER_ACCESS_ANYONE,
+    accessPolicy: normalizeRenderableBlockAccessPolicy(value),
     viewportFlags:
       typeof value.viewportFlags === "number" &&
       Number.isInteger(value.viewportFlags) &&
