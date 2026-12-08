@@ -87,7 +87,7 @@ The root export (`@phis/ui`) is not an integration surface; import from the grou
 | Contracts and helpers | `types`, `constants`, `helpers`, `helpers/site-runtime`, `server-helpers`, `net` |
 | Plugin helpers | `plugins/factories/widget-builder-plugin`, `plugins/registries/runtime-controller-core`, `plugins/registries/runtime-controllers` |
 
-`<area>` is `public`, `app`, `admin`, `builder`, `editor`, or `accounting` (`cms/plugins/<area>` exists
+`<area>` is `public`, `app`, `admin`, `builder`, `editor`, `accounting`, or `intra` (`cms/plugins/<area>` exists
 for all but `builder`). Import only the Area entry points a route needs; each Area is a separate module
 graph.
 

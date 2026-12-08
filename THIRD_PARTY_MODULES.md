@@ -17,7 +17,7 @@ The contracts it applies are:
 - [NEXT_INTEGRATION.md](./NEXT_INTEGRATION.md) -- the consuming Next.js Site;
 - [STATIC_RENDERING.md](./STATIC_RENDERING.md) -- how Public pages are rendered once for every
   anonymous visitor;
-- [ACCESS.md](./ACCESS.md) and [AUTHENTICATION.md](./AUTHENTICATION.md) -- viewer access, Add-on roles,
+- [ACCESS.md](./ACCESS.md) and [AUTHENTICATION.md](./AUTHENTICATION.md) -- viewer access, Add-on levels and duties,
   and Auth replacement.
 
 `@phis/example` in the Phi workspace (`phis-example`) is the reference package. It follows every rule

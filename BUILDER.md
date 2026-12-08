@@ -106,6 +106,7 @@ The builder targets these canonical site Areas:
 - `builder`
 - `editor`
 - `accounting`
+- `intra`
 
 Authentication, commerce, and site-specific capabilities are optional modules for `public` and `app`, not Areas.
 
@@ -521,6 +522,7 @@ Allowed initial area values:
 - `builder`
 - `editor`
 - `accounting`
+- `intra`
 
 The area selector must filter:
 
