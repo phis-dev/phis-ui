@@ -2,6 +2,16 @@
 
 import { useCallback, useMemo, useRef } from "react";
 
+import { isPhiRecord } from "../../../../helpers/is-record";
+import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import {
+  requestPhiTableProviderMutation,
+  usePhiTableProvider,
+} from "../../../../components/widgets/client/shared/phi-table-provider";
+import { usePhiApplicationFeedback } from "../../../../components/runtime/use-phi-application-feedback";
+import { usePhiIntlLocale, usePhiIntlTimeZone } from "../../../../components/root/phi-intl-locale";
+import { readPhiGroupsControllerRefusal } from "./refusal";
+
 import type { PhiRuntimeControllerPlugin } from "../../../../types";
 import {
   type PhiSignalValue,
@@ -32,11 +42,24 @@ function readSelectedGroup(value: unknown) {
   return { groupId, retired: row?.values.retired === true };
 }
 
+/** The `values` of a Form's `submitValues`, or null where the signal carries none. */
+function readFormValues(value: unknown) {
+  return isPhiRecord(value) && isPhiRecord(value.values) ? value.values : null;
+}
+
 function PhiGroupsControllerView({
   address,
   config,
 }: Pick<ControllerRenderArgs, "address" | "config">) {
   const dispatchSignal = usePhiSignalDispatcher();
+  const { showMessage } = usePhiApplicationFeedback();
+  const locale = usePhiIntlLocale();
+  const timeZone = usePhiIntlTimeZone();
+  // The one Provider every list on these Pages reads; which resource a write goes to is the write's.
+  const { provider } = usePhiTableProvider(useMemo(() => ({
+    providerKey: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table,
+    resourceKey: "groups",
+  }), []));
   const emitRoutes = useMemo(() => config.signalRoutes?.emits ?? [], [config.signalRoutes?.emits]);
 
   /* One declared output, delivered through every route the Page wrote for it. */
@@ -54,8 +77,73 @@ function PhiGroupsControllerView({
   const selectedGroupIdRef = useRef<number | null>(null);
   // A retired group takes no new members, so the membership table's `+` is off while one is selected.
   const selectedGroupRetiredRef = useRef(false);
-  const conditionState = useCallback(() => ({ ready: true, selectedGroupRetired: selectedGroupRetiredRef.current }), []);
+  /*
+   * Whether the selected group is a Team and this viewer may invite into it, as Core says
+   * (`group.kind`, `group.can.invite`): the invitation controls stand only where a write would be taken.
+   */
+  const selectedGroupAbilitiesRef = useRef({ team: false, canInvite: false });
+  const conditionState = useCallback(() => ({
+    ready: true,
+    selectedGroupRetired: selectedGroupRetiredRef.current,
+    selectedGroupTeam: selectedGroupAbilitiesRef.current.team,
+    selectedGroupCanInvite: selectedGroupAbilitiesRef.current.canInvite,
+  }), []);
   usePhiRuntimeConditionStateResponder({ address, scope: "page", state: conditionState });
+
+  const readAbilities = useCallback(async (groupId: number | null, correlationId: string) => {
+    let next = { team: false, canInvite: false };
+    if (groupId != null && provider?.readRecord) {
+      try {
+        const record = await provider.readRecord({
+          resourceKey: "group",
+          rowIdentity: groupId,
+          params: {},
+          locale,
+          timeZone,
+          signal: new AbortController().signal,
+        });
+        next = { team: record.team === true, canInvite: record.canInvite === true };
+      } catch {
+        // Unreadable is "nothing offered": the controls stay away rather than promise a write.
+      }
+    }
+    // A later selection has spoken in the meantime: this answer is about a group no longer chosen.
+    if (selectedGroupIdRef.current !== groupId) return;
+    selectedGroupAbilitiesRef.current = next;
+    emitCapability("conditionStateChange", { state: conditionState() }, correlationId);
+  }, [conditionState, emitCapability, locale, provider, timeZone]);
+
+  /*
+   * A write the Controller carries out for a Form in signal mode: through the Provider, which shapes the
+   * body Core reads. Done, the lists are read again and the dialog closes; refused, the reader is told
+   * why and the dialog stays open with what was typed.
+   */
+  const write = useCallback(async (
+    resourceKey: string,
+    actionKey: string,
+    actionValue: Record<string, unknown>,
+    success: string,
+    correlationId: string,
+  ) => {
+    if (!provider) return;
+    try {
+      await requestPhiTableProviderMutation(
+        provider,
+        { providerKey: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table, resourceKey },
+        { kind: "action", actionKey, actionValue, query: {} },
+        new AbortController().signal,
+      );
+      PHI_GROUPS_OPTIONS_REVISION.bump();
+      if (success) showMessage({ level: "success", content: success }, { correlationId });
+      emitCapability("reload", null, correlationId);
+      emitCapability("dialogClose", null, correlationId);
+    } catch (error) {
+      showMessage({
+        level: "error",
+        content: readPhiGroupsControllerRefusal(error, config.messages?.errors ?? null),
+      }, { correlationId });
+    }
+  }, [config.messages, emitCapability, provider, showMessage]);
 
   usePhiSignalListener((signal) => {
     if (signal.channel === "command") {
@@ -91,10 +179,37 @@ function PhiGroupsControllerView({
       if (groupId !== selectedGroupIdRef.current) {
         selectedGroupIdRef.current = groupId;
         sendGroupFilter(groupId, signal.correlationId);
+        selectedGroupAbilitiesRef.current = { team: false, canInvite: false };
+        emitCapability("conditionStateChange", { state: conditionState() }, signal.correlationId);
+        void readAbilities(groupId, signal.correlationId);
       }
       if (retired !== selectedGroupRetiredRef.current) {
         selectedGroupRetiredRef.current = retired;
         emitCapability("conditionStateChange", { state: conditionState() }, signal.correlationId);
+      }
+      return;
+    }
+    if (signal.channel === "createValues") {
+      const values = readFormValues(signal.value);
+      if (values && config.createResourceKey) {
+        void write(config.createResourceKey, "create", values, config.messages?.created ?? "", signal.correlationId);
+      }
+      return;
+    }
+    /*
+     * An invitation goes into the selected Team. Whatever the address, Core answers "sent" -- and so does
+     * this: who has an account here is not the inviter's to learn.
+     */
+    if (signal.channel === "inviteValues") {
+      const values = readFormValues(signal.value);
+      if (values && selectedGroupIdRef.current != null) {
+        void write(
+          "invitations",
+          "invite",
+          { values, groupId: selectedGroupIdRef.current },
+          config.messages?.invitationSent ?? "",
+          signal.correlationId,
+        );
       }
       return;
     }
@@ -105,7 +220,7 @@ function PhiGroupsControllerView({
     }
   }, {
     scopes: ["page"],
-    channels: ["selection", "condition", "submit", "command", "values"],
+    channels: ["selection", "condition", "submit", "command", "values", "createValues", "inviteValues"],
     actions: ["change", "reload", "activate"],
     receiver: address,
   });

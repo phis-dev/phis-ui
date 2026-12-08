@@ -66,6 +66,8 @@ export {
   resolvePhiImageAssetVariantSpec,
   resolvePhiMediaKindFromContentType,
 } from "./constants/media";
+// The kind of a Site group, for a Module package that creates or reads one (the Support queues are Teams).
+export { PhiSiteGroupKind, type PhiSiteGroupKindValue } from "./constants/site-groups";
 export * from "./constants/support";
 export * from "./constants/threads";
 export * from "./constants/user-state";

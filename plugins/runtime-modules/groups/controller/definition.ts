@@ -4,6 +4,7 @@ import {
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
+import { isPhiRecord } from "../../../../helpers/is-record";
 import { PHI_GROUPS_CONTROLLER_KEY,
   PHI_GROUPS_CONTROLLER_PLUGIN_KEY } from "../controller/address";
 
@@ -17,7 +18,31 @@ export type PhiGroupsControllerConfig = {
    * Each Page names its own receivers now, and the Controller has stopped counting Pages.
    */
   signalRoutes: PhiSignalRouteSet | null;
+  /**
+   * What the Controller tells the reader after a write it carried out itself (creating a group, sending
+   * an invitation), translated by the Page: `created`, `invitationSent`, and `errors` -- Core's refusal
+   * codes to sentences, `failed` for any other. Null where the Page places no such Form.
+   */
+  messages: PhiGroupsControllerMessages | null;
+  /**
+   * Which group list a create Form on this Page writes to: `groups` (administration: the kind the Form
+   * names) or `myGroups` (the App: a Project). Null where the Page places no create Form.
+   */
+  createResourceKey: "groups" | "myGroups" | null;
 };
+
+export type PhiGroupsControllerMessages = {
+  created: string;
+  invitationSent: string;
+  errors: Readonly<Record<string, string>>;
+};
+
+function readMessages(value: unknown): PhiGroupsControllerMessages | null {
+  if (!isPhiRecord(value) || !isPhiRecord(value.errors)) return null;
+  const errors = Object.fromEntries(Object.entries(value.errors).filter(([, text]) => typeof text === "string")) as Record<string, string>;
+  if (typeof value.created !== "string" || typeof value.invitationSent !== "string" || typeof errors.failed !== "string") return null;
+  return { created: value.created, invitationSent: value.invitationSent, errors };
+}
 
 /**
  * Turns "a group is selected" into "show that group's members".
@@ -31,7 +56,7 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
   pluginKey: PHI_GROUPS_CONTROLLER_PLUGIN_KEY,
   key: PHI_GROUPS_CONTROLLER_KEY,
   title: "Groups Controller",
-  description: "Carries the selected group from the group table to the membership table.",
+  description: "Carries the selected group to the tables beside it, and creates groups and sends Team invitations.",
   iconFamily: "groups",
   allowedMountScopes: ["page"],
   runtimeSignals: {
@@ -86,10 +111,30 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       },
       { id: "formCommand", channel: "command", action: "activate", valueType: "string" },
       { id: "membershipValuesRequest", channel: "values", action: "reload", valueType: "none" },
+      /*
+       * The values of the Forms whose body Core reads as numbers: creating a group (its kind) and
+       * inviting into a Team (the Team and the level). The Controller hands them to the Provider.
+       */
+      {
+        id: "createValues",
+        channel: "createValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
+      {
+        id: "inviteValues",
+        channel: "inviteValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
     ],
   },
   defaultConfig: {},
   parseConfig: (raw): PhiGroupsControllerConfig => ({
     signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    messages: readMessages(raw.messages),
+    createResourceKey: raw.createResourceKey === "groups" || raw.createResourceKey === "myGroups" ? raw.createResourceKey : null,
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiGroupsControllerConfig>;

@@ -1,0 +1,186 @@
+import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
+import type { PhiGrantOrigin } from "@phis/contracts/levels";
+import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
+import { isPhiRecord } from "../../helpers/is-record";
+import { PHI_GRANT_NO_LEVEL } from "../../constants/grant-provider-keys";
+
+/*
+ * What the grant surfaces share (0.12 role model): the User Management access dialog and its Internal
+ * Area page, and the Groups Module's Team access. Core decides every grant (`/api/site/grants/*`,
+ * phis-server AUTHORIZATION.md "Granting"); what lives here only reads its answers into rows and shapes
+ * a change into the body its routes take. Pure, so the rules a surface shows can be tested without one.
+ *
+ * Words come from the Page that places the Table (`params.words`): the Provider answers in the browser,
+ * where no Label Set can be read, and every word a row carries is one the Page translated.
+ *
+ * Split by who needs it, so an Area carries only its part: this file the vocabulary every grant surface
+ * reads, `ladder-grants-person.ts` one person's access and a ladder's holders (User Management),
+ * `ladder-grants-team.ts` what a Team carries (Groups administration).
+ */
+
+/** The four levels of a ladder, lowest first: Member 1 < Author 3 < Editor 7 < Manager 15. */
+const PHI_LADDER_LEVEL_VALUES = [
+  PhiGroupMembershipFlags.Member,
+  PhiGroupMembershipFlags.Author,
+  PhiGroupMembershipFlags.Editor,
+  PhiGroupMembershipFlags.Manager,
+] as const;
+
+/** A level's name as a key of `PhiGrantWords.levels`. */
+export type PhiLadderLevelName = "member" | "author" | "editor" | "manager";
+
+const LEVEL_NAMES: Readonly<Record<number, PhiLadderLevelName>> = {
+  [PhiGroupMembershipFlags.Member]: "member",
+  [PhiGroupMembershipFlags.Author]: "author",
+  [PhiGroupMembershipFlags.Editor]: "editor",
+  [PhiGroupMembershipFlags.Manager]: "manager",
+};
+
+
+/** One duty of a ladder as Core names it, in the Add-on's source language (`label`, `description`). */
+export type PhiGrantDuty = { bit: number; label: string; description: string };
+
+/** A ladder that counts on the Site, and the highest level the viewer may grant on it (0: none). */
+export type PhiGrantLadder = {
+  ladder: string;
+  sourceLocale: string | null;
+  duties: readonly PhiGrantDuty[];
+  grantableLevelMax: number;
+};
+
+/**
+ * The words a row carries, translated by the Page. `team` is a template: `%1` the Team's name, `%2` the
+ * level the person holds in it. `errors` maps Core's refusal codes (`self`, `not_permitted`, ...) to
+ * sentences; `errors.failed` answers any other.
+ */
+export type PhiGrantWords = {
+  levels: Readonly<Record<PhiLadderLevelName, string>>;
+  none: string;
+  granted: string;
+  notGranted: string;
+  level: string;
+  personal: string;
+  team: string;
+  roles: Readonly<Record<string, string>>;
+  errors: Readonly<Record<string, string>>;
+};
+
+const WORD_KEYS = ["none", "granted", "notGranted", "level", "personal", "team"] as const;
+
+function readStringRecord(value: unknown, where: string, keys?: readonly string[]): Record<string, string> {
+  if (!isPhiRecord(value)) throw new Error(`The grant words have no ${where}.`);
+  const record: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry !== "string") throw new Error(`The grant word ${where}.${key} is no text.`);
+    record[key] = entry;
+  }
+  for (const key of keys ?? []) {
+    if (record[key] === undefined) throw new Error(`The grant words miss ${where}.${key}.`);
+  }
+  return record;
+}
+
+/** The words a Page handed its grant Table, read strictly: a Page that forgot one is a mistake, said as one. */
+export function readPhiGrantWords(value: unknown): PhiGrantWords {
+  const words = readStringRecord(
+    isPhiRecord(value) ? Object.fromEntries(WORD_KEYS.map((key) => [key, value[key]])) : null,
+    "words",
+    WORD_KEYS,
+  );
+  const record = value as Record<string, unknown>;
+  return {
+    none: words.none!,
+    granted: words.granted!,
+    notGranted: words.notGranted!,
+    level: words.level!,
+    personal: words.personal!,
+    team: words.team!,
+    levels: readStringRecord(record.levels, "levels", ["member", "author", "editor", "manager"]) as Record<PhiLadderLevelName, string>,
+    roles: readStringRecord(record.roles, "roles", PHI_BASE_ROLE_OPTIONS.map((option) => option.value)),
+    errors: readStringRecord(record.errors, "errors", ["failed"]),
+  };
+}
+
+/** A level's word, or the word for none where it is no level. */
+export function describePhiLadderLevel(level: unknown, words: PhiGrantWords): string {
+  const read = readPhiGroupMembershipLevel(level);
+  return read === null ? words.none : words.levels[LEVEL_NAMES[read]!];
+}
+
+/** `%1`, `%2` ... of a template filled in order. */
+function fill(template: string, ...values: string[]) {
+  return template.replace(/%(\d+)/gu, (match, index: string) => values[Number(index) - 1] ?? match);
+}
+
+/** Where a part of a standing comes from, as the reader is told: "Personal", "Team Support (Editor)". */
+export function describePhiGrantOrigin(origin: PhiGrantOrigin, words: PhiGrantWords): string {
+  return origin.kind === "personal"
+    ? words.personal
+    : fill(words.team, origin.groupName, describePhiLadderLevel(origin.teamLevel, words));
+}
+
+/** The answer of `GET /api/site/grants`, read strictly: a ladder that is not shaped as one is left out. */
+export function readPhiGrantLadders(payload: unknown): PhiGrantLadder[] {
+  const ladders = isPhiRecord(payload) && Array.isArray(payload.ladders) ? payload.ladders : [];
+  return ladders.flatMap((entry): PhiGrantLadder[] => {
+    if (!isPhiRecord(entry) || typeof entry.ladder !== "string" || !entry.ladder) return [];
+    const duties = Array.isArray(entry.duties)
+      ? entry.duties.flatMap((duty): PhiGrantDuty[] => isPhiRecord(duty) && Number.isInteger(duty.bit)
+        && (duty.bit as number) >= 0 && (duty.bit as number) <= 4 && typeof duty.label === "string"
+        ? [{ bit: duty.bit as number, label: duty.label, description: typeof duty.description === "string" ? duty.description : "" }]
+        : [])
+      : [];
+    const max = readPhiGroupMembershipLevel(entry.grantableLevelMax) ?? 0;
+    return [{
+      ladder: entry.ladder,
+      sourceLocale: typeof entry.sourceLocale === "string" ? entry.sourceLocale : null,
+      duties: [...duties].sort((left, right) => left.bit - right.bit),
+      grantableLevelMax: max,
+    }];
+  });
+}
+
+/** Whether the viewer is the Site's Admin, read off the ladders: only the Admin may grant Manager. */
+export function isPhiGrantViewerAdmin(ladders: readonly PhiGrantLadder[]): boolean {
+  return ladders.some((ladder) => ladder.grantableLevelMax === PhiGroupMembershipFlags.Manager);
+}
+
+/** The levels a viewer may hand out on a ladder, as cell or Form options, `none` first where `withNone`. */
+export function listPhiGrantableLevelOptions(
+  grantableLevelMax: number,
+  words: PhiGrantWords,
+  withNone: boolean,
+): { value: string; label: string }[] {
+  return [
+    ...(withNone ? [{ value: PHI_GRANT_NO_LEVEL, label: words.none }] : []),
+    ...PHI_LADDER_LEVEL_VALUES
+      .filter((level) => level <= grantableLevelMax)
+      .map((level) => ({ value: String(level), label: words.levels[LEVEL_NAMES[level]!] })),
+  ];
+}
+
+
+const LADDERS_PATH = "/api/site/grants";
+
+/**
+ * The ladders that count on the Site and what the viewer may grant on each. `locale` names the reader's
+ * language, in which Core is asked to answer the duty labels (phis-server: the Add-on's source text
+ * translated through the Site's catalogue; NEW-SHAPES-phis-ui.md, "Welle 3").
+ */
+export async function fetchPhiGrantLadders(signal: AbortSignal | undefined, locale: string) {
+  const response = await fetch(`${LADDERS_PATH}?${new URLSearchParams({ locale })}`, {
+    cache: "no-store",
+    credentials: "include",
+    headers: { accept: "application/json" },
+    signal,
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(`Grant ladders request failed with status ${response.status}.`);
+  return readPhiGrantLadders(payload);
+}
+
+/** A grant route's refusal in the reader's words: Core's code where the Page named it, else the general one. */
+export function readPhiGrantRefusal(payload: unknown, words: PhiGrantWords): string {
+  const code = isPhiRecord(payload) && typeof payload.error === "string" ? payload.error : "";
+  return words.errors[code] ?? words.errors.failed!;
+}

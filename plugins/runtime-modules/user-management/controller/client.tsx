@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS, PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { isPhiRecord } from "../../../../helpers/is-record";
+import { readPhiTableSelectionSignalValue } from "../../../../types/table-signal-values";
+import { requestPhiTableProviderMutation } from "../../../../components/widgets/client/shared/phi-table-provider";
+import { usePhiApplicationFeedback } from "../../../../components/runtime/use-phi-application-feedback";
 import { PHI_VIEWER_ACCESS_SITE_ADMIN, canPhiViewerAccess } from "../../../../types/access";
 import type { PhiRuntimeControllerPlugin } from "../../../../types";
 import type { PhiSignalValue } from "../../../../types/signals";
@@ -23,7 +27,7 @@ type ControllerRenderArgs = Parameters<NonNullable<
   PhiRuntimeControllerPlugin<PhiUserManagementControllerConfig>["renderController"]
 >>[0];
 
-type UserManagementWorkflow = "create" | "edit" | "history" | null;
+type UserManagementWorkflow = "create" | "edit" | "history" | "access" | null;
 type UserManagementAction = NonNullable<ReturnType<typeof readPhiTableActionSignalValue>>;
 
 type UserManagementWorkflowState = {
@@ -56,6 +60,13 @@ function PhiUserManagementControllerView({
     resourceKey: "users",
   }), []);
   const { provider } = usePhiTableProvider(source);
+  const grantsSource = useMemo(() => config.grants ? {
+    providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grants,
+    resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.holders,
+    params: config.grants.params,
+  } : null, [config.grants]);
+  const { provider: grantsProvider } = usePhiTableProvider(grantsSource);
+  const { showMessage } = usePhiApplicationFeedback();
   const locale = usePhiIntlLocale();
   const timeZone = usePhiIntlTimeZone();
   // The route lets a Maintainer in; only a Site admin may change anything. Stated as the policy the
@@ -142,12 +153,60 @@ function PhiUserManagementControllerView({
         setWorkflowState({ workflow: "edit", action, correlationId: signal.correlationId });
         openOverlay("edit", signal.correlationId);
         void loadSelectionState(action.rowIdentity, signal.correlationId);
+      } else if (action.actionKey === "access" && action.rowIdentity != null) {
+        // Reading one person's access is the Maintainer's too; what they may change, the rows say.
+        workflowRef.current = { workflow: "access", action, selectedSelf: false, correlationId: signal.correlationId };
+        deliveredWorkflowRef.current = null;
+        setWorkflowState({ workflow: "access", action, correlationId: signal.correlationId });
+        openOverlay("access", signal.correlationId);
       } else if (action.actionKey === "history" && action.rowIdentity != null) {
         workflowRef.current = { workflow: "history", action, selectedSelf: false, correlationId: signal.correlationId };
         deliveredWorkflowRef.current = null;
         setWorkflowState({ workflow: "history", action, correlationId: signal.correlationId });
         openOverlay("history", signal.correlationId);
       }
+      return;
+    }
+
+    /*
+     * The Staff access page: a person chosen among the holders of the Add-on shown is the one whose own
+     * grant the access Table below edits, on that Add-on only.
+     */
+    if (signal.channel === "selection" && signal.action === "change") {
+      const selection = readPhiTableSelectionSignalValue(signal.value);
+      const identity = selection?.selectedRowIdentities[0];
+      const row = selection?.selectedRows?.find((candidate) => String(candidate.rowIdentity) === String(identity));
+      const ladder = typeof row?.values.ladder === "string" ? row.values.ladder : null;
+      emitCapability("accessFilters", identity == null || !ladder ? { userId: null } : { userId: identity, ladder }, signal.correlationId);
+      return;
+    }
+
+    /*
+     * The grant Form's values: Core takes them as numbers in `{ userId, grant }`, which the grants Provider
+     * shapes. A grant that took reloads both Tables and closes the dialog; a refusal is said and the
+     * dialog stays, holding what was entered.
+     */
+    if (signal.channel === "grantValues" && signal.action === "change") {
+      const payload = isPhiRecord(signal.value) ? signal.value as Record<string, unknown> : null;
+      const values = isPhiRecord(payload?.values) ? payload.values as Record<string, unknown> : null;
+      if (!values || !grantsProvider || !grantsSource || !config.grants) return;
+      const done = config.grants.done;
+      void requestPhiTableProviderMutation(grantsProvider, grantsSource, {
+        kind: "action",
+        actionKey: "grant",
+        actionValue: values,
+        query: {},
+      }, new AbortController().signal).then(() => {
+        emitCapability("holdersReload", null, signal.correlationId);
+        emitCapability("accessReload", null, signal.correlationId);
+        emitCapability("grantDialogClose", null, signal.correlationId);
+        showMessage({ level: "success", content: done }, { correlationId: signal.correlationId });
+      }, (cause: unknown) => {
+        showMessage(
+          { level: "error", content: cause instanceof Error ? cause.message : String(cause) },
+          { correlationId: signal.correlationId },
+        );
+      });
       return;
     }
 
@@ -197,7 +256,7 @@ function PhiUserManagementControllerView({
       closeOverlay(successWorkflow, signal.correlationId);
       emitCapability("usersReload", null, signal.correlationId);
     }
-  }, [address, closeOverlay, conditionState, emitCapability, loadSelectionState, openOverlay, readOnly, submitting]), {
+  }, [address, closeOverlay, conditionState, config.grants, emitCapability, grantsProvider, grantsSource, loadSelectionState, openOverlay, readOnly, showMessage, submitting]), {
     scopes: ["page"],
     receiver: address,
   });
@@ -219,6 +278,10 @@ function PhiUserManagementControllerView({
 
     if (workflowState.action.rowIdentity == null) return;
     deliveredWorkflowRef.current = deliveryKey;
+    if (workflowState.workflow === "access") {
+      emitCapability("accessFilters", { userId: workflowState.action.rowIdentity }, workflowState.correlationId);
+      return;
+    }
     emitCapability("historyFilters", { userId: workflowState.action.rowIdentity }, workflowState.correlationId);
   }, [emitCapability, workflowState]);
 

@@ -5,6 +5,7 @@ import { canPhiViewerManageSomeGroup } from "../plugins/runtime-modules/groups/p
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../plugins/runtime-modules/groups/data-providers";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../plugins/runtime-modules/groups/ids";
 import { readSource } from "./lib/text.mjs";
+import type { PhiTableProviderFieldDefinition } from "../types/table-widget";
 
 const claim = (flags: number) => ({
   providerId: "@phis/server/core" as const,
@@ -60,13 +61,14 @@ assert.equal(
   for (const resourceKey of ["groups", "myGroups"]) {
     const resource = resources.find((entry) => entry.resourceKey === resourceKey);
     assert.ok(resource, `The ${resourceKey} resource stays declared.`);
-    const mutable = (resource.fields ?? []).filter((field) => field.mutable).map((field) => field.key);
+    const fields: readonly PhiTableProviderFieldDefinition[] = resource.fields ?? [];
+    const mutable = fields.filter((field) => field.mutable).map((field) => field.key);
     // The group's own flags and nothing else: what the member list discloses, and what the group does
     // with conversations. A name, a key and a membership are not edited from a cell.
     assert.deepEqual(mutable, ["showMemberCompany", "threads", "crossGroupThreads"],
       `Only the group flags are editable on a ${resourceKey} row.`);
     for (const key of mutable) {
-      const gate: unknown = (resource.fields ?? []).find((field) => field.key === key)?.mutableWhen;
+      const gate: unknown = fields.find((field) => field.key === key)?.mutableWhen;
       assert.deepEqual(
         gate,
         { match: "all", conditions: [{ source: "row", valuePath: "manages", operator: "truthy" }] },
@@ -77,7 +79,8 @@ assert.equal(
 
   const members = resources.find((entry) => entry.resourceKey === "groupMembers");
   assert.ok(members);
-  const memberMutable = (members.fields ?? []).filter((field) => field.mutable).map((field) => field.key);
+  const memberFields: readonly PhiTableProviderFieldDefinition[] = members.fields ?? [];
+  const memberMutable = memberFields.filter((field) => field.mutable).map((field) => field.key);
   assert.deepEqual(memberMutable, ["membershipFlags"],
     "A membership row offers its level and nothing else about the person.");
 }

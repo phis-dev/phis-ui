@@ -13,17 +13,18 @@ import {
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
-import { PhiGroupMembershipFlags } from "../../../constants/site-groups";
+import { PhiGroupMembershipFlags, PhiSiteGroupKind } from "../../../constants/site-groups";
 import { phiFormLabel as label, phiFormRequired as required } from "../../../components/forms/form-descriptor-text";
 
 export const PHI_GROUPS_FORM_IDS = {
   create: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/create"),
   membership: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/membership"),
   myMembership: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/my-membership"),
+  createProject: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/create-project"),
+  invitation: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/invitation"),
 } as const;
 
 const PHI_GROUPS_FORM_HANDLER_KEYS = {
-  create: "site.groups.create",
   membership: "site.groups.membership",
   myMembership: "site.groups.my-membership",
 } as const;
@@ -32,14 +33,13 @@ const LABEL_SET_KEY = "@phis/ui/modules/groups/labels/forms" as const;
 
 /**
  * Creating a group is Site administration, not group membership: a group is an authorization unit that
- * Pages, Navigation, and Assets refer to. The Core route this relays to enforces that -- the form only
- * carries the two values a group starts with.
+ * Pages, Navigation, and Assets refer to. Core enforces who may create which kind (phis-server, Welle 3).
+ *
+ * The values go to the Groups Controller, not to a relay (`execution: signal`, `submitHandlerKey` null):
+ * Core reads the kind as a number, and a choice field holds text. The Controller hands them to the
+ * Provider's `create`, which writes the body (`shapePhiGroupCreateBody`).
  */
-export const PHI_GROUPS_CREATE_FORM_DESCRIPTOR: PhiFormDescriptor = {
-  schemaVersion: 1,
-  key: PHI_GROUPS_FORM_IDS.create,
-  labelSetKey: LABEL_SET_KEY,
-  fields: [
+const keyAndNameFields: PhiFormDescriptor["fields"] = [
     {
       key: "key",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
@@ -64,6 +64,77 @@ export const PHI_GROUPS_CREATE_FORM_DESCRIPTOR: PhiFormDescriptor = {
       label: label("name", "Name"),
       description: label("nameHint", "The name members see."),
       validation: required("nameRequired", "A name is required."),
+    },
+];
+
+export const PHI_GROUPS_CREATE_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_GROUPS_FORM_IDS.create,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    ...keyAndNameFields,
+    {
+      key: "kind",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("kind", "Kind"),
+      description: label("kindHint", "Only a Team gives its members roles, levels and duties. The kind cannot be changed later."),
+      options: [
+        { value: String(PhiSiteGroupKind.Team), label: label("kindTeam", "Team") },
+        { value: String(PhiSiteGroupKind.Company), label: label("kindCompany", "Company") },
+        { value: String(PhiSiteGroupKind.Project), label: label("kindProject", "Project") },
+      ],
+      validation: required("kindRequired", "Choose a kind."),
+    },
+  ],
+  layout: {
+    gap: { compact: "sm", medium: "base" },
+  },
+};
+
+/**
+ * A Project of one's own, from the App: a Manager of any Team or Project may create one and becomes its
+ * Manager. The kind is the Page's, so the Form asks only for key and name.
+ */
+export const PHI_GROUPS_CREATE_PROJECT_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_GROUPS_FORM_IDS.createProject,
+  labelSetKey: LABEL_SET_KEY,
+  fields: keyAndNameFields,
+  layout: {
+    gap: { compact: "sm", medium: "base" },
+  },
+};
+
+/**
+ * Inviting somebody into the selected Team by address, at a level up to Editor. The Team is the
+ * selection, which the Controller adds; Core answers "sent" whether the address has an account or not.
+ */
+export const PHI_GROUPS_INVITATION_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_GROUPS_FORM_IDS.invitation,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    {
+      key: "email",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.email,
+      label: label("inviteEmail", "Email"),
+      autoComplete: "off",
+      validation: [
+        ...required("inviteEmailRequired", "Enter an email address."),
+        { providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.email, message: label("inviteEmailInvalid", "Enter a valid email address.") },
+      ],
+    },
+    {
+      key: "level",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("inviteLevel", "Level in the Team"),
+      options: [
+        { value: String(PhiGroupMembershipFlags.Member), label: label("levelMember", "Member") },
+        { value: String(PhiGroupMembershipFlags.Author), label: label("levelAuthor", "Author") },
+        { value: String(PhiGroupMembershipFlags.Editor), label: label("levelEditor", "Editor") },
+      ],
+      initialValue: String(PhiGroupMembershipFlags.Member),
+      validation: required("membershipLevelRequired", "Choose a level."),
     },
   ],
   layout: {
@@ -165,6 +236,16 @@ const loadLabels = createPhiFormLabelSetLoader(
     levelAuthor: labels.levels.author,
     levelEditor: labels.levels.editor,
     levelManager: labels.levels.manager,
+    kind: labels.kind.label,
+    kindHint: labels.kind.hint,
+    kindRequired: labels.kind.required,
+    kindTeam: labels.kind.team,
+    kindCompany: labels.kind.company,
+    kindProject: labels.kind.project,
+    inviteEmail: labels.invite.email,
+    inviteEmailRequired: labels.invite.emailRequired,
+    inviteEmailInvalid: labels.invite.emailInvalid,
+    inviteLevel: labels.invite.level,
   }),
 );
 
@@ -180,7 +261,36 @@ export const PHI_GROUPS_RUNTIME_MODULE_FORMS = [
     category: "forms",
     tags: ["groups", "create"],
     descriptor: PHI_GROUPS_CREATE_FORM_DESCRIPTOR,
-    submitHandlerKey: PHI_GROUPS_FORM_HANDLER_KEYS.create,
+    // Handed to the Groups Controller, which creates through the Provider (see the descriptor).
+    submitHandlerKey: null,
+    loadLabels,
+  }),
+  definePhiRuntimeModuleForm({
+    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
+    areas: ["app"],
+    formId: PHI_GROUPS_FORM_IDS.createProject,
+    version: 1,
+    flags: 0,
+    title: "Create project",
+    description: "Create a Project group the creator manages.",
+    category: "forms",
+    tags: ["groups", "create"],
+    descriptor: PHI_GROUPS_CREATE_PROJECT_FORM_DESCRIPTOR,
+    submitHandlerKey: null,
+    loadLabels,
+  }),
+  definePhiRuntimeModuleForm({
+    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
+    areas: ["admin", "app"],
+    formId: PHI_GROUPS_FORM_IDS.invitation,
+    version: 1,
+    flags: 0,
+    title: "Invite to a Team",
+    description: "Invite somebody into the selected Team by email address, at a level up to Editor.",
+    category: "forms",
+    tags: ["groups", "members", "invitation"],
+    descriptor: PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
+    submitHandlerKey: null,
     loadLabels,
   }),
   definePhiRuntimeModuleForm({
@@ -244,22 +354,6 @@ export const PHI_GROUPS_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
     transport: "relay",
     method: "PUT",
     endpointKey: null,
-    upstreamPath: "/api/site/groups",
-    csrfPath: null,
-    requiresCsrf: false,
-    credentialPolicy: "site-session",
-  },
-  {
-    key: createPhiSharedFormProviderKey("handler", "groups-create"),
-    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
-    title: "Create group",
-    phase: "submit",
-    handlerKey: PHI_GROUPS_FORM_HANDLER_KEYS.create,
-    category: "site",
-    transport: "relay",
-    method: "POST",
-    endpointKey: null,
-    // The Site-session address for groups; who may create one is settled there.
     upstreamPath: "/api/site/groups",
     csrfPath: null,
     requiresCsrf: false,

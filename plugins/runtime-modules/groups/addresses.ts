@@ -18,12 +18,31 @@ export const PHI_APP_GROUPS_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(ap
   "widgetMembersTable",
   "widgetMembershipForm",
   "widgetMembershipCommands",
+  "widgetInvitationsTable",
+  "widgetInviteForm",
+  "widgetInviteCommands",
+  "widgetCreateProjectForm",
+  "widgetCreateProjectCommands",
 ]);
 
-/** The two dialogs of the Groups administration Page: creating a group, adding a member. */
+/** The App's two dialogs: a Project of one's own, an invitation into a Team one manages. */
+export const PHI_APP_GROUPS_PAGE_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(appIdentity, [
+  "overlayCreateProject",
+  "overlayInvite",
+]);
+
+export const PHI_APP_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(appIdentity, [
+  "layoutCreateProject",
+  "layoutCreateProjectFooter",
+  "layoutInvite",
+  "layoutInviteFooter",
+]);
+
+/** The dialogs of the Groups administration Page: creating a group, adding a member, inviting into a Team. */
 export const PHI_GROUPS_PAGE_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(identity, [
   "overlayCreate",
   "overlayMembership",
+  "overlayInvite",
 ]);
 
 export const PHI_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(identity, [
@@ -31,6 +50,8 @@ export const PHI_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(identi
   "layoutCreateFooter",
   "layoutMembership",
   "layoutMembershipFooter",
+  "layoutInvite",
+  "layoutInviteFooter",
 ]);
 
 /**
@@ -45,4 +66,9 @@ export const PHI_GROUPS_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(identi
   "widgetCreateCommands",
   "widgetMembershipForm",
   "widgetMembershipCommands",
+  "widgetTeamAccessTable",
+  "widgetInvitationsTable",
+  "widgetInviteForm",
+  "widgetInviteCommands",
+  "widgetRequestsTable",
 ]);

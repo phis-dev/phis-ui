@@ -1,0 +1,168 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("../../helpers/phis-server-credentials", () => ({
+  readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
+}));
+
+import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
+import { PHI_VIEWER_ACCESS_ANYONE } from "../../types/access";
+import type { PhiCmsPageNode } from "../../types/cms";
+import { checkPhiPresetTables } from "../../helpers/preset-table-check";
+import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
+import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./user-management/data-providers";
+import {
+  PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS,
+  PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY,
+} from "./user-management/ids";
+import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES } from "./user-management/presets";
+import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS } from "./user-management/forms";
+import { PHI_USER_MANAGEMENT_GRANT_FORMS, PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID } from "./user-management/forms-grant";
+import { PHI_USER_MANAGEMENT_INTRA_ROUTES } from "./user-management/presets-intra";
+import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_DEFINITION } from "./user-management/definition";
+import { PHI_AUTH_RUNTIME_MODULE_ROUTES } from "./auth/presets";
+import { PHI_AUTH_RUNTIME_MODULE_FORMS } from "./auth/forms";
+import {
+  PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS,
+  PHI_TEAM_INVITATION_FORM_ID,
+} from "./auth/team-invitation";
+import { createPhiDefaultAreaRuntimeModuleIds } from "./area-module-defaults";
+
+const page = (path: string, areaMask: number): PhiCmsPageNode => ({
+  id: 41,
+  siteId: 1,
+  areaMask,
+  path,
+  pageType: PhiCmsPageType.Standard,
+  status: PhiCmsStatus.Published,
+  flags: 0,
+  visibilityMask: areaMask,
+  accessPolicy: PHI_VIEWER_ACCESS_ANYONE,
+  titleMsgId: null,
+  descriptionMsgId: null,
+  heroRootLayoutNodeId: null,
+  headerBottomRootLayoutNodeId: null,
+  siderRightRootLayoutNodeId: null,
+  footerTopRootLayoutNodeId: null,
+  drawerRightRootLayoutNodeId: null,
+  contentRootLayoutNodeId: null,
+  layoutConfig: {},
+});
+
+const RUNTIME = { locale: { current: "en" }, site: { key: "site" } } as never;
+
+/** Nothing the Page builder may call: it also runs with no request, when the Presets' texts are collected. */
+function refuseCore() {
+  const fetchMock = vi.fn(async (input: unknown) => {
+    throw new Error(`no Core while the page is built: ${String(input)}`);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+type Widget = { widgetType: string; config: Record<string, unknown> };
+const tables = (widgets: readonly Widget[]) => widgets.filter((widget) => widget.widgetType.endsWith("/table"));
+const resourceOf = (widget: Widget) => (widget.config.source as { resourceKey: string }).resourceKey;
+
+describe("the Users page's access dialog", () => {
+  const route = PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES.find((entry) => entry.presetKey === "admin-users-page")!;
+
+  it("opens one person's access from a row, for whoever reads the list, and filters by an Add-on's ladder", async () => {
+    refuseCore();
+    const tree = await route.loadTree({ page: page("/users", 8), runtime: RUNTIME } as never);
+    expect(checkPhiPresetTreeContract(tree, { forms: PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS })).toEqual([]);
+    expect(checkPhiPresetTables(tree, { dataProviders: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
+    const [users, , access] = tables(tree.contentWidgets as Widget[]);
+    expect(resourceOf(access!)).toBe(PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.access);
+    const features = users!.config.features as { filters: { key: string }[]; actions: { row: { key: string; visibleWhen?: unknown }[] } };
+    expect(features.filters.map((filter) => filter.key)).toEqual(["accountType", "enabled", "ladder", "minLevel"]);
+    // A Maintainer reads a person's access too; what they may change, the rows say.
+    const accessAction = features.actions.row.find((action) => action.key === "access")!;
+    expect(accessAction.visibleWhen).toBeUndefined();
+    // The words a row carries are the Page's, handed to the Provider with the reader's language.
+    expect((access!.config.source as { params: Record<string, unknown> }).params).toMatchObject({
+      locale: "en",
+      words: { none: "None", levels: { editor: "Editor" } },
+    });
+  });
+});
+
+describe("the Staff access page", () => {
+  const route = PHI_USER_MANAGEMENT_INTRA_ROUTES.find((entry) => entry.presetKey === PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY)!;
+
+  it("is a Settings entry of the Internal Area the Module now serves, on by default there", () => {
+    expect(route.area).toBe("intra");
+    expect(route.path).toBe("/settings/staff-access");
+    expect(route.navigation?.[0]).toMatchObject({ navKey: "intra:sidebar", anchor: "settings" });
+    // No policy can say "Manager of some Add-on"; the Page offers only what the viewer may grant on.
+    expect(route.navigation?.[0]?.item.accessPolicy).toBeUndefined();
+    expect(PHI_USER_MANAGEMENT_RUNTIME_MODULE_DEFINITION.eligibleAreas).toContain("intra");
+    expect(createPhiDefaultAreaRuntimeModuleIds("intra")).toContain(PHI_USER_MANAGEMENT_RUNTIME_MODULE_DEFINITION.moduleId);
+  });
+
+  it("is built without Core, lists the holders of a grantable Add-on and the selected person's own grant", async () => {
+    const fetchMock = refuseCore();
+    const tree = await route.loadTree({ page: page("/settings/staff-access", 512), runtime: RUNTIME } as never);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(checkPhiPresetTreeContract(tree, { forms: PHI_USER_MANAGEMENT_GRANT_FORMS })).toEqual([]);
+    expect(checkPhiPresetTables(tree, { dataProviders: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
+    const [holders, access] = tables(tree.contentWidgets as Widget[]);
+    expect([resourceOf(holders!), resourceOf(access!)]).toEqual(["holders", "access"]);
+    const filter = (holders!.config.features as { filters: { key: string; optionsProvider: { params: unknown } }[] }).filters[0]!;
+    expect(filter).toMatchObject({ key: "ladder", optionsProvider: { params: { grantable: true } } });
+    // The grant goes through the Controller, which the Page configures with the Table's params.
+    expect(tree.controllerSettings?.[0]?.config).toMatchObject({ grants: { params: { locale: "en" }, done: "Access granted." } });
+  });
+
+  it("grants from a Form that hands its values on, since Core takes the grant as numbers", async () => {
+    refuseCore();
+    const tree = await route.loadTree({ page: page("/settings/staff-access", 512), runtime: RUNTIME } as never);
+    const form = (tree.contentWidgets as Widget[]).find((widget) => widget.widgetType.endsWith("/form"))!;
+    expect(form.config).toMatchObject({ formId: PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID, execution: { mode: "signal" } });
+    const definition = PHI_USER_MANAGEMENT_GRANT_FORMS.find((entry) => entry.formId === PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID)!;
+    expect(definition.submitHandlerKey).toBeNull();
+    expect(definition.areas).toEqual(["intra"]);
+    // Everything the Form offers depends on the Add-on chosen first.
+    const dependent = definition.descriptor.fields.filter((field) =>
+      field.optionsProvider?.dependencies?.some((dependency) => dependency.valuePath === "ladder"));
+    expect(dependent.map((field) => field.key)).toEqual(["userId", "level", "duties"]);
+  });
+});
+
+describe("the Team invitation page", () => {
+  const route = PHI_AUTH_RUNTIME_MODULE_ROUTES.find((entry) => entry.presetKey === "public-team-invitation-page")!;
+
+  it("answers the address in Core's mail, through the catch-all, in the Public Area", () => {
+    expect(route).toMatchObject({ area: "public", path: "/team-invitation" });
+  });
+
+  it("accepts with the token alone, a write behind a CSRF token, and previews the invitation first", () => {
+    const form = PHI_AUTH_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === PHI_TEAM_INVITATION_FORM_ID)!;
+    expect(form.descriptor.fields.map((field) => field.key)).toEqual(["token"]);
+    expect(PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS).toEqual([
+      expect.objectContaining({ phase: "submit", method: "POST", upstreamPath: "/api/v1/auth/team-invitation/accept", requiresCsrf: true, credentialPolicy: "none" }),
+      expect.objectContaining({ phase: "preview", method: "GET", upstreamPath: "/api/v1/auth/team-invitation", credentialPolicy: "none" }),
+    ]);
+  });
+
+  it("shows the Form only while the preview says the invitation is open, and asks for the link without a token", async () => {
+    refuseCore();
+    const tree = await route.loadTree({ page: page("/team-invitation", 1), runtime: RUNTIME } as never);
+    expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
+    const widgets = tree.contentWidgets as Widget[];
+    const form = widgets.find((widget) => widget.widgetType.endsWith("/form"))!;
+    expect(form.config).toMatchObject({
+      formId: PHI_TEAM_INVITATION_FORM_ID,
+      formConfig: { initialValuesFromQuery: { token: "token" } },
+      visibleWhen: { source: "widget", valuePath: "status", operator: "equals", value: "open" },
+    });
+    expect(widgets.find((widget) => widget.widgetType.endsWith("/form-preview"))!.config).toMatchObject({
+      formId: PHI_TEAM_INVITATION_FORM_ID,
+      tokenParam: "token",
+    });
+  });
+});

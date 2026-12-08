@@ -15,3 +15,15 @@ export {
   readPhiGroupMembershipLevel as normalizePhiGroupMembershipFlags,
   type PhiGroupMembershipFlagValue,
 } from "@phis/contracts/site-groups";
+
+/**
+ * A group's kind (Team 1, Company 2, Project 3), fixed when the group is made: only a Team carries rights
+ * (Core roles, ladder levels and duties for its members). Taken from the contract, never mirrored, for a
+ * Module package that names a kind -- the Support Module's queues are Teams.
+ */
+export {
+  PhiSiteGroupKind,
+  PHI_SITE_GROUP_KIND_OPTIONS,
+  readPhiSiteGroupKind,
+  type PhiSiteGroupKindValue,
+} from "@phis/contracts/site-groups";

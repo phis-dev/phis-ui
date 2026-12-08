@@ -1,6 +1,9 @@
 import type { PhiCmsRoutePresetDescriptor } from "../../../types/cms-module-descriptors";
 import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
-import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID, PHI_USER_MANAGEMENT_USERS_ACCESS_PAGE_PRESET_KEY } from "./ids";
+import {
+  PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+  PHI_USER_MANAGEMENT_USERS_ACCESS_PAGE_PRESET_KEY,
+} from "./ids";
 
 export const PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES = [
   buildPhiSidebarRoutePresetDescriptor({

@@ -1,0 +1,286 @@
+import { PHI_TEXT_SOURCE_PRESET } from "../../../../helpers/text-source";
+import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
+import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
+import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
+import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
+import type { PhiBlockRuntime } from "../../../../types";
+import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import {
+  createPhiUserManagementControllerAddress,
+  PHI_USER_MANAGEMENT_CONTROLLER_INSTANCE_KEY,
+  PHI_USER_MANAGEMENT_CONTROLLER_TYPE,
+} from "../controller/address";
+import { PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_IDS } from "../addresses";
+import { PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_DESCRIPTOR, PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID } from "../forms-grant";
+import { getPhiUserManagementGrantLabels } from "./grants-label-set";
+import { buildPhiGrantSourceParams, buildPhiLadderHoldersTable, buildPhiUserAccessTable } from "./grants-tables";
+
+const SYNTHETIC_STAFF_ACCESS_REGION_IDS = {
+  regionContent: -433,
+} as const;
+
+/**
+ * Where an Add-on's Manager hands out its levels and duties (0.12, K9), in the Internal Area where Add-on
+ * staff work. One Page for every Add-on rather than one per Add-on: the Add-on is chosen in the holders
+ * Table's filter, which offers only those the viewer may grant on (`GET /api/site/grants`,
+ * `grantableLevelMax`) -- the Admin every one, a Manager their own. Somebody who manages none finds an
+ * empty choice and nothing to change; Core refuses every write of theirs anyway.
+ *
+ * Above, everybody on the chosen Add-on; `+` grants a person a level and duties (the grant Form, whose
+ * people are the staff Core offers that Manager). Selecting a person shows their own grant below, where
+ * the level and each duty are changed in the cell they are read in.
+ */
+export async function buildPhiDefaultIntraStaffAccessPageTree({
+  page,
+  runtime,
+}: {
+  page: PhiCmsPageNode;
+  runtime: PhiBlockRuntime;
+}): Promise<PhiResolvedCmsPageTree> {
+  const grants = await getPhiUserManagementGrantLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  const { labels } = grants;
+  const locale = runtime.locale.current;
+  const ids = PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_IDS;
+  const controllerAddress = createPhiUserManagementControllerAddress();
+  const holdersAddress = createPhiSignalAddress("cms", ids.widgets.widgetHolders);
+  const accessAddress = createPhiSignalAddress("cms", ids.widgets.widgetAccess);
+  const formAddress = createPhiSignalAddress("cms", ids.widgets.widgetGrantForm);
+  const overlayAddress = createPhiSignalAddress("cms", ids.overlays.overlayGrant);
+  const nodes = createPhiCmsPresetNodes(page);
+  const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_STAFF_ACCESS_REGION_IDS.regionContent });
+
+  const grantDialog = nodes.dialog({
+    id: ids.overlays.overlayGrant,
+    bodyLayoutNodeId: ids.layouts.layoutGrant,
+    sortOrder: 0,
+    label: "intra-staff-access-grant-modal",
+    body: { form: { descriptor: PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_DESCRIPTOR } },
+    config: {
+      title: labels.grant_title,
+      // Opened afresh each time, so a dialog cancelled half filled starts empty again.
+      mountPolicy: "remount",
+      closeMode: "immediate",
+      openActionKey: "add",
+      signalRoutes: {
+        listens: [{
+          routeKey: "intra-staff-access-grant-open",
+          capabilityId: "open",
+          scope: "page",
+          channel: "action",
+          action: "activate",
+          valueType: "json",
+          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+          receiver: overlayAddress,
+        }, {
+          routeKey: "intra-staff-access-grant-close",
+          capabilityId: "close",
+          scope: "page",
+          channel: "dialog",
+          action: "close",
+          valueType: "none",
+          receiver: overlayAddress,
+        }],
+      },
+    },
+    commands: {
+      footerLayoutNodeId: ids.layouts.layoutGrantFooter,
+      widgetId: ids.widgets.widgetGrantCommands,
+      label: labels.grant_submit,
+      flags: PhiCmsFlags.NoTranslate,
+      config: {
+        key: "intra-staff-access-grant-commands",
+        textSource: PHI_TEXT_SOURCE_PRESET,
+        buttons: [
+          { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: labels.grant_cancel, icon: "close" },
+          { key: "save", emits: [{ capabilityId: "submit", value: null }], label: labels.grant_submit, variant: "primary", icon: "save" },
+        ],
+        signalRoutes: {
+          emits: [{
+            routeKey: "intra-staff-access-grant-cancel",
+            capabilityId: "close",
+            scope: "page",
+            channel: "dialog",
+            action: "close",
+            valueType: "none",
+            receiver: overlayAddress,
+          }, {
+            routeKey: "intra-staff-access-grant-submit",
+            capabilityId: "submit",
+            scope: "page",
+            channel: "submit",
+            action: "activate",
+            valueType: "none",
+            receiver: formAddress,
+          }],
+        },
+      },
+    },
+  });
+
+  return {
+    page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    pageMeta: {
+      title: { msgId: 0, source: "Staff access", value: labels.page_title },
+      description: {
+        msgId: 0,
+        source: "Hand out the levels and duties of the Add-ons you manage.",
+        value: labels.page_description,
+      },
+    },
+    /*
+     * The Controller carries the selected person to the access Table and makes the grant the Form's
+     * values ask for; the grants params are what it sends the grant with.
+     */
+    controllerSettings: [{
+      type: PHI_USER_MANAGEMENT_CONTROLLER_TYPE,
+      instanceKey: PHI_USER_MANAGEMENT_CONTROLLER_INSTANCE_KEY,
+      mountScope: "page",
+      config: {
+        grants: { params: buildPhiGrantSourceParams(grants.words, locale), done: labels.grant_done },
+        signalRoutes: {
+          emits: [
+            {
+              routeKey: "intra-staff-access-controller-access-filters",
+              capabilityId: "accessFilters",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: accessAddress,
+            },
+            { routeKey: "intra-staff-access-controller-holders-reload", capabilityId: "holdersReload", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: holdersAddress },
+            { routeKey: "intra-staff-access-controller-access-reload", capabilityId: "accessReload", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: accessAddress },
+            { routeKey: "intra-staff-access-controller-grant-close", capabilityId: "grantDialogClose", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          ],
+        },
+      },
+    }],
+    overlays: [grantDialog.overlay],
+    regions: [scaffold.region],
+    layoutNodes: [scaffold.layoutNode, ...grantDialog.layouts],
+    contentWidgets: [
+      nodes.widget({
+        id: ids.widgets.widgetHolders,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        sortOrder: 0,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.holders_title,
+        config: {
+          ...buildPhiLadderHoldersTable({ grants, locale }),
+          signalRoutes: {
+            emits: [{
+              // The `+`: the grant dialog opens on it (`openActionKey`).
+              routeKey: "intra-staff-access-holders-action",
+              capabilityId: "actionActivate",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: overlayAddress,
+            }, {
+              routeKey: "intra-staff-access-holders-selection",
+              capabilityId: "selectionChange",
+              scope: "page",
+              channel: "selection",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableSelection,
+              receiver: controllerAddress,
+            }],
+            listens: [{
+              routeKey: "intra-staff-access-holders-reload",
+              capabilityId: "reload",
+              scope: "page",
+              channel: "reload",
+              action: "activate",
+              valueType: "none",
+              receiver: holdersAddress,
+            }],
+          },
+        },
+      }),
+      nodes.widget({
+        id: ids.widgets.widgetAccess,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        // Its own slot: one slot holds one direct node, so the two Tables stack.
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 1,
+        sortOrder: 1,
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.person_title,
+        config: (() => {
+          const table = buildPhiUserAccessTable({ grants, locale, ladderColumn: false, emptyText: labels.person_empty });
+          return {
+            ...table,
+            presentation: { ...table.presentation, title: labels.person_title },
+            signalRoutes: {
+              listens: [{
+                routeKey: "intra-staff-access-person-filter",
+                capabilityId: "filtersChange",
+                scope: "page",
+                channel: "filters",
+                action: "change",
+                valueType: "json",
+                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+                receiver: accessAddress,
+              }, {
+                routeKey: "intra-staff-access-person-reload",
+                capabilityId: "reload",
+                scope: "page",
+                channel: "reload",
+                action: "activate",
+                valueType: "none",
+                receiver: accessAddress,
+              }],
+            },
+          };
+        })(),
+      }),
+      nodes.widget({
+        id: ids.widgets.widgetGrantForm,
+        parentLayoutNodeId: ids.layouts.layoutGrant,
+        typeKey: "form",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        label: labels.grant_title,
+        config: {
+          formId: PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID,
+          formConfig: {},
+          /*
+           * Signal mode: Core takes the grant as numbers, which the Provider shapes; the Controller makes
+           * it and closes the dialog once it took.
+           */
+          execution: { mode: "signal", phase: "submit" },
+          signalRoutes: {
+            emits: [{
+              routeKey: "intra-staff-access-grant-values",
+              capabilityId: "submitValues",
+              scope: "page",
+              channel: "grantValues",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+              receiver: controllerAddress,
+            }],
+            listens: [{
+              routeKey: "intra-staff-access-grant-form-submit",
+              capabilityId: "submit",
+              scope: "page",
+              channel: "submit",
+              action: "activate",
+              valueType: "none",
+              receiver: formAddress,
+            }],
+          },
+        },
+      }),
+      ...grantDialog.widgets,
+    ],
+  };
+}

@@ -1,7 +1,21 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
+import type { PhiTableProviderFieldDefinition } from "../../../types/table-widget";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_GROUPS_RUNTIME_MODULE_ID } from "./ids";
 import { PhiGroupMembershipFlags } from "../../../constants/site-groups";
+import { PHI_SITE_GROUP_KIND_OPTIONS } from "@phis/contracts/site-groups";
+import { PHI_GROUP_INVITATION_STATES } from "./services/group-requests";
+
+/**
+ * A group's kind as an enum holds it, the number as text. Read only: a group's kind is fixed when it is
+ * made (phis-server refuses any way to change it), so no field below lets a cell write it.
+ */
+const PHI_GROUP_KIND_FIELD = {
+  key: "kind",
+  title: "Kind",
+  type: "enum",
+  options: PHI_SITE_GROUP_KIND_OPTIONS.map((option) => ({ value: String(option.value), label: option.label })),
+} satisfies PhiTableProviderFieldDefinition as PhiTableProviderFieldDefinition;
 
 /** The membership levels a person picks from, by their cumulative flag values. */
 const PHI_GROUP_MEMBERSHIP_LEVEL_OPTIONS = [
@@ -65,6 +79,7 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "id", title: "ID", type: "string", required: true },
           { key: "name", title: "Name", type: "string" },
           { key: "key", title: "Key", type: "string" },
+          PHI_GROUP_KIND_FIELD,
           { key: "memberCount", title: "Members", type: "number" },
           { key: "manages", title: "Manages", type: "boolean" },
           {
@@ -157,6 +172,7 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         fields: [
           { key: "id", title: "ID", type: "string", required: true },
           { key: "name", title: "Group", type: "string" },
+          PHI_GROUP_KIND_FIELD,
           {
             key: "membershipFlags",
             title: "Level",
@@ -202,6 +218,17 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         query: { search: false, sorting: "none", pagination: "offset", total: true },
         actions: [
           { key: "refresh", title: "Refresh", scope: "resource" },
+          // A Project of one's own, for a Manager of a Team or a Project: Core makes them its Manager.
+          { key: "create", title: "Create project", scope: "resource", valueType: "json" },
+          // Leaving is the member's own act, open to every member -- a Manager too (phis-server, Welle 3).
+          {
+            key: "leave", title: "Leave", scope: "row",
+            disabledWhen: { match: "any", conditions: [
+              { source: "row", valuePath: "local", operator: "falsy" },
+            ] },
+            intent: "destructive",
+            confirmation: "required",
+          },
           // A Manager runs the team and may end it. Putting one back is not offered here, because a
           // retired group is not in this list any more -- the level that would have allowed it is gone.
           {
@@ -255,6 +282,60 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             key: "delete", title: "Remove", scope: "row",
             disabledWhen: { match: "any", conditions: [
               { source: "row", valuePath: "manageable", operator: "falsy" },
+            ] },
+            intent: "destructive",
+            confirmation: "required",
+          },
+        ],
+      },
+      /*
+       * One group as the Controller reads it when it is selected (`GET /api/site/groups?groupId=`): its
+       * kind and what this viewer may do there (`can`), so the invitation controls are offered only where
+       * Core would take them. No Table lists it.
+       */
+      {
+        resourceKey: "group",
+        title: "Group",
+        rowIdentityPath: "id",
+        recordRead: true,
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          PHI_GROUP_KIND_FIELD,
+          { key: "team", title: "Team", type: "boolean" },
+          { key: "canInvite", title: "May invite", type: "boolean" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+      },
+      /*
+       * Invitations into the selected Team (`/api/site/groups/invitations`), for the Admin and the Team's
+       * Manager. Inviting answers the same whether the address has an account or not; withdrawing takes
+       * only an open one.
+       */
+      {
+        resourceKey: "invitations",
+        title: "Invitations",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "email", title: "Email", type: "string" },
+          { key: "level", title: "Level", type: "enum", options: PHI_GROUP_MEMBERSHIP_LEVEL_OPTIONS },
+          {
+            key: "state",
+            title: "State",
+            type: "enum",
+            options: PHI_GROUP_INVITATION_STATES.map((value) => ({ value, label: value })),
+          },
+          { key: "open", title: "Open", type: "boolean" },
+          { key: "createdAt", title: "Sent", type: "datetime" },
+          { key: "expiresAt", title: "Expires", type: "datetime" },
+        ],
+        query: { search: false, filterFields: ["groupId"], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "invite", title: "Invite", scope: "resource", valueType: "json" },
+          {
+            key: "revoke", title: "Withdraw", scope: "row",
+            disabledWhen: { match: "any", conditions: [
+              { source: "row", valuePath: "open", operator: "falsy" },
             ] },
             intent: "destructive",
             confirmation: "required",

@@ -1,4 +1,10 @@
-import { PhiGroupMembershipFlags } from "../../../../constants/site-groups";
+import { PhiGroupMembershipFlags, PhiSiteGroupKind } from "../../../../constants/site-groups";
+import {
+  PHI_SIGNAL_VALUE_SCHEMAS,
+  type PhiControllerSignalAddress,
+  type PhiSignalAddress,
+  type PhiSignalRouteSet,
+} from "../../../../types/signals";
 import type {
   PhiTableActionDefinition,
   PhiTableColumnDefinition,
@@ -191,5 +197,177 @@ export function buildPhiGroupMembersTable({
         }],
       },
     },
+  };
+}
+
+/** A group's kind as the word the reader knows it by; read only, it is fixed when the group is made. */
+export function buildPhiGroupKindColumn(labels: PhiGroupLabels): PhiTableColumnDefinition {
+  return {
+    key: "kind",
+    fieldKey: "kind",
+    title: labels.kind.column,
+    renderer: "badge",
+    valueMap: {
+      [String(PhiSiteGroupKind.Team)]: labels.kind.team,
+      [String(PhiSiteGroupKind.Company)]: labels.kind.company,
+      [String(PhiSiteGroupKind.Project)]: labels.kind.project,
+    },
+    tagColorMap: {
+      [String(PhiSiteGroupKind.Team)]: "processing",
+      [String(PhiSiteGroupKind.Company)]: "purple",
+      [String(PhiSiteGroupKind.Project)]: "default",
+    },
+    sizing: { mode: "content" },
+  };
+}
+
+/** A condition on the Groups Controller's state, for an action that stands only where Core would take it. */
+function controllerCondition(controllerAddress: PhiControllerSignalAddress, valuePath: string, reason?: string) {
+  return {
+    source: "controller" as const,
+    controllerAddress,
+    valuePath,
+    operator: "truthy" as const,
+    ...(reason ? { reason } : {}),
+  };
+}
+
+/**
+ * The selected Team's invitations, with the `+` that invites into it -- there only where Core lets this
+ * viewer invite (`selectedGroupCanInvite`, the Controller's reading of `group.can.invite`). An open
+ * invitation can be withdrawn; every other state is history.
+ */
+export function buildPhiGroupInvitationsTable({
+  labels,
+  controllerAddress,
+}: {
+  labels: PhiGroupLabels;
+  controllerAddress: PhiControllerSignalAddress;
+}): {
+  source: PhiProviderResourceSource;
+  presentation: PhiTableWidgetPresentation;
+  features: PhiTableWidgetFeatures;
+} {
+  return {
+    source: { providerKey: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table, resourceKey: "invitations" },
+    presentation: {
+      title: labels.invitations.title,
+      description: labels.invitations.description,
+      layout: { mode: "auto", overflowX: "auto" },
+      controlSize: "small",
+      columns: [
+        { key: "email", fieldKey: "email", title: labels.columns.email, sizing: { mode: "fill", minWidth: 200 } },
+        { key: "level", fieldKey: "level", title: labels.columns.level, renderer: "badge", valueMap: buildPhiGroupLevelValueMap(labels), sizing: { mode: "content" } },
+        {
+          key: "state",
+          fieldKey: "state",
+          title: labels.invitations.state,
+          renderer: "badge",
+          valueMap: labels.invitations.states,
+          tagColorMap: { sent: "processing", joined: "success", requested: "warning", approved: "success", declined: "error", revoked: "default", expired: "default" },
+          sizing: { mode: "content" },
+        },
+        { key: "createdAt", fieldKey: "createdAt", title: labels.invitations.created, renderer: "datetime", sizing: { mode: "content" } },
+        { key: "expiresAt", fieldKey: "expiresAt", title: labels.invitations.expires, renderer: "datetime", sizing: { mode: "content" } },
+      ],
+      emptyState: { title: labels.invitations.empty, description: "" },
+      footer: {
+        template: labels.invitations.footer,
+        values: [{ key: "invitations", value: { source: "core", fieldKey: "totalRows" } }],
+        align: "start",
+      },
+    },
+    features: {
+      pagination: { enabled: false, pageSize: 100 },
+      sorting: { mode: "none" },
+      search: { enabled: false },
+      actions: {
+        rowLayout: "compact",
+        toolbar: [{
+          key: "invite",
+          label: labels.invite.title,
+          icon: "antd:mail",
+          display: "icon",
+          mode: "primary",
+          execution: "signal",
+          visibleWhen: controllerCondition(controllerAddress, "selectedGroupCanInvite"),
+        }],
+        row: [{
+          key: "revoke",
+          label: labels.actions.revoke,
+          icon: "antd:stop",
+          display: "icon",
+          mode: "danger",
+          execution: "provider",
+          disabledWhen: { match: "any", conditions: [{ source: "row", valuePath: "open", operator: "falsy", reason: labels.actions.revoke }] },
+          confirm: {
+            title: labels.actions.revokeConfirmTitle,
+            description: labels.actions.revokeConfirmText,
+            okText: labels.actions.revokeConfirmOk,
+            cancelText: labels.actions.removeConfirmCancel,
+          },
+        }],
+      },
+    },
+  };
+}
+
+/**
+ * Whom the invitations Table speaks to: its `+` opens the invite dialog (`openActionKey: "invite"`), it
+ * asks the Controller for the condition its `+` stands on, and it hears the selected Team, a reload after
+ * an invitation went out, and the Controller's condition.
+ */
+export function buildPhiGroupInvitationsTableRoutes(
+  prefix: string,
+  tableAddress: PhiSignalAddress,
+  inviteOverlayAddress: PhiSignalAddress,
+  controllerAddress: PhiControllerSignalAddress,
+): PhiSignalRouteSet {
+  return {
+    emits: [{
+      routeKey: `${prefix}-invite-action`,
+      capabilityId: "actionActivate",
+      scope: "page",
+      channel: "action",
+      action: "activate",
+      valueType: "json",
+      valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+      receiver: inviteOverlayAddress,
+    }, {
+      routeKey: `${prefix}-invitations-condition-request`,
+      capabilityId: "conditionStateRequest",
+      scope: "page",
+      channel: "condition",
+      action: "reload",
+      valueType: "none",
+      receiver: controllerAddress,
+    }],
+    listens: [{
+      routeKey: `${prefix}-invitations-filter`,
+      capabilityId: "filtersChange",
+      scope: "page",
+      channel: "filters",
+      action: "change",
+      valueType: "json",
+      valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+      receiver: tableAddress,
+    }, {
+      routeKey: `${prefix}-invitations-reload`,
+      capabilityId: "reload",
+      scope: "page",
+      channel: "reload",
+      action: "activate",
+      valueType: "none",
+      receiver: tableAddress,
+    }, {
+      routeKey: `${prefix}-invitations-condition-state`,
+      capabilityId: "conditionStateChange",
+      scope: "page",
+      channel: "condition",
+      action: "change",
+      valueType: "json",
+      valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+      receiver: tableAddress,
+    }],
   };
 }

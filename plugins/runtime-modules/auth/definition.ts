@@ -1,3 +1,4 @@
+import { PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS } from "./team-invitation";
 import {
   PHI_AUTH_CONTROLLER_DEFINITION,
 } from "./controller/definition";
@@ -49,7 +50,7 @@ export const PHI_AUTH_RUNTIME_MODULE_DEFINITION = {
   },
   formProviders: {
     fieldTypes: PHI_AUTH_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS,
-    handlers: PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS,
+    handlers: [...PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS, ...PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS],
   },
   dataProviders: PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS,
 } satisfies PhiRuntimeModuleDefinition;

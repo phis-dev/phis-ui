@@ -25,6 +25,8 @@ import {
 } from "../addresses";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import { getPhiUserManagementGrantLabels } from "./grants-label-set";
+import { buildPhiGrantValueMap, buildPhiUserAccessTable } from "./grants-tables";
 
 const SYNTHETIC_ADMIN_USERS_REGION_IDS = {
   regionContent: -431,
@@ -38,15 +40,17 @@ export async function buildPhiDefaultAdminUsersPageTree({
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
   const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
-  const [labels, widgetLabels] = await Promise.all([
+  const [labels, widgetLabels, grants] = await Promise.all([
     getPhiAdminUsersPageLabels(labelOptions),
     getPhiAdminUsersTableWidgetLabels(labelOptions),
+    getPhiUserManagementGrantLabels(labelOptions),
   ]);
   const controllerAddress = createPhiUserManagementControllerAddress();
   const tableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetTable);
   const createFormAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetCreateForm);
   const editFormAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetEditForm);
   const historyTableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetHistoryTable);
+  const accessTableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetAccessTable);
   const readOnlyCondition = {
     source: "controller" as const,
     controllerAddress,
@@ -247,6 +251,19 @@ export async function buildPhiDefaultAdminUsersPageTree({
       "admin-users-history-modal",
       "admin users history modal content",
     ),
+    /*
+     * One person's access (0.12): Core roles with where they come from, and per Add-on the level and the
+     * duties. The Admin changes any own grant, an Add-on's Manager their Add-on up to Editor; a Maintainer
+     * reads. Core roles are changed in the person's record, as before.
+     */
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayAccess,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutAccess,
+      grants.labels.access_title,
+      { size: { width: 980 }, maxSize: { width: "90vw" } },
+      "admin-users-access-modal",
+      "admin users access modal content",
+    ),
   ];
 
   return {
@@ -269,6 +286,17 @@ export async function buildPhiDefaultAdminUsersPageTree({
           emits: [
             ...formWorkflowRoutes,
             { routeKey: "admin-users-controller-history-dialog-open", capabilityId: "historyDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayHistory) },
+            { routeKey: "admin-users-controller-access-dialog-open", capabilityId: "accessDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayAccess) },
+            {
+              routeKey: "admin-users-controller-access-filters",
+              capabilityId: "accessFilters",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: accessTableAddress,
+            },
             {
               routeKey: "admin-users-controller-edit-record",
               capabilityId: "editRecordOpen",
@@ -346,8 +374,9 @@ export async function buildPhiDefaultAdminUsersPageTree({
                 tagColorMap: { staff: "error", customer: "warning" },
               },
               {
+                // What the person holds with their Teams; their own roles are what the edit Form saves.
                 key: "roleTags",
-                fieldKey: "roleTags",
+                fieldKey: "effectiveRoleTags",
                 title: widgetLabels.columns.roles,
                 renderer: "tags",
                 sizing: { mode: "content" },
@@ -400,6 +429,19 @@ export async function buildPhiDefaultAdminUsersPageTree({
                   { value: "disabled", label: widgetLabels.enabledOptions.disabled },
                 ],
               },
+              {
+                key: "ladder",
+                type: "select",
+                label: grants.labels.ladder_filter,
+                description: grants.labels.ladder_filter_hint,
+                optionsProvider: { providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderOptions },
+              },
+              {
+                key: "minLevel",
+                type: "select",
+                label: grants.labels.min_level_filter,
+                options: ["1", "3", "7", "15"].map((value) => ({ value, label: buildPhiGrantValueMap(grants.words)[value]! })),
+              },
             ],
             pagination: { enabled: true, pageSize: 20, pageSizes: [10, 20, 50, 100] },
             sorting: { mode: "single", defaultSorts: [{ key: "createdAt", direction: "descending" }] },
@@ -420,6 +462,14 @@ export async function buildPhiDefaultAdminUsersPageTree({
                   key: "history",
                   label: widgetLabels.actions.history,
                   icon: "history",
+                  display: "icon",
+                  execution: "signal",
+                  disabledWhen: controllerLoadingCondition,
+                },
+                {
+                  key: "access",
+                  label: grants.labels.access_action,
+                  icon: "antd:safety-certificate",
                   display: "icon",
                   execution: "signal",
                   disabledWhen: controllerLoadingCondition,
@@ -650,6 +700,36 @@ export async function buildPhiDefaultAdminUsersPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
               receiver: historyTableAddress,
+            }],
+          },
+        },
+      }),
+      nodes.widget({
+        id: PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetAccessTable,
+        parentLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutAccess,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        sortOrder: 0,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: "admin users access table",
+        config: {
+          ...buildPhiUserAccessTable({
+            grants,
+            locale: runtime.locale.current,
+            ladderColumn: true,
+            emptyText: grants.labels.access_empty,
+          }),
+          signalRoutes: {
+            listens: [{
+              routeKey: "admin-users-access-filter",
+              capabilityId: "filtersChange",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: accessTableAddress,
             }],
           },
         },

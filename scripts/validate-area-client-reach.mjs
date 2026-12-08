@@ -225,7 +225,8 @@ const moduleDirectories = new Set(
 function readContributedModuleDirectories(contributionFile) {
   const directories = new Set();
   const { code } = readSource(path.join(repositoryRoot, contributionFile));
-  for (const match of code.matchAll(/from\s*["']\.\.\/([a-z-]+)\/server["']/g)) {
+  // `server.ts`, or `server-<area>.ts` where a Module contributes each Area only what that Area shows.
+  for (const match of code.matchAll(/from\s*["']\.\.\/([a-z-]+)\/server(?:-[a-z]+)?["']/g)) {
     directories.add(match[1]);
   }
   return directories;

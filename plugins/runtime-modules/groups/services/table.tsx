@@ -8,12 +8,13 @@ import {
   readPhiPositiveInteger,
   readPhiTableRows,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
-import { normalizePhiGroupMembershipFlags } from "../../../../constants/site-groups";
+import { normalizePhiGroupMembershipFlags, PhiSiteGroupKind } from "../../../../constants/site-groups";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
   type PhiTableProviderQueryRequest,
   type PhiTableProviderQueryResult,
+  type PhiTableProviderRecordRequest,
 } from "../../../../types/table-widget";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { PHI_GROUPS_OPTIONS_REVISION } from "../services/options-revision";
@@ -22,6 +23,14 @@ import {
   readPhiTableProviderResponse,
   type ReadPhiTableProviderResponseOptions,
 } from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { fetchPhiGrantViewerUserId } from "../../viewer-user-id";
+import {
+  readPhiGroupEditableFlag,
+  readPhiGroupInvitationRows,
+  readPhiSelectedGroupAbilities,
+  shapePhiGroupCreateBody,
+  shapePhiGroupInvitationBody,
+} from "./group-requests";
 
 /*
  * The Site-session administration surface. `groups:v1` is the capability a Module speaks to; this is
@@ -32,6 +41,7 @@ import {
  * group on the Site and needs Maintainer or Admin; the bare route is the groups this actor is in.
  */
 const API_PATH = "/api/site/groups";
+const INVITATIONS_PATH = "/api/site/groups/invitations";
 // Administration is the one surface that asks for retired groups: the key stays taken, so the place
 // that reports a name collision has to be able to show what is holding the name.
 const SITE_SCOPE_PARAMS = { scope: "site", includeRetired: "1" };
@@ -80,6 +90,8 @@ async function loadGroupRows(
 const withStringLevel = (row: Record<string, unknown>) => ({
   ...row,
   membershipFlags: String(row.membershipFlags),
+  // The kind is an enum as well; a group without a known one shows none rather than a guess.
+  kind: typeof row.kind === "number" ? String(row.kind) : null,
   state: row.retired === true ? "retired" : "active",
 });
 
@@ -114,10 +126,36 @@ async function loadGroupMembers({
   return { rows, total: readTotal(result) };
 }
 
+/** The selected Team's invitations; a group that is no Team, or one this viewer may not invite into, has none to show. */
+async function loadInvitations({ query, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const groupId = readPhiPositiveInteger(query.filters?.groupId);
+  if (!groupId) return { rows: [], total: 0 };
+  const response = await fetch(`${INVITATIONS_PATH}?groupId=${groupId}`, createPhiTableProviderRequestInit(signal));
+  if (response.status === 403 || response.status === 409) return { rows: [], total: 0 };
+  const rows = readPhiGroupInvitationRows(await readPhiTableProviderResponse<unknown>(response, RESPONSE_OPTIONS));
+  return { rows, total: rows.length };
+}
+
+/** One group as the Controller reads it on selection: its kind and whether this viewer may invite into it. */
+async function readGroupRecord({ resourceKey, rowIdentity, signal }: PhiTableProviderRecordRequest) {
+  const groupId = readPhiPositiveInteger(rowIdentity);
+  if (resourceKey !== "group" || !groupId) {
+    throw new PhiTableProviderError("invalid-query", "Reading a group needs the group.");
+  }
+  const result = await readPhiTableProviderResponse<{ group?: unknown }>(
+    await fetch(`${API_PATH}?groupId=${groupId}&page=1&pageSize=1`, createPhiTableProviderRequestInit(signal)),
+    RESPONSE_OPTIONS,
+  );
+  const group = isPhiRecord(result?.group) ? result.group : null;
+  const abilities = readPhiSelectedGroupAbilities(group);
+  return { id: String(groupId), kind: typeof group?.kind === "number" ? String(group.kind) : null, ...abilities };
+}
+
 async function queryGroupsTable(request: PhiTableProviderQueryRequest) {
   if (request.resourceKey === "groups") return loadGroupRows(request, SITE_SCOPE_PARAMS);
   if (request.resourceKey === "myGroups") return loadGroupRows(request, {});
   if (request.resourceKey === "groupMembers") return loadGroupMembers(request);
+  if (request.resourceKey === "invitations") return loadInvitations(request);
   throw new PhiTableProviderError(
     "resource-not-found",
     `Unknown Groups resource "${request.resourceKey}".`,
@@ -130,31 +168,87 @@ async function queryGroupsTable(request: PhiTableProviderQueryRequest) {
  * one request; a missing one is what this removes -- and no caller has to work out which lists a
  * particular write touched.
  */
+async function mutateInvitations(request: PhiTableProviderMutationRequest) {
+  if (request.kind !== "action") {
+    throw new PhiTableProviderError("mutation-not-supported", "Invitations take actions only.");
+  }
+  const init = createPhiTableProviderRequestInit(request.signal);
+  if (request.actionKey === "invite") {
+    const value = isPhiRecord(request.actionValue) ? request.actionValue : null;
+    const body = shapePhiGroupInvitationBody(value?.values, value?.groupId);
+    if (!body) throw new PhiTableProviderError("invalid-action-value", "invalid_invitation");
+    // The answer is `{ status: "sent" }` whatever the address is; there is nothing else to read from it.
+    await readPhiTableProviderResponse<ApiResponse>(await fetch(INVITATIONS_PATH, {
+      ...init,
+      method: "POST",
+      headers: { ...init.headers, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }), RESPONSE_OPTIONS);
+    return { status: "accepted" as const, invalidation: "view" as const };
+  }
+  if (request.actionKey === "revoke") {
+    const id = readPhiPositiveInteger(request.rowIdentity);
+    // Core names the Team beside the invitation (`?groupId=&id=`), so one Team's Manager reaches only its own.
+    const groupId = readPhiPositiveInteger(request.query.filters?.groupId);
+    if (!id || !groupId) throw new PhiTableProviderError("invalid-query", "Withdrawing needs the Team and the invitation.");
+    await readPhiTableProviderResponse<ApiResponse>(
+      await fetch(`${INVITATIONS_PATH}?groupId=${groupId}&id=${id}`, { ...init, method: "DELETE" }),
+      RESPONSE_OPTIONS,
+    );
+    return { status: "accepted" as const, invalidation: "view" as const };
+  }
+  throw new PhiTableProviderError("action-not-supported", `Unsupported invitation action "${request.actionKey}".`);
+}
+
 async function mutateGroups(request: PhiTableProviderMutationRequest) {
   const init: RequestInit = createPhiTableProviderRequestInit(request.signal);
 
-  if (request.resourceKey === "groups" && request.kind === "action") {
+  if ((request.resourceKey === "groups" || request.resourceKey === "myGroups") && request.kind === "action") {
     if (request.actionKey === "refresh") {
       return { status: "accepted" as const, invalidation: "view" as const };
     }
+    /*
+     * Creating states the kind as the number Core reads (`kind` 1, 2, 3); the Form's choice holds it as
+     * text. The App's list creates a Project and nothing else, so it names the kind itself.
+     */
     if (request.actionKey === "create") {
-      if (!isPhiRecord(request.actionValue)) {
-        throw new PhiTableProviderError("invalid-action-value", "Create action requires a key and a name.");
+      const body = shapePhiGroupCreateBody(
+        request.actionValue,
+        request.resourceKey === "myGroups" ? PhiSiteGroupKind.Project : null,
+      );
+      if (!body) {
+        throw new PhiTableProviderError("invalid-action-value", "Create action requires a key, a name and a kind.");
       }
       await readPhiTableProviderResponse<ApiResponse>(
         await fetch(API_PATH, {
           ...init,
           method: "POST",
           headers: { ...init.headers, "content-type": "application/json" },
-          body: JSON.stringify(request.actionValue),
+          body: JSON.stringify(body),
         }),
         RESPONSE_OPTIONS,
       );
       PHI_GROUPS_OPTIONS_REVISION.bump();
       return { status: "accepted" as const, invalidation: "view" as const };
     }
-    // The row actions fall through: both group resources share one implementation below.
+    // Leaving: deleting one's own membership, which Core takes from every member of a group.
+    if (request.actionKey === "leave" && request.resourceKey === "myGroups") {
+      const groupId = readPhiPositiveInteger(request.rowIdentity);
+      const userId = await fetchPhiGrantViewerUserId();
+      if (!groupId || !userId) {
+        throw new PhiTableProviderError("invalid-query", "Leaving a group needs the group and the signed-in account.");
+      }
+      await readPhiTableProviderResponse<ApiResponse>(
+        await fetch(`${API_PATH}?groupId=${groupId}&userId=${userId}`, { ...init, method: "DELETE" }),
+        RESPONSE_OPTIONS,
+      );
+      PHI_GROUPS_OPTIONS_REVISION.bump();
+      return { status: "accepted" as const, invalidation: "view" as const };
+    }
+    // The other row actions fall through: both group resources share one implementation below.
   }
+
+  if (request.resourceKey === "invitations") return mutateInvitations(request);
 
   if (request.resourceKey === "groups" || request.resourceKey === "myGroups") {
     /*
@@ -196,11 +290,9 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
      * turning one on may have turned the other on, and the cell would otherwise keep showing what the
      * caller proposed instead of what Core wrote.
      */
-    const EDITABLE_GROUP_FLAGS = ["showMemberCompany", "threads", "crossGroupThreads"] as const;
-    // The kind first: only a field mutation has a `fieldKey` to look up at all.
-    const fieldKey = request.kind === "field"
-      ? EDITABLE_GROUP_FLAGS.find((key) => key === request.fieldKey)
-      : undefined;
+    // The kind first: only a field mutation has a `fieldKey` to look up at all. A group's own `kind` is
+    // never among them -- it is fixed when the group is made.
+    const fieldKey = request.kind === "field" ? readPhiGroupEditableFlag(request.fieldKey) ?? undefined : undefined;
     if (request.kind !== "field" || !fieldKey) {
       throw new PhiTableProviderError(
         "mutation-not-supported",
@@ -279,9 +371,13 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
 const resources = PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS
   .find((descriptor) => descriptor.key === PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table)?.resources ?? [];
 
-export const PhiGroupsTableProviderClient = createPhiTableProviderClient({
+/** The Provider as it is registered, apart from its Client so its requests can be tested without React. */
+export const PHI_GROUPS_TABLE_PROVIDER_REGISTRATION = {
   key: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table,
   resources,
   query: queryGroupsTable,
+  readRecord: readGroupRecord,
   mutate: mutateGroups,
-});
+};
+
+export const PhiGroupsTableProviderClient = createPhiTableProviderClient(PHI_GROUPS_TABLE_PROVIDER_REGISTRATION);

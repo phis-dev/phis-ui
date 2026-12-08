@@ -25,6 +25,7 @@ const PUBLIC_AUTH_PRESET_KEYS = [
   "public-login-page",
   "public-confirm-page",
   "public-reset-password-page",
+  "public-team-invitation-page",
   "public-logout-page",
 ] as const;
 

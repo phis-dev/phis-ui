@@ -2,7 +2,11 @@ import type { PhiCmsRoutePresetDescriptor } from "../../../types/cms-module-desc
 import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
 import { PHI_GROUPS_RUNTIME_MODULE_ID } from "./ids";
 
-export const PHI_GROUPS_RUNTIME_MODULE_ROUTES = [
+/*
+ * One file per Area: what an Area's contribution imports is all it carries, so the App's Groups page
+ * brings none of the administration (`presets-app.ts`, `server-app.ts`). The Builder merges both.
+ */
+export const PHI_GROUPS_ADMIN_ROUTES = [
   buildPhiSidebarRoutePresetDescriptor({
     area: "admin",
     anchor: "main",
@@ -18,20 +22,5 @@ export const PHI_GROUPS_RUNTIME_MODULE_ROUTES = [
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-admin-groups-page-tree")
         .then((module) => module.buildPhiDefaultAdminGroupsPageTree({ page, runtime })),
-  }),
-  buildPhiSidebarRoutePresetDescriptor({
-    area: "app",
-    anchor: "main",
-    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
-    presetKey: "app-groups-page",
-    title: "Groups",
-    // Anyone signed in: the page answers "which groups am I in and what may I do there", and having no
-    // group is an answer rather than a reason to hide the page.
-    path: "/groups",
-    itemKey: "@phis/ui/modules/groups/nav/app/groups",
-    icon: "antd:block",
-    loadTree: ({ page, runtime }) =>
-      import("./trees/phi-default-app-groups-page-tree")
-        .then((module) => module.buildPhiDefaultAppGroupsPageTree({ page, runtime })),
   }),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

@@ -1,7 +1,7 @@
 import { createPhiCommonRuntimeModuleServerAreaContributions } from "./common";
 import { createPhiAvatarRuntimeModuleServerAreaContribution } from "../avatar/server";
 import { createPhiDashboardRuntimeModuleServerAreaContribution } from "../dashboard/server";
-import { createPhiGroupsRuntimeModuleServerAreaContribution } from "../groups/server";
+import { createPhiGroupsRuntimeModuleServerAreaContribution } from "../groups/server-app";
 import { createPhiAuthRuntimeModuleServerAreaContribution } from "../auth/server";
 import { createPhiVideoRuntimeModuleServerAreaContribution } from "../video/server";
 import { createPhiSearchRuntimeModuleServerAreaContribution } from "../search/server";

@@ -125,7 +125,9 @@ describe("the first-party sidebars", () => {
       "Customer file",
       "Product directory",
       "Conversations",
-      // Its Settings container hides until a Module hangs an entry under it.
+      // User Management's Staff access page, where an Add-on's Manager hands out its levels (0.12).
+      "Settings",
+      "  Staff access",
       "Admin",
     ]);
     /*

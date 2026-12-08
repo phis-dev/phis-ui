@@ -1,20 +1,16 @@
 import { createPhiFormLabelSetLoader } from "../../../components/forms/shared-form-loaders";
 import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID } from "../../../plugins/runtime-modules/user-management/ids";
-import type {
-  PhiFormDescriptor,
-  PhiFormHandlerProviderDescriptor,
-  PhiRuntimeValueCondition,
-} from "../../../types";
+import type { PhiFormDescriptor, PhiRuntimeValueCondition } from "../../../types";
 import { createPhiFormId } from "../../../types/form-id";
 import { PHI_SHARED_PACKAGE_NAME } from "../../../types/signals";
 import {
   PHI_FORM_FIELD_PROVIDER_KEYS,
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
-  createPhiSharedFormProviderKey,
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
 import { createPhiUserManagementControllerAddress } from "./controller/address";
+import { PHI_USER_MANAGEMENT_FORM_HANDLER_KEYS, PHI_USER_MANAGEMENT_USERS_ACCESS_RETENTION_HANDLER_KEY } from "./form-handlers";
 import { phiFormLabel as label, phiFormRequired as required } from "../../../components/forms/form-descriptor-text";
 
 export const PHI_USER_MANAGEMENT_FORM_IDS = {
@@ -23,12 +19,6 @@ export const PHI_USER_MANAGEMENT_FORM_IDS = {
   usersAccessRetention: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "user-management/users-access-retention"),
 } as const;
 
-const PHI_USER_MANAGEMENT_FORM_HANDLER_KEYS = {
-  create: "site.user-management.create",
-  edit: "site.user-management.edit",
-} as const;
-
-const PHI_USER_MANAGEMENT_USERS_ACCESS_RETENTION_HANDLER_KEY = "site.user-management.users-access-retention";
 
 const LABEL_SET_KEY = "@phis/ui/modules/user-management/labels/forms" as const;
 const controllerAddress = createPhiUserManagementControllerAddress();
@@ -270,35 +260,3 @@ export const PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS = [
     loadLabels: loadUsersAccessRetentionLabels,
   }),
 ] as const;
-
-export const PHI_USER_MANAGEMENT_FORM_HANDLER_PROVIDER_DESCRIPTORS = [...Object.entries(
-  PHI_USER_MANAGEMENT_FORM_HANDLER_KEYS,
-).map(([key, handlerKey]) => ({
-  key: createPhiSharedFormProviderKey("handler", `user-management-${key}`),
-  ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
-  title: `User Management ${key}`,
-  phase: "submit",
-  handlerKey,
-  category: "site",
-  transport: "relay",
-  method: key === "edit" ? "PUT" : "POST",
-  endpointKey: null,
-  upstreamPath: "/api/site/admin/users",
-  csrfPath: null,
-  requiresCsrf: false,
-  credentialPolicy: "site-session",
-}) as const), {
-  key: createPhiSharedFormProviderKey("handler", "user-management-users-access-retention"),
-  ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
-  title: "Access log retention",
-  phase: "submit",
-  handlerKey: PHI_USER_MANAGEMENT_USERS_ACCESS_RETENTION_HANDLER_KEY,
-  category: "site",
-  transport: "relay",
-  method: "PUT",
-  endpointKey: null,
-  upstreamPath: "/api/site/admin/users-access/retention",
-  csrfPath: null,
-  requiresCsrf: false,
-  credentialPolicy: "site-session",
-} as const] satisfies readonly PhiFormHandlerProviderDescriptor[];

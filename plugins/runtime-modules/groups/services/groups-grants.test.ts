@@ -1,0 +1,200 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PhiBaseRole } from "@phis/contracts/access";
+import { PhiGroupMembershipFlags, PhiSiteGroupKind } from "@phis/contracts/site-groups";
+
+import type { PhiGrantLadder, PhiGrantWords } from "../../ladder-grants";
+import { projectPhiTeamAccessRows } from "../../ladder-grants-team";
+import {
+  readPhiGroupInvitationRows,
+  readPhiSelectedGroupAbilities,
+  shapePhiGroupCreateBody,
+  shapePhiGroupInvitationBody,
+} from "./group-requests";
+import { readPhiGroupsControllerRefusal } from "../controller/refusal";
+
+const words: PhiGrantWords = {
+  levels: { member: "Member", author: "Author", editor: "Editor", manager: "Manager" },
+  none: "None",
+  granted: "Granted",
+  notGranted: "Not granted",
+  level: "Highest level",
+  personal: "Personal",
+  team: "Team %1 (%2)",
+  roles: {
+    admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
+    publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
+  },
+  errors: { failed: "The change was not saved.", self: "Not on yourself.", not_a_team: "Only a Team." },
+};
+
+const ladder = (grantableLevelMax: number, key = "@phis/shop"): PhiGrantLadder => ({
+  ladder: key,
+  sourceLocale: "en",
+  duties: [{ bit: 0, label: "Invoicing", description: "Sells on invoice." }],
+  grantableLevelMax,
+});
+
+const team = {
+  groupId: 7,
+  coreRoleFlags: PhiBaseRole.Accountant,
+  ladders: [{ ladder: "@phis/shop" as const, maxLevel: PhiGroupMembershipFlags.Editor, duties: [] }],
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+describe("Team access, as each viewer is offered it", () => {
+  const editable = (rows: ReturnType<typeof projectPhiTeamAccessRows>) =>
+    Object.fromEntries(rows.map((row) => [row.key, row.editable]));
+
+  it("lets the Admin change the Team's Core roles and every ladder", () => {
+    const rows = editable(projectPhiTeamAccessRows({ team, ladders: [ladder(15), ladder(15, "@phis/licenses")], words }));
+    expect(rows["role:accountant"]).toBe(true);
+    // A Team never carries Admin or Maintainer, so they are not even rows.
+    expect(rows["role:admin"]).toBeUndefined();
+    expect(rows["role:maintainer"]).toBeUndefined();
+    expect(rows["level:@phis/shop"]).toBe(true);
+    expect(rows["level:@phis/licenses"]).toBe(true);
+  });
+
+  it("lets an Add-on's Manager change their own ladder only, never Core roles", () => {
+    const rows = editable(projectPhiTeamAccessRows({ team, ladders: [ladder(7), ladder(0, "@phis/licenses")], words }));
+    expect(rows["role:accountant"]).toBe(false);
+    expect(rows["level:@phis/shop"]).toBe(true);
+    expect(rows["duty:@phis/shop:0"]).toBe(true);
+    expect(rows["level:@phis/licenses"]).toBe(false);
+    // A duty sits beside a Team level: on a ladder the Team holds nothing on, there is nothing to add it to.
+    expect(rows["duty:@phis/licenses:0"]).toBe(false);
+  });
+
+  it("shows a Maintainer and a Team's own Manager what the Team carries, changeable nowhere", () => {
+    const rows = projectPhiTeamAccessRows({ team, ladders: [ladder(0)], words });
+    expect(rows.every((row) => !row.editable && row.valueOptions.length === 0)).toBe(true);
+    expect(rows.find((row) => row.key === "role:accountant")?.value).toBe("on");
+    expect(rows.find((row) => row.key === "level:@phis/shop")?.value).toBe("7");
+  });
+});
+
+describe("the invitation controls", () => {
+  it("stand only for a Team whose `can.invite` Core answered for this viewer", () => {
+    // A Team's Manager, or the Admin.
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: true } }))
+      .toEqual({ team: true, canInvite: true });
+    // A Maintainer looks after Teams without inviting into them.
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: false } }))
+      .toEqual({ team: true, canInvite: false });
+    // Only a Team takes invitations, whatever else a group says.
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Company, can: { invite: true } }))
+      .toEqual({ team: false, canInvite: false });
+    expect(readPhiSelectedGroupAbilities({ kind: 9, can: { invite: true } })).toEqual({ team: false, canInvite: false });
+    expect(readPhiSelectedGroupAbilities(null)).toEqual({ team: false, canInvite: false });
+  });
+
+  it("reads invitation states and offers Withdraw only while one is open", () => {
+    const rows = readPhiGroupInvitationRows({
+      invitations: [
+        { id: 1, email: "a@example.org", level: 1, state: "sent", invitedByUserId: 2, createdAt: "2026-12-08T10:00:00Z", expiresAt: "2026-12-15T10:00:00Z" },
+        { id: 2, email: "b@example.org", level: 7, state: "requested", invitedByUserId: 2, createdAt: null, expiresAt: null },
+        { id: 3, email: "c@example.org", level: 3, state: "expired" },
+        { id: 4, email: "d@example.org", level: 3, state: "lost-in-the-post" },
+      ],
+    });
+    expect(rows.map((row) => [row.id, row.state, row.open, row.level])).toEqual([
+      ["1", "sent", true, "1"],
+      ["2", "requested", false, "7"],
+      ["3", "expired", false, "3"],
+    ]);
+  });
+
+  it("sends an invitation as Core reads it: numbers, a level up to Editor", () => {
+    expect(shapePhiGroupInvitationBody({ email: " x@example.org ", level: "3" }, 12))
+      .toEqual({ groupId: 12, email: "x@example.org", level: 3 });
+    expect(shapePhiGroupInvitationBody({ email: "x@example.org", level: "15" }, 12)).toBeNull();
+    expect(shapePhiGroupInvitationBody({ email: "x@example.org", level: "2" }, 12)).toBeNull();
+    expect(shapePhiGroupInvitationBody({ email: "", level: "1" }, 12)).toBeNull();
+    expect(shapePhiGroupInvitationBody({ email: "x@example.org", level: "1" }, null)).toBeNull();
+  });
+
+  it("tells a refusal in the Page's words and never shows Core's code", () => {
+    expect(readPhiGroupsControllerRefusal(new Error("not_a_team"), words.errors)).toBe("Only a Team.");
+    expect(readPhiGroupsControllerRefusal(new Error("whatever_else"), words.errors)).toBe("The change was not saved.");
+  });
+});
+
+describe("creating a group", () => {
+  it("states the kind as the number Core reads", () => {
+    expect(shapePhiGroupCreateBody({ key: "support", name: "Support", kind: "1" }))
+      .toEqual({ key: "support", name: "Support", kind: 1 });
+    expect(shapePhiGroupCreateBody({ key: "support", name: "Support", kind: "4" })).toBeNull();
+    expect(shapePhiGroupCreateBody({ key: "support", name: "Support" })).toBeNull();
+    // The App creates Projects and nothing else, whatever the values say.
+    expect(shapePhiGroupCreateBody({ key: "p", name: "P", kind: "1" }, PhiSiteGroupKind.Project))
+      .toEqual({ key: "p", name: "P", kind: 3 });
+  });
+});
+
+describe("the Groups Provider", () => {
+  const signal = new AbortController().signal;
+
+  it("never writes a group's kind, which is fixed when the group is made", async () => {
+    const fetch = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    for (const resourceKey of ["groups", "myGroups"]) {
+      await expect(provider.mutate({
+        kind: "field", resourceKey, rowIdentity: "7", fieldKey: "kind", originalValue: "1", proposedValue: "2", signal,
+      } as never)).rejects.toMatchObject({ code: "mutation-not-supported" });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    const kind = provider.resources.find((resource) => resource.resourceKey === "groups")
+      ?.fields.find((field) => field.key === "kind");
+    expect(kind && "mutable" in kind ? kind.mutable : undefined).toBeUndefined();
+  });
+
+  it("creates with the kind as a number", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return json({ group: { id: 3 } });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    await provider.mutate({
+      kind: "action", resourceKey: "groups", actionKey: "create", query: {}, signal,
+      actionValue: { key: "accounting", name: "Accounting", kind: "1" },
+    } as never);
+    expect(fetch.mock.calls[0]![0]).toBe("/api/site/groups");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ key: "accounting", name: "Accounting", kind: 1 });
+  });
+
+  it("withdraws an invitation by its Team and id", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return json({ id: 4, state: "revoked" });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    await provider.mutate({ kind: "action", resourceKey: "invitations", actionKey: "revoke", rowIdentity: "4", query: { filters: { groupId: 3 } }, signal } as never);
+    expect(fetch.mock.calls[0]![0]).toBe("/api/site/groups/invitations?groupId=3&id=4");
+    expect(fetch.mock.calls[0]![1]?.method).toBe("DELETE");
+  });
+
+  it("leaves a group as the signed-in account", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void init;
+      return url === "/api/auth/me" ? json({ user: { id: 42 } }) : json({});
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    await provider.mutate({ kind: "action", resourceKey: "myGroups", actionKey: "leave", rowIdentity: "7", query: {}, signal } as never);
+    const leave = fetch.mock.calls.find(([, init]) => init?.method === "DELETE");
+    expect(leave?.[0]).toBe("/api/site/groups?groupId=7&userId=42");
+  });
+});

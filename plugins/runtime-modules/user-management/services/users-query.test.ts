@@ -27,4 +27,14 @@ describe("the users route's query", () => {
     expect(params.has("addonId")).toBe(false);
     expect(params.has("addonRole")).toBe(false);
   });
+
+  it("narrows to an Add-on's ladder and a lowest level, and drops a level without a ladder", () => {
+    expect(Object.fromEntries(buildPhiUserManagementUsersQueryParams({
+      filters: { ladder: "@phis/shop", minLevel: "7" },
+    }))).toMatchObject({ ladder: "@phis/shop", minLevel: "7" });
+    const withoutLadder = buildPhiUserManagementUsersQueryParams({ filters: { minLevel: "7" } });
+    expect(withoutLadder.has("minLevel")).toBe(false);
+    const unknownLevel = buildPhiUserManagementUsersQueryParams({ filters: { ladder: "@phis/shop", minLevel: "5" } });
+    expect(unknownLevel.has("minLevel")).toBe(false);
+  });
 });

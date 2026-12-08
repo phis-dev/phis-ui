@@ -3,6 +3,7 @@ import { definePhiRuntimeModuleServerAreaContribution } from "../area-contributi
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_DEFINITION } from "./definition";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES } from "./presets";
 
+/** The Admin Area's User Management. The Internal Area's is `server-intra.ts`; the Builder merges both. */
 export const PHI_USER_MANAGEMENT_RUNTIME_MODULE_SERVER_AREA_CONTRIBUTION =
   definePhiRuntimeModuleServerAreaContribution({
     moduleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_DEFINITION.moduleId,

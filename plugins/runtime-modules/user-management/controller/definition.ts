@@ -1,4 +1,5 @@
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
+import { isPhiRecord } from "../../../../helpers/is-record";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
   readPhiSignalRouteSet,
@@ -13,7 +14,21 @@ import { PHI_USER_MANAGEMENT_CONTROLLER_KEY,
  */
 export type PhiUserManagementControllerConfig = {
   signalRoutes: PhiSignalRouteSet | null;
+  /**
+   * The Staff access page's grant workflow: the params its grants Table hands the Provider (the reader's
+   * words and language), which a grant the Controller makes from the Form's values is sent with, and the
+   * sentence said once it took. Null on a Page without the workflow.
+   */
+  grants: { params: Record<string, unknown>; done: string } | null;
 };
+
+function readGrantsConfig(raw: unknown): PhiUserManagementControllerConfig["grants"] {
+  if (raw == null) return null;
+  if (!isPhiRecord(raw) || !isPhiRecord(raw.params) || typeof raw.done !== "string") {
+    throw new Error("The User Management Controller's grants config needs params and a done sentence.");
+  }
+  return { params: raw.params as Record<string, unknown>, done: raw.done };
+}
 
 /*
  * Which workflow a signal belongs to is said by its channel, not by who sent it. The create and edit
@@ -85,6 +100,18 @@ export const PHI_USER_MANAGEMENT_RUNTIME_CONTROLLER_DEFINITION = {
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
       },
       { id: "usersReload", action: "activate", valueType: "none" },
+      // One person's access: the dialog on the Users page, and the Table it holds (or the Staff access page's).
+      { id: "accessDialogOpen", action: "activate", valueType: "none" },
+      {
+        id: "accessFilters",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+      },
+      // The Staff access page: a grant made from the Form's values reloads both Tables and closes its dialog.
+      { id: "holdersReload", action: "activate", valueType: "none" },
+      { id: "accessReload", action: "activate", valueType: "none" },
+      { id: "grantDialogClose", action: "close", valueType: "none" },
       {
         id: "conditionStateChange",
         action: "change",
@@ -102,11 +129,26 @@ export const PHI_USER_MANAGEMENT_RUNTIME_CONTROLLER_DEFINITION = {
       },
       ...workflowListens,
       { id: "overlayState", channel: "state", action: "change", valueType: "boolean" },
+      {
+        id: "grantValues",
+        channel: "grantValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
+      {
+        id: "holderSelection",
+        channel: "selection",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableSelection,
+      },
       { id: "conditionStateRequest", channel: "condition", action: "reload", valueType: "none" },
     ],
   },
-  defaultConfig: { signalRoutes: null },
+  defaultConfig: { signalRoutes: null, grants: null },
   parseConfig: (raw: Record<string, unknown>): PhiUserManagementControllerConfig => ({
     signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    grants: readGrantsConfig(raw.grants),
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiUserManagementControllerConfig>;

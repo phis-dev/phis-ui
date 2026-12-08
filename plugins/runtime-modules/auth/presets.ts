@@ -10,13 +10,14 @@ import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 
 /**
- * The four Pages a visitor signs in through, and the one they leave through.
+ * The four Pages a visitor signs in through, the one a Team invitation is accepted on, and the one they
+ * leave through.
  *
  * They share a shape -- a Form on a Public address, reachable by anybody -- so they are stated once
- * as templates and turned into descriptors below, rather than five near-identical literals that drift
+ * as templates and turned into descriptors below, rather than six near-identical literals that drift
  * apart one field at a time.
  *
- * All five start out `NoIndex`. A sign-in form is not an answer to a search, and `/logout` is a link
+ * All six start out `NoIndex`. A sign-in form is not an answer to a search, and `/logout` is a link
  * a crawler follows to reach nothing at all. It is the Page's resting state and not a rule: the
  * Builder's switch decides from the first install onwards, which is what lets a Site whose `/register`
  * really is a landing say so.
@@ -53,6 +54,18 @@ const FORM_ROUTE_TEMPLATES = [
     loadTree: (presetKey: string, { page }: PhiCmsDescriptorBuildContext) =>
       import("./trees/phi-default-pub-reset-password-page-tree")
         .then((module) => module.buildPhiDefaultPubResetPasswordPageTree({ page, presetKey })),
+  },
+  /*
+   * Accepting an invitation into a Team (0.12): the address in Core's `team_invitation` mail,
+   * `/{locale}/team-invitation?token=`, reached through the catch-all like the other links in mails.
+   */
+  {
+    key: "team-invitation",
+    title: "Team invitation",
+    path: "/team-invitation",
+    loadTree: (presetKey: string, { page }: PhiCmsDescriptorBuildContext) =>
+      import("./trees/phi-default-pub-team-invitation-page-tree")
+        .then((module) => module.buildPhiDefaultPubTeamInvitationPageTree({ page, presetKey })),
   },
 ] as const;
 

@@ -99,8 +99,11 @@ function listAreaRuntimeModuleIds(area: PhiBuilderAreaKey): PhiRuntimeModuleId[]
   }
 
   if (area === "intra") {
-    // As Accounting: the Dashboard as the root's first entry, Conversations for staff talking to members.
-    return [PHI_DASHBOARD_RUNTIME_MODULE_ID, PHI_THREADS_RUNTIME_MODULE_ID];
+    /*
+     * As Accounting: the Dashboard as the root's first entry, Conversations for staff talking to members;
+     * and User Management, whose Staff access page is where an Add-on's Manager hands out its levels.
+     */
+    return [PHI_DASHBOARD_RUNTIME_MODULE_ID, PHI_THREADS_RUNTIME_MODULE_ID, PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID];
   }
 
   return [];

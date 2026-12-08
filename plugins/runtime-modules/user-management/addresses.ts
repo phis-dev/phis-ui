@@ -9,12 +9,12 @@ const USER_MANAGEMENT_PAGE_PRESET = {
 
 export const PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(
   USER_MANAGEMENT_PAGE_PRESET,
-  ["layoutCreate", "layoutCreateFooter", "layoutEdit", "layoutEditFooter", "layoutHistory"],
+  ["layoutCreate", "layoutCreateFooter", "layoutEdit", "layoutEditFooter", "layoutHistory", "layoutAccess"],
 );
 
 export const PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(
   USER_MANAGEMENT_PAGE_PRESET,
-  ["overlayCreate", "overlayEdit", "overlayHistory"],
+  ["overlayCreate", "overlayEdit", "overlayHistory", "overlayAccess"],
 );
 
 export const PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(
@@ -26,5 +26,24 @@ export const PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdM
     "widgetEditForm",
     "widgetEditCommands",
     "widgetHistoryTable",
+    "widgetAccessTable",
   ],
 );
+
+const STAFF_ACCESS_PAGE_PRESET = {
+  domain: "page",
+  ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+  presetKey: "intra-staff-access-page",
+} as const;
+
+/** The Staff access page: everybody on the chosen Add-on, the selected person's own grant, the grant dialog. */
+export const PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_IDS = {
+  widgets: createPhiPresetCmsInstanceIdMap(STAFF_ACCESS_PAGE_PRESET, [
+    "widgetHolders",
+    "widgetAccess",
+    "widgetGrantForm",
+    "widgetGrantCommands",
+  ]),
+  overlays: createPhiPresetCmsInstanceIdMap(STAFF_ACCESS_PAGE_PRESET, ["overlayGrant"]),
+  layouts: createPhiPresetCmsInstanceIdMap(STAFF_ACCESS_PAGE_PRESET, ["layoutGrant", "layoutGrantFooter"]),
+};

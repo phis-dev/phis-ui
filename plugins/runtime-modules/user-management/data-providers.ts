@@ -1,6 +1,19 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
-import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS, PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS } from "./ids";
+import {
+  PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS,
+  PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS,
+  PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS,
+} from "./ids";
 import { PHIS_USER_FIELDS } from "@phis/contracts/users";
+import { PhiGroupMembershipFlags } from "../../../constants/site-groups";
+
+/** A Team level by its cumulative flag value, as a join request names the level it was invited at. */
+const PHI_TEAM_LEVEL_OPTIONS = [
+  { value: String(PhiGroupMembershipFlags.Member), label: "Member" },
+  { value: String(PhiGroupMembershipFlags.Author), label: "Author" },
+  { value: String(PhiGroupMembershipFlags.Editor), label: "Editor" },
+  { value: String(PhiGroupMembershipFlags.Manager), label: "Manager" },
+];
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID } from "./ids";
 import { createPhiUserManagementControllerAddress } from "../../../plugins/runtime-modules/user-management/controller/address";
 
@@ -38,6 +51,8 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "email", title: "Email", type: "string" },
           { key: "accountType", title: "Account type", type: "string" },
           { key: "roleTags", title: "Roles", type: "json" },
+          // What the person holds with their Teams; `roleTags` is their own, which the edit Form saves.
+          { key: "effectiveRoleTags", title: "Effective roles", type: "json" },
           { key: "userFlagTags", title: "User flags", type: "json" },
           { key: "siteFlagTags", title: "Site flags", type: "json" },
           { key: "lastLoginAt", title: "Last login", type: "datetime" },
@@ -46,7 +61,8 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         ],
         query: {
           search: true,
-          filterFields: ["accountType", "enabled"],
+          // `ladder` and `minLevel`: who stands on an Add-on's ladder, their own grant or a Team's.
+          filterFields: ["accountType", "enabled", "ladder", "minLevel"],
           sorting: "single",
           pagination: "offset",
           total: true,
@@ -191,5 +207,179 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         query: { search: false, filterFields: ["subject", "addonId"], sorting: "none", pagination: "offset", total: false },
       },
     ],
+  },
+  /*
+   * Who holds what (0.12 role model, phis-server `/api/site/grants/*`). Core decides every grant and every
+   * read; the rows say what this viewer may change, read off what Core answered (`editable`, `removable`),
+   * so a surface offers no cell Core would refuse. The Page hands the words a row carries
+   * (`params.words`, `readPhiGrantWords`): the Provider answers in the browser, where no Label Set is read.
+   */
+  {
+    key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grants,
+    ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Access",
+    description: "Core roles, Add-on levels and duties of one person or of everybody on one Add-on, with where each comes from.",
+    resources: [
+      {
+        resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.access,
+        title: "Access of one person",
+        rowIdentityPath: "key",
+        fields: [
+          { key: "key", title: "Row", type: "string", required: true },
+          { key: "kind", title: "Kind", type: "string" },
+          { key: "userId", title: "Person", type: "number" },
+          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "subject", title: "What", type: "string" },
+          { key: "description", title: "Description", type: "string" },
+          {
+            key: "personal",
+            title: "Own grant",
+            type: "string",
+            mutable: true,
+            // The values this viewer may set on this row: none where they may set nothing.
+            rowOptionsPath: "personalOptions",
+            mutableWhen: { source: "row", valuePath: "editable", operator: "truthy" },
+          },
+          { key: "personalOptions", title: "Own grant options", type: "json" },
+          { key: "effective", title: "Effective", type: "string" },
+          { key: "origins", title: "Origin", type: "string" },
+          { key: "editable", title: "Editable", type: "boolean" },
+          { key: "personalLevel", title: "Own level", type: "number" },
+          { key: "personalDuties", title: "Own duties", type: "number" },
+        ],
+        query: { search: false, filterFields: ["userId", "ladder"], sorting: "none", pagination: "none" },
+        actions: [{ key: "refresh", title: "Refresh", scope: "resource" }],
+      },
+      {
+        resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.holders,
+        title: "Everybody on one Add-on",
+        rowIdentityPath: "userId",
+        // A row is a person; the access Table beside it shows the one chosen.
+        rowActivation: true,
+        fields: [
+          { key: "userId", title: "Person", type: "string", required: true },
+          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "displayName", title: "Name", type: "string" },
+          { key: "level", title: "Level", type: "string" },
+          { key: "duties", title: "Duties", type: "json" },
+          { key: "origins", title: "Origin", type: "string" },
+          { key: "personal", title: "Own grant", type: "boolean" },
+          { key: "removable", title: "Removable", type: "boolean" },
+        ],
+        query: { search: false, filterFields: ["ladder"], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          // The grant Form's values, handed on by the Controller: `{ ladder, userId, level, duties }`.
+          { key: "grant", title: "Grant", scope: "resource", valueType: "json", intent: "write" },
+          {
+            key: "revoke",
+            title: "Take back the own grant",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+            disabledWhen: { source: "row", valuePath: "removable", operator: "falsy" },
+          },
+        ],
+      },
+      /*
+       * The Groups administration's Team access and join requests live here rather than in the Groups
+       * Provider: they are grant administration, and only the Admin Area may carry them. User Management
+       * is in the Admin Area by default; the Groups page places the two Tables over this Provider.
+       */
+      /*
+       * What the selected Team carries for its members (`/api/site/grants/teams`): the Core roles every
+       * member holds, and per Add-on ladder a highest level and duties each with the Team level that holds
+       * it. A group of another kind carries nothing and lists no rows. Each row says whether this viewer
+       * may change it (`editable`) and what it offers (`valueOptions`); Core decides every write.
+       */
+      {
+        resourceKey: "teamAccess",
+        title: "Team access",
+        // A cell edit brings nothing but the row, so the identity names the Team as well.
+        rowIdentityPath: "rowKey",
+        fields: [
+          { key: "rowKey", title: "Row", type: "string", required: true },
+          { key: "kind", title: "Kind", type: "string" },
+          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "subject", title: "Grants", type: "string" },
+          { key: "description", title: "Description", type: "string" },
+          { key: "editable", title: "Editable", type: "boolean" },
+          { key: "valueOptions", title: "Choices", type: "json" },
+          {
+            key: "value",
+            title: "Value",
+            type: "string",
+            rowOptionsPath: "valueOptions",
+            mutable: true,
+            mutableWhen: { match: "all", conditions: [
+              { source: "row", valuePath: "editable", operator: "truthy" },
+            ] },
+          },
+        ],
+        query: { search: false, filterFields: ["groupId"], sorting: "none", pagination: "none" },
+      },
+      /*
+       * Accepted invitations of accounts that are not staff yet (`/api/site/groups/requests`): the Site's
+       * Maintainer or Admin approves -- the account becomes staff and joins -- or declines.
+       */
+      {
+        resourceKey: "joinRequests",
+        title: "Join requests",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "groupId", title: "Team ID", type: "string" },
+          { key: "groupName", title: "Team", type: "string" },
+          { key: "person", title: "Person", type: "string" },
+          { key: "email", title: "Email", type: "string" },
+          { key: "level", title: "Level", type: "enum", options: PHI_TEAM_LEVEL_OPTIONS },
+          { key: "requestedAt", title: "Requested", type: "datetime" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "approve", title: "Approve", scope: "row", intent: "write", confirmation: "required" },
+          { key: "decline", title: "Decline", scope: "row", intent: "destructive", confirmation: "required" },
+        ],
+      },
+    ],
+  },
+  {
+    key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderOptions,
+    ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Add-on ladders",
+    description: "The Add-ons whose levels count on the Site; with `grantable`, those the viewer may grant on.",
+  },
+  {
+    key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderLevelOptions,
+    ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Grantable levels",
+    description: "The field's own levels, kept to those the viewer may grant on the chosen Add-on.",
+  },
+  {
+    key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderDutyOptions,
+    ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Add-on duties",
+    description: "The duties the chosen Add-on declares, each by its bit.",
+  },
+  {
+    key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grantCandidates,
+    ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Staff to grant to",
+    description: "The Site's staff an Add-on's Manager may grant a level to, searched by name.",
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

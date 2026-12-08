@@ -334,8 +334,22 @@ The users Table showed **Add-on roles** until contracts 0.12, with a column, an 
 the edit form over `GET /api/site/addon-roles`. Add-on roles are gone (levels and duties on a ladder, granted
 to a person or a Team, replace them), and so are the column, the filter, the fields, their Providers and the
 `addonRoleTexts` words; the Core roles field offers every Core role from `@phis/contracts/access`
-(`PHI_BASE_ROLE_OPTIONS`), Staff included, so saving an account's roles no longer clears its Staff bit. The
-grant administration for levels, duties, Teams and invitations is its own work and not described here yet.
+(`PHI_BASE_ROLE_OPTIONS`), Staff included, so saving an account's roles no longer clears its Staff bit.
+
+The grant surfaces (0.12) follow the same split. The roles column shows the effective roles
+(`effectiveRoleTags`, own and through Teams); the edit Form still saves the person's own. A row's **Access**
+action opens one person's standing (`GET /api/site/grants/standing`): Core roles with their origin ("Team
+Support (Editor)"), and per counting ladder the level and each duty, own grant and effective value side by
+side. The own grant is edited in its cell, and the cell is offered only where Core would accept the change,
+read off what Core answered rather than worked out from roles: `GET /api/site/grants` says per ladder the
+highest level the viewer may grant (15 Admin, 7 the ladder's Manager, 0 anybody else), the viewer's own row
+is never editable, and only the Admin touches a Manager's grant (`plugins/runtime-modules/ladder-grants.ts`,
+held by `ladder-grants.test.ts`). A Maintainer reads the dialog and changes nothing in it. A ladder filter
+(`?ladder=&minLevel=`) narrows the list to the people on an Add-on. In the Internal Area, Settings -> Staff
+access is the same for an Add-on's Manager who never enters Admin: everybody on a chosen Add-on (only those
+the viewer may grant on are offered), a grant Form whose people are the staff Core offers that Manager, and
+the selected person's own grant in cells. Duty words are the Add-on's source text as Core answers them; Core
+is asked for them in the reader's language (`locale`). What a Team carries is edited on the Groups page.
 
 That split is the pattern for every case that used to reach for a route policy. Where a Module must go
 further than read-only and show nothing at all, it returns a different tree rather than a different

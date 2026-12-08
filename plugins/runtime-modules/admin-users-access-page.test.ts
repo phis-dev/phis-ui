@@ -19,11 +19,8 @@ import {
   PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS,
 } from "./user-management/ids";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES } from "./user-management/presets";
-import {
-  PHI_USER_MANAGEMENT_FORM_HANDLER_PROVIDER_DESCRIPTORS,
-  PHI_USER_MANAGEMENT_FORM_IDS,
-  PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS,
-} from "./user-management/forms";
+import { PHI_USER_MANAGEMENT_FORM_IDS, PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS } from "./user-management/forms";
+import { PHI_USER_MANAGEMENT_FORM_HANDLER_PROVIDER_DESCRIPTORS } from "./user-management/form-handlers";
 import { PHI_FORM_FIELD_PROVIDER_KEYS, PHI_FORM_VALIDATION_PROVIDER_KEYS } from "../../components/forms/form-provider-contract";
 import {
   buildPhiUsersAccessGrantPath,
@@ -140,7 +137,7 @@ describe("the customer data access page", () => {
     const resource = PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS
       .find((entry) => entry.key === PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.usersAccess)!
       .resources!.find((entry) => entry.resourceKey === PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS.retention)!;
-    expect(resource.recordRead).toBe(true);
+    expect((resource as { recordRead?: boolean }).recordRead).toBe(true);
   });
 
   it("reads the retention record from Core's Admin route with the viewer's session, the number as the field", async () => {

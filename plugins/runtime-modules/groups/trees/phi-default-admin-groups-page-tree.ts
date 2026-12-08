@@ -1,5 +1,5 @@
-import { PHI_TEXT_SOURCE_PRESET } from "../../../../helpers/text-source";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
+import { PHI_GRANTS_DATA_PROVIDER_KEY, PHI_GRANTS_RESOURCE_KEYS } from "../../../../constants/grant-provider-keys";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -15,6 +15,10 @@ import { PHI_GROUPS_PAGE_LAYOUT_IDS, PHI_GROUPS_PAGE_OVERLAY_IDS, PHI_GROUPS_PAG
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { getPhiGroupFormLabels } from "../labels";
 import {
+  buildPhiGroupInvitationsTable,
+  buildPhiGroupInvitationsTableRoutes,
+  buildPhiGroupKindColumn,
+  buildPhiGroupLevelValueMap,
   buildPhiGroupMembersTable,
   buildPhiGroupRetireAction,
   buildPhiGroupSettingColumns,
@@ -23,8 +27,11 @@ import {
 import {
   PHI_GROUPS_CREATE_FORM_DESCRIPTOR,
   PHI_GROUPS_FORM_IDS,
+  PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
   PHI_GROUPS_MEMBERSHIP_FORM_DESCRIPTOR,
 } from "../forms";
+import { buildPhiGroupFormDialog, type PhiGroupDialogSubmit } from "./group-dialogs";
+import { buildPhiGroupTeamAccessTable } from "./group-administration-tables";
 import type { PhiFormDescriptor } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
@@ -58,6 +65,11 @@ export async function buildPhiDefaultAdminGroupsPageTree({
   const membershipFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm);
   const createOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayCreate);
   const membershipOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayMembership);
+  const inviteOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayInvite);
+  const inviteFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetInviteForm);
+  const teamAccessTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable);
+  const invitationsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable);
+  const requestsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetRequestsTable);
   const stateOptions = { active: labels.states.active, retired: labels.states.retired };
 
   const scaffold = buildPhiBasePageContentScaffold({
@@ -66,155 +78,33 @@ export async function buildPhiDefaultAdminGroupsPageTree({
   });
 
   const nodes = createPhiCmsPresetNodes(page);
-  /*
-   * A dialog per table: its Form in the body, Cancel and the Form's own submit in the footer. Both buttons
-   * speak to their receiver directly -- the dialog closes, the Form submits -- so nothing has to relay
-   * them. The Form's success goes to the Controller, which reloads and closes the dialog.
-   */
   const dialog = (
-    workflow: "create" | "membership",
-    ids: {
-      overlay: (typeof PHI_GROUPS_PAGE_OVERLAY_IDS)[keyof typeof PHI_GROUPS_PAGE_OVERLAY_IDS];
-      body: (typeof PHI_GROUPS_PAGE_LAYOUT_IDS)[keyof typeof PHI_GROUPS_PAGE_LAYOUT_IDS];
-      footer: (typeof PHI_GROUPS_PAGE_LAYOUT_IDS)[keyof typeof PHI_GROUPS_PAGE_LAYOUT_IDS];
-      form: (typeof PHI_GROUPS_PAGE_WIDGET_IDS)[keyof typeof PHI_GROUPS_PAGE_WIDGET_IDS];
-      commands: (typeof PHI_GROUPS_PAGE_WIDGET_IDS)[keyof typeof PHI_GROUPS_PAGE_WIDGET_IDS];
-    },
+    workflow: "create" | "membership" | "invite",
+    ids: Parameters<typeof buildPhiGroupFormDialog>[0]["ids"],
     text: { title: string; submit: string },
-    formId: (typeof PHI_GROUPS_FORM_IDS)[keyof typeof PHI_GROUPS_FORM_IDS],
+    formId: Parameters<typeof buildPhiGroupFormDialog>[0]["formId"],
     descriptor: PhiFormDescriptor,
     openActionKey: string,
     overlayAddress: ReturnType<typeof createPhiSignalAddress>,
     formAddress: ReturnType<typeof createPhiSignalAddress>,
     sortOrder: number,
-  ) => {
-    const built = nodes.dialog({
-      id: ids.overlay,
-      bodyLayoutNodeId: ids.body,
-      sortOrder,
-      label: `admin-groups-${workflow}-modal`,
-      // The dialog takes the width its Form needs.
-      body: { form: { descriptor } },
-      config: {
-        title: text.title,
-        // Opened afresh each time, so a dialog cancelled half filled starts empty again.
-        mountPolicy: "remount",
-        closeMode: "immediate",
-        openActionKey,
-        signalRoutes: {
-          listens: [{
-            routeKey: `admin-groups-${workflow}-open`,
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: overlayAddress,
-          }, {
-            routeKey: `admin-groups-${workflow}-close`,
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: overlayAddress,
-          }],
-        },
-      },
-      commands: {
-        footerLayoutNodeId: ids.footer,
-        widgetId: ids.commands,
-        label: text.submit,
-        flags: PhiCmsFlags.NoTranslate,
-        config: {
-          key: `admin-groups-${workflow}-commands`,
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          buttons: [
-            { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: labels.actions.cancel, icon: "close" },
-            { key: "save", emits: [{ capabilityId: "submit", value: null }], label: text.submit, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: `admin-groups-${workflow}-cancel`,
-              capabilityId: "close",
-              scope: "page",
-              channel: "dialog",
-              action: "close",
-              valueType: "none",
-              receiver: overlayAddress,
-            }, {
-              routeKey: `admin-groups-${workflow}-commands-submit`,
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: formAddress,
-            }],
-          },
-        },
-      },
-    });
-    return {
-      ...built,
-      widgets: [
-        nodes.widget({
-          id: ids.form,
-          parentLayoutNodeId: ids.body,
-          typeKey: "form",
-          slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-          label: text.title,
-          config: {
-            formId,
-            formConfig: {},
-            execution: { mode: "handler" },
-            signalRoutes: {
-              emits: [{
-                // A write belongs in the lists right away, and the dialog it came from is done.
-                routeKey: `admin-groups-${workflow}-success`,
-                capabilityId: "submitSuccess",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult,
-                receiver: controllerAddress,
-              }, ...(workflow === "membership" ? [{
-                // Opened on a selected group, the Form starts in it.
-                routeKey: "admin-groups-membership-values-request",
-                capabilityId: "valuesRequest",
-                scope: "page" as const,
-                channel: "values",
-                action: "reload" as const,
-                valueType: "none" as const,
-                receiver: controllerAddress,
-              }] : [])],
-              listens: [...(workflow === "membership" ? [{
-                routeKey: "admin-groups-membership-values",
-                capabilityId: "valuesSet",
-                scope: "page" as const,
-                channel: "values",
-                action: "change" as const,
-                valueType: "json" as const,
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
-                receiver: formAddress,
-              }] : []), {
-                routeKey: `admin-groups-${workflow}-submit`,
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: formAddress,
-              }],
-            },
-          },
-        }),
-        ...built.widgets,
-      ],
-    };
-  };
+    submit: PhiGroupDialogSubmit,
+  ) => buildPhiGroupFormDialog({
+    nodes,
+    labels,
+    controllerAddress,
+    workflow: `admin-groups-${workflow}`,
+    ids,
+    text,
+    formId,
+    descriptor,
+    openActionKey,
+    overlayAddress,
+    formAddress,
+    sortOrder,
+    submit,
+  });
+  // Core reads the kind as a number: the create Form hands its values to the Controller (`createValues`).
   const createDialog = dialog(
     "create",
     {
@@ -231,6 +121,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
     createOverlayAddress,
     createFormAddress,
     0,
+    { mode: "signal", channel: "createValues" },
   );
   const membershipDialog = dialog(
     "membership",
@@ -248,6 +139,26 @@ export async function buildPhiDefaultAdminGroupsPageTree({
     membershipOverlayAddress,
     membershipFormAddress,
     1,
+    { mode: "handler", valuesRequest: true },
+  );
+  // Inviting into the selected Team: the Team is the selection, which the Controller adds (`inviteValues`).
+  const inviteDialog = dialog(
+    "invite",
+    {
+      overlay: PHI_GROUPS_PAGE_OVERLAY_IDS.overlayInvite,
+      body: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutInvite,
+      footer: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutInviteFooter,
+      form: PHI_GROUPS_PAGE_WIDGET_IDS.widgetInviteForm,
+      commands: PHI_GROUPS_PAGE_WIDGET_IDS.widgetInviteCommands,
+    },
+    { title: labels.invite.title, submit: labels.invite.submit },
+    PHI_GROUPS_FORM_IDS.invitation,
+    PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
+    "invite",
+    inviteOverlayAddress,
+    inviteFormAddress,
+    2,
+    { mode: "signal", channel: "inviteValues" },
   );
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
@@ -271,8 +182,54 @@ export async function buildPhiDefaultAdminGroupsPageTree({
       instanceKey: PHI_GROUPS_CONTROLLER_INSTANCE_KEY,
       mountScope: "page",
       config: {
+        createResourceKey: "groups",
+        messages: {
+          created: labels.messages.created,
+          invitationSent: labels.messages.invitationSent,
+          errors: labels.grantWords.errors,
+        },
         signalRoutes: {
           emits: [
+            /*
+             * The selected group goes to every list about one group: its members, what the Team carries,
+             * and its invitations. One output, one route per receiver.
+             */
+            ...([
+              ["team-access", teamAccessTableAddress],
+              ["invitations", invitationsTableAddress],
+            ] as const).map(([name, receiver]) => ({
+              routeKey: `admin-groups-controller-${name}-filters`,
+              capabilityId: "filtersChange",
+              scope: "page" as const,
+              channel: "filters",
+              action: "change" as const,
+              valueType: "json" as const,
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver,
+            })),
+            ...([
+              ["invitations", invitationsTableAddress],
+              ["requests", requestsTableAddress],
+            ] as const).map(([name, receiver]) => ({
+              routeKey: `admin-groups-controller-reload-${name}`,
+              capabilityId: "reload",
+              scope: "page" as const,
+              channel: "reload",
+              action: "activate" as const,
+              valueType: "none" as const,
+              receiver,
+            })),
+            {
+              // Whether the selected group takes invitations from this viewer: the `+` stands on it.
+              routeKey: "admin-groups-controller-invitations-condition",
+              capabilityId: "conditionStateChange",
+              scope: "page",
+              channel: "condition",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+              receiver: invitationsTableAddress,
+            },
             {
               routeKey: "admin-groups-controller-filters",
               capabilityId: "filtersChange",
@@ -324,6 +281,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             ...([
               ["create", createOverlayAddress],
               ["membership", membershipOverlayAddress],
+              ["invite", inviteOverlayAddress],
             ] as const).map(([workflow, receiver]) => ({
               routeKey: `admin-groups-controller-${workflow}-dialog-close`,
               capabilityId: "dialogClose",
@@ -337,9 +295,9 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         },
       },
     }],
-    overlays: [createDialog.overlay, membershipDialog.overlay],
+    overlays: [createDialog.overlay, membershipDialog.overlay, inviteDialog.overlay],
     regions: [scaffold.region],
-    layoutNodes: [scaffold.layoutNode, ...createDialog.layouts, ...membershipDialog.layouts],
+    layoutNodes: [scaffold.layoutNode, ...createDialog.layouts, ...membershipDialog.layouts, ...inviteDialog.layouts],
     contentWidgets: [
       nodes.widget({
         id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetGroupsTable,
@@ -362,6 +320,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             columns: [
               { key: "name", fieldKey: "name", title: labels.columns.name, sizing: { mode: "fill", minWidth: 200 } },
               { key: "key", fieldKey: "key", title: labels.columns.key, renderer: "code", sizing: { mode: "content" } },
+              buildPhiGroupKindColumn(labels),
               { key: "memberCount", fieldKey: "memberCount", title: labels.columns.members, sizing: { mode: "content" } },
               { key: "spaceUsedBytes", fieldKey: "spaceUsedBytes", title: labels.columns.spaceUsed, sizing: { mode: "content" } },
               { key: "spaceQuotaBytes", fieldKey: "spaceQuotaBytes", title: labels.columns.spaceQuota, sizing: { mode: "content" } },
@@ -550,8 +509,134 @@ export async function buildPhiDefaultAdminGroupsPageTree({
           },
         },
       }),
+      nodes.widget({
+        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 2,
+        sortOrder: 2,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.teamAccess.title,
+        config: {
+          ...buildPhiGroupTeamAccessTable({ labels }),
+          signalRoutes: {
+            listens: [{
+              routeKey: "admin-groups-team-access-filter",
+              capabilityId: "filtersChange",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: teamAccessTableAddress,
+            }],
+          },
+        },
+      }),
+      nodes.widget({
+        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
+        sortOrder: 3,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.invitations.title,
+        config: {
+          ...buildPhiGroupInvitationsTable({ labels, controllerAddress }),
+          signalRoutes: buildPhiGroupInvitationsTableRoutes("admin-groups", invitationsTableAddress, inviteOverlayAddress, controllerAddress),
+        },
+      }),
+      /*
+       * Accepted invitations of accounts that are not staff yet. The Site's Maintainer or Admin decides,
+       * which is who reaches this Page; Core asks again on every decision.
+       */
+      nodes.widget({
+        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetRequestsTable,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 4,
+        sortOrder: 4,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.requests.title,
+        config: {
+          source: {
+            providerKey: PHI_GRANTS_DATA_PROVIDER_KEY,
+            resourceKey: PHI_GRANTS_RESOURCE_KEYS.joinRequests,
+          },
+          presentation: {
+            title: labels.requests.title,
+            description: labels.requests.description,
+            layout: { mode: "auto", overflowX: "auto" },
+            controlSize: "small",
+            columns: [
+              { key: "groupName", fieldKey: "groupName", title: labels.requests.group, sizing: { mode: "content", minWidth: 140 } },
+              { key: "person", fieldKey: "person", title: labels.requests.person, sizing: { mode: "fill", minWidth: 160 } },
+              { key: "email", fieldKey: "email", title: labels.columns.email, sizing: { mode: "content" } },
+              { key: "level", fieldKey: "level", title: labels.columns.level, renderer: "badge", valueMap: buildPhiGroupLevelValueMap(labels), sizing: { mode: "content" } },
+              { key: "requestedAt", fieldKey: "requestedAt", title: labels.requests.requested, renderer: "datetime", sizing: { mode: "content" } },
+            ],
+            emptyState: { title: labels.requests.empty, description: "" },
+            footer: {
+              template: labels.requests.footer,
+              values: [{ key: "requests", value: { source: "core", fieldKey: "totalRows" } }],
+              align: "start",
+            },
+          },
+          features: {
+            pagination: { enabled: false, pageSize: 100 },
+            sorting: { mode: "none" },
+            search: { enabled: false },
+            tools: { mode: "self-contained", reset: false, reload: true },
+            actions: {
+              rowLayout: "compact",
+              row: [{
+                key: "approve",
+                label: labels.actions.approve,
+                icon: "antd:check",
+                display: "icon",
+                mode: "primary",
+                execution: "provider",
+                confirm: {
+                  title: labels.actions.approveConfirmTitle,
+                  description: labels.actions.approveConfirmText,
+                  okText: labels.actions.approveConfirmOk,
+                  cancelText: labels.actions.removeConfirmCancel,
+                },
+              }, {
+                key: "decline",
+                label: labels.actions.decline,
+                icon: "antd:close",
+                display: "icon",
+                mode: "danger",
+                execution: "provider",
+                confirm: {
+                  title: labels.actions.declineConfirmTitle,
+                  description: labels.actions.declineConfirmText,
+                  okText: labels.actions.declineConfirmOk,
+                  cancelText: labels.actions.removeConfirmCancel,
+                },
+              }],
+            },
+          },
+          signalRoutes: {
+            listens: [{
+              routeKey: "admin-groups-requests-reload",
+              capabilityId: "reload",
+              scope: "page",
+              channel: "reload",
+              action: "activate",
+              valueType: "none",
+              receiver: requestsTableAddress,
+            }],
+          },
+        },
+      }),
       ...createDialog.widgets,
       ...membershipDialog.widgets,
+      ...inviteDialog.widgets,
     ],
   };
 }

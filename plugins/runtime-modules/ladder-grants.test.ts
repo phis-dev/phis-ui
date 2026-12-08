@@ -1,0 +1,250 @@
+import { describe, expect, it } from "vitest";
+
+import { PhiBaseRole } from "@phis/contracts/access";
+import type { PhiTeamGrants, PhiUserStanding } from "@phis/contracts/levels";
+
+import { readPhiGrantLadders, readPhiGrantRefusal, readPhiGrantWords, type PhiGrantLadder, type PhiGrantWords } from "./ladder-grants";
+import {
+  projectPhiLadderHolderRows,
+  projectPhiUserAccessRows,
+  readPhiUserAccessRowUserId,
+  shapePhiGrantFormValues,
+  shapePhiPersonalGrantChange,
+} from "./ladder-grants-person";
+import { applyPhiTeamAccessChange, projectPhiTeamAccessRows } from "./ladder-grants-team";
+
+const WORDS: PhiGrantWords = readPhiGrantWords({
+  levels: { member: "Member", author: "Author", editor: "Editor", manager: "Manager" },
+  none: "None",
+  granted: "Granted",
+  notGranted: "Not granted",
+  level: "Level",
+  personal: "Personal",
+  team: "Team %1 (%2)",
+  roles: {
+    admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
+    publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
+  },
+  errors: { failed: "Not saved.", self: "Not yourself." },
+});
+
+const SHOP = "@phis/shop";
+const LICENSES = "@phis/licenses";
+
+/** `GET /api/site/grants` as Core answers it for one viewer: what they may grant per ladder. */
+function laddersFor(viewer: "admin" | "shopManager" | "maintainer"): PhiGrantLadder[] {
+  return readPhiGrantLadders({
+    ladders: [
+      {
+        ladder: SHOP,
+        sourceLocale: "en",
+        duties: [{ bit: 0, label: "Invoicing", description: "Sell on account." }],
+        grantableLevelMax: viewer === "admin" ? 15 : viewer === "shopManager" ? 7 : 0,
+      },
+      { ladder: LICENSES, sourceLocale: "en", duties: [], grantableLevelMax: viewer === "admin" ? 15 : 0 },
+    ],
+  });
+}
+
+/** A Supporter through Team Support, Editor on the shop of their own with Invoicing, Author there through the Team. */
+const STANDING: PhiUserStanding = {
+  userId: 7,
+  coreRoles: {
+    flags: PhiBaseRole.Supporter | PhiBaseRole.Staff,
+    origins: [
+      { origin: { kind: "personal" }, flags: PhiBaseRole.Staff },
+      { origin: { kind: "team", groupId: 3, groupName: "Support", teamLevel: 7 }, flags: PhiBaseRole.Supporter },
+    ],
+  },
+  ladders: [{
+    ladder: SHOP,
+    level: 7,
+    duties: 1,
+    origins: [
+      { origin: { kind: "personal" }, level: 7, duties: 1 },
+      { origin: { kind: "team", groupId: 3, groupName: "Support", teamLevel: 7 }, level: 3, duties: 0 },
+    ],
+  }],
+};
+
+const rowsFor = (viewer: "admin" | "shopManager" | "maintainer", standing = STANDING, self = false) =>
+  projectPhiUserAccessRows({ standing, ladders: laddersFor(viewer), words: WORDS, self });
+
+const byKey = <T extends { key: string }>(rows: readonly T[], key: string): T => rows.find((row) => row.key === key)!;
+
+describe("one person's access", () => {
+  it("lists Core roles with their origins, never editable here", () => {
+    const rows = rowsFor("admin");
+    const supporter = byKey(rows, "7/role:supporter");
+    expect(supporter).toMatchObject({ kind: "role", personal: "off", effective: "on", origins: "Team Support (Editor)", editable: false });
+    expect(byKey(rows, "7/role:staff")).toMatchObject({ personal: "on", origins: "Personal" });
+    expect(rows.some((row) => row.key === "7/role:admin")).toBe(false);
+  });
+
+  it("shows each ladder's level and duties with where they come from", () => {
+    const rows = rowsFor("admin");
+    expect(byKey(rows, `7/level:${SHOP}`)).toMatchObject({
+      personal: "7", effective: "7", origins: "Personal: Editor · Team Support (Editor): Author",
+    });
+    expect(byKey(rows, `7/duty:${SHOP}:0`)).toMatchObject({
+      subject: "Invoicing", description: "Sell on account.", personal: "on", effective: "on", origins: "Personal",
+    });
+    // A ladder the person holds nothing on is listed, so a first grant can be made.
+    expect(byKey(rows, `7/level:${LICENSES}`)).toMatchObject({ personal: "0", effective: "0", origins: "" });
+  });
+
+  it("lets the Admin change every ladder, up to Manager", () => {
+    const rows = rowsFor("admin");
+    expect(byKey(rows, `7/level:${LICENSES}`).editable).toBe(true);
+    expect(byKey(rows, `7/level:${SHOP}`).personalOptions.map((option) => option.value)).toEqual(["0", "1", "3", "7", "15"]);
+  });
+
+  it("lets an Add-on's Manager change their own ladder only, up to Editor", () => {
+    const rows = rowsFor("shopManager");
+    expect(byKey(rows, `7/level:${SHOP}`)).toMatchObject({ editable: true });
+    expect(byKey(rows, `7/level:${SHOP}`).personalOptions.map((option) => option.value)).toEqual(["0", "1", "3", "7"]);
+    expect(byKey(rows, `7/duty:${SHOP}:0`).editable).toBe(true);
+    expect(byKey(rows, `7/level:${LICENSES}`)).toMatchObject({ editable: false, personalOptions: [] });
+  });
+
+  it("keeps a Manager's own grant the Admin's", () => {
+    const manager: PhiUserStanding = {
+      ...STANDING,
+      ladders: [{ ladder: SHOP, level: 15, duties: 0, origins: [{ origin: { kind: "personal" }, level: 15, duties: 0 }] }],
+    };
+    expect(byKey(rowsFor("shopManager", manager), `7/level:${SHOP}`).editable).toBe(false);
+    expect(byKey(rowsFor("admin", manager), `7/level:${SHOP}`).editable).toBe(true);
+    // A Manager holds every duty.
+    expect(byKey(rowsFor("admin", manager), `7/duty:${SHOP}:0`).effective).toBe("on");
+  });
+
+  it("gives a Maintainer, who manages no ladder, nothing to change", () => {
+    expect(rowsFor("maintainer").filter((row) => row.editable)).toEqual([]);
+  });
+
+  it("offers nobody a change of their own access", () => {
+    expect(rowsFor("admin", STANDING, true).filter((row) => row.editable)).toEqual([]);
+  });
+
+  it("offers a duty only beside a level of the person's own", () => {
+    const teamOnly: PhiUserStanding = { ...STANDING, ladders: [{ ...STANDING.ladders[0]!, origins: [STANDING.ladders[0]!.origins[1]!] }] };
+    expect(byKey(rowsFor("admin", teamOnly), `7/duty:${SHOP}:0`).editable).toBe(false);
+  });
+
+  it("shows an Admin holding every level and duty", () => {
+    const admin: PhiUserStanding = { userId: 1, coreRoles: { flags: PhiBaseRole.Admin, origins: [] }, ladders: [] };
+    const rows = projectPhiUserAccessRows({ standing: admin, ladders: laddersFor("admin"), words: WORDS, self: false });
+    expect(byKey(rows, `1/level:${SHOP}`).effective).toBe("15");
+    expect(byKey(rows, `1/duty:${SHOP}:0`).effective).toBe("on");
+  });
+
+  it("narrows to one ladder without the Core roles for the Add-on page", () => {
+    const rows = projectPhiUserAccessRows({ standing: STANDING, ladders: laddersFor("admin"), words: WORDS, self: false, ladderFilter: SHOP });
+    expect(rows.map((row) => row.key)).toEqual([`7/level:${SHOP}`, `7/duty:${SHOP}:0`]);
+    expect(readPhiUserAccessRowUserId(rows[0]!.key)).toBe(7);
+  });
+});
+
+describe("a changed own grant", () => {
+  const rows = rowsFor("admin");
+
+  it("takes the grant back for no level, and sends nothing where there was none", () => {
+    expect(shapePhiPersonalGrantChange(byKey(rows, `7/level:${SHOP}`), "0")).toEqual({ method: "DELETE", body: { userId: 7, ladder: SHOP } });
+    expect(shapePhiPersonalGrantChange(byKey(rows, `7/level:${LICENSES}`), "0")).toBeNull();
+  });
+
+  it("sets a level beside the duties the person holds of their own", () => {
+    expect(shapePhiPersonalGrantChange(byKey(rows, `7/level:${SHOP}`), "3")).toEqual({
+      method: "PUT", body: { userId: 7, grant: { ladder: SHOP, level: 3, duties: 1 } },
+    });
+  });
+
+  it("switches one duty beside the person's level", () => {
+    expect(shapePhiPersonalGrantChange(byKey(rows, `7/duty:${SHOP}:0`), "off")).toEqual({
+      method: "PUT", body: { userId: 7, grant: { ladder: SHOP, level: 7, duties: 0 } },
+    });
+  });
+
+  it("refuses what is no level, and changes no role", () => {
+    expect(shapePhiPersonalGrantChange(byKey(rows, `7/level:${SHOP}`), "5")).toBeNull();
+    expect(shapePhiPersonalGrantChange(byKey(rows, "7/role:staff"), "off")).toBeNull();
+  });
+
+  it("reads the grant Form's values into numbers", () => {
+    expect(shapePhiGrantFormValues({ ladder: SHOP, userId: "12", level: "7", duties: 1 })).toEqual({
+      method: "PUT", body: { userId: 12, grant: { ladder: SHOP, level: 7, duties: 1 } },
+    });
+    expect(shapePhiGrantFormValues({ ladder: SHOP, userId: "12", level: "7" })?.body).toMatchObject({ grant: { duties: 0 } });
+    expect(shapePhiGrantFormValues({ ladder: SHOP, userId: "x", level: "7" })).toBeNull();
+    expect(shapePhiGrantFormValues({ ladder: "", userId: "12", level: "7" })).toBeNull();
+  });
+
+  it("says a refusal in the reader's words", () => {
+    expect(readPhiGrantRefusal({ error: "self" }, WORDS)).toBe("Not yourself.");
+    expect(readPhiGrantRefusal({ error: "something_else" }, WORDS)).toBe("Not saved.");
+  });
+});
+
+describe("everybody on one ladder", () => {
+  const payload = {
+    ladder: SHOP,
+    holders: [
+      { userId: 7, displayName: "Ada", level: 7, duties: 1, origins: [{ origin: { kind: "personal" }, level: 7, duties: 1 }] },
+      { userId: 8, displayName: "Bo", level: 3, duties: 0, origins: [{ origin: { kind: "team", groupId: 3, groupName: "Support", teamLevel: 3 }, level: 3, duties: 0 }] },
+      { userId: 9, displayName: "Cy", level: 15, duties: 0, origins: [{ origin: { kind: "personal" }, level: 15, duties: 0 }] },
+    ],
+  };
+  const holders = (viewer: "admin" | "shopManager" | "maintainer", viewerUserId: number | null = 1) =>
+    projectPhiLadderHolderRows({ payload, ladder: laddersFor(viewer)[0]!, words: WORDS, viewerUserId });
+
+  it("names duties by the ladder's words and a Manager with all of them", () => {
+    expect(holders("admin").map((row) => [row.displayName, row.level, row.duties])).toEqual([
+      ["Ada", "7", ["Invoicing"]], ["Bo", "3", []], ["Cy", "15", ["Invoicing"]],
+    ]);
+  });
+
+  it("lets a ladder's Manager take back own grants below Manager, never a Team's or their own", () => {
+    expect(holders("shopManager").map((row) => row.removable)).toEqual([true, false, false]);
+    expect(holders("shopManager", 7).map((row) => row.removable)).toEqual([false, false, false]);
+    expect(holders("admin").map((row) => row.removable)).toEqual([true, false, true]);
+    expect(holders("maintainer").map((row) => row.removable)).toEqual([false, false, false]);
+  });
+});
+
+describe("what a Team carries", () => {
+  const team: PhiTeamGrants = {
+    groupId: 3,
+    coreRoleFlags: PhiBaseRole.Supporter,
+    ladders: [{ ladder: SHOP, maxLevel: 7, duties: [{ duty: 0, minTeamLevel: 7 }] }],
+  };
+
+  it("offers Core roles to the Admin alone, never Admin or Maintainer", () => {
+    const admin = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });
+    const roles = admin.filter((row) => row.kind === "role");
+    expect(roles.map((row) => row.key)).not.toContain("role:admin");
+    expect(roles.map((row) => row.key)).not.toContain("role:maintainer");
+    expect(roles.every((row) => row.editable)).toBe(true);
+    const manager = projectPhiTeamAccessRows({ team, ladders: laddersFor("shopManager"), words: WORDS });
+    expect(manager.filter((row) => row.kind === "role" && row.editable)).toEqual([]);
+  });
+
+  it("caps a Team's level at Editor and lets an Add-on's Manager set their own ladder only", () => {
+    const manager = projectPhiTeamAccessRows({ team, ladders: laddersFor("shopManager"), words: WORDS });
+    expect(byKey(manager, `level:${SHOP}`)).toMatchObject({ value: "7", editable: true });
+    expect(byKey(manager, `level:${SHOP}`).valueOptions.map((option) => option.value)).toEqual(["0", "1", "3", "7"]);
+    expect(byKey(manager, `duty:${SHOP}:0`)).toMatchObject({ value: "7", editable: true });
+    expect(byKey(manager, `level:${LICENSES}`).editable).toBe(false);
+    const maintainer = projectPhiTeamAccessRows({ team, ladders: laddersFor("maintainer"), words: WORDS });
+    expect(maintainer.filter((row) => row.editable)).toEqual([]);
+  });
+
+  it("changes one cell of the whole object Core replaces", () => {
+    expect(applyPhiTeamAccessChange(team, "role:accountant", "on")?.coreRoleFlags).toBe(PhiBaseRole.Supporter | PhiBaseRole.Accountant);
+    expect(applyPhiTeamAccessChange(team, "role:admin", "on")).toBeNull();
+    expect(applyPhiTeamAccessChange(team, `level:${SHOP}`, "15")).toBeNull();
+    expect(applyPhiTeamAccessChange(team, `level:${SHOP}`, "0")?.ladders).toEqual([]);
+    expect(applyPhiTeamAccessChange(team, `level:${LICENSES}`, "1")?.ladders).toContainEqual({ ladder: LICENSES, maxLevel: 1, duties: [] });
+    expect(applyPhiTeamAccessChange(team, `duty:${SHOP}:0`, "0")?.ladders[0]?.duties).toEqual([]);
+    expect(applyPhiTeamAccessChange(team, `duty:${LICENSES}:0`, "1")).toBeNull();
+  });
+});

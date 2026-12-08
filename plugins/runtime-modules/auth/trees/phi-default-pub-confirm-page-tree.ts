@@ -13,13 +13,21 @@ import {
 } from "../../../../components/regions/presets/phi-base-page-layout";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
+import type { PhiFormId } from "../../../../types/form-id";
 import { PHI_SHARED_FORM_IDS } from "../../../../components/forms/shared-form-ids";
 import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import { PHI_SURFACE_CARD } from "../../../../helpers/surface-presets";
 
-const SYNTHETIC_CONFIRM_REGION_IDS = {
-  regionContent: -210,
-} as const;
+/** The words of a Page that spends a link from a mail; preset text, translated as every Preset's is. */
+export type PhiPubTokenFormPageText = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  asideTitle: string;
+  asideItems: readonly string[];
+  footer: string;
+  missingToken: string;
+};
 
 export async function buildPhiDefaultPubConfirmPageTree({
   page,
@@ -27,6 +35,54 @@ export async function buildPhiDefaultPubConfirmPageTree({
 }: {
   page: PhiCmsPageNode;
   presetKey: string;
+}): Promise<PhiResolvedCmsPageTree> {
+  return buildPhiPubTokenFormPageTree({
+    page,
+    presetKey,
+    regionId: -210,
+    formId: PHI_SHARED_FORM_IDS.confirm,
+    openStatus: "pending",
+    label: "pub confirmation",
+    routeKeyPrefix: "pub-confirm",
+    text: {
+      eyebrow: "Confirm Email",
+      title: "Activate your account",
+      description: "Review your registration details and confirm your email address to activate access.",
+      asideTitle: "What happens next",
+      asideItems: [
+        "Your email address is verified.",
+        "Your customer account is activated.",
+        "You can then sign in with your chosen password.",
+      ],
+      footer: "If the link is no longer valid, return to registration and request a new verification email.",
+      missingToken: "No confirmation token was provided. Open the confirmation link from your email.",
+    },
+  });
+}
+
+/**
+ * A Public Page that spends a link from a mail: what the link is about, read first by the Form's preview
+ * phase, and the Form, shown only while the preview reports `openStatus`. The registration confirmation
+ * and the Team invitation (0.12) are both this Page with their own Form and words.
+ */
+export async function buildPhiPubTokenFormPageTree({
+  page,
+  presetKey,
+  regionId,
+  formId,
+  openStatus,
+  label,
+  routeKeyPrefix,
+  text,
+}: {
+  page: PhiCmsPageNode;
+  presetKey: string;
+  regionId: number;
+  formId: PhiFormId;
+  openStatus: string;
+  label: string;
+  routeKeyPrefix: string;
+  text: PhiPubTokenFormPageText;
 }): Promise<PhiResolvedCmsPageTree> {
   const SYNTHETIC_CONFIRM_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap({
     domain: "page",
@@ -58,7 +114,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
     widgetAddress: previewAddress,
     valuePath: "status",
     operator: "equals",
-    value: "pending",
+    value: openStatus,
   } as const;
   const withoutToken = {
     source: "page",
@@ -71,7 +127,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
     operator: "truthy",
   } as const;
   const nodes = createPhiCmsPresetNodes(page);
-  const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_CONFIRM_REGION_IDS.regionContent });
+  const scaffold = buildPhiBasePageContentScaffold({ page, regionId: regionId });
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     overlays: [],
@@ -86,7 +142,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
         sortOrder: 0,
-        label: "pub confirmation page",
+        label: `${label} page`,
         // The inset of the cards; a Split Card has none of its own.
         config: { padding: PHI_SPACE.base },
       }),
@@ -96,7 +152,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutContent,
         slotIndex: PHI_CMS_SPLIT_LAYOUT_SLOT_INDEX.Left,
         sortOrder: 0,
-        label: "pub confirm aside layout",
+        label: `${label} aside layout`,
       }),
       nodes.layout({
         typeKey: "flex-vertical",
@@ -104,7 +160,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutContent,
         slotIndex: PHI_CMS_SPLIT_LAYOUT_SLOT_INDEX.Right,
         sortOrder: 0,
-        label: "pub confirmation form layout",
+        label: `${label} form layout`,
       }),
     ],
     contentWidgets: [
@@ -114,20 +170,16 @@ export async function buildPhiDefaultPubConfirmPageTree({
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutAside,
         slotIndex: 0,
         sortOrder: 0,
-        label: "pub confirmation description widget",
+        label: `${label} description widget`,
         config: {
           textSource: PHI_TEXT_SOURCE_PRESET,
-          eyebrow: "Confirm Email",
-          title: "Activate your account",
-          description: "Review your registration details and confirm your email address to activate access.",
-          asideTitle: "What happens next",
-          asideItems: [
-            { text: "Your email address is verified." },
-            { text: "Your customer account is activated." },
-            { text: "You can then sign in with your chosen password." },
-          ],
+          eyebrow: text.eyebrow,
+          title: text.title,
+          description: text.description,
+          asideTitle: text.asideTitle,
+          asideItems: text.asideItems.map((item) => ({ text: item })),
           asideList: { itemSurface: PHI_SURFACE_CARD },
-          footer: "If the link is no longer valid, return to registration and request a new verification email.",
+          footer: text.footer,
         },
       }),
       /*
@@ -139,15 +191,15 @@ export async function buildPhiDefaultPubConfirmPageTree({
         id: SYNTHETIC_CONFIRM_WIDGET_IDS.widgetConfirmPreview,
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutForm,
         slotIndex: 0,
-        label: "pub confirmation preview",
+        label: `${label} preview`,
         config: {
-          formId: PHI_SHARED_FORM_IDS.confirm,
+          formId,
           tokenParam: "token",
           // Without a token there is nothing to preview, and the request already says whether there is one.
           visibleWhen: withToken,
           signalRoutes: {
             emits: [{
-              routeKey: "pub-confirm-preview-state",
+              routeKey: `${routeKeyPrefix}-preview-state`,
               capabilityId: "conditionStateChange",
               scope: "page",
               channel: "condition",
@@ -164,9 +216,9 @@ export async function buildPhiDefaultPubConfirmPageTree({
         id: SYNTHETIC_CONFIRM_WIDGET_IDS.widgetConfirm,
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutForm,
         slotIndex: 1,
-        label: "pub confirmation widget",
+        label: `${label} widget`,
         config: {
-          formId: PHI_SHARED_FORM_IDS.confirm,
+          formId,
           submit: "inline",
           submitOnEnter: true,
           formConfig: { initialValuesFromQuery: { token: "token" } },
@@ -178,10 +230,10 @@ export async function buildPhiDefaultPubConfirmPageTree({
         id: SYNTHETIC_CONFIRM_WIDGET_IDS.widgetConfirmMissingToken,
         parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutForm,
         slotIndex: 2,
-        label: "pub confirmation missing token",
+        label: `${label} missing token`,
         config: {
           textSource: PHI_TEXT_SOURCE_PRESET,
-          text: "No confirmation token was provided. Open the confirmation link from your email.",
+          text: text.missingToken,
           tone: "secondary",
           visibleWhen: withoutToken,
         },
