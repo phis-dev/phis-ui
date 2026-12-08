@@ -102,8 +102,6 @@ describe("the first-party sidebars", () => {
     ]);
     expect(sidebarOf("accounting")).toEqual([
       "Dashboard",
-      "Customer file",
-      "Product directory",
       "Documents",
       "Dunning",
       "To print",
@@ -119,6 +117,15 @@ describe("the first-party sidebars", () => {
       "  Number series",
       "  Billing settings",
       "  Taxes",
+      "Admin",
+    ]);
+    // The Internal Area: the staff Pages that belong to no Add-on, which left Accounting in 0.12.
+    expect(sidebarOf("intra")).toEqual([
+      "Dashboard",
+      "Customer file",
+      "Product directory",
+      "Conversations",
+      // Its Settings container hides until a Module hangs an entry under it.
       "Admin",
     ]);
     /*
@@ -221,7 +228,6 @@ describe("navigation anchors", () => {
     baseModuleId: BASE_ID,
     shellPresetKey: "base-shell",
     shellProviders: "module",
-    accessPolicy: { access: "anyone" },
     navigationSurfaces: [{
       navKey: "app:sidebar",
       label: { defaultMessage: "Sidebar" },

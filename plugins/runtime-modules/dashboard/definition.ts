@@ -14,7 +14,7 @@ export const PHI_DASHBOARD_RUNTIME_MODULE_DEFINITION = {
    * Area whose front door really is a landing page; the rest forward to their Dashboard, and that
    * makes this Module the thing they forward to.
    */
-  eligibleAreas: ["app", "accounting", "admin", "builder", "editor"] as const satisfies
+  eligibleAreas: ["app", "accounting", "admin", "builder", "editor", "intra"] as const satisfies
     readonly PhiCmsAreaKey[],
   serverBinding: PHI_CORE_SERVER_BINDING,
   title: "Dashboard",

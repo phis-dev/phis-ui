@@ -42,6 +42,7 @@ const PHI_SIDEBAR_AREA_ROUTE_DEFAULTS = {
     settingsAccessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN,
   },
   editor: { presetVersion: 1 + PHI_BASE_PAGE_LAYOUT_VERSION },
+  intra: { presetVersion: 1 + PHI_BASE_PAGE_LAYOUT_VERSION },
   builder: { presetVersion: 1 + PHI_BUILDER_PAGE_PRESET_VERSION },
 } as const satisfies Record<Exclude<PhiCmsAreaKey, "public">, PhiSidebarAreaRouteDefaults>;
 

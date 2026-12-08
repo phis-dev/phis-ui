@@ -1,7 +1,7 @@
 import type { PhiThemeMode } from "../theme/phi-theme-presets";
 import type { PhiThemeModePreference } from "../theme/phi-theme-mode";
 import type { PhiCmsAreaKey } from "@phis/contracts/cms";
-import type { PhiViewerAddonRoleClaim, PhiViewerGroupClaim, PhiViewerRoleClaim } from "./access";
+import type { PhiViewerGroupClaim, PhiViewerLevelClaim, PhiViewerRoleClaim } from "./access";
 import type { PhiSiteLocaleOption, PhiSiteTheme } from "./site-config";
 import type { PhiControllerSignalAddress, PhiSignalAddress } from "./signals";
 
@@ -71,8 +71,8 @@ export type PhiBlockRuntimeViewer = {
   resolvedArea?: PhiCmsAreaKey | null;
   roleClaims: readonly PhiViewerRoleClaim[];
   groupClaims: readonly PhiViewerGroupClaim[];
-  /** Absent where a surface never carried them, which denies an `addon-roles` policy. */
-  addonRoleClaims?: readonly PhiViewerAddonRoleClaim[];
+  /** Absent where a surface never carried them, which denies a `levels` policy. */
+  levelClaims?: readonly PhiViewerLevelClaim[];
   authorizationRevision: number;
   userName?: string | null;
   userEmail?: string | null;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PhisProductFlag } from "@phis/contracts/products";
 
-import { buildPhiAccountingProductCommandPath, toPhiAccountingProductRow } from "./products-table";
+import { buildPhiIntraProductCommandPath, toPhiIntraProductRow } from "./products-table";
 
 const ID = "@acme/licences:pro.yearly";
 
@@ -27,14 +27,14 @@ afterEach(() => {
 
 describe("the product directory's Provider", () => {
   it("addresses a command with the id as one encoded path segment", () => {
-    expect(buildPhiAccountingProductCommandPath(ID, "lock"))
+    expect(buildPhiIntraProductCommandPath(ID, "lock"))
       .toBe("/api/site/products/%40acme%2Flicences%3Apro.yearly/lock");
     // What Next hands the route back is the id itself.
-    expect(decodeURIComponent(buildPhiAccountingProductCommandPath(ID, "release").split("/")[4]!)).toBe(ID);
+    expect(decodeURIComponent(buildPhiIntraProductCommandPath(ID, "release").split("/")[4]!)).toBe(ID);
   });
 
   it("sets the terms in force beside the ones waiting for a released product with pending terms", () => {
-    const row = toPhiAccountingProductRow(product({
+    const row = toPhiIntraProductRow(product({
       pendingTerms: {
         sale: "payout",
         referralUrl: null,
@@ -59,7 +59,7 @@ describe("the product directory's Provider", () => {
   });
 
   it("has nothing in force for a product never released, whose terms are what waits", () => {
-    const row = toPhiAccountingProductRow(product({ flags: PhisProductFlag.AccountRequired | PhisProductFlag.Supplied, parts: ["@acme/licences:seat"] }));
+    const row = toPhiIntraProductRow(product({ flags: PhisProductFlag.AccountRequired | PhisProductFlag.Supplied, parts: ["@acme/licences:seat"] }));
     expect(row).toMatchObject({
       released: false,
       awaitingRelease: true,
@@ -74,7 +74,7 @@ describe("the product directory's Provider", () => {
   });
 
   it("hands the server's list pictures on as they came, for the picture column and the title's icon", () => {
-    const row = toPhiAccountingProductRow(product({
+    const row = toPhiIntraProductRow(product({
       imageListPath: "/api/site/media/12/variants/10?r=3&v=2",
       iconListPath: null,
     }));
@@ -82,7 +82,7 @@ describe("the product directory's Provider", () => {
   });
 
   it("has nothing waiting for the Site's own product, and marks a lock", () => {
-    const row = toPhiAccountingProductRow(product({ publisher: null, state: "locked" }));
+    const row = toPhiIntraProductRow(product({ publisher: null, state: "locked" }));
     expect(row).toMatchObject({ awaitingRelease: false, locked: true, pendingSale: null, pendingFree: null });
   });
 
@@ -93,7 +93,7 @@ describe("the product directory's Provider", () => {
       return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     });
     vi.stubGlobal("fetch", fetch);
-    const { PHI_ACCOUNTING_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
+    const { PHI_INTRA_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
     const signal = new AbortController().signal;
 
     const result = await provider.query({
@@ -150,7 +150,7 @@ describe("the product directory's Provider", () => {
       return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     });
     vi.stubGlobal("fetch", fetch);
-    const { PHI_ACCOUNTING_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
+    const { PHI_INTRA_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
     const signal = new AbortController().signal;
     const release = (rowIdentity: string) => provider.mutate!({
       kind: "action", resourceKey: "products", actionKey: "release", rowIdentity, query: {}, signal,
@@ -180,7 +180,7 @@ describe("the product directory's Provider", () => {
         status: 409, headers: { "content-type": "application/json" },
       })
       : new Response(JSON.stringify({ rows: [product()], total: 1 }), { status: 200, headers: { "content-type": "application/json" } })));
-    const { PHI_ACCOUNTING_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
+    const { PHI_INTRA_PRODUCTS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./products-table");
     const signal = new AbortController().signal;
     await provider.readRecord!({ resourceKey: "products", rowIdentity: ID, signal } as never);
     await expect(provider.mutate!({

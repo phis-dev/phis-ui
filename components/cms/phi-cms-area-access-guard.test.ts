@@ -15,7 +15,8 @@ const navigation = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => navigation);
 
-const areaDefinitions = vi.hoisted(() => new Map<string, { accessPolicy: unknown }>());
+// Who enters an Area is the registry's; the catalog only says which Areas this build declares.
+const areaDefinitions = vi.hoisted(() => new Map<string, { area: string }>());
 vi.mock("../../plugins/runtime-modules/descriptor-compiler", () => ({
   resolvePhiCmsDescriptorCatalog: () => ({ areaDefinitions }),
 }));
@@ -27,16 +28,20 @@ vi.mock("../../server-helpers/public-login-route", () => ({
 
 import type { PhiCmsSiteBridge } from "../../types/cms-plugins";
 import type { PhiBlockRuntimeViewer } from "../../types/widget-runtime";
-import { PHI_VIEWER_ACCESS_AUTHENTICATED, PHI_VIEWER_ACCESS_SITE_ADMIN } from "../../types/access";
+import { PHI_CORE_ROLE_PROVIDER_ID, PhiBaseRole } from "@phis/contracts/access";
 import { guardPhiCmsAreaAccess } from "./phi-cms-area-access-guard";
 
 const cmsBridge = { runtimeModuleCatalog: new Map() } as unknown as PhiCmsSiteBridge;
 
-function viewer(access: "public" | "authenticated", resolvedArea: "public" | "app" | "admin" | null) {
+function viewer(
+  access: "public" | "authenticated",
+  resolvedArea: "public" | "app" | "admin" | "accounting" | "intra" | null,
+  roleFlags = 0,
+) {
   return {
     access,
     resolvedArea,
-    roleClaims: [],
+    roleClaims: roleFlags ? [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags: roleFlags }] : [],
     groupClaims: [],
     authorizationRevision: 0,
   } as PhiBlockRuntimeViewer;
@@ -57,8 +62,8 @@ function guard(overrides: Partial<Parameters<typeof guardPhiCmsAreaAccess>[0]> =
 describe("guardPhiCmsAreaAccess", () => {
   beforeEach(() => {
     areaDefinitions.clear();
-    areaDefinitions.set("admin", { accessPolicy: PHI_VIEWER_ACCESS_AUTHENTICATED });
-    areaDefinitions.set("app", { accessPolicy: PHI_VIEWER_ACCESS_AUTHENTICATED });
+    areaDefinitions.set("admin", { area: "admin" });
+    areaDefinitions.set("app", { area: "app" });
     publicLogin.href = "/en/login";
   });
 
@@ -80,24 +85,21 @@ describe("guardPhiCmsAreaAccess", () => {
   });
 
   it("sends anyone else back to the root of the Area they resolve to", async () => {
-    areaDefinitions.set("admin", { accessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN });
     await expect(guard({ viewer: viewer("authenticated", "app") })).rejects.toThrow("redirect:/app");
   });
 
   it("sends a viewer home although this Area's catalog declares no other Area", async () => {
     // An Area's catalog holds that Area alone; the App's policy has to come from the Core's list.
     areaDefinitions.clear();
-    areaDefinitions.set("admin", { accessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN });
+    areaDefinitions.set("admin", { area: "admin" });
     await expect(guard({ viewer: viewer("authenticated", "app") })).rejects.toThrow("redirect:/app");
   });
 
   it("refuses instead of forwarding where the way back would be refused as well", async () => {
-    areaDefinitions.set("admin", { accessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN });
     // Home is this very Area: a forward would land here again.
     await expect(guard({ viewer: viewer("authenticated", "admin") })).rejects.toThrow("forbidden");
-    // Home refuses this viewer too.
-    areaDefinitions.set("app", { accessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN });
-    await expect(guard({ viewer: viewer("authenticated", "app") })).rejects.toThrow("forbidden");
+    // Home refuses this viewer too: the registry lets nobody without a Core role into the Internal Area.
+    await expect(guard({ viewer: viewer("authenticated", "intra") })).rejects.toThrow("forbidden");
     // Home is not an Area this build declares.
     await expect(
       guard({ viewer: { ...viewer("authenticated", "app"), resolvedArea: "nowhere" } as unknown as PhiBlockRuntimeViewer }),
@@ -105,7 +107,19 @@ describe("guardPhiCmsAreaAccess", () => {
   });
 
   it("lets a viewer through who may enter", async () => {
-    await expect(guard({ viewer: viewer("authenticated", "app") })).resolves.toBeUndefined();
+    await expect(guard({ viewer: viewer("authenticated", "admin", PhiBaseRole.Maintainer) })).resolves.toBeUndefined();
+    await expect(guard({
+      resolvedRoute: { rootKind: "area", area: "intra", locale: "de" },
+      viewer: viewer("authenticated", "intra", PhiBaseRole.Staff),
+    })).resolves.toBeUndefined();
+  });
+
+  it("keeps a Maintainer who is no Accountant out of Accounting, and sends them home", async () => {
+    areaDefinitions.set("accounting", { area: "accounting" });
+    await expect(guard({
+      resolvedRoute: { rootKind: "area", area: "accounting", locale: "de" },
+      viewer: viewer("authenticated", "admin", PhiBaseRole.Maintainer),
+    })).rejects.toThrow("redirect:/admin");
   });
 
   it("does not guard a revision preview, a locale root, an unknown Area or an unresolved viewer", async () => {

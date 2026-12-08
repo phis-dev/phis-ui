@@ -6,6 +6,12 @@ import {
   PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS,
   type PhiBuilderModulesPageLabels,
 } from "../label-types/builder-modules";
+import { PHI_CMS_AREA_KEYS, type PhiCmsAreaKey } from "../../../constants/cms-areas";
+
+/** Every Area's name, `area_<key>`, from the registry: a new Area is named here without anybody adding it. */
+const PHI_BUILDER_MODULES_AREA_LABELS = Object.fromEntries(
+  PHI_CMS_AREA_KEYS.map((area) => [`area_${area}`, PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas[area]]),
+) as Record<`area_${PhiCmsAreaKey}`, string>;
 
 const PHI_BUILDER_MODULES_PAGE_LABEL_SET = definePhiLabelSet({
   key: "widget:builder-modules",
@@ -30,12 +36,7 @@ const PHI_BUILDER_MODULES_PAGE_LABEL_SET = definePhiLabelSet({
     category_integration: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.integration,
     category_operations: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.operations,
     category_other: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.other,
-    area_public: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.public,
-    area_app: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.app,
-    area_admin: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.admin,
-    area_builder: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.builder,
-    area_editor: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.editor,
-    area_accounting: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.areas.accounting,
+    ...PHI_BUILDER_MODULES_AREA_LABELS,
     detail_title: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.detail.title,
     detail_field: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.detail.field,
     detail_value: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.detail.value,
@@ -108,14 +109,8 @@ export async function getPhiBuilderModulesPageLabels(
       operations: labels.category_operations,
       other: labels.category_other,
     },
-    areas: {
-      public: labels.area_public,
-      app: labels.area_app,
-      admin: labels.area_admin,
-      builder: labels.area_builder,
-      editor: labels.area_editor,
-      accounting: labels.area_accounting,
-    },
+    areas: Object.fromEntries(PHI_CMS_AREA_KEYS.map((area) => [area, labels[`area_${area}`]])) as
+      Record<PhiCmsAreaKey, string>,
     detail: {
       title: labels.detail_title,
       field: labels.detail_field,

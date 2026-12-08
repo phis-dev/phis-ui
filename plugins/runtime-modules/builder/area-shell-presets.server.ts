@@ -39,7 +39,7 @@ import type { PhiDeveloperBuilderArea, PhiDeveloperBuilderRegionDraft } from "./
 import { PHI_BUILDER_SHELL_REGION_KEYS } from "./region-keys";
 import type { PhiWorkspaceAreaShellState } from "../../../components/workspace/catalog-state";
 import { buildPhiProjectedBuilderRegionDrafts } from "./draft-background-assets.server";
-import { resolvePhiBuilderAreaAsCmsArea } from "../../../constants/cms-areas";
+import { resolvePhiBuilderAreaAsCmsArea, resolvePhiCmsAreaRootPath } from "../../../constants/cms-areas";
 import {
   instantiatePhiCmsAreaShellPreset,
   listPhiCmsAreaShellProviders,
@@ -124,21 +124,7 @@ function buildInstalledShellDraftsForArea(
 }
 
 function resolveStructureAreaPath(area: PhiDeveloperBuilderArea) {
-  switch (area) {
-    case "app":
-      return "/app";
-    case "admin":
-      return "/admin";
-    case "builder":
-      return "/builder";
-    case "editor":
-      return "/editor";
-    case "accounting":
-      return "/accounting";
-    case "public":
-    default:
-      return "/";
-  }
+  return resolvePhiCmsAreaRootPath(resolvePhiBuilderAreaAsCmsArea(area));
 }
 
 type PhiBuilderAreaModulesConfig = {

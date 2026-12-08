@@ -88,7 +88,6 @@ const areaDefinition: PhiCmsAreaDefinition = {
   baseModuleId: PUBLIC_ID,
   shellPresetKey: "public-shell",
   shellProviders: "module",
-  accessPolicy: { access: "anyone" },
 };
 
 const runtimeModuleCatalog = createPhiRuntimeModuleCatalog([

@@ -1,14 +1,10 @@
-import type { PhiCmsAreaKey } from "../../constants/cms-areas";
+import { PHI_CMS_AREA_BY_KEY, type PhiCmsAreaKey } from "../../constants/cms-areas";
 import type { PhiRuntimeModuleDefinition } from "./contracts";
 
-const PHI_AREA_BASE_MODULE_TITLES = {
-  public: "Public Base",
-  app: "App Base",
-  accounting: "Accounting Base",
-  admin: "Admin Base",
-  builder: "Builder Base",
-  editor: "Editor Base",
-} as const satisfies Record<PhiCmsAreaKey, string>;
+/** A base Module is titled by its Area's registry label: "Accounting Base", "Internal Base". */
+function resolvePhiAreaBaseModuleTitle(area: PhiCmsAreaKey) {
+  return `${PHI_CMS_AREA_BY_KEY[area].label} Base`;
+}
 
 /**
  * The icon an Area is shown by, which is its base Module's.
@@ -26,10 +22,8 @@ export const PHI_AREA_ICONS = {
   admin: "antd:cluster",
   builder: "antd:build",
   editor: "@phis/ui/widgets:editor",
+  intra: "antd:team",
 } as const satisfies Record<PhiCmsAreaKey, string>;
-
-type PhiAreaBaseModuleTitle<TArea extends PhiCmsAreaKey> =
-  (typeof PHI_AREA_BASE_MODULE_TITLES)[TArea];
 
 type PhiAreaBaseRuntimeModuleDefinitionInput<TArea extends PhiCmsAreaKey> =
   Omit<PhiRuntimeModuleDefinition, "kind" | "eligibleAreas" | "title" | "icon" | "iconFamily"> & {
@@ -42,7 +36,7 @@ export function definePhiAreaBaseRuntimeModuleDefinition<
 >(definition: TDefinition): Omit<TDefinition, "area"> & {
   kind: "module";
   eligibleAreas: readonly [TArea];
-  title: PhiAreaBaseModuleTitle<TArea>;
+  title: string;
   icon: string;
 } {
   const { area, ...metadata } = definition;
@@ -50,12 +44,12 @@ export function definePhiAreaBaseRuntimeModuleDefinition<
     ...metadata,
     kind: "module",
     eligibleAreas: [area],
-    title: PHI_AREA_BASE_MODULE_TITLES[area],
+    title: resolvePhiAreaBaseModuleTitle(area),
     icon: PHI_AREA_ICONS[area],
   } as Omit<TDefinition, "area"> & {
     kind: "module";
     eligibleAreas: readonly [TArea];
-    title: PhiAreaBaseModuleTitle<TArea>;
+    title: string;
     icon: string;
   };
 }

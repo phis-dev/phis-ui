@@ -35,7 +35,6 @@ const areaDefinition: PhiCmsAreaDefinition = {
   baseModuleId: BASE_ID,
   shellPresetKey: "base-shell",
   shellProviders: "module",
-  accessPolicy: { access: "anyone" },
   navigationSurfaces: [{
     navKey: "public:footer",
     label: { defaultMessage: "Footer" },

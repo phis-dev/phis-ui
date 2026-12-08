@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PHI_CORE_ROLE_PROVIDER_ID } from "@phis/contracts/access";
 
 import { createPhiAccountingRuntimeModuleCatalog } from "./area-catalogs/accounting";
+import { createPhiIntraRuntimeModuleCatalog } from "./area-catalogs/intra";
 import { createPhiAdminRuntimeModuleCatalog } from "./area-catalogs/admin";
 import { createPhiAppRuntimeModuleCatalog } from "./area-catalogs/app";
 import { createPhiEditorRuntimeModuleCatalog } from "./area-catalogs/editor";
@@ -30,7 +31,7 @@ import { PHI_EMPTY_MODULE_MEDIA_LOADER } from "../../types/module-media";
  * Module, and switching a Module off has to move the front door instead of breaking it.
  */
 
-const ALL_BASE_ROLE_FLAGS = 0b111_1111;
+const ALL_BASE_ROLE_FLAGS = 0b1111_1111;
 
 const runtime = {
   viewer: {
@@ -67,6 +68,7 @@ const CATALOG_BY_AREA = {
   admin: createPhiAdminRuntimeModuleCatalog,
   editor: createPhiEditorRuntimeModuleCatalog,
   builder: createPhiBuilderRuntimeModuleCatalog,
+  intra: createPhiIntraRuntimeModuleCatalog,
 } as const;
 
 async function resolveRootRedirect(
@@ -107,7 +109,7 @@ async function resolveRootRedirect(
 }
 
 describe("an Area root", () => {
-  it.each(["app", "accounting", "admin", "editor", "builder"] as const)(
+  it.each(["app", "accounting", "admin", "editor", "builder", "intra"] as const)(
     "forwards %s to its Dashboard",
     async (area) => {
       const resolved = await resolveRootRedirect(area);
@@ -128,11 +130,11 @@ describe("an Area root", () => {
   });
 
   // Without the Dashboard the root goes on to the next entry: the Area's own customer file, which the
-  // Accounting Module's entries list before its product directory (by preset key).
-  it("moves Accounting to the customer file when the Dashboard Module is switched off", async () => {
-    const resolved = await resolveRootRedirect("accounting", { withoutDashboard: true });
+  // Internal Module's entries list before its product directory (by preset key).
+  it("moves the Internal Area to the customer file when the Dashboard Module is switched off", async () => {
+    const resolved = await resolveRootRedirect("intra", { withoutDashboard: true });
     expect(resolved.layoutConfig.redirect).toMatchObject({
-      target: { area: "accounting", path: "/phis/ui/customer-file" },
+      target: { area: "intra", path: "/phis/ui/customer-file" },
     });
   });
 

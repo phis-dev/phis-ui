@@ -1,12 +1,12 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import type { PhiTableProviderFieldDefinition } from "../../../types/table-widget";
 import {
-  PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS,
-  PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
-  PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+  PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS,
+  PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_PRODUCTS_RESOURCE_KEY,
+  PHI_INTRA_RUNTIME_MODULE_ID,
 } from "./ids";
 
 const SALE_OPTIONS = [
@@ -57,10 +57,10 @@ const DELIVERY_STATE_OPTIONS = [
  * Accountant, never a Maintainer). Nothing a supplier says of its product -- title, summary, picture
  * -- is edited here: that stays the supplier's.
  */
-export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
+export const PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
   {
-    key: PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    key: PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
     kind: "table",
     executionMode: "live",
     authoringMode: "none",
@@ -68,7 +68,7 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     description: "The Site's product directory: every supplier's products, their terms and their state.",
     resources: [
       {
-        resourceKey: PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
+        resourceKey: PHI_INTRA_PRODUCTS_RESOURCE_KEY,
         title: "Products",
         rowIdentityPath: "id",
         fields: [
@@ -174,8 +174,8 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
    * the entry's `delivery` record.
    */
   {
-    key: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
-    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    key: PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
     kind: "table",
     executionMode: "live",
     authoringMode: "none",
@@ -183,7 +183,7 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     description: "A member's entitlements, every source's, with how far each product is delivered.",
     resources: [
       {
-        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
+        resourceKey: PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
         title: "Entitlements",
         rowIdentityPath: "entryId",
         fields: [
@@ -215,7 +215,7 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         actions: [],
       },
       {
-        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.delivery,
+        resourceKey: PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.delivery,
         title: "An entry's delivery",
         rowIdentityPath: "entryId",
         recordRead: true,
@@ -239,8 +239,8 @@ export const PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     ],
   },
   {
-    key: PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
-    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    key: PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
     kind: "options",
     executionMode: "live",
     authoringMode: "none",

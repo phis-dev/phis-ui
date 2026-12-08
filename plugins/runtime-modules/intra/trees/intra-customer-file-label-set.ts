@@ -2,15 +2,15 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
-import { PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY } from "../ids";
+import { PHI_INTRA_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /**
- * What the customer file in the Accounting Area says: the member picker, the person's details, their
+ * What the customer file in the Internal Area says: the member picker, the person's details, their
  * addresses, their file with its note dialog, the conversations they are in with the Reply dialog. The conversation words
  * are its own rather than the conversations Page's, since a Module does not read another's Label Set.
  */
-const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY, {
-  key: "preset:accounting-customer-file-page",
+const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTRA_RUNTIME_MODULE_IDENTITY, {
+  key: "preset:intra-customer-file-page",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     title: "Customer file",
@@ -101,8 +101,8 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCO
 });
 
 /** The delivery Form's words (`forms.ts`), under the keys its descriptor names. */
-const PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY, {
-  key: "accounting:entitlement-delivery-form",
+const PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTRA_RUNTIME_MODULE_IDENTITY, {
+  key: "intra:entitlement-delivery-form",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     entry: "Entitlement",
@@ -125,11 +125,11 @@ const PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(P
   },
 });
 
-export async function getPhiAccountingEntitlementDeliveryFormLabels(options: PhiGlobalTranslatorOptions) {
+export async function getPhiIntraEntitlementDeliveryFormLabels(options: PhiGlobalTranslatorOptions) {
   return { ...await getPhiLabelSet(options, PHI_ENTITLEMENT_DELIVERY_FORM_LABEL_SET) };
 }
 
-export async function getPhiAccountingCustomerFilePageLabels(options: PhiGlobalTranslatorOptions) {
+export async function getPhiIntraCustomerFilePageLabels(options: PhiGlobalTranslatorOptions) {
   const labels = await getPhiLabelSet(options, PHI_CUSTOMER_FILE_PAGE_LABEL_SET);
   return {
     title: labels.title,

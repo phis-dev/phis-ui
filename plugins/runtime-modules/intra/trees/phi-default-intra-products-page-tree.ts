@@ -12,15 +12,15 @@ import {
 } from "../../../../components/regions/presets/phi-base-page-layout";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import {
-  PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_PRODUCTS_PAGE_LAYOUT_IDS,
-  PHI_ACCOUNTING_PRODUCTS_PAGE_OVERLAY_IDS,
-  PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS,
-  PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
+  PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_PRODUCTS_PAGE_LAYOUT_IDS,
+  PHI_INTRA_PRODUCTS_PAGE_OVERLAY_IDS,
+  PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS,
+  PHI_INTRA_PRODUCTS_RESOURCE_KEY,
 } from "../ids";
-import { getPhiAccountingProductsPageLabels } from "./accounting-products-label-set";
+import { getPhiIntraProductsPageLabels } from "./intra-products-label-set";
 
-const SYNTHETIC_ACCOUNTING_PRODUCTS_REGION_IDS = { regionContent: -571 } as const;
+const SYNTHETIC_INTRA_PRODUCTS_REGION_IDS = { regionContent: -571 } as const;
 
 /**
  * The row action that opens the terms side by side, and the Provider action the dialog's Release runs: the
@@ -38,8 +38,8 @@ const STATE_COLORS = {
 /**
  * The Site's product directory (phis-server SERVER_ADDONS.md, `products:v1`).
  *
- * Every product of every supplier Add-on, in every state, for whoever the Accounting Area lets in --
- * Admin, Maintainer and Accountant, the holders of Core's `accounting` access, which is also what Core
+ * Every product of every supplier Add-on, in every state, for the holders of Core's `accounting` access --
+ * Admin, Maintainer and Accountant -- which is also what Core
  * asks of each act. The operator releases a publisher's terms and locks or unlocks; title, summary and
  * picture stay the supplier's and are not edited here.
  *
@@ -54,22 +54,22 @@ const STATE_COLORS = {
  * "Release deliverer" ends that claim after asking -- Core's `billing` route, so Admin and Accountant; a
  * Maintainer, whom this Page admits, is refused by Core.
  */
-export async function buildPhiDefaultAccountingProductsPageTree({
+export async function buildPhiDefaultIntraProductsPageTree({
   page,
   runtime,
 }: {
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const labels = await getPhiAccountingProductsPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  const labels = await getPhiIntraProductsPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   const scaffold = buildPhiBasePageContentScaffold({
     page,
-    regionId: SYNTHETIC_ACCOUNTING_PRODUCTS_REGION_IDS.regionContent,
+    regionId: SYNTHETIC_INTRA_PRODUCTS_REGION_IDS.regionContent,
   });
   const nodes = createPhiCmsPresetNodes(page);
-  const termsOverlayAddress = createPhiSignalAddress("cms", PHI_ACCOUNTING_PRODUCTS_PAGE_OVERLAY_IDS.overlayTerms);
-  const termsRecordAddress = createPhiSignalAddress("cms", PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTerms);
-  const tableAddress = createPhiSignalAddress("cms", PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTable);
+  const termsOverlayAddress = createPhiSignalAddress("cms", PHI_INTRA_PRODUCTS_PAGE_OVERLAY_IDS.overlayTerms);
+  const termsRecordAddress = createPhiSignalAddress("cms", PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTerms);
+  const tableAddress = createPhiSignalAddress("cms", PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTable);
 
   const columns: PhiTableColumnDefinition[] = [
     {
@@ -164,10 +164,10 @@ export async function buildPhiDefaultAccountingProductsPageTree({
   ];
 
   const termsDialog = nodes.dialog({
-    id: PHI_ACCOUNTING_PRODUCTS_PAGE_OVERLAY_IDS.overlayTerms,
-    bodyLayoutNodeId: PHI_ACCOUNTING_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
+    id: PHI_INTRA_PRODUCTS_PAGE_OVERLAY_IDS.overlayTerms,
+    bodyLayoutNodeId: PHI_INTRA_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
     sortOrder: 0,
-    label: "accounting product terms modal",
+    label: "intra product terms modal",
     body: { config: { anchor: { horizontal: "left", vertical: "top" } } },
     config: {
       // Until the record names the product ("Terms: @acme/books:pro").
@@ -177,7 +177,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
       openActionKey: RELEASE_ACTION_KEY,
       signalRoutes: {
         emits: [{
-          routeKey: "accounting-products-terms-open-change",
+          routeKey: "intra-products-terms-open-change",
           capabilityId: "openChange",
           scope: "page",
           channel: "state",
@@ -186,7 +186,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
           receiver: termsRecordAddress,
         }],
         listens: [{
-          routeKey: "accounting-products-terms-open",
+          routeKey: "intra-products-terms-open",
           capabilityId: "open",
           scope: "page",
           channel: "action",
@@ -195,7 +195,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
           valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
           receiver: termsOverlayAddress,
         }, {
-          routeKey: "accounting-products-terms-title",
+          routeKey: "intra-products-terms-title",
           capabilityId: "title",
           scope: "page",
           channel: "title",
@@ -203,7 +203,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
           valueType: "string",
           receiver: termsOverlayAddress,
         }, {
-          routeKey: "accounting-products-terms-close",
+          routeKey: "intra-products-terms-close",
           capabilityId: "close",
           scope: "page",
           channel: "dialog",
@@ -214,13 +214,13 @@ export async function buildPhiDefaultAccountingProductsPageTree({
       },
     },
     commands: {
-      footerLayoutNodeId: PHI_ACCOUNTING_PRODUCTS_PAGE_LAYOUT_IDS.layoutTermsFooter,
-      widgetId: PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTermsCommands,
-      label: "accounting product terms commands",
+      footerLayoutNodeId: PHI_INTRA_PRODUCTS_PAGE_LAYOUT_IDS.layoutTermsFooter,
+      widgetId: PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTermsCommands,
+      label: "intra product terms commands",
       // The Label Set's words, already in the reader's language.
       flags: PhiCmsFlags.NoTranslate,
       config: {
-        key: "accounting-products-terms-commands",
+        key: "intra-products-terms-commands",
         buttons: [
           { key: "cancel", emits: [{ capabilityId: "close", value: null }], label: labels.actions.cancel, icon: "close" },
           {
@@ -234,7 +234,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
         ],
         signalRoutes: {
           emits: [{
-            routeKey: "accounting-products-terms-cancel",
+            routeKey: "intra-products-terms-cancel",
             capabilityId: "close",
             scope: "page",
             channel: "dialog",
@@ -242,7 +242,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
             valueType: "none",
             receiver: termsOverlayAddress,
           }, {
-            routeKey: "accounting-products-terms-release",
+            routeKey: "intra-products-terms-release",
             capabilityId: "release",
             scope: "page",
             channel: "action",
@@ -270,7 +270,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
     layoutNodes: [scaffold.layoutNode, ...termsDialog.layouts],
     contentWidgets: [
       nodes.widget({
-        id: PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTable,
+        id: PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
@@ -280,8 +280,8 @@ export async function buildPhiDefaultAccountingProductsPageTree({
         label: labels.widgetLabel,
         config: {
           source: {
-            providerKey: PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-            resourceKey: PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
+            providerKey: PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+            resourceKey: PHI_INTRA_PRODUCTS_RESOURCE_KEY,
           },
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
@@ -383,7 +383,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
           },
           signalRoutes: {
             emits: [{
-              routeKey: "accounting-products-table-terms-record",
+              routeKey: "intra-products-table-terms-record",
               capabilityId: "actionActivate",
               scope: "page",
               channel: "action",
@@ -392,7 +392,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: termsRecordAddress,
             }, {
-              routeKey: "accounting-products-table-terms-overlay",
+              routeKey: "intra-products-table-terms-overlay",
               capabilityId: "actionActivate",
               scope: "page",
               channel: "action",
@@ -403,7 +403,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
             }],
             // Read again once the dialog released a product's terms.
             listens: [{
-              routeKey: "accounting-products-table-reload",
+              routeKey: "intra-products-table-reload",
               capabilityId: "reload",
               scope: "page",
               channel: "reload",
@@ -417,26 +417,26 @@ export async function buildPhiDefaultAccountingProductsPageTree({
       ...termsDialog.widgets,
       // What the release does, which the row's own question used to say.
       nodes.widget({
-        id: PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTermsNote,
-        parentLayoutNodeId: PHI_ACCOUNTING_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
+        id: PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTermsNote,
+        parentLayoutNodeId: PHI_INTRA_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
         typeKey: "simple-text",
         slotIndex: 0,
-        label: "accounting product terms note",
+        label: "intra product terms note",
         flags: PhiCmsFlags.NoTranslate,
         config: { text: labels.release.description, tone: "secondary" },
       }),
       nodes.widget({
-        id: PHI_ACCOUNTING_PRODUCTS_PAGE_WIDGET_IDS.widgetTerms,
-        parentLayoutNodeId: PHI_ACCOUNTING_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
+        id: PHI_INTRA_PRODUCTS_PAGE_WIDGET_IDS.widgetTerms,
+        parentLayoutNodeId: PHI_INTRA_PRODUCTS_PAGE_LAYOUT_IDS.layoutTerms,
         typeKey: "record",
         slotIndex: 1,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
-        label: "accounting product terms record",
+        label: "intra product terms record",
         config: {
           source: {
-            providerKey: PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-            resourceKey: PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
+            providerKey: PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+            resourceKey: PHI_INTRA_PRODUCTS_RESOURCE_KEY,
           },
           openActionKey: RELEASE_ACTION_KEY,
           // The dialog's Release: the Provider's release, on the product shown.
@@ -457,7 +457,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
           },
           signalRoutes: {
             emits: [{
-              routeKey: "accounting-products-terms-record-title",
+              routeKey: "intra-products-terms-record-title",
               capabilityId: "recordTitle",
               scope: "page",
               channel: "title",
@@ -466,7 +466,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               receiver: termsOverlayAddress,
             }, {
               // Released: the dialog is done, and the row has left what the filters may show.
-              routeKey: "accounting-products-terms-released-close",
+              routeKey: "intra-products-terms-released-close",
               capabilityId: "actionSuccess",
               scope: "page",
               channel: "dialog",
@@ -474,7 +474,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               valueType: "none",
               receiver: termsOverlayAddress,
             }, {
-              routeKey: "accounting-products-terms-released-reload",
+              routeKey: "intra-products-terms-released-reload",
               capabilityId: "actionSuccess",
               scope: "page",
               channel: "reload",
@@ -483,7 +483,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               receiver: tableAddress,
             }],
             listens: [{
-              routeKey: "accounting-products-terms-record-open",
+              routeKey: "intra-products-terms-record-open",
               capabilityId: "recordOpen",
               scope: "page",
               channel: "action",
@@ -492,7 +492,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: termsRecordAddress,
             }, {
-              routeKey: "accounting-products-terms-record-closed",
+              routeKey: "intra-products-terms-record-closed",
               capabilityId: "close",
               scope: "page",
               channel: "state",
@@ -500,7 +500,7 @@ export async function buildPhiDefaultAccountingProductsPageTree({
               valueType: "boolean",
               receiver: termsRecordAddress,
             }, {
-              routeKey: "accounting-products-terms-record-release",
+              routeKey: "intra-products-terms-record-release",
               capabilityId: "actionActivate",
               scope: "page",
               channel: "action",

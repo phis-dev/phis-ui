@@ -30,15 +30,15 @@ import {
   PHI_CUSTOMER_FILE_OWN_FILE_PARAM,
 } from "../../../../constants/customer-file";
 import {
-  PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_IDS,
-  PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS,
-  PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS,
-  PHI_ACCOUNTING_FORM_IDS,
+  PHI_INTRA_CUSTOMER_FILE_PAGE_IDS,
+  PHI_INTRA_ENTITLEMENT_PARAM_KEYS,
+  PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS,
+  PHI_INTRA_FORM_IDS,
 } from "../ids";
-import { PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS, PHI_ACCOUNTING_ENTITLEMENTS_ACCESS } from "../customer-file-access";
-import { PHI_ACCOUNTING_RUNTIME_MODULE_FORMS } from "../forms";
-import { getPhiAccountingCustomerFilePageLabels } from "./accounting-customer-file-label-set";
+import { PHI_INTRA_CUSTOMER_FILE_ACCESS, PHI_INTRA_ENTITLEMENTS_ACCESS } from "../customer-file-access";
+import { PHI_INTRA_RUNTIME_MODULE_FORMS } from "../forms";
+import { getPhiIntraCustomerFilePageLabels } from "./intra-customer-file-label-set";
 
 /** The content region of the customer file Page. */
 const SYNTHETIC_CUSTOMER_FILE_REGION_ID = -459;
@@ -50,10 +50,10 @@ const DELIVERY_ACTION_KEY = "setDelivery";
  * Staff's customer file on one member (phis-server `GET /api/site/members/{userId}/file`): who they are and
  * how to reach them, where they live, their file and the conversations they are in.
  *
- * A Page of the Accounting Module, beside the product directory, built from what the conversations Page
+ * A Page of the Internal Module, beside the product directory, built from what the conversations Page
  * already is and bound by Foundation names only (`constants/customer-file.ts`,
  * `constants/threads-controller-address.ts`): the Table and Collection Providers and the Conversations
- * Controller are the conversations Module's, which is active in the Accounting Area by default and has to
+ * Controller are the conversations Module's, which is active in the Internal Area by default and has to
  * be for this Page to read anything. Above everything stands the member select, Core's member picker
  * (the `site-members` options with Core's search, which matches names, e-mail addresses and telephone
  * numbers), because it is the input of everything below it; its value goes to the Conversations
@@ -66,32 +66,32 @@ const DELIVERY_ACTION_KEY = "setDelivery";
  * unchanged: the Controller makes the selection a thread, the conversation reader below reads it, and its
  * Reply opens the Reply dialog with the internal note offered.
  *
- * The Page is for the holders of `accounting` (`PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS`), who read every
+ * The Page is for the holders of `accounting` (`PHI_INTRA_CUSTOMER_FILE_ACCESS`), who read every
  * field, the addresses included. A viewer the Area admits without it is told so in the Page and nothing is
  * read for them; a Supporter's file is the Support Module's Page over the same route.
  *
- * For Admin and Accountant (`PHI_ACCOUNTING_ENTITLEMENTS_ACCESS`, Core's `billing` guard; never a
+ * For Admin and Accountant (`PHI_INTRA_ENTITLEMENTS_ACCESS`, Core's `billing` guard; never a
  * Maintainer) the Page ends with the member's Entitlements (`GET /api/site/accounting/entitlements?userId=`):
  * every entry of every source with its standing and how far each product it delivers is delivered, the
  * member handed to the Table by the Controller as to the others. "Set delivery" opens the delivery Form in a
  * dialog (`nodes.dialog`) on the row's entry, relayed to `POST .../entitlements/{entryId}/delivery`; on
  * success the dialog closes and the Table reads again.
  */
-export async function buildPhiDefaultAccountingCustomerFilePageTree({
+export async function buildPhiDefaultIntraCustomerFilePageTree({
   page,
   runtime,
 }: {
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const { widgets: widgetIds, overlays: overlayIds, layouts: layoutIds } = PHI_ACCOUNTING_CUSTOMER_FILE_PAGE_IDS;
+  const { widgets: widgetIds, overlays: overlayIds, layouts: layoutIds } = PHI_INTRA_CUSTOMER_FILE_PAGE_IDS;
   const credentials = readPhiServerApiCredentials();
   const labelOptions = {
     apiBaseUrl: credentials.apiBaseUrl,
     internalToken: credentials.internalToken,
     locale: runtime.locale.current,
   };
-  const labels = await getPhiAccountingCustomerFilePageLabels(labelOptions);
+  const labels = await getPhiIntraCustomerFilePageLabels(labelOptions);
 
   const nodes = createPhiCmsPresetNodes(page);
   const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_CUSTOMER_FILE_REGION_ID });
@@ -103,7 +103,7 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
       value: labels.description,
     },
   };
-  if (!canPhiViewerAccess(runtime.viewer, PHI_ACCOUNTING_CUSTOMER_FILE_ACCESS)) {
+  if (!canPhiViewerAccess(runtime.viewer, PHI_INTRA_CUSTOMER_FILE_ACCESS)) {
     return {
       page: nodes.page({ pageType: PhiCmsPageType.Standard }),
       pageMeta,
@@ -138,7 +138,7 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
   const deliveryFormAddress = createPhiSignalAddress("cms", widgetIds.widgetDeliveryForm);
   const deliverySubmitAddress = createPhiSignalSubcontrolAddress("cms", widgetIds.widgetDeliveryCommands, "submit");
   // Admin and Accountant only: Core's entitlements route refuses a Maintainer.
-  const showEntitlements = canPhiViewerAccess(runtime.viewer, PHI_ACCOUNTING_ENTITLEMENTS_ACCESS);
+  const showEntitlements = canPhiViewerAccess(runtime.viewer, PHI_INTRA_ENTITLEMENTS_ACCESS);
   const route = (routeKey: string, capabilityId: string, channel: string, action: "change" | "activate" | "reload" | "close", receiver: PhiSignalReceiver, valueType: "json" | "string" | "none" = "none", valueSchema?: PhiSignalValueSchema) => ({
     routeKey,
     capabilityId,
@@ -155,7 +155,7 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
     route(routeKey, capabilityId, "action", "activate", receiver, "json", PHI_SIGNAL_VALUE_SCHEMAS.tableAction);
   const threadRoute = (routeKey: string, capabilityId: string, action: "change" | "reload", receiver: PhiSignalReceiver) =>
     route(routeKey, capabilityId, "thread", action, receiver, "json", PHI_SIGNAL_VALUE_SCHEMAS.threadSelection);
-  const prefix = "accounting-customer-file";
+  const prefix = "intra-customer-file";
   // What each Table says where its rows would be when the reader chooses themselves (Core refuses that file).
   const ownFile = { [PHI_CUSTOMER_FILE_OWN_FILE_PARAM]: labels.ownFile };
 
@@ -306,12 +306,12 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
     label: labels.entitlements.label,
     config: {
       source: {
-        providerKey: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
-        resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
+        providerKey: PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
+        resourceKey: PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.entitlements,
         params: {
-          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts]: labels.entitlements.deliveryStates,
-          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryText]: labels.entitlements.deliveryText,
-          [PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.notReportedText]: labels.entitlements.notReported,
+          [PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts]: labels.entitlements.deliveryStates,
+          [PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryText]: labels.entitlements.deliveryText,
+          [PHI_INTRA_ENTITLEMENT_PARAM_KEYS.notReportedText]: labels.entitlements.notReported,
         },
       },
       presentation: {
@@ -392,7 +392,7 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
    * reads again.
    */
   const buildDeliveryDialog = () => {
-    const form = PHI_ACCOUNTING_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === PHI_ACCOUNTING_FORM_IDS.entitlementDelivery)!;
+    const form = PHI_INTRA_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === PHI_INTRA_FORM_IDS.entitlementDelivery)!;
     const dialog = nodes.dialog({
       id: overlayIds.overlayDelivery,
       bodyLayoutNodeId: layoutIds.layoutDelivery,
@@ -455,13 +455,13 @@ export async function buildPhiDefaultAccountingCustomerFilePageTree({
       label: labels.delivery.title,
       flags: PhiCmsFlags.NoTranslate,
       config: {
-        formId: PHI_ACCOUNTING_FORM_IDS.entitlementDelivery,
+        formId: PHI_INTRA_FORM_IDS.entitlementDelivery,
         formConfig: {},
         // The Footer presses the Form; a second button in the Body would be a second way to do the same.
         submit: "external",
         feedback: { mode: "message", successText: labels.delivery.done },
         execution: { mode: "handler" },
-        source: { providerKey: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY, resourceKey: PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.delivery },
+        source: { providerKey: PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY, resourceKey: PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.delivery },
         openActionKey: DELIVERY_ACTION_KEY,
         signalRoutes: {
           emits: [

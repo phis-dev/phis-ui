@@ -15,7 +15,7 @@ describe("the Table Providers that read their resources from a descriptor list",
     ["Observability", () => import("./observability/services/table")],
     ["CDN", () => import("./cdn/services/table")],
     ["Editor releases", () => import("./editor/services/releases-table")],
-    ["Accounting products", () => import("./accounting/services/products-table")],
+    ["Accounting products", () => import("./intra/services/products-table")],
   ])("%s loads", async (_name, load) => {
     await expect(load()).resolves.toBeDefined();
   });

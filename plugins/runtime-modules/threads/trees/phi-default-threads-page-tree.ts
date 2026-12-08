@@ -33,6 +33,7 @@ const SYNTHETIC_THREADS_REGION_ID_BY_AREA = {
   admin: -455,
   editor: -456,
   builder: -457,
+  intra: -458,
 } as const satisfies Record<PhiSidebarAreaKey, number>;
 
 /**

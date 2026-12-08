@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import {
   isPhiCmsAreaKey,
   type PhiCmsAreaKey,
+  phiCmsAreaAccessPolicy,
 } from "../constants/cms-areas";
 import { canPhiViewerAccess } from "../types/access";
 import {
@@ -121,7 +122,7 @@ export function buildPhiNavigationTargetRouteHandler({
       if (
         !areaDefinition ||
         !resolvePhiCmsAreaBaseShellPresetBinding(catalog, area) ||
-        !canPhiViewerAccess(requestContext.viewer, areaDefinition.accessPolicy)
+        !canPhiViewerAccess(requestContext.viewer, phiCmsAreaAccessPolicy(area))
       ) {
         return jsonResponse({ available: false });
       }

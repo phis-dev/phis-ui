@@ -12,12 +12,7 @@ import { createPhiCoreRuntimeControllerAddress } from "../../components/runtime/
 import { PHI_DEFAULT_PUB_AREA_PRESET_KEY } from "./preset-contracts/pub-area";
 import { PHI_AREA_ICONS } from "./area-base-definition";
 import {
-  PHI_VIEWER_ACCESS_ACCOUNTING,
-  PHI_VIEWER_ACCESS_ANYONE,
   PHI_VIEWER_ACCESS_AUTHENTICATED,
-  PHI_VIEWER_ACCESS_CONTENT_EDITING,
-  PHI_VIEWER_ACCESS_SITE_MAINTENANCE,
-  PHI_VIEWER_ACCESS_STRUCTURE_AUTHORING,
   PHI_VIEWER_ACCESS_SITE_ADMIN,
 } from "../../types/access";
 
@@ -34,6 +29,7 @@ const PHI_APP_RUNTIME_MODULE_ID = firstPartyModuleId("app");
 const PHI_BUILDER_RUNTIME_MODULE_ID = firstPartyModuleId("builder");
 const PHI_PUBLIC_RUNTIME_MODULE_ID = firstPartyModuleId("public");
 const PHI_EDITOR_RUNTIME_MODULE_ID = firstPartyModuleId("editor");
+const PHI_INTRA_RUNTIME_MODULE_ID = firstPartyModuleId("intra");
 
 const label = (defaultMessage: string) => ({ defaultMessage });
 
@@ -120,6 +116,8 @@ const PHI_PUBLIC_ACCOUNT_NAV_ITEM_KEY = "@phis/ui/modules/public/nav/account";
 const PHI_ADMIN_SETTINGS_NAV_ITEM_KEY = "@phis/ui/modules/admin/nav/settings";
 const PHI_BUILDER_SETTINGS_NAV_ITEM_KEY = "@phis/ui/builder/nav/settings";
 const PHI_ACCOUNTING_SETTINGS_NAV_ITEM_KEY = "@phis/ui/modules/accounting/nav/settings";
+const PHI_INTRA_ACCOUNT_NAV_ITEM_KEY = "@phis/ui/modules/intra/nav/account";
+const PHI_INTRA_SETTINGS_NAV_ITEM_KEY = "@phis/ui/modules/intra/nav/settings";
 
 /**
  * What the four sidebar anchors mean, which is the same in every Area that has a sidebar.
@@ -190,7 +188,6 @@ export const PHI_PUBLIC_RUNTIME_AREA_DEFINITIONS = [
     baseModuleId: PHI_PUBLIC_RUNTIME_MODULE_ID,
     shellPresetKey: PHI_DEFAULT_PUB_AREA_PRESET_KEY,
     shellProviders: "module",
-    accessPolicy: PHI_VIEWER_ACCESS_ANYONE,
     navigationSurfaces: publicNavigationSurfaces,
   },
 ] satisfies readonly PhiCmsAreaDefinition[];
@@ -204,7 +201,6 @@ export const PHI_APP_RUNTIME_AREA_DEFINITIONS = [
     baseModuleId: PHI_APP_RUNTIME_MODULE_ID,
     shellPresetKey: "app-area-preset",
     shellProviders: "module",
-    accessPolicy: PHI_VIEWER_ACCESS_AUTHENTICATED,
     navigationSurfaces: [
       {
         navKey: "app:header",
@@ -278,7 +274,6 @@ export const PHI_ACCOUNTING_RUNTIME_AREA_DEFINITIONS = [
     baseModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
     shellPresetKey: "accounting-area-preset",
     shellProviders: "base",
-    accessPolicy: PHI_VIEWER_ACCESS_ACCOUNTING,
     navigationSurfaces: [{
       navKey: "accounting:sidebar",
       label: label("Accounting sidebar navigation"),
@@ -314,13 +309,53 @@ export const PHI_ACCOUNTING_RUNTIME_AREA_DEFINITIONS = [
   },
 ] satisfies readonly PhiCmsAreaDefinition[];
 
+/**
+ * The Internal Area: where staff work that is neither structure, content nor money -- the customer file,
+ * the product directory, the daily work of the Add-ons that sell, support and license (BUILD-ORDER 0.12).
+ * Every Core role enters it, plain Staff included; what each Page then shows is the Page's and the
+ * Add-on's level to decide, never the Area's.
+ *
+ * Its sidebar reads like the Accounting one: no entry of its own, the root forwarding to the first entry a
+ * viewer can see, a Settings container that hides until a Module hangs something under it.
+ */
+export const PHI_INTRA_RUNTIME_AREA_DEFINITIONS = [
+  {
+    area: "intra",
+    baseModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
+    shellPresetKey: "intra-area-preset",
+    shellProviders: "base",
+    navigationSurfaces: [{
+      navKey: "intra:sidebar",
+      label: label("Internal sidebar navigation"),
+      items: [
+        {
+          itemKey: PHI_INTRA_SETTINGS_NAV_ITEM_KEY,
+          label: label("Settings"),
+          icon: "antd:setting",
+          standing: "last",
+          children: [],
+        },
+        // The way into the Admin, as the Accounting Area has one; shown to whoever the Admin lets in.
+        {
+          itemKey: "@phis/ui/modules/intra/nav/admin",
+          label: label("Admin"),
+          icon: PHI_AREA_ICONS.admin,
+          standing: "last",
+          target: { kind: "area", area: "admin" },
+        },
+      ],
+      exportedItemKeys: [PHI_INTRA_SETTINGS_NAV_ITEM_KEY],
+      anchors: sidebarAnchors(PHI_INTRA_SETTINGS_NAV_ITEM_KEY),
+    }, accountNavigationSurface(PHI_INTRA_ACCOUNT_NAV_ITEM_KEY, "intra:account")],
+  },
+] satisfies readonly PhiCmsAreaDefinition[];
+
 export const PHI_ADMIN_RUNTIME_AREA_DEFINITIONS = [
   {
     area: "admin",
     baseModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
     shellPresetKey: "admin-area-preset",
     shellProviders: "base",
-    accessPolicy: PHI_VIEWER_ACCESS_SITE_MAINTENANCE,
     navigationSurfaces: [
       {
         navKey: "admin:sidebar",
@@ -368,7 +403,6 @@ export const PHI_EDITOR_RUNTIME_AREA_DEFINITIONS = [
     baseModuleId: PHI_EDITOR_RUNTIME_MODULE_ID,
     shellPresetKey: "editor-area-preset",
     shellProviders: "base",
-    accessPolicy: PHI_VIEWER_ACCESS_CONTENT_EDITING,
     /*
      * The surface, and nothing in it: every Page in this Area is contributed by the Module that owns its
      * data, and each brings its own entry by anchor. An item stated here would outlive the Module it leads
@@ -390,7 +424,6 @@ const PHI_BUILDER_RUNTIME_AREA_DEFINITIONS = [
     baseModuleId: PHI_BUILDER_RUNTIME_MODULE_ID,
     shellPresetKey: "builder-area-preset",
     shellProviders: "base",
-    accessPolicy: PHI_VIEWER_ACCESS_STRUCTURE_AUTHORING,
     navigationSurfaces: [{
       navKey: "builder:sidebar",
       label: label("Builder sidebar navigation"),
@@ -438,6 +471,7 @@ export const PHI_ALL_RUNTIME_AREA_DEFINITIONS = [
   ...PHI_ADMIN_RUNTIME_AREA_DEFINITIONS,
   ...PHI_EDITOR_RUNTIME_AREA_DEFINITIONS,
   ...PHI_BUILDER_RUNTIME_AREA_DEFINITIONS,
+  ...PHI_INTRA_RUNTIME_AREA_DEFINITIONS,
 ] satisfies readonly PhiCmsAreaDefinition[];
 
 const PHI_RUNTIME_AREA_BASE_MODULE_IDS = new Set<string>(

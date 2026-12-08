@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { phiCmsAreaAccessPolicy } from "../../constants/cms-areas";
+import type { PhiViewerAccessPolicy } from "../../types/access";
 
 import { findFirstPhiCmsNavigationLinkPath } from "../../components/regions/presets/navigation-redirect";
 import { materializePhiBuilderNavigationSurface } from "../../helpers/cms-navigation-catalog";
@@ -37,18 +39,18 @@ const ADMIN_ID = "@test/pkg/modules/admin" as const;
 const BUILDER_ID = "@test/pkg/modules/builder" as const;
 const OWN_KEY = `${ADMIN_ID}/nav/own`;
 const LEAVE_KEY = `${ADMIN_ID}/nav/builder`;
-const BUILDER_POLICY = { access: "authenticated" } as const;
+// The registry's rule for the Builder, which an entry into it wears unless it states its own.
+const BUILDER_POLICY = phiCmsAreaAccessPolicy("builder");
 
 function adminDefinition(
   target: PhiCmsNavigationAreaTarget,
-  extra: { routePresetKey?: string; accessPolicy?: PhiCmsAreaDefinition["accessPolicy"] } = {},
+  extra: { routePresetKey?: string; accessPolicy?: PhiViewerAccessPolicy } = {},
 ): PhiCmsAreaDefinition {
   return {
     area: "admin",
     baseModuleId: ADMIN_ID,
     shellPresetKey: "admin-shell",
     shellProviders: "base",
-    accessPolicy: { access: "anyone" },
     navigationSurfaces: [{
       navKey: "admin:sidebar",
       label: { defaultMessage: "Sidebar" },
@@ -66,7 +68,6 @@ const builderDefinition: PhiCmsAreaDefinition = {
   baseModuleId: BUILDER_ID,
   shellPresetKey: "builder-shell",
   shellProviders: "base",
-  accessPolicy: BUILDER_POLICY,
   navigationSurfaces: [],
 };
 

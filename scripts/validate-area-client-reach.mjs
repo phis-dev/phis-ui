@@ -5,6 +5,7 @@ import process from "node:process";
 import { readValueImportTargets, resolveSpecifier } from "./lib/module-resolution.mjs";
 import { repositoryRelative, repositoryRoot } from "./lib/repo-root.mjs";
 import { readSourceSync, stripComments } from "./lib/text.mjs";
+import { PHI_CMS_AREA_KEYS } from "@phis/contracts/cms";
 
 // Which Client code a route ships is decided by its server graph, not by what it renders.
 //
@@ -73,7 +74,8 @@ const ROOT_SERVER_RESOLVED_THEME_FILES = [
   "theme/phi-button-shadow.ts",
 ];
 
-const LIVE_AREAS = ["public", "app", "admin", "editor", "accounting"];
+// Every Area of the registry but the Builder, which is authoring rather than a live Area.
+const LIVE_AREAS = PHI_CMS_AREA_KEYS.filter((area) => area !== "builder");
 
 /**
  * Widgets that show content and take no input, by their Client file.

@@ -98,5 +98,10 @@ function listAreaRuntimeModuleIds(area: PhiBuilderAreaKey): PhiRuntimeModuleId[]
     return [PHI_DASHBOARD_RUNTIME_MODULE_ID, PHI_THREADS_RUNTIME_MODULE_ID];
   }
 
+  if (area === "intra") {
+    // As Accounting: the Dashboard as the root's first entry, Conversations for staff talking to members.
+    return [PHI_DASHBOARD_RUNTIME_MODULE_ID, PHI_THREADS_RUNTIME_MODULE_ID];
+  }
+
   return [];
 }

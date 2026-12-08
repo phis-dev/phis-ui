@@ -1,12 +1,11 @@
-import type { PhiCmsAreaKey } from "../../constants/cms-areas";
+import { PHI_CMS_AREA_KEYS, phiCmsAreaAccessPolicy, type PhiCmsAreaKey } from "../../constants/cms-areas";
 import { localizeAreaPath } from "../../helpers/locale";
-import { PHI_ALL_RUNTIME_AREA_DEFINITIONS } from "../../plugins/runtime-modules/area-definitions";
 import { canPhiViewerAccess, type PhiAccessViewer } from "../../types/access";
 import type { PhiAccountAreaEntry } from "../shell/shell-types";
 
 /**
- * Which Areas this person may enter, asked the same way the Area routing asks it: every declared Area,
- * filtered by `canPhiViewerAccess` against its own `accessPolicy`.
+ * Which Areas this person may enter, asked the same way the Area routing asks it: every Area of the
+ * registry, filtered by `canPhiViewerAccess` against the registry's rule for it (`phiCmsAreaAccessPolicy`).
  *
  * It must not re-derive visibility from base roles. That answered the question a second way and
  * disagreed with the policies — a Maintainer holds `Structure authoring`, `Content editing` and
@@ -14,12 +13,10 @@ import type { PhiAccountAreaEntry } from "../shell/shell-types";
  * `viewer.resolvedArea`, which ACCESS.md defines as a landing destination, not an authorization
  * boundary; in the old menu it papered over the incomplete role check for one Area per viewer.
  *
- * The order follows the Area declarations, the one source this list has.
+ * The order is the registry's.
  */
 export function listPhiAccessibleAreas(viewer: PhiAccessViewer): readonly PhiCmsAreaKey[] {
-  return PHI_ALL_RUNTIME_AREA_DEFINITIONS
-    .filter((definition) => canPhiViewerAccess(viewer, definition.accessPolicy))
-    .map((definition) => definition.area);
+  return PHI_CMS_AREA_KEYS.filter((area) => canPhiViewerAccess(viewer, phiCmsAreaAccessPolicy(area)));
 }
 
 /** What each Area is called in the reader's language; Public has no entry, so it has no name here. */

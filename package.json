@@ -243,6 +243,18 @@
       "types": "./next/areas/accounting-client.tsx",
       "default": "./next/areas/accounting-client.tsx"
     },
+    "./next/areas/intra": {
+      "import": "./next/areas/intra.ts",
+      "require": "./next/areas/intra.ts",
+      "types": "./next/areas/intra.ts",
+      "default": "./next/areas/intra.ts"
+    },
+    "./next/areas/intra-client": {
+      "import": "./next/areas/intra-client.tsx",
+      "require": "./next/areas/intra-client.tsx",
+      "types": "./next/areas/intra-client.tsx",
+      "default": "./next/areas/intra-client.tsx"
+    },
     "./next/areas/admin": {
       "import": "./next/areas/admin.ts",
       "require": "./next/areas/admin.ts",
@@ -447,6 +459,12 @@
       "types": "./runtime-client-manifests-accounting.ts",
       "default": "./runtime-client-manifests-accounting.ts"
     },
+    "./runtime/client-manifests/intra": {
+      "import": "./runtime-client-manifests-intra.ts",
+      "require": "./runtime-client-manifests-intra.ts",
+      "types": "./runtime-client-manifests-intra.ts",
+      "default": "./runtime-client-manifests-intra.ts"
+    },
     "./runtime/client-manifests/admin": {
       "import": "./runtime-client-manifests-admin.ts",
       "require": "./runtime-client-manifests-admin.ts",
@@ -560,6 +578,12 @@
       "require": "./cms-plugins-accounting.ts",
       "types": "./cms-plugins-accounting.ts",
       "default": "./cms-plugins-accounting.ts"
+    },
+    "./cms/plugins/intra": {
+      "import": "./cms-plugins-intra.ts",
+      "require": "./cms-plugins-intra.ts",
+      "types": "./cms-plugins-intra.ts",
+      "default": "./cms-plugins-intra.ts"
     },
     "./cms/plugins/admin": {
       "import": "./cms-plugins-admin.ts",
@@ -689,6 +713,7 @@
       "./next/areas/app",
       "./next/areas/builder",
       "./next/areas/editor",
+      "./next/areas/intra",
       "./next/areas/public",
       "./next/overlay-zones",
       "./next/proxy-runtime",
@@ -884,6 +909,13 @@
         "PHI_EDITOR_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST",
         "PHI_EDITOR_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST",
         "PHI_EDITOR_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST"
+      ],
+      "./runtime/client-manifests/intra": [
+        "PHI_INTRA_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST",
+        "PHI_INTRA_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST",
+        "PHI_INTRA_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST",
+        "PHI_INTRA_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST",
+        "PHI_INTRA_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST"
       ],
       "./runtime/client-manifests/public": [
         "PHI_PUBLIC_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST",

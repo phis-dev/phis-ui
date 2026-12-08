@@ -33,9 +33,10 @@ type PhiViewerGroupClaim = {
   flags: number;
 };
 
-type PhiViewerAddonRoleClaim = {
-  providerId: PhiRoleProviderId;
-  roles: readonly string[];
+type PhiViewerLevelClaim = {
+  ladder: PhiLadderKey; // "@scope/name": an Add-on's ladder, later "@phis/server/core:<qualifier>"
+  level: number; // PhiGroupMembershipFlags: Member 1, Author 3, Editor 7, Manager 15
+  duties: number; // mask of duty bits 0..4 (`1 << bit`)
 };
 
 type PhiBlockRuntimeViewer = {
@@ -43,7 +44,7 @@ type PhiBlockRuntimeViewer = {
   resolvedArea?: PhiWidgetAreaKey | null;
   roleClaims: readonly PhiViewerRoleClaim[];
   groupClaims: readonly PhiViewerGroupClaim[];
-  addonRoleClaims?: readonly PhiViewerAddonRoleClaim[];
+  levelClaims?: readonly PhiViewerLevelClaim[];
   authorizationRevision: number;
   // plus presentation fields such as userName, preferredLocale, themeMode (resolved),
   // preferredThemeMode (chosen, may be "system"), profile
@@ -51,11 +52,14 @@ type PhiBlockRuntimeViewer = {
 ```
 
 `PhiBlockRuntimeViewer` is declared in `types/widget-runtime.ts`. The Core claim provider is
-`@phis/server/core`. Core role bit spaces are isolated by provider id. Add-on roles are carried by name,
-because an Add-on declares them in its own manifest and a bit position would change meaning when the
-manifest is reordered; Core never interprets those names. `addonRoleClaims` absent means none are known
-on that surface, which denies an `addon-roles` policy rather than granting it. `resolvedArea` selects a
-landing destination only; it is not an authorization boundary.
+`@phis/server/core`. Core role bit spaces are isolated by provider id. Since contracts 0.12 an Add-on has
+no roles of its own: it has a ladder (`level` Member < Author < Editor < Manager, the group levels) and up to
+five duties with fixed bits it declares in its manifest. `levelClaims` carries, per ladder, the effective
+level and duty mask Core computed from the person's own grant and their Teams'; the Admin and Manager rules
+are not folded in, the evaluator applies them. `levelClaims` absent means none are known on that surface,
+which denies a `levels` policy rather than granting it. `resolvedArea` is the Area the person lands in
+(phis-server answers it from the registry, `resolvePhiCmsHomeAreaKey`); it is a landing destination only,
+not an authorization boundary.
 
 The runtime does not transport expanded permission lists, role catalogs, group labels, member lists, or
 domain group metadata. Group keys are stable provider-local audience identities, not roles.
@@ -80,15 +84,19 @@ type PhiViewerAccessPolicy =
       allowedGroupKeys: readonly string[];
     }
   | {
-      access: "addon-roles";
-      providerId: PhiRoleProviderId;
-      allowedRoles: readonly string[];
+      access: "levels";
+      ladder: PhiLadderKey;
+      minLevel?: 1 | 3 | 7 | 15;
+      duties?: number; // mask, any one of which admits
     };
 ```
 
-`allowedRoleFlags` is always a non-zero OR mask. `allowedGroupKeys` and `allowedRoles` are also OR and
-contain at least one entry; `readPhiViewerAccessPolicy` rejects anything else. A matching viewer needs at
-least one listed role, group, or Add-on role for the selected policy variant. There are
+`allowedRoleFlags` is always a non-zero OR mask. `allowedGroupKeys` is also OR and contains at least one
+entry; a `levels` policy states `minLevel`, `duties` or both and admits a viewer whose level is at least
+`minLevel` or who holds any of the duties. `readPhiViewerAccessPolicy` rejects anything else -- including the
+`addon-roles` kind contracts 0.12 removed, which reads as `null` and so stays a closed door, never `anyone`
+(a stored one is swept by hand). A matching viewer needs at least one listed role, group, level or duty for
+the selected policy variant. There are
 no `allFlags`, deny flags, arbitrary boolean policy trees, or feature-permission arrays in v1.
 
 The helpers from `@phis/contracts/access` (re-exported by `types/access.ts`):
@@ -98,7 +106,10 @@ getPhiViewerRoleFlags(viewer, providerId)
 hasProviderRole(viewer, providerId, roleFlag)
 hasPhiBaseRole(viewer, coreRoleFlag)
 hasProviderGroup(viewer, providerId, groupKey)
-hasProviderAddonRole(viewer, providerId, role)
+getPhiViewerLevel(viewer, ladder)   // the Admin holds 15
+getPhiViewerDuties(viewer, ladder)  // the Admin and a Manager hold every duty
+hasPhiLevel(viewer, ladder, minLevel)
+hasPhiDuty(viewer, ladder, dutyBit)
 readPhiViewerAccessPolicy(value)
 ```
 
@@ -110,8 +121,9 @@ canPhiViewerAccessOwnedPolicy(viewer, policy, ownerProviderId)
 isPhiViewerAccessPolicyProviderOwned(policy, ownerProviderId)
 ```
 
-`hasProviderRole`, `hasPhiBaseRole`, `hasProviderGroup`, and `hasProviderAddonRole` report factual
-assignment. They do not apply inheritance or the Admin override.
+`hasProviderRole`, `hasPhiBaseRole` and `hasProviderGroup` report factual assignment. They do not apply
+inheritance or the Admin override. The level helpers do apply the Admin and Manager rules, which are part of
+what a level means.
 
 `canPhiViewerAccess` implements the normative policy:
 
@@ -122,8 +134,10 @@ assignment. They do not apply inheritance or the Admin override.
   must match;
 - `groups`: Core Admin first grants Site-superuser access, otherwise at least one allowed provider group
   must match;
-- `addon-roles`: Core Admin first grants Site-superuser access, otherwise the viewer must hold at least
-  one allowed role of that Add-on provider.
+- `levels`: Core Admin first grants Site-superuser access (the Admin holds every level and duty of every
+  ladder; a Maintainer does not), otherwise the viewer's level on that ladder must reach `minLevel` or the
+  viewer must hold one of `duties`; a Manager holds every duty. A level never opens an Area: the Area's
+  registry rule is asked first.
 
 A missing policy is `anyone`.
 
@@ -134,8 +148,7 @@ authorization, operator authority, or cross-Site boundaries.
 
 Frequently reused Core matrices are exported from `types/access.ts` as `PHI_VIEWER_ACCESS_SITE_ADMIN`,
 `PHI_VIEWER_ACCESS_SITE_MAINTENANCE`, `PHI_VIEWER_ACCESS_STRUCTURE_AUTHORING`,
-`PHI_VIEWER_ACCESS_CONTENT_EDITING`, `PHI_VIEWER_ACCESS_PUBLISHING`, `PHI_VIEWER_ACCESS_SUPPORT`, and
-`PHI_VIEWER_ACCESS_ACCOUNTING`:
+`PHI_VIEWER_ACCESS_CONTENT_EDITING`, `PHI_VIEWER_ACCESS_PUBLISHING` and `PHI_VIEWER_ACCESS_SUPPORT`:
 
 ```text
 Site administration  = Admin only
@@ -144,8 +157,9 @@ Structure authoring  = Maintainer | Builder
 Content editing      = Maintainer | Author | Publisher
 Publishing           = Maintainer | Publisher
 Support              = Maintainer | Supporter
-Accounting           = Maintainer | Accountant
 ```
+
+Who enters an Area is not among them: that is the Area registry's (section 5a).
 
 Admin is omitted from ordinary masks because `canPhiViewerAccess` applies the explicit Site-superuser
 rule. An Admin-exclusive contribution uses the Core Admin role itself.
@@ -166,8 +180,9 @@ AND viewer access policy satisfied
 = contribution active
 ```
 
-Every Module may reference Core roles and Core groups, regardless of its bound Add-on. A Module may also
-reference roles, groups, or Add-on roles belonging to its own `serverBinding.providerId`. It must not reference claims
+Every Module may reference Core roles, Core groups and Core ladders (`@phis/server/core:*`), regardless of
+its bound Add-on. A Module may also reference roles and groups of its own `serverBinding.providerId`, and the
+ladder of that Add-on (`levels` with `ladder` equal to the provider id). It must not reference claims
 of another third-party provider.
 
 `createPhiRuntimeModuleCatalog(...)` enforces this ownership for Module policies, Widget/Layout
@@ -187,7 +202,8 @@ another.
 
 So the same access policy applies to:
 
-- Area definitions -- and this is the one that gates a route;
+- Areas -- and this is the one that gates a route; it is the registry's, not the Area definition's
+  (section 5a);
 - Navigation injections, manual links, containers, and separators;
 - Module Widget/Layout minimum access;
 - persisted Widget/Layout instances;
@@ -248,6 +264,41 @@ role:
 
 There is no separate `dev` Area, route host, visibility bit, base module, or compatibility alias in v1.
 
+
+## 5a. The Area registry
+
+Which Areas a Site has, and who enters each, is one table: `PHI_CMS_AREAS` in `@phis/contracts/cms`, which
+phi-server reads too. Every row has a `key` (the address segment, the navigation key prefix), a `bit` (the
+`area_id`), an English `label`, an `audience` (`public`, `customer`, `staff`), the Core roles it `admits` and
+the Core roles for which it is `home`. The UI derives everything from it (`constants/cms-areas.ts`): the key
+lists, the masks both ways, the Builder's Area choices, the address root, an address's Area
+(`resolvePhiCmsAreaKeyFromPath`) and the entry rule (`phiCmsAreaAccessPolicy`), which the Area guard, the
+account menu's Area list, the Form and Dashboard doors and an entry into another Area all ask. An Area
+definition (`area-definitions.ts`) states shell and navigation only; it has no access policy.
+
+```text
+public      anyone
+app         signed in
+admin       Admin | Maintainer
+builder     Admin | Maintainer | Builder
+editor      Admin | Maintainer | Author | Publisher
+accounting  Admin | Accountant                     (a Maintainer only as an Accountant)
+intra       every Core role, Staff included        ("Internal")
+```
+
+A bit the registry does not hold is refused (`resolvePhiCmsAreaKey` throws), never read as Public, and an
+address whose first segment is an Area's key is that Area's -- a new row is recognised everywhere at once.
+The start Area is the first staff row whose `home` meets a person's roles (Admin and Maintainer admin, Builder
+builder, Author and Publisher editor, Accountant accounting, Supporter and plain Staff intra), the App for
+everybody else; a person who may enter several Areas switches between them in the account menu.
+
+`intra` is where staff work that is neither structure, content nor money: the customer file and the product
+directory (the Internal base Module, `@phis/ui/modules/intra`), and the staff Pages of the Add-ons that sell,
+support and license. Because the Area admits every staff member, a Page there states who it is for on its
+entry and in its tree (the customer file: holders of `accounting`; an Add-on Page: its level or duty) -- the
+Area no longer says it for them. An Add-on route that both Areas use for reading declares `intra`, since
+entering Accounting implies entering the Internal Area.
+
 ## 6. Capability inside an authorized surface
 
 Access decides entry. It does not decide what an admitted viewer may do. Where one surface is
@@ -279,45 +330,12 @@ projects `permissions.readOnly`, and the page binds cell editing, the create too
 edit and delete row actions to it. `@phis/server` mirrors the split per method: GET behind the Maintainer
 guard, every mutating method behind the Admin-only one.
 
-The users Table also shows **Add-on roles** (Core 0.4.1; [phis-server AUTHORIZATION.md](https://github.com/phis-dev/phis-server/blob/main/AUTHORIZATION.md), "Add-on roles"):
-
-- Column "Add-on roles": one tag per Add-on with the roles stored for the user, `<addonId>: <role>, <role>`
-  (the Add-on's `title` is its id until a manifest carries a display name). A Site Admin -- an enabled row
-  whose `roleTags` hold `admin` -- *holds* every declared role of every enabled Add-on without a stored
-  assignment, so the row shows the single tag "all roles" instead (`buildPhiAddonRoleTags`,
-  `plugins/runtime-modules/user-management/addon-roles.ts`); assignments stored for a Site Admin apply once the
-  person is no longer one and are not listed there. After the stored tags, one tag per Add-on and Site access
-  lists the roles the person holds through that access without a grant (the row's `impliedAddonRoles`, a role
-  declaring `impliedBy` and what it includes): `<addonId>: <role>, <role> (via <access>)`. A role both stored and
-  held that way is in both tags, because taking the grant back leaves it held.
-- Filter "Add-on", one select whose options come from `GET /api/site/addon-roles` (options Provider
-  `@phis/ui/modules/user-management/options/addon-roles`): one option per Add-on, never a single role, labelled
-  with the Add-on's `title` and its id as description where the two differ (`buildPhiAddonFilterOptions`). It
-  finds users with at least one stored role of that Add-on and keeps every enabled Site Admin, which is the
-  Core's rule; it sends the Core's `addonId` alone, never `addonRole`. It stands beside the Account filter
-  (Staff / Customer, default Staff, sent as `accountType`: `staff` holds at least one Core role, `customer` none);
-  the two filters work together, so with the default a user with an Add-on role but no Core role is not listed
-  until Account is widened.
-- Field "Add-on roles" in the "Edit user" form, under the Core roles: one multi-select, grouped by Add-on, value
-  `"<addonId>:<role>"` per role, prefilled from the record (`addonRoles`) and saved with the user as the Core's
-  `addonRoles` -- the whole list the person is to hold afterwards. Its options Provider
-  (`@phis/ui/modules/user-management/options/addon-role-choices`, from
-  `GET /api/site/addon-roles?userId=`) offers the roles the acting user may grant (`grantable`) and lists a role
-  the person holds that the actor may not grant as a disabled option, so it stays in the value and is sent
-  unchanged (`buildPhiAddonRoleChoiceOptions`). Disabled when the page is read-only, for the actor's own account,
-  and while the form's Core roles hold `admin` (a Site Admin holds every Add-on role). A role the catalog marks
-  `impliedBy` says so in its description ("Implied by Accounting"); choosing it stores a grant beside the
-  access. The create form has no such field: the Core's create takes no Add-on roles.
-- Field "Add-on roles through Core roles" under it (edit only): the roles the person holds through a Site
-  access, from the record's `impliedAddonRoles`, as disabled tags labelled with the access
-  (`<role> (via <access>)`, `buildPhiAddonRoleImpliedOptions`), so they read as held and nobody removes them;
-  hidden where there are none. The same Provider answers it with `params.list` `implied` from the same
-  `GET /api/site/addon-roles?userId=` answer (`implied`). The save carries it under its own key, which the Core
-  does not read: only the access gives such a role and takes it away.
-- The words of both -- "%1 (via %2)", "Implied by %1" and one name per Site access -- are the users page Label
-  Set's (`widget:admin-users-table`). The Providers are Client code without a Label Set, so the page preset hands
-  them over as `addonRoleTexts` (`PHI_USER_MANAGEMENT_ADDON_ROLE_TEXTS_KEY`) in the Table's `source.params` and
-  the edit form's `formConfig`.
+The users Table showed **Add-on roles** until contracts 0.12, with a column, an Add-on filter and two fields in
+the edit form over `GET /api/site/addon-roles`. Add-on roles are gone (levels and duties on a ladder, granted
+to a person or a Team, replace them), and so are the column, the filter, the fields, their Providers and the
+`addonRoleTexts` words; the Core roles field offers every Core role from `@phis/contracts/access`
+(`PHI_BASE_ROLE_OPTIONS`), Staff included, so saving an account's roles no longer clears its Staff bit. The
+grant administration for levels, duties, Teams and invitations is its own work and not described here yet.
 
 That split is the pattern for every case that used to reach for a route policy. Where a Module must go
 further than read-only and show nothing at all, it returns a different tree rather than a different

@@ -28,6 +28,7 @@ const SYNTHETIC_AREA_DASHBOARD_REGION_ID_BY_AREA: Record<string, number> = {
   app: -460,
   accounting: -461,
   editor: -462,
+  intra: -463,
 };
 
 export async function buildPhiDefaultAreaDashboardPageTree({

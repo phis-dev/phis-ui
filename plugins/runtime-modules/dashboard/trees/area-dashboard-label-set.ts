@@ -23,12 +23,13 @@ const PHI_AREA_DASHBOARD_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_DAS
     app_description: definePhiMessageLabel("Everything this site makes available to you once you are signed in."),
     accounting_description: definePhiMessageLabel("Invoices and billing workflows for this site."),
     editor_description: definePhiMessageLabel("Content and translation work for this site."),
+    intra_description: definePhiMessageLabel("The daily work of this site's staff."),
     empty_description: "No module offers a card here yet.",
   },
 });
 
 /** The Areas that take the generic Dashboard. Admin and Builder each have one written for them. */
-export type PhiAreaDashboardKey = "app" | "accounting" | "editor";
+export type PhiAreaDashboardKey = "app" | "accounting" | "editor" | "intra";
 
 export async function getPhiAreaDashboardPageLabels(
   options: PhiGlobalTranslatorOptions,
@@ -39,6 +40,7 @@ export async function getPhiAreaDashboardPageLabels(
     app: labels.app_description,
     accounting: labels.accounting_description,
     editor: labels.editor_description,
+    intra: labels.intra_description,
   } as const satisfies Record<PhiAreaDashboardKey, string>;
   return {
     pageTitle: labels.page_title,

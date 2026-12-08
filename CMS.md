@@ -8,25 +8,28 @@ route files are [NEXT_INTEGRATION.md](./NEXT_INTEGRATION.md), and preset descrip
 
 ## Areas
 
-The Areas are exactly `public`, `app`, `admin`, `builder`, `editor`, and `accounting`
-(`PHI_CMS_AREA_KEYS`, `constants/cms-areas.ts`). Each is defined in
-`plugins/runtime-modules/area-definitions.ts` with one locked base Module, one shell preset, who may
-bring its shell (`shellProviders`), its navigation surfaces, and an access policy
-([ACCESS.md](./ACCESS.md#3-core-access-matrices)):
+The Areas are the rows of the registry `PHI_CMS_AREAS` in `@phis/contracts/cms`: `public`, `app`,
+`admin`, `builder`, `editor`, `accounting` and `intra` (contracts 0.12). `constants/cms-areas.ts` derives
+every list, mask, label, address root and entry rule from it ([ACCESS.md](./ACCESS.md#5a-the-area-registry)).
+Each Area is defined in `plugins/runtime-modules/area-definitions.ts` with one locked base Module, one
+shell preset, who may bring its shell (`shellProviders`) and its navigation surfaces; who may enter it is
+the registry's, not the definition's:
 
-| Area | Addressed as | Access policy |
+| Area | Addressed as | Who enters (registry `admits`) |
 | --- | --- | --- |
 | `public` | `/<locale>/...` | anyone |
 | `app` | `/app/...` | authenticated |
-| `accounting` | `/accounting/...` | accounting |
-| `admin` | `/admin/...` | Site maintenance (and Admin through the Core override) |
-| `editor` | `/editor/...` | content editing |
-| `builder` | `/builder/...` | structure authoring |
+| `admin` | `/admin/...` | Admin, Maintainer |
+| `builder` | `/builder/...` | Admin, Maintainer, Builder |
+| `editor` | `/editor/...` | Admin, Maintainer, Author, Publisher |
+| `accounting` | `/accounting/...` | Admin, Accountant |
+| `intra` ("Internal") | `/intra/...` | every Core role, Staff included |
 
 - A root segment is either a Public locale or an Area key, never both: an Area other than Public carries
   no locale prefix and takes its locale from the resolved request.
 - `builder` is structure and design authoring, `editor` content and publishing, `admin` the control
-  plane, `app` the signed-in Site application. Authentication, commerce, and Site-specific behavior are
+  plane, `accounting` money, `intra` the staff's daily work (customer file, product directory, the
+  Add-ons' staff Pages), `app` the signed-in Site application. Authentication, commerce, and Site-specific behavior are
   Modules, not Areas.
 - Outside Public, a Module route answers under its package path (`/admin/phis/ui/settings/general`);
   see [MODULES.md](./MODULES.md#who-owns-an-address).

@@ -2,14 +2,14 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
-import { PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY } from "../ids";
+import { PHI_INTRA_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /**
- * What the product directory in the Accounting Area says: its frame, the Table's columns, filters and
+ * What the product directory in the Internal Area says: its frame, the Table's columns, filters and
  * footer, the terms side by side in the dialog that releases them, the three acts and the deliverer's release.
  */
-const PHI_ACCOUNTING_PRODUCTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCOUNTING_RUNTIME_MODULE_IDENTITY, {
-  key: "preset:accounting-products-page",
+const PHI_INTRA_PRODUCTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTRA_RUNTIME_MODULE_IDENTITY, {
+  key: "preset:intra-products-page",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     page_title: "Product directory",
@@ -87,8 +87,8 @@ const PHI_ACCOUNTING_PRODUCTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PH
   },
 });
 
-export async function getPhiAccountingProductsPageLabels(options: PhiGlobalTranslatorOptions) {
-  const labels = await getPhiLabelSet(options, PHI_ACCOUNTING_PRODUCTS_PAGE_LABEL_SET);
+export async function getPhiIntraProductsPageLabels(options: PhiGlobalTranslatorOptions) {
+  const labels = await getPhiLabelSet(options, PHI_INTRA_PRODUCTS_PAGE_LABEL_SET);
   return {
     pageTitle: labels.page_title,
     pageDescription: labels.page_description,

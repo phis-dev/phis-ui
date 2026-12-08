@@ -3,6 +3,8 @@ import { hasPhiSiteSessionCookie } from "../constants/site-cookies";
 
 import { cache } from "react";
 import { resolvePhiCmsAreaKey, type PhiCmsAreaKey } from "../constants/cms-areas";
+import { PHI_LADDER_DUTY_MASK, isPhiLadderKey, type PhiLadderKey } from "@phis/contracts/access";
+import { readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import { resolvePhiRuntimeConfig } from "../helpers/phis-runtime";
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
 import { getResolvedSiteConfig } from "../gateway/site-config";
@@ -176,9 +178,10 @@ async function getPhiCmsRuntimeInfo({
         key?: string | null;
         flags?: number | null;
       }>;
-      addonRoleClaims?: Array<{
-        providerId?: string | null;
-        roles?: unknown;
+      levelClaims?: Array<{
+        ladder?: unknown;
+        level?: unknown;
+        duties?: unknown;
       }>;
       authorizationRevision?: number | null;
       preferredLocale?: string | null;
@@ -243,16 +246,16 @@ async function getPhiCmsRuntimeInfo({
           .map((claim) => ({ providerId: claim.providerId, key: claim.key, flags: claim.flags })),
         // Same shape as the two above: whatever does not read as a claim is dropped rather than
         // repaired, because a half-read claim would decide what somebody is shown.
-        addonRoleClaims: (payload.user?.addonRoleClaims ?? [])
-          .filter((claim): claim is { providerId: `@${string}/${string}`; roles: string[] } =>
-            typeof claim.providerId === "string" &&
-            /^@[^/]+\/[^/]+/.test(claim.providerId) &&
-            Array.isArray(claim.roles) &&
-            claim.roles.every((role: unknown) =>
-              typeof role === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(role),
-            ),
+        levelClaims: (payload.user?.levelClaims ?? [])
+          .filter((claim): claim is { ladder: PhiLadderKey; level: number; duties: number } =>
+            isPhiLadderKey(claim.ladder) &&
+            readPhiGroupMembershipLevel(claim.level) === claim.level &&
+            typeof claim.duties === "number" &&
+            Number.isInteger(claim.duties) &&
+            claim.duties >= 0 &&
+            (claim.duties & ~PHI_LADDER_DUTY_MASK) === 0,
           )
-          .map((claim) => ({ providerId: claim.providerId, roles: [...claim.roles] })),
+          .map((claim) => ({ ladder: claim.ladder, level: claim.level, duties: claim.duties })),
         authorizationRevision:
           Number.isInteger(payload.user?.authorizationRevision) &&
           (payload.user?.authorizationRevision ?? 0) >= 0

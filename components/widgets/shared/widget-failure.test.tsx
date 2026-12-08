@@ -108,7 +108,7 @@ describe("who reads a Widget's failure on a live page", () => {
     expect(canPhiViewerReadWidgetFailures(withRole(0))).toBe(false);
     expect(canPhiViewerReadWidgetFailures({
       access: "authenticated",
-      addonRoleClaims: [{ providerId: "@acme/shop", roles: ["seller"] }],
+      levelClaims: [{ ladder: "@acme/shop" as const, level: 15, duties: 0 }],
     })).toBe(false);
   });
 });

@@ -2,7 +2,6 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
 import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
-import type { PhisSiteAccess } from "@phis/contracts/addon";
 
 const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
   key: "widget:admin-users-table",
@@ -26,19 +25,6 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     column_name: "Name",
     column_email: "Email",
     column_roles: "Roles",
-    column_addon_roles: "Add-on roles",
-    addon_roles_all: "all roles",
-    addon_role_via: "%1 (via %2)",
-    addon_role_implied_by: "Implied by %1",
-    site_access_site_maintenance: "Site maintenance",
-    site_access_structure_authoring: "Structure authoring",
-    site_access_content_editing: "Content editing",
-    site_access_publishing: "Publishing",
-    site_access_site_media: "Site media",
-    site_access_support: "Support",
-    site_access_accounting: "Accounting",
-    filter_addon_role: "Add-on",
-    filter_addon_role_hint: definePhiMessageLabel("Show users who hold any role of an Add-on. Site Admins hold every role."),
     column_user_flags: "User flags",
     column_site_flags: "Site flags",
     column_last_login: "Last login",
@@ -70,11 +56,6 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     editor_company: "Company",
     editor_roles: "Roles",
     editor_roles_placeholder: "Choose roles",
-    editor_addon_roles: "Add-on roles",
-    editor_addon_roles_placeholder: "Choose Add-on roles",
-    editor_addon_roles_hint: definePhiMessageLabel("A Site Admin holds every Add-on role. Your own Add-on roles cannot be changed here."),
-    editor_implied_addon_roles: "Add-on roles through Core roles",
-    editor_implied_addon_roles_hint: definePhiMessageLabel("Held without a grant while the person has the Core role that implies them. They cannot be removed here."),
     editor_change_password: "Require password reset",
     editor_create_password_hint: definePhiMessageLabel("New users are created with a temporary password and receive a reset link."),
     editor_auth_only_hint: definePhiMessageLabel("Leave roles empty for an auth-only account."),
@@ -119,31 +100,6 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       staff: labels.account_type_staff,
       customer: labels.account_type_customer,
     },
-    addonRoles: {
-      all: labels.addon_roles_all,
-    },
-    /*
-     * The words for an Add-on role held through a Site access (`PhiAddonRoleTexts`), which the users page
-     * preset hands to the Table's and the edit form's Providers. One word per Site access an Add-on may hang a
-     * role on: every one but site-admin, who holds every role already.
-     */
-    addonRoleTexts: {
-      via: labels.addon_role_via,
-      impliedBy: labels.addon_role_implied_by,
-      siteAccess: {
-        "site-maintenance": labels.site_access_site_maintenance,
-        "structure-authoring": labels.site_access_structure_authoring,
-        "content-editing": labels.site_access_content_editing,
-        publishing: labels.site_access_publishing,
-        "site-media": labels.site_access_site_media,
-        support: labels.site_access_support,
-        accounting: labels.site_access_accounting,
-      } satisfies Record<Exclude<PhisSiteAccess, "site-admin">, string>,
-    },
-    filters: {
-      addonRole: labels.filter_addon_role,
-      addonRoleHint: labels.filter_addon_role_hint,
-    },
     enabledOptions: {
       all: labels.enabled_all,
       enabled: labels.enabled_enabled,
@@ -156,7 +112,6 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       name: labels.column_name,
       email: labels.column_email,
       roles: labels.column_roles,
-      addonRoles: labels.column_addon_roles,
       userFlags: labels.column_user_flags,
       siteFlags: labels.column_site_flags,
       lastLogin: labels.column_last_login,
@@ -192,11 +147,6 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       company: labels.editor_company,
       roles: labels.editor_roles,
       rolesPlaceholder: labels.editor_roles_placeholder,
-      addonRoles: labels.editor_addon_roles,
-      addonRolesPlaceholder: labels.editor_addon_roles_placeholder,
-      addonRolesHint: labels.editor_addon_roles_hint,
-      impliedAddonRoles: labels.editor_implied_addon_roles,
-      impliedAddonRolesHint: labels.editor_implied_addon_roles_hint,
       changePassword: labels.editor_change_password,
       createPasswordHint: labels.editor_create_password_hint,
       authOnlyHint: labels.editor_auth_only_hint,

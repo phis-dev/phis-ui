@@ -7,6 +7,7 @@ import {
   isPhiCmsAreaKey,
   resolvePhiCmsAreaMask,
   type PhiCmsAreaKey,
+  phiCmsAreaAccessPolicy,
 } from "../constants/cms-areas";
 import { canPhiViewerAccess } from "../types/access";
 import { localizeAreaPath } from "../helpers/locale";
@@ -114,7 +115,7 @@ async function resolveDashboardCardScope({
   if (
     !areaDefinition ||
     !resolvePhiCmsAreaBaseShellPresetBinding(catalog, area) ||
-    !canPhiViewerAccess(requestContext.viewer, areaDefinition.accessPolicy)
+    !canPhiViewerAccess(requestContext.viewer, phiCmsAreaAccessPolicy(area))
   ) {
     return null;
   }

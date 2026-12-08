@@ -264,8 +264,7 @@ assert.throws(
 /**
  * The account menu offers the Areas a person may enter, so the list must agree with the Area policies
  * exactly. It used to re-derive visibility from base roles and from `viewer.resolvedArea`, which
- * disagreed: a Maintainer saw only App and Admin although the `Structure authoring`, `Content editing`
- * and `Accounting` masks all include Maintainer.
+ * disagreed: a Maintainer saw only App and Admin although the Builder and the Editor let a Maintainer in.
  *
  * Public is in the list. It is the Area anyone may enter, and from a staff shell it is the way back to
  * the Site -- the Area menu Widget that left it out was placed in staff shells only, and it is gone.
@@ -277,18 +276,22 @@ const accessibleAreasFor = (roleFlags: number) =>
     groupClaims: [],
   });
 
+// The order is the registry's (`PHI_CMS_AREAS`). Accounting admits the Accountant and the Admin, never a
+// Maintainer who is not an Accountant too; the Internal Area admits every Core role, plain Staff included.
 assert.deepEqual(
   accessibleAreasFor(PhiBaseRole.Maintainer),
-  ["public", "app", "accounting", "admin", "editor", "builder"],
+  ["public", "app", "admin", "builder", "editor", "intra"],
 );
-assert.deepEqual(accessibleAreasFor(PhiBaseRole.Builder), ["public", "app", "builder"]);
-assert.deepEqual(accessibleAreasFor(PhiBaseRole.Author), ["public", "app", "editor"]);
-assert.deepEqual(accessibleAreasFor(PhiBaseRole.Publisher), ["public", "app", "editor"]);
-assert.deepEqual(accessibleAreasFor(PhiBaseRole.Accountant), ["public", "app", "accounting"]);
-// The Site superuser rule carries the Admin, who appears in no ordinary Area mask.
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Builder), ["public", "app", "builder", "intra"]);
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Author), ["public", "app", "editor", "intra"]);
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Publisher), ["public", "app", "editor", "intra"]);
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Accountant), ["public", "app", "accounting", "intra"]);
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Supporter), ["public", "app", "intra"]);
+assert.deepEqual(accessibleAreasFor(PhiBaseRole.Staff), ["public", "app", "intra"]);
+// The Site superuser rule carries the Admin into every Area.
 assert.deepEqual(
   accessibleAreasFor(PhiBaseRole.Admin),
-  ["public", "app", "accounting", "admin", "editor", "builder"],
+  ["public", "app", "admin", "builder", "editor", "accounting", "intra"],
 );
 // A signed-in account with no role holds App, which is authenticated rather than role-gated.
 assert.deepEqual(accessibleAreasFor(0), ["public", "app"]);

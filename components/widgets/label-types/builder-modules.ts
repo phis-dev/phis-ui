@@ -1,4 +1,5 @@
 import type { PhiRuntimeModuleCategory } from "../../../constants/runtime-module-categories";
+import { PHI_CMS_AREAS, type PhiCmsAreaKey } from "../../../constants/cms-areas";
 
 export type PhiBuilderModulesPageLabels = {
   columns: {
@@ -15,14 +16,8 @@ export type PhiBuilderModulesPageLabels = {
     modules: string;
   };
   categories: Record<PhiRuntimeModuleCategory, string>;
-  areas: {
-    public: string;
-    app: string;
-    admin: string;
-    builder: string;
-    editor: string;
-    accounting: string;
-  };
+  /** Each Area's name, by key; the defaults are the registry's labels. */
+  areas: Record<PhiCmsAreaKey, string>;
   detail: {
     title: string;
     field: string;
@@ -110,14 +105,7 @@ export const PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS: PhiBuilderModulesPageLabel
     operations: "Operations",
     other: "Other",
   },
-  areas: {
-    public: "Public",
-    app: "App",
-    admin: "Admin",
-    builder: "Builder",
-    editor: "Editor",
-    accounting: "Accounting",
-  },
+  areas: Object.fromEntries(PHI_CMS_AREAS.map((area) => [area.key, area.label])) as Record<PhiCmsAreaKey, string>,
   detail: {
     title: "Module details",
     field: "Field",

@@ -1056,12 +1056,6 @@ export function createPhiRuntimeModuleCatalog(
       );
     }
     const ownerProviderId = baseModule.serverBinding.providerId as PhiRoleProviderId;
-    assertOwnedAccessPolicy(
-      baseModule.moduleId,
-      ownerProviderId,
-      areaDefinition.accessPolicy,
-      `Area "${areaDefinition.area}"`,
-    );
     for (const surface of areaDefinition.navigationSurfaces ?? []) {
       assertNavigationItemAccessPolicies(
         baseModule.moduleId,

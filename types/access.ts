@@ -14,16 +14,20 @@
 export {
   PHI_CORE_ROLE_PROVIDER_ID,
   getPhiViewerRoleFlags,
+  getPhiViewerDuties,
+  getPhiViewerLevel,
   hasPhiBaseRole,
-  hasProviderAddonRole,
+  hasPhiDuty,
+  hasPhiLevel,
   hasProviderGroup,
   hasProviderRole,
   readPhiViewerAccessPolicy,
   type PhiGroupProviderId,
+  type PhiLadderKey,
   type PhiRoleProviderId,
   type PhiViewerAccessPolicy,
-  type PhiViewerAddonRoleClaim,
   type PhiViewerGroupClaim,
+  type PhiViewerLevelClaim,
   type PhiViewerRoleClaim,
 } from "@phis/contracts/access";
 
@@ -35,8 +39,8 @@ import {
   type PhiAccessSubject,
   type PhiRoleProviderId,
   type PhiViewerAccessPolicy,
-  type PhiViewerAddonRoleClaim,
   type PhiViewerGroupClaim,
+  type PhiViewerLevelClaim,
   type PhiViewerRoleClaim,
 } from "@phis/contracts/access";
 
@@ -74,11 +78,6 @@ export const PHI_VIEWER_ACCESS_SUPPORT = {
   providerId: PHI_CORE_ROLE_PROVIDER_ID,
   allowedRoleFlags: PhiBaseRole.Maintainer | PhiBaseRole.Supporter,
 } as const satisfies PhiViewerAccessPolicy;
-export const PHI_VIEWER_ACCESS_ACCOUNTING = {
-  access: "roles",
-  providerId: PHI_CORE_ROLE_PROVIDER_ID,
-  allowedRoleFlags: PhiBaseRole.Maintainer | PhiBaseRole.Accountant,
-} as const satisfies PhiViewerAccessPolicy;
 
 /**
  * The viewer this side carries.
@@ -91,8 +90,8 @@ export type PhiAccessViewer = {
   access: "public" | "authenticated";
   roleClaims?: readonly PhiViewerRoleClaim[];
   groupClaims?: readonly PhiViewerGroupClaim[];
-  /** Absent means none are known here, which denies an `addon-roles` policy rather than granting it. */
-  addonRoleClaims?: readonly PhiViewerAddonRoleClaim[];
+  /** Absent means none are known here, which denies a `levels` policy rather than granting it. */
+  levelClaims?: readonly PhiViewerLevelClaim[];
 };
 
 function asSubject(viewer: PhiAccessViewer): PhiAccessSubject {
@@ -100,7 +99,7 @@ function asSubject(viewer: PhiAccessViewer): PhiAccessSubject {
     authenticated: viewer.access === "authenticated",
     roleClaims: viewer.roleClaims,
     groupClaims: viewer.groupClaims,
-    addonRoleClaims: viewer.addonRoleClaims,
+    levelClaims: viewer.levelClaims,
   };
 }
 

@@ -9,7 +9,7 @@ import {
   PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX,
 } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsRegionType, PhiCmsStatus } from "../../../../constants/phi-cms";
-import { PHI_CMS_AREA_KEYS } from "../../../../constants/cms-areas";
+import { PHI_BUILDER_AREA_OPTIONS, PHI_CMS_AREA_KEYS } from "../../../../constants/cms-areas";
 import { PHI_AREA_ICONS } from "../../area-base-definition";
 import { buildPhiCmsLayoutNode } from "../../../../helpers/cms-node-factories";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -638,14 +638,8 @@ export async function buildPhiDefaultBuilderAreaPresetTree({
            * pages that opted in the SSR baseline matches because the controller enables it on mount.
            */
           disabled: !isPhiAreaScopedBuilderPage(readPhiDeveloperBuilderWorkspaceKey(page.path) ?? "root"),
-          options: [
-            { value: "public", label: "Public" },
-            { value: "app", label: "App" },
-            { value: "admin", label: "Admin" },
-            { value: "builder", label: "Builder" },
-            { value: "editor", label: "Editor" },
-            { value: "accounting", label: "Accounting" },
-          ],
+          // The registry's Areas in its order and words; a new Area is offered without anybody adding it.
+          options: PHI_BUILDER_AREA_OPTIONS.map((option) => ({ ...option })),
           signalRoutes: {
             emits: [{ routeKey: "builder-area-change", capabilityId: "change", scope: "area", channel: "area", action: "change", valueType: "string", receiver: createPhiBuilderControllerAddress() }],
             listens: [

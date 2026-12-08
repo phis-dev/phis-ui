@@ -5,6 +5,7 @@ import ts from "typescript";
 
 import { repositoryRoot } from "./lib/repo-root.mjs";
 import { readSourceSync } from "./lib/text.mjs";
+import { PHI_CMS_AREA_KEYS } from "@phis/contracts/cms";
 
 const root = repositoryRoot;
 const runtimeModulesDirectory = path.join(root, "plugins/runtime-modules");
@@ -516,14 +517,8 @@ const commonClientModuleIds = [
 ];
 const commonServerModuleIds = readDirectServerAreaModuleIds("common");
 const commonAuthoringModuleIds = readDirectAuthoringAreaModuleIds("common");
-const areaContributionFilesByArea = {
-  public: "public",
-  app: "app",
-  accounting: "accounting",
-  admin: "admin",
-  editor: "editor",
-  builder: "builder",
-};
+// One contributions file per Area of the registry, named by its key.
+const areaContributionFilesByArea = Object.fromEntries(PHI_CMS_AREA_KEYS.map((area) => [area, area]));
 const areaModuleIds = Object.fromEntries(Object.entries(areaContributionFilesByArea).map(
   ([area, file]) => [area, [
     [...commonServerModuleIds, ...readDirectServerAreaModuleIds(file)],
@@ -580,6 +575,7 @@ const expectedExclusiveAreaEntries = [
   "PHI_APP_RUNTIME_MODULE_ID:app",
   "PHI_AVATAR_RUNTIME_MODULE_ID:app",
   "PHI_ACCOUNTING_RUNTIME_MODULE_ID:accounting",
+  "PHI_INTRA_RUNTIME_MODULE_ID:intra",
   "PHI_BUILDER_RUNTIME_MODULE_ID:builder",
   "PHI_FORM_BUILDER_RUNTIME_MODULE_ID:builder",
   "PHI_REVISIONS_RUNTIME_MODULE_ID:builder",

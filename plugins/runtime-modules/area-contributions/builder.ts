@@ -10,6 +10,7 @@ import { PHI_ADMIN_RUNTIME_MODULE_AREA_CONTRIBUTIONS } from "./admin";
 import { PHI_APP_RUNTIME_MODULE_AREA_CONTRIBUTIONS } from "./app";
 import { createPhiCommonRuntimeModuleServerAreaContributions } from "./common";
 import { PHI_EDITOR_RUNTIME_MODULE_AREA_CONTRIBUTIONS } from "./editor";
+import { PHI_INTRA_RUNTIME_MODULE_AREA_CONTRIBUTIONS } from "./intra";
 import { PHI_PUBLIC_RUNTIME_MODULE_AREA_CONTRIBUTIONS } from "./public";
 import { PHI_FORM_BUILDER_RUNTIME_MODULE_SERVER_AREA_CONTRIBUTION } from "../form-builder/server";
 import { PHI_THEME_RUNTIME_MODULE_SERVER_AREA_CONTRIBUTION } from "../theme/server";
@@ -24,6 +25,7 @@ const targetAreaBaseContributions = mergePhiRuntimeModuleServerAreaContributions
   ...PHI_ACCOUNTING_RUNTIME_MODULE_AREA_CONTRIBUTIONS,
   ...PHI_ADMIN_RUNTIME_MODULE_AREA_CONTRIBUTIONS,
   ...PHI_EDITOR_RUNTIME_MODULE_AREA_CONTRIBUTIONS,
+  ...PHI_INTRA_RUNTIME_MODULE_AREA_CONTRIBUTIONS,
 ].filter((entry) =>
   !commonModuleIds.has(entry.moduleId) &&
   entry.moduleId !== PHI_AUTH_RUNTIME_MODULE_ID &&

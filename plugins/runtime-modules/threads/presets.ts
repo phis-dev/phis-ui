@@ -20,6 +20,7 @@ const PHI_THREADS_PAGE_AREAS = [
   "admin",
   "editor",
   "builder",
+  "intra",
 ] as const satisfies readonly PhiSidebarAreaKey[];
 
 export const PHI_THREADS_RUNTIME_MODULE_ROUTES = PHI_THREADS_PAGE_AREAS.map((area) =>

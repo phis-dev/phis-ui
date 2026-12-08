@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { PHI_CMS_AREA_KEYS } from "@phis/contracts/cms";
 
 import {
   readAllPhiSiteModuleServerAreaContributions,
@@ -21,6 +22,9 @@ import {
   readPhiSiteModuleClientDoorContributions,
 } from "../plugins/runtime-modules/site-module-client-manifests";
 import { PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS } from "../plugins/runtime-modules/site-modules-client";
+
+// Every Area of the registry has its hosts; the Builder is the one that is not a live Area.
+const LIVE_AREA_KEYS = PHI_CMS_AREA_KEYS.filter((area) => area !== "builder");
 
 /**
  * The seam a Site build replaces, checked from both sides.
@@ -73,7 +77,7 @@ assert.match(
   /readPhiSiteModuleServerAreaContributions\(siteModules, area\)/,
   "the Area catalog factory must compose the Site's own Modules",
 );
-for (const area of ["accounting", "admin", "app", "editor", "public"] as const) {
+for (const area of LIVE_AREA_KEYS) {
   assert.match(
     readFileSync(`plugins/runtime-modules/area-catalogs/${area}.ts`, "utf8"),
     new RegExp(`createPhiAreaRuntimeModuleCatalog\\(\\s*"${area}",[^)]*siteModules,\\s*\\)`),
@@ -147,7 +151,7 @@ assert.ok(
 );
 
 // Every Client Area host hands the Site's doors on, and the Builder also extends the Authoring union.
-for (const area of ["accounting", "admin", "app", "builder", "editor", "public"] as const) {
+for (const area of PHI_CMS_AREA_KEYS) {
   assert.match(
     readFileSync(`next/areas/${area}-client.tsx`, "utf8"),
     /<PhiSiteModuleClientDoorsProvider doors=\{siteModules\.doors\}>/,
@@ -166,7 +170,7 @@ assert.match(
  * host that imports it has to ship, which is how `@phis/ui/runtime/authoring-client` -- the static
  * options picker and the static-resource editor -- once landed on the Public landing page.
  */
-for (const area of ["accounting", "admin", "app", "editor", "public"] as const) {
+for (const area of LIVE_AREA_KEYS) {
   assert.doesNotMatch(
     readFileSync(`next/areas/${area}-client.tsx`, "utf8"),
     /site-modules-authoring-client|AuthoringContributions/,
@@ -250,7 +254,7 @@ assert.ok(
   "the live projection must not return Authoring contributions",
 );
 
-for (const area of ["accounting", "admin", "app", "builder", "editor", "public"] as const) {
+for (const area of PHI_CMS_AREA_KEYS) {
   for (const host of [`next/areas/${area}.ts`, `next/areas/${area}-client.tsx`]) {
     assert.match(
       readFileSync(host, "utf8"),

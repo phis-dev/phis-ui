@@ -2,6 +2,7 @@ import {
   isPhiCmsAreaKey,
   resolvePhiCmsAreaMask,
   type PhiCmsAreaKey,
+  phiCmsAreaAccessPolicy,
 } from "../../constants/cms-areas";
 import type { PhiFormDescriptor } from "@phis/contracts/forms";
 
@@ -1388,7 +1389,7 @@ function buildResolvedNavigationNode(
    * leading to a door that turns the viewer away is a link nobody should have been offered.
    */
   const accessPolicy = descriptor.accessPolicy ?? (
-    descriptor.target?.kind === "area" ? catalog.areaDefinitions.get(descriptor.target.area)?.accessPolicy : undefined
+    descriptor.target?.kind === "area" ? phiCmsAreaAccessPolicy(descriptor.target.area) : undefined
   );
   const intrinsicChildren = (descriptor.children ?? []).map((child) =>
     buildResolvedNavigationNode(catalog, routeTable, navKey, ownerModuleId, child, null),

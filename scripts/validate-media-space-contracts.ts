@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { PhiMediaAssetFlags, PhiMediaKind } from "../constants/media";
+import { PHI_CMS_AREA_KEYS } from "../constants/cms-areas";
 import { PHI_ASSET_RUNTIME_DATA_PROVIDER_KEYS } from "../plugins/runtime-modules/asset/ids";
 import { PHI_ASSET_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../plugins/runtime-modules/asset/data-providers";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../plugins/runtime-modules/core/data-providers";
@@ -644,7 +645,7 @@ assert.equal(
   "demand",
   "Active everywhere, the Asset Controller is mounted only where something asks for it.",
 );
-for (const area of ["public", "app", "admin", "builder", "editor", "accounting"] as const) {
+for (const area of PHI_CMS_AREA_KEYS) {
   assert.ok(
     listPhiAlwaysActiveRuntimeModuleIds(area, moduleDefinitions).includes(PHI_ASSET_RUNTIME_MODULE_ID),
     `The Asset module is always active in Area "${area}".`,
@@ -880,7 +881,7 @@ await assert.rejects(
     canPhiSurfaceSelectMediaSpace({ partitionKind, area });
 
   assert.equal(surface("area", "app"), true, "Someone working in the App chooses their Space.");
-  for (const area of ["public", "builder", "editor", "admin", "accounting"]) {
+  for (const area of PHI_CMS_AREA_KEYS.filter((key) => key !== "app")) {
     assert.equal(surface("area", area), false, `${area} stays on the Site Space.`);
   }
   assert.equal(

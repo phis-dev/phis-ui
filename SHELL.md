@@ -226,7 +226,7 @@ The site-owned Shell Chrome Overlay is its counterpart in front of the scrolling
   ground"); an `inverse` one paints it over the Theme's opaque Inverse Ground in place of the Overlay's
   colour (THEME.md "Ground"). The tone classes republish the `--phi-shell-chrome-*` properties for their mode inside the
   Root Layout for that; the Root Layout's own values, which the Regions and panes read, are untouched
-- is never locked out by a shipped Area shell. Area shell presets -- Public, App, Accounting, Admin,
+- is never locked out by a shipped Area shell. Area shell presets -- Public, App, Accounting, Internal, Admin,
   Editor, and the Builder alike -- author no Surface or colour mode on their
   Regions, and no fixed Region height: those come from the Site's Theme and `site.theme.shell`. A preset
   states structure only -- which Regions exist, what they hold, whether they stick, and which slots a Page
@@ -560,7 +560,7 @@ its own brand, header navigation and locale switch in `header_bottom` and its qu
 in `footer_top`, because there is no Shell above it to draw them. Every other Area's root is a
 redirect, and it names its destination by reading the first entry of the Area's own sidebar that the
 current viewer may reach, rather than by naming a path. The Dashboard Module contributes that first
-entry in App, Accounting, Admin, Editor and Builder; switching it off moves the front door to the next
+entry in App, Accounting, Internal, Admin, Editor and Builder; switching it off moves the front door to the next
 entry instead of breaking it, and an Area with no reachable entry left renders an empty page rather
 than forwarding to itself.
 
@@ -614,7 +614,7 @@ Who supplies the Area-owned Regions is the Area's shell, and in Public and App t
 rather than the base Module's: an active Module that declares an `areaShells` descriptor for the Area
 brings the whole shell -- Regions with or without Siders, their Layouts, Widgets, Overlays and controller
 settings -- and the base shell answers again once it is off. One provider per Area. The working Areas
-(Admin, Editor, Accounting, Builder) always draw their base shell. Such a shell may also propose the
+(Admin, Editor, Accounting, Internal, Builder) always draw their base shell. Such a shell may also propose the
 Area's settings (`settings`: meta and root route) in place of phis-ui's defaults, until the Site saves
 its own. Look and frame both come from the package then: the Regions it declares, their Surfaces and
 heights, the Layouts and Widgets in them; the Theme still supplies everything a Region leaves unset. The topology and the ownership split

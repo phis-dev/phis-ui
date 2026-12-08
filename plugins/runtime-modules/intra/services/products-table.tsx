@@ -24,8 +24,8 @@ import {
   type PhiTableProviderRecordRequest,
   type PhiTableQuery,
 } from "../../../../types/table-widget";
-import { PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
-import { PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY, PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY } from "../ids";
+import { PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
+import { PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY, PHI_INTRA_PRODUCTS_RESOURCE_KEY } from "../ids";
 
 const API_PATH = "/api/site/products";
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Products" };
@@ -76,7 +76,7 @@ function termValues(prefix: "inForce" | "pending", terms: Terms | null) {
  * whether a release waits, and the terms in force beside the terms waiting. A publisher's product never released has nothing in force; its terms are what waits. The
  * Site's own product (no publisher) is always released and never waits.
  */
-export function toPhiAccountingProductRow(product: Record<string, unknown>) {
+export function toPhiIntraProductRow(product: Record<string, unknown>) {
   const pending = isPhiRecord(product.pendingTerms) ? product.pendingTerms as Terms : null;
   const flags = readFlags(product.flags);
   const released = hasFlag(flags, PhisProductFlag.Released);
@@ -118,8 +118,8 @@ async function readDirectory(params: URLSearchParams, signal: AbortSignal | unde
 }
 
 function requireResource(resourceKey: string) {
-  if (resourceKey !== PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY) {
-    throw new PhiTableProviderError("resource-not-found", `Unknown Accounting resource "${resourceKey}".`);
+  if (resourceKey !== PHI_INTRA_PRODUCTS_RESOURCE_KEY) {
+    throw new PhiTableProviderError("resource-not-found", `Unknown Internal resource "${resourceKey}".`);
   }
 }
 
@@ -135,7 +135,7 @@ async function queryProducts({ resourceKey, query, signal }: PhiTableProviderQue
   // The switch asks for those waiting; off, it asks for nothing rather than for those not waiting.
   if (query.filters?.pendingTerms === true) params.set("pendingTerms", "true");
   const result = await readDirectory(params, signal);
-  return { rows: readPhiTableRows(result?.rows).map(toPhiAccountingProductRow), total: readTotal(result) };
+  return { rows: readPhiTableRows(result?.rows).map(toPhiIntraProductRow), total: readTotal(result) };
 }
 
 /**
@@ -159,14 +159,14 @@ async function readProductRecord({ resourceKey, rowIdentity, signal }: PhiTableP
     throw new PhiTableProviderError("invalid-response", `Product ${rowIdentity} has no version.`);
   }
   versionsShown.set(rowIdentity, product.version);
-  return toPhiAccountingProductRow(product);
+  return toPhiIntraProductRow(product);
 }
 
 /**
  * The path of one operator command; the id is one segment, so its `@`, `/` and `:` are encoded. Releasing
  * a deliverer is Accounting's billing route (`/api/site/accounting/products/{id}/deliverer/release`).
  */
-export function buildPhiAccountingProductCommandPath(productId: string, command: string) {
+export function buildPhiIntraProductCommandPath(productId: string, command: string) {
   if (command === "releaseDeliverer") return `/api/site/accounting/products/${encodeURIComponent(productId)}/deliverer/release`;
   return `${API_PATH}/${encodeURIComponent(productId)}/${command}`;
 }
@@ -196,7 +196,7 @@ async function mutateProducts(request: PhiTableProviderMutationRequest) {
     body = JSON.stringify({ expectedVersion });
   }
   await readPhiTableProviderResponse<unknown>(
-    await fetch(buildPhiAccountingProductCommandPath(request.rowIdentity, request.actionKey), {
+    await fetch(buildPhiIntraProductCommandPath(request.rowIdentity, request.actionKey), {
       ...init,
       method: "POST",
       ...(body === undefined ? {} : { body, headers: { ...init.headers, "content-type": "application/json" } }),
@@ -207,18 +207,18 @@ async function mutateProducts(request: PhiTableProviderMutationRequest) {
 }
 
 // Its own descriptor by key, not by position: a Provider added to the list must not take its place.
-const resources = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS
-  .find((descriptor) => descriptor.key === PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY)?.resources ?? [];
+const resources = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS
+  .find((descriptor) => descriptor.key === PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY)?.resources ?? [];
 
 /** The registration itself, apart from the component, so the requests it makes can be read in a test. */
-export const PHI_ACCOUNTING_PRODUCTS_TABLE_PROVIDER_REGISTRATION = {
-  key: PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
+export const PHI_INTRA_PRODUCTS_TABLE_PROVIDER_REGISTRATION = {
+  key: PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
   resources,
   query: queryProducts,
   readRecord: readProductRecord,
   mutate: mutateProducts,
 } satisfies PhiTableProviderRegistration;
 
-export const PhiAccountingProductsTableProviderClient = createPhiTableProviderClient(
-  PHI_ACCOUNTING_PRODUCTS_TABLE_PROVIDER_REGISTRATION,
+export const PhiIntraProductsTableProviderClient = createPhiTableProviderClient(
+  PHI_INTRA_PRODUCTS_TABLE_PROVIDER_REGISTRATION,
 );

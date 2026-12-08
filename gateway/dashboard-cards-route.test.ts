@@ -15,8 +15,13 @@ import type { NextRequest } from "next/server";
 
 vi.mock("server-only", () => ({}));
 
+// The Admin Area is the registry's to open: a Maintainer enters it, a visitor does not.
+const MAINTAINER = {
+  access: "authenticated" as const,
+  roleClaims: [{ providerId: "@phis/server/core" as const, flags: 16 }],
+};
 const scope = vi.hoisted(() => ({
-  viewer: { access: "public" } as { access: "public" | "authenticated" },
+  viewer: null as unknown,
   activeModuleIds: new Set<string>(),
 }));
 
@@ -41,7 +46,7 @@ vi.mock("../server-helpers/cms-request", () => ({
 }));
 vi.mock("../plugins/runtime-modules/descriptor-compiler", () => ({
   resolvePhiCmsDescriptorCatalog: () => ({
-    areaDefinitions: new Map([["admin", { accessPolicy: null }]]),
+    areaDefinitions: new Map([["admin", { area: "admin" }]]),
   }),
   resolvePhiCmsAreaBaseShellPresetBinding: () => ({
     descriptor: { ownerModuleId: "@phis/ui/modules/admin", presetKey: "admin-area-preset" },
@@ -54,7 +59,7 @@ vi.mock("../helpers/cms-area-config", () => ({
 
 import { PHI_SHARED_PACKAGE_NAME } from "../constants/package";
 import { createPhiRuntimeModuleId } from "../constants/module-identity";
-import { PHI_VIEWER_ACCESS_AUTHENTICATED } from "../types/access";
+import { PHI_VIEWER_ACCESS_SITE_ADMIN } from "../types/access";
 import {
   createPhiDashboardCardId,
   type PhiDashboardCardDescriptor,
@@ -130,7 +135,7 @@ async function listedCardIds(bridge: PhiCmsSiteBridge) {
 
 describe("buildPhiDashboardCardsRouteHandler", () => {
   beforeEach(() => {
-    scope.viewer = { access: "public" };
+    scope.viewer = MAINTAINER;
     // The door reports every refusal it makes; a passing test should not have to print them.
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -217,13 +222,13 @@ describe("buildPhiDashboardCardsRouteHandler", () => {
   it("leaves out a card this viewer may not see", async () => {
     const bridge = siteWith({
       [CORE]: offers(
-        card(CORE_CARD, { accessPolicy: PHI_VIEWER_ACCESS_AUTHENTICATED }),
+        card(CORE_CARD, { accessPolicy: PHI_VIEWER_ACCESS_SITE_ADMIN }),
         card(createPhiDashboardCardId(CORE, "open")),
       ),
     });
     expect(await listedCardIds(bridge)).toEqual([createPhiDashboardCardId(CORE, "open")]);
 
-    scope.viewer = { access: "authenticated" };
+    scope.viewer = { ...MAINTAINER, roleClaims: [{ providerId: "@phis/server/core", flags: 1 }] };
     expect(await listedCardIds(bridge)).toContain(CORE_CARD);
   });
 

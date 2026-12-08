@@ -1,5 +1,5 @@
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
-import { PHI_BASE_ROLE_OPTIONS } from "../../../constants/phi-base-role-metadata";
+import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
 import type { PhiFormDescriptor, PhiFormFieldDescriptor } from "../../../types";
 import { createPhiFormId, type PhiFormId } from "../../../types/form-id";
 import { PHI_SHARED_PACKAGE_NAME } from "../../../types/signals";

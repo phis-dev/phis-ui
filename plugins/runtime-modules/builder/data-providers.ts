@@ -1,7 +1,7 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import { PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_BUILDER_RUNTIME_MODULE_ID } from "./ids";
-import { PHI_BUILDER_AREA_OPTIONS } from "../../../constants/cms-areas";
+import { PHI_BUILDER_AREA_OPTIONS, PHI_CMS_AREAS } from "../../../constants/cms-areas";
 import { PHI_BUILDER_NAVIGATION_DND_TYPE_PAGE } from "../../../constants/builder-navigation-dnd";
 
 /*
@@ -177,14 +177,15 @@ export const PHI_BUILDER_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         { key: "baseAreaKey", title: "Base area", type: "string" },
         /*
          * One optional boolean per Area: `true`/`false` is the Module's activation there, absence
-         * (`null`) means the Module is not eligible for that Area at all -- the cell renders empty.
+         * (`null`) means the Module is not eligible for that Area at all -- the cell renders empty. One
+         * per registry row, so a new Area has its column without anybody adding it.
          */
-        { key: "area_public", title: "Public", type: "boolean", mutable: true },
-        { key: "area_app", title: "App", type: "boolean", mutable: true },
-        { key: "area_admin", title: "Admin", type: "boolean", mutable: true },
-        { key: "area_builder", title: "Builder", type: "boolean", mutable: true },
-        { key: "area_editor", title: "Editor", type: "boolean", mutable: true },
-        { key: "area_accounting", title: "Accounting", type: "boolean", mutable: true },
+        ...PHI_CMS_AREAS.map((area) => ({
+          key: `area_${area.key}`,
+          title: area.label,
+          type: "boolean" as const,
+          mutable: true,
+        })),
       ],
       query: {
         search: true,

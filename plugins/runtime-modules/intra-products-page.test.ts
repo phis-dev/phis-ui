@@ -6,22 +6,23 @@ vi.mock("../../helpers/phis-server-credentials", () => ({
 }));
 
 import { PHI_CORE_ROLE_PROVIDER_ID, PhiBaseRole } from "@phis/contracts/access";
-import { createPhiAccountingRuntimeModuleCatalog } from "./area-catalogs/accounting";
+import { createPhiIntraRuntimeModuleCatalog } from "./area-catalogs/intra";
 import {
   compilePhiCmsActiveRouteTable,
   resolvePhiCmsDescriptorCatalog,
   resolvePhiCmsRoutePreset,
 } from "./descriptor-compiler";
-import { PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "./accounting/client-data-providers";
-import { PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./accounting/data-providers";
-import { PHI_ACCOUNTING_RUNTIME_MODULE_DEFINITION } from "./accounting/definition";
+import { PHI_INTRA_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "./intra/client-data-providers";
+import { PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./intra/data-providers";
+import { PHI_INTRA_RUNTIME_MODULE_DEFINITION } from "./intra/definition";
 import {
-  PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_PRODUCTS_PAGE_PRESET_KEY,
-  PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY,
-  PHI_ACCOUNTING_RUNTIME_MODULE_ID,
-} from "./accounting/ids";
-import { PHI_ACCOUNTING_RUNTIME_MODULE_ROUTES } from "./accounting/presets";
+  PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_PRODUCTS_PAGE_PRESET_KEY,
+  PHI_INTRA_PRODUCTS_RESOURCE_KEY,
+  PHI_INTRA_RUNTIME_MODULE_ID,
+} from "./intra/ids";
+import { PHI_INTRA_RUNTIME_MODULE_ROUTES } from "./intra/presets";
+import { PHI_INTRA_PRODUCT_DIRECTORY_ACCESS } from "./intra/customer-file-access";
 import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
 import { checkPhiPresetTables } from "../../helpers/preset-table-check";
 import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
@@ -62,8 +63,8 @@ const accountant = {
 };
 
 async function loadTree() {
-  const route = PHI_ACCOUNTING_RUNTIME_MODULE_ROUTES.find(
-    (entry) => entry.presetKey === PHI_ACCOUNTING_PRODUCTS_PAGE_PRESET_KEY,
+  const route = PHI_INTRA_RUNTIME_MODULE_ROUTES.find(
+    (entry) => entry.presetKey === PHI_INTRA_PRODUCTS_PAGE_PRESET_KEY,
   );
   return route!.loadTree({
     page: PRODUCTS_PAGE,
@@ -71,24 +72,26 @@ async function loadTree() {
   } as never);
 }
 
-/** The Site's product directory, the Accounting Area's own Page (phis-server SERVER_ADDONS.md, products:v1). */
+/** The Site's product directory, the Internal Area's own Page (phis-server SERVER_ADDONS.md, products:v1). */
 describe("the product directory page", () => {
-  it("is a Page of the Accounting Area's base Module with a sidebar entry", () => {
-    const entries = createPhiAccountingRuntimeModuleCatalog();
+  it("is a Page of the Internal Area's base Module with a sidebar entry offered to the holders of accounting", () => {
+    const entries = createPhiIntraRuntimeModuleCatalog();
     const table = compilePhiCmsActiveRouteTable({
       catalog: resolvePhiCmsDescriptorCatalog(entries),
-      area: "accounting",
+      area: "intra",
       activeModuleIds: new Set<PhiRuntimeModuleId>([...entries.keys()]),
     });
     const route = resolvePhiCmsRoutePreset(table, "/products") ?? resolvePhiCmsRoutePreset(table, "/phis/ui/products");
-    expect(route?.descriptor.presetKey).toBe(PHI_ACCOUNTING_PRODUCTS_PAGE_PRESET_KEY);
-    expect(route?.descriptor.ownerModuleId).toBe(PHI_ACCOUNTING_RUNTIME_MODULE_ID);
+    expect(route?.descriptor.presetKey).toBe(PHI_INTRA_PRODUCTS_PAGE_PRESET_KEY);
+    expect(route?.descriptor.ownerModuleId).toBe(PHI_INTRA_RUNTIME_MODULE_ID);
     const [navigation] = route?.descriptor.navigation ?? [];
-    expect(navigation?.navKey).toBe("accounting:sidebar");
+    expect(navigation?.navKey).toBe("intra:sidebar");
+    // The Area lets every staff member in; the entry says who Core answers the Page for.
+    expect(navigation?.item.accessPolicy).toEqual(PHI_INTRA_PRODUCT_DIRECTORY_ACCESS);
     expect(navigation?.anchor).toBe("main");
-    expect(navigation?.item.routePresetKey).toBe(PHI_ACCOUNTING_PRODUCTS_PAGE_PRESET_KEY);
+    expect(navigation?.item.routePresetKey).toBe(PHI_INTRA_PRODUCTS_PAGE_PRESET_KEY);
     // Bound to Core alone: it has to work with no shop and no Add-on of its own.
-    expect(PHI_ACCOUNTING_RUNTIME_MODULE_DEFINITION.serverBinding).toEqual({
+    expect(PHI_INTRA_RUNTIME_MODULE_DEFINITION.serverBinding).toEqual({
       providerId: "@phis/server/core",
       requiredCapabilities: [],
     });
@@ -107,7 +110,7 @@ describe("the product directory page", () => {
    */
   it("checks a Table against its Provider's resource and its icons", async () => {
     const tree = await loadTree();
-    const dataProviders = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS;
+    const dataProviders = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS;
     expect(checkPhiPresetTables(tree, { dataProviders })).toEqual([]);
     const table = tree.contentWidgets.find((widget) => widget.widgetType.endsWith("/table"))!;
     const config = table.config as { source: Record<string, unknown>; features: { actions: { row: Record<string, unknown>[] } } };
@@ -160,14 +163,14 @@ describe("the product directory page", () => {
           column.key === "partCount" ? { ...column, titleIcon: "bundle" } : column) } } }
         : widget),
     };
-    expect(checkPhiPresetTables(unknown, { dataProviders: PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS }).map((finding) => finding.message))
+    expect(checkPhiPresetTables(unknown, { dataProviders: PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS }).map((finding) => finding.message))
       .toEqual(['Table column "partCount" names the title icon "bundle", which PhiIcon does not know.']);
   });
 
   // TABLES.md, "Footer and summary": a Table with a header ends in its footer; without a header it needs none.
   it("wants the footer of a Table that shows its header, and only of that one", async () => {
     const tree = await loadTree();
-    const dataProviders = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS;
+    const dataProviders = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS;
     const table = tree.contentWidgets.find((widget) => widget.widgetType.endsWith("/table"))!;
     const config = table.config as { presentation: Record<string, unknown> };
     const { footer, ...withoutFooter } = config.presentation;
@@ -189,18 +192,18 @@ describe("the product directory page", () => {
       .toEqual([expect.stringContaining("states a footer and `footerOmitted`")]);
   });
 
-  it("binds its Table and the terms record to a Provider the Accounting Area loads in the browser", async () => {
+  it("binds its Table and the terms record to a Provider the Internal Area loads in the browser", async () => {
     const tree = await loadTree();
-    const source = { providerKey: PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY, resourceKey: PHI_ACCOUNTING_PRODUCTS_RESOURCE_KEY };
+    const source = { providerKey: PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY, resourceKey: PHI_INTRA_PRODUCTS_RESOURCE_KEY };
     const table = tree.contentWidgets.find((widget) => widget.widgetType.endsWith("/table"));
     const record = tree.contentWidgets.find((widget) => widget.widgetType.endsWith("/record"));
     expect(table?.config.source).toEqual(source);
     expect(record?.config.source).toEqual(source);
-    expect(PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS.map((descriptor) => descriptor.key))
-      .toContain(PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
-    expect(PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS.map((definition) => definition.key))
-      .toContain(PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
-    expect(PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY).toBe("@phis/ui/modules/accounting/tables/products");
+    expect(PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS.map((descriptor) => descriptor.key))
+      .toContain(PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY);
+    expect(PHI_INTRA_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS.map((definition) => definition.key))
+      .toContain(PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY);
+    expect(PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY).toBe("@phis/ui/modules/intra/tables/products");
   });
 
   it("offers each act the Provider declares: the release through its dialog, lock, unlock and the deliverer's release with a question", async () => {
@@ -232,7 +235,7 @@ describe("the product directory page", () => {
       expect.objectContaining({ key: "picture", fieldKey: "imageListPath", renderer: "image" }),
       expect.objectContaining({ key: "title", fieldKey: "title", imageFieldKey: "iconListPath" }),
     ]);
-    const products = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
+    const products = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY);
     const [resource] = products?.kind === "table" ? products.resources : [];
     // The binding check the Table runs before it queries: actions, filters and the counted footer.
     const parsed = PHI_TABLE_WIDGET_DEFINITION.parseConfig(table!.config as Record<string, unknown>);
@@ -275,7 +278,7 @@ describe("the product directory page", () => {
     // The record runs the Provider's release, named in its own actions, and the binding holds.
     const parsed = PHI_RECORD_WIDGET_DEFINITION.parseConfig(record.config as Record<string, unknown>);
     expect(parsed.actions).toEqual([{ key: "release", mode: "normal" }]);
-    const products = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_ACCOUNTING_PRODUCTS_DATA_PROVIDER_KEY);
+    const products = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_INTRA_PRODUCTS_DATA_PROVIDER_KEY);
     const [resource] = products?.kind === "table" ? products.resources : [];
     expect(validatePhiRecordWidgetBinding(parsed, resource)).toEqual([]);
     // Named after the product it shows.

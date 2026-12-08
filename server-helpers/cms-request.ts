@@ -7,6 +7,7 @@ import {
   resolvePhiCmsAreaKey,
   resolvePhiCmsAreaMask,
   type PhiCmsAreaKey,
+  phiCmsAreaAccessPolicy,
 } from "../constants/cms-areas";
 import type {
   PhiCmsAreaModulesSelection,
@@ -543,7 +544,7 @@ export async function resolvePhiCmsRequest({
     setPhiRequestNavigationContext(requestedAreaKey, catalog, activeModuleKeys, routeTable);
   }
   const areaAllowed = canPhiViewerAccess(runtime.viewer, areaShellBinding.descriptor.area === requestedAreaKey
-    ? catalog.areaDefinitions.get(requestedAreaKey)?.accessPolicy
+    ? phiCmsAreaAccessPolicy(requestedAreaKey)
     : undefined);
   const routeBinding = areaOwnedStoragePath && areaAllowed
     ? resolvePhiCmsRoutePreset(routeTable, areaOwnedStoragePath)

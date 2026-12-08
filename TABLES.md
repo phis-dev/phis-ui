@@ -1252,8 +1252,8 @@ recordTitle     change:string
 A dialog that releases what it shows wires five routes beside the row action's two: the footer's button to
 `actionActivate`, Cancel to the Overlay's `dialog/close:none`, `recordTitle` to the Overlay's
 `title/change:string`, and `actionSuccess` twice, as `dialog/close:none` to the Overlay and as
-`reload/activate:none` to the Table, routes that carry nothing of the value. The Accounting product
-directory (`plugins/runtime-modules/accounting/trees/phi-default-accounting-products-page-tree.ts`) is the
+`reload/activate:none` to the Table, routes that carry nothing of the value. The Internal Area's product
+directory (`plugins/runtime-modules/intra/trees/phi-default-intra-products-page-tree.ts`) is the
 shape to copy:
 
 ```ts

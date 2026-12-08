@@ -10,6 +10,7 @@ import { PHI_ADMIN_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS } from "../clie
 import { PHI_BUILDER_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS } from "../client-authoring-providers/builder";
 import { PHI_EDITOR_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS } from "../client-authoring-providers/editor";
 import { PHI_ACCOUNTING_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS } from "../client-authoring-providers/accounting";
+import { PHI_INTRA_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS } from "../client-authoring-providers/intra";
 
 const contributionByModuleId = new Map(
   [
@@ -19,6 +20,7 @@ const contributionByModuleId = new Map(
     ...PHI_BUILDER_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS,
     ...PHI_EDITOR_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS,
     ...PHI_ACCOUNTING_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS,
+    ...PHI_INTRA_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS,
   ].map((contribution) => [contribution.moduleId, contribution] as const),
 );
 

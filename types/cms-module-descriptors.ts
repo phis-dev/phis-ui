@@ -37,7 +37,11 @@ export type PhiCmsAreaDefinition = {
    * replaces the base shell; one provider per Area (MODULES.md, "A Module's own Area shell").
    */
   shellProviders: "base" | "module";
-  accessPolicy: PhiViewerAccessPolicy;
+  /*
+   * No access policy: who enters an Area is the registry's to say (`PHI_CMS_AREAS` in
+   * `@phis/contracts/cms`, read through `phiCmsAreaAccessPolicy`), where phi-server's start Area reads the
+   * same row. A definition that stated its own repeated the rule a second time.
+   */
   navigationSurfaces?: readonly PhiCmsNavigationSurfaceDescriptor[];
 };
 

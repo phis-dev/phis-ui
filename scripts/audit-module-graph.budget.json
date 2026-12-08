@@ -53,6 +53,10 @@
       "runtimeBytes": 3160058,
       "clientBytes": 474492
     },
+    "./cms/plugins/intra": {
+      "runtimeBytes": 3111117,
+      "clientBytes": 474749
+    },
     "./cms/plugins/public": {
       "runtimeBytes": 3375831,
       "clientBytes": 474492
@@ -225,6 +229,14 @@
       "runtimeBytes": 4923861,
       "clientBytes": 4923861
     },
+    "./next/areas/intra": {
+      "runtimeBytes": 3250350,
+      "clientBytes": 474749
+    },
+    "./next/areas/intra-client": {
+      "runtimeBytes": 4905313,
+      "clientBytes": 4905313
+    },
     "./next/areas/public": {
       "runtimeBytes": 3615605,
       "clientBytes": 474492
@@ -340,6 +352,10 @@
     "./runtime/client-manifests/editor": {
       "runtimeBytes": 4908786,
       "clientBytes": 4908430
+    },
+    "./runtime/client-manifests/intra": {
+      "runtimeBytes": 4890653,
+      "clientBytes": 4890303
     },
     "./runtime/client-manifests/public": {
       "runtimeBytes": 4930625,

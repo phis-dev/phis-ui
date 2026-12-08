@@ -355,8 +355,8 @@ actor read them (support without addresses), their file -- the thread kind `File
 every message in it Internal -- and the threads the actor sees that the person takes part in. Core writes
 every read to the Site's access log.
 
-**Where.** `/customer-file` in the Accounting Area (`accounting-customer-file-page`), a Page of the
-Accounting Module beside the product directory, for the holders of `accounting` (Maintainer, Accountant;
+**Where.** `/customer-file` in the Internal Area (`intra-customer-file-page`, until 0.12 in Accounting), a Page of the
+Internal base Module beside the product directory, for the holders of `accounting` (Maintainer, Accountant;
 an Admin through the Site-superuser rule): its entry states that access and the Page tells anybody else
 the Area admits that it is not theirs, reading nothing for them. Core answers the same route to `support`
 without addresses; a Supporter's file is the Support Module's own Page over that route, not this one.
@@ -389,7 +389,7 @@ conversations  a Table on resource `threads`: the conversations the person is in
                may see, the file not among them
 conversation, Reply dialog   as on the conversations Page, the Reply offering the internal note
 entitlements   Admin and Accountant only: a Table on the Accounting Module's own Provider
-               (`tables/accounting-entitlements`, resource `entitlements`) -- see below
+               (`tables/intra-entitlements`, resource `entitlements`) -- see below
 ```
 
 **Entitlements.** For the Site roles Admin and Accountant (`PHI_ACCOUNTING_ENTITLEMENTS_ACCESS`, Core's
@@ -398,9 +398,9 @@ member's entitlements from `GET /api/site/accounting/entitlements?userId=`: ever
 newest first and paged by cursor, with its standing, until when it counts, its subscription and how far
 each product it delivers is delivered. The Controller hands it the member as `{ userId }` filters, as to
 the other Tables; with nobody chosen the Provider asks nothing. Its row action "Set delivery" opens the
-Accounting Module's delivery Form (`forms/accounting/entitlement-delivery`) in a `nodes.dialog` dialog on the
+Internal Module's delivery Form (`forms/intra/entitlement-delivery`) in a `nodes.dialog` dialog on the
 entry's `delivery` record, relayed to `POST /api/site/accounting/entitlements/{entryId}/delivery`: the product
-(one the entry delivers, offered by `options/accounting-entitlement-products` from the entry the Table read),
+(one the entry delivers, offered by `options/intra-entitlement-products` from the entry the Table read),
 its state, a link to a Page of the App (the `link-target` field, which starts empty and is sent only where
 somebody sets it -- absent keeps Core's link, `null` removes it) and the link's words. The field offers an
 address elsewhere too, which Core refuses; it has no setting that offers Pages only.

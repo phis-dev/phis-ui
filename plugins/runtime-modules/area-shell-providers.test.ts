@@ -92,14 +92,12 @@ const areaDefinitions: readonly PhiCmsAreaDefinition[] = [
     baseModuleId: PUBLIC_ID,
     shellPresetKey: "public-shell",
     shellProviders: "module",
-    accessPolicy: { access: "anyone" },
   },
   {
     area: "admin",
     baseModuleId: ADMIN_ID,
     shellPresetKey: "admin-shell",
     shellProviders: "base",
-    accessPolicy: { access: "anyone" },
   },
 ];
 
@@ -160,7 +158,6 @@ describe("a Module's own Area shell, as the compiler takes it", () => {
       baseModuleId: builderId,
       shellPresetKey: "builder-shell",
       shellProviders: "module",
-      accessPolicy: { access: "anyone" },
     };
     expect(() => compile(
       [entry(builderId, ["builder"], [shell(builderId, "builder-shell", "builder")])],

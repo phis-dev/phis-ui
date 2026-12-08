@@ -10,12 +10,12 @@ import {
   type PhiTableProviderQueryResult,
   type PhiTableProviderRecordRequest,
 } from "../../../../types/table-widget";
-import { PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
+import { PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import {
-  PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS,
-  PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS,
+  PHI_INTRA_ENTITLEMENT_PARAM_KEYS,
+  PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS,
 } from "../ids";
 
 const API_PATH = "/api/site/accounting/entitlements";
@@ -24,7 +24,7 @@ const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 
 /** One product an entry delivers, and how far it is delivered (`null` where nobody reported yet). */
-export type PhiAccountingEntitlementDeliverable = {
+export type PhiIntraEntitlementDeliverable = {
   product: { id: string; title: string | null };
   delivery: {
     state: "pending" | "delivered" | "failed";
@@ -35,7 +35,7 @@ export type PhiAccountingEntitlementDeliverable = {
 };
 
 /** One entry as Core answers it to staff (phis-server docs/API.md, `GET /api/site/accounting/entitlements`). */
-export type PhiAccountingEntitlementEntry = {
+export type PhiIntraEntitlementEntry = {
   entryId: number;
   product: { id: string; title: string | null };
   source: string;
@@ -47,7 +47,7 @@ export type PhiAccountingEntitlementEntry = {
   until: string | null;
   subscription: { id: string; status: string; consumerAddonId: string } | null;
   quantity: number | null;
-  deliveries: PhiAccountingEntitlementDeliverable[];
+  deliveries: PhiIntraEntitlementDeliverable[];
   createdAt: string;
   updatedAt: string;
 };
@@ -57,7 +57,7 @@ export type PhiAccountingEntitlementEntry = {
  * and offers the products it delivers (the products Options Provider). Core has no read of one entry, and the
  * Form is only ever opened from a row of the Table, which has read it.
  */
-const entriesById = new Map<number, PhiAccountingEntitlementEntry>();
+const entriesById = new Map<number, PhiIntraEntitlementEntry>();
 
 function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
   return new PhiTableProviderError(
@@ -70,7 +70,7 @@ function isNamedProduct(value: unknown): value is { id: string; title: string | 
   return isPhiRecord(value) && typeof value.id === "string" && (value.title === null || typeof value.title === "string");
 }
 
-function isEntry(value: unknown): value is PhiAccountingEntitlementEntry {
+function isEntry(value: unknown): value is PhiIntraEntitlementEntry {
   return isPhiRecord(value) &&
     typeof value.entryId === "number" &&
     isNamedProduct(value.product) &&
@@ -84,7 +84,7 @@ function readListAnswer(value: unknown) {
     (value.cursor !== null && typeof value.cursor !== "string")) {
     throw new PhiTableProviderError("invalid-response", "The entitlements answer is not in the shape Core states.");
   }
-  return { entries: value.entitlements as PhiAccountingEntitlementEntry[], cursor: value.cursor as string | null };
+  return { entries: value.entitlements as PhiIntraEntitlementEntry[], cursor: value.cursor as string | null };
 }
 
 function readText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
@@ -93,19 +93,19 @@ function readText(params: Record<string, unknown> | undefined, key: string, fall
 }
 
 /** How far one product is delivered, in the Page's words: "PhiVision Pro: Delivered". */
-function describeDelivery(deliverable: PhiAccountingEntitlementDeliverable, params: Record<string, unknown> | undefined) {
-  const texts = params?.[PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts];
+function describeDelivery(deliverable: PhiIntraEntitlementDeliverable, params: Record<string, unknown> | undefined) {
+  const texts = params?.[PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts];
   const state = deliverable.delivery?.state;
   const stateText = state
     ? (isPhiRecord(texts) && typeof texts[state] === "string" && texts[state]) || state
-    : readText(params, PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.notReportedText, "Not reported");
-  const template = readText(params, PHI_ACCOUNTING_ENTITLEMENT_PARAM_KEYS.deliveryText, "%1: %2");
+    : readText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.notReportedText, "Not reported");
+  const template = readText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryText, "%1: %2");
   const values: Record<string, string> = { "%1": deliverable.product.title ?? deliverable.product.id, "%2": String(stateText) };
   return template.replace(/%[12]/gu, (placeholder) => values[placeholder] ?? placeholder);
 }
 
 /** One entry as a row: Core's fields, the subscription's state, and each product's delivery as a line. */
-export function toPhiAccountingEntitlementRow(entry: PhiAccountingEntitlementEntry, params?: Record<string, unknown>): Record<string, unknown> {
+export function toPhiIntraEntitlementRow(entry: PhiIntraEntitlementEntry, params?: Record<string, unknown>): Record<string, unknown> {
   return {
     entryId: entry.entryId,
     productId: entry.product.id,
@@ -130,7 +130,7 @@ export function toPhiAccountingEntitlementRow(entry: PhiAccountingEntitlementEnt
  * the words of its link, and its first product with that product's state, where the Form starts. The link
  * itself is not given: the Form sends one only where somebody sets it, and Core keeps the one there is.
  */
-export function toPhiAccountingEntitlementDeliveryRecord(entry: PhiAccountingEntitlementEntry, params?: Record<string, unknown>) {
+export function toPhiIntraEntitlementDeliveryRecord(entry: PhiIntraEntitlementEntry, params?: Record<string, unknown>) {
   const first = entry.deliveries[0] ?? null;
   return {
     entryId: entry.entryId,
@@ -151,7 +151,7 @@ function readMember(request: PhiTableProviderQueryRequest) {
 }
 
 async function queryEntitlements(request: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
-  if (request.resourceKey !== PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.entitlements) {
+  if (request.resourceKey !== PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.entitlements) {
     throw new PhiTableProviderError("resource-not-found", `Unknown entitlements resource "${request.resourceKey}".`);
   }
   // Nobody chosen: nothing to ask, the empty state says to choose.
@@ -167,36 +167,36 @@ async function queryEntitlements(request: PhiTableProviderQueryRequest): Promise
   if (!reply.ok) throw readRefusal(reply, "The entitlements");
   const { entries, cursor } = readListAnswer(reply.payload);
   for (const entry of entries) entriesById.set(entry.entryId, entry);
-  return { rows: entries.map((entry) => toPhiAccountingEntitlementRow(entry, request.params)), nextCursor: cursor };
+  return { rows: entries.map((entry) => toPhiIntraEntitlementRow(entry, request.params)), nextCursor: cursor };
 }
 
 async function readDeliveryRecord({ resourceKey, rowIdentity, params }: PhiTableProviderRecordRequest) {
-  if (resourceKey !== PHI_ACCOUNTING_ENTITLEMENTS_RESOURCE_KEYS.delivery) {
+  if (resourceKey !== PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS.delivery) {
     throw new PhiTableProviderError("record-not-found", "An entry's delivery is read by its id.");
   }
   const entry = entriesById.get(Number(rowIdentity));
   if (!entry) throw new PhiTableProviderError("record-not-found", `Entry ${String(rowIdentity)} was not listed; read the list again.`);
-  return toPhiAccountingEntitlementDeliveryRecord(entry, params);
+  return toPhiIntraEntitlementDeliveryRecord(entry, params);
 }
 
 // Its own descriptor by key, not by position: a Provider added to the list must not take its place.
-const resources = PHI_ACCOUNTING_RUNTIME_DATA_PROVIDER_DESCRIPTORS
-  .find((descriptor) => descriptor.key === PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY);
+const resources = PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS
+  .find((descriptor) => descriptor.key === PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY);
 
 /** The registration itself, apart from the component, so the requests it makes can be read in a test. */
-export const PHI_ACCOUNTING_ENTITLEMENTS_TABLE_PROVIDER_REGISTRATION = {
-  key: PHI_ACCOUNTING_ENTITLEMENTS_DATA_PROVIDER_KEY,
+export const PHI_INTRA_ENTITLEMENTS_TABLE_PROVIDER_REGISTRATION = {
+  key: PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
   resources: resources?.kind === "table" ? resources.resources : [],
   query: queryEntitlements,
   readRecord: readDeliveryRecord,
 };
 
-export const PhiAccountingEntitlementsTableProviderClient = createPhiTableProviderClient(
-  PHI_ACCOUNTING_ENTITLEMENTS_TABLE_PROVIDER_REGISTRATION,
+export const PhiIntraEntitlementsTableProviderClient = createPhiTableProviderClient(
+  PHI_INTRA_ENTITLEMENTS_TABLE_PROVIDER_REGISTRATION,
 );
 
 /** The products one entry delivers, by id, for the delivery Form's product choice. */
-export function readPhiAccountingEntitlementProductOptions(entryId: unknown) {
+export function readPhiIntraEntitlementProductOptions(entryId: unknown) {
   const entry = entriesById.get(Number(entryId));
   return (entry?.deliveries ?? []).map((deliverable) => ({
     value: deliverable.product.id,
@@ -208,7 +208,7 @@ export function readPhiAccountingEntitlementProductOptions(entryId: unknown) {
  * The products the entry the delivery Form holds delivers -- its own, each part of its bundle, and any a
  * report names that is no part any more -- as Core listed them with the entry.
  */
-export const PhiAccountingEntitlementProductsOptionsProviderClient = createPhiControlOptionsProviderClient({
-  key: PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
-  resolve: (context) => ({ options: readPhiAccountingEntitlementProductOptions(context.dependencies.entryId) }),
+export const PhiIntraEntitlementProductsOptionsProviderClient = createPhiControlOptionsProviderClient({
+  key: PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+  resolve: (context) => ({ options: readPhiIntraEntitlementProductOptions(context.dependencies.entryId) }),
 });

@@ -518,7 +518,7 @@ Signed-in visitors, requests with a query, the Builder and every staff Area rend
 ## Before you start: a staff page is composed, not drawn
 
 What [the Foundation first](#before-you-start-the-foundations-widgets-and-controls-come-first) means for
-the staff Areas, concretely. A page in a staff Area -- Admin, Accounting, Editor, Builder -- and every list in the App Area is a tree
+the staff Areas, concretely. A page in a staff Area -- Admin, Accounting, Internal, Editor, Builder -- and every list in the App Area is a tree
 of Core Widgets your preset places, not one Widget of yours that draws the page itself. Every staff page
 of phis-ui is built this way, and a Module's page that is not looks, sorts, translates and acts
 differently from all of them. `@phis/shop`'s Accounting page follows it too: Core Tables, Form dialogs
@@ -674,7 +674,7 @@ The Module half never imports the Add-on half, and the Add-on half never imports
     "modules": [{
       "moduleId": "@acme/status/modules/status",
       "category": "operations",
-      "eligibleAreas": ["public", "app", "admin", "builder", "editor", "accounting"]
+      "eligibleAreas": ["public", "app", "admin", "builder", "editor", "accounting", "intra"]
     }]
   },
   "exports": {
@@ -2543,7 +2543,7 @@ with their Regions, Layouts and Widgets ([MODULES.md](./MODULES.md#a-modules-own
   `createPhiCmsPresetNodes` as a Page tree is, ids minted like the package's other preset ids. To keep part
   of phis-ui's shell, name it in `composition` and omit what the package replaces (`omitRegionTypes`,
   `omitNodeKeys` within the base's `exportedNodeKeys`).
-- Only Public and App take a Module's shell. A descriptor for `admin`, `editor`, `accounting` or
+- Only Public and App take a Module's shell. A descriptor for `admin`, `editor`, `accounting`, `intra` or
   `builder` is refused when the catalog is compiled.
 - It applies when the Module is switched on in that Area, never by being installed: the delivered Site
   keeps phis-ui's shell, activating the package lays its shell over it, switching it off gives phis-ui's
@@ -2915,34 +2915,47 @@ Site's build typechecks it. A package with Widgets still needs a Site build afte
 its Client code enters the bundle graph. Compiled, only the declared `.d.ts` surface is typechecked
 against the installed `@phis/ui`; the peer range states compatibility.
 
-## 8c. Gating a surface on a Server Add-on's role
+## 8c. Gating a surface on a Server Add-on's level or duty
 
-A Module may hide a page or a navigation entry from somebody who does not hold a role its Add-on half
-declared:
+A Module may hide a page or a navigation entry from somebody who does not hold a level or a duty of its
+Add-on's ladder (contracts 0.12, `@phis/contracts/levels`; the ladder's key is the Add-on's id):
 
 ```ts
 accessPolicy: {
-  access: "addon-roles",
-  providerId: "@acme/market",
-  allowedRoles: ["vendor"],
+  access: "levels",
+  ladder: "@acme/shop",
+  minLevel: 7,      // Editor (Member 1, Author 3, Editor 7, Manager 15)
+  duties: 1 << 0,   // or the duty with bit 0, as the manifest declares it
 }
 ```
 
-Names, not flags. An Add-on's roles are frozen from the first assignment and declared in its own
-manifest; a bit position would have to be handed out and kept forever, reordering the manifest would
-silently change what a policy means, and thirty-two would be the ceiling.
-
-The names reach the client with the rest of the viewer, as `addonRoleClaims`, filtered to what the
-Add-on's **current** manifest declares and to Add-ons enabled for this Site. A viewer that never carried
-them denies the policy rather than assuming: absent is not the same as empty-and-known.
+Either part admits. The Admin holds every level and every duty of every ladder, a Manager every duty of
+its own; a Maintainer holds nothing by being one. The claims reach the client with the rest of the viewer,
+as `levelClaims` -- one per ladder, the effective level and duty mask over the person's own grant and their
+Teams'. A viewer that never carried them denies the policy rather than assuming: absent is not the same as
+empty-and-known.
 
 **This is presentation, not protection.** Leaving a link out spares somebody a refusal they could not
-have acted on; it does not make the page safe. What the link leads to is decided again on the server, by
-the handler, against `roles:v1`. A Module that gates only in the client has hidden a door, not locked it.
+have acted on; it does not make the page safe. What the link leads to is decided again by Core, from the
+route's descriptor (`area` + `requires`), and inside the handler against `levels:v1`. A Module that gates
+only in the client has hidden a door, not locked it. A level never opens an Area: the Area's registry rule
+(ACCESS.md, section 5a) is asked first, so a staff Page in `intra` is reached by staff only, whatever
+level a customer might hold.
 
-Like the other provider-scoped policies, this one is owner-checked: a Module may name its own Add-on and
-Core, and not somebody else's. The policy is part of [ACCESS.md](./ACCESS.md); Add-on roles are declared
-as described in [phis-server AUTHORIZATION.md, "Add-on roles"](https://github.com/phis-dev/phis-server/blob/main/AUTHORIZATION.md#5-add-on-roles).
+Like the other provider-scoped policies, this one is owner-checked: a Module may name its own Add-on's
+ladder and Core's (`@phis/server/core:*`), and not somebody else's. The `addon-roles` policy this section
+used to describe reads as no policy since 0.12 and stays a closed door.
+
+### Pages in the Internal Area
+
+A staff Page of an Add-on -- the shop's orders, licence support, the support queue -- belongs in `intra`
+(Accounting keeps money: billing, taxes, payments, refunds). The Module lists `intra` in its
+`eligibleAreas`, the route preset says `area: "intra"`, its navigation injection names `navKey:
+"intra:sidebar"` with an anchor (`start`, `main`, `settings`, `end`), Forms and Dashboard cards name
+`areas: ["intra"]`, and the entry carries the `levels` policy above: the Area admits every staff member, so
+it no longer says who the Page is for. The Add-on's routes declare `area: "intra"` and `requires`; a read
+route both Areas use declares `intra`. On an existing Site the Module is off in `intra` until the Area's
+Module selection (Builder, Modules) switches it on.
 
 ## 8d. Icons a Module brings
 

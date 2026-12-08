@@ -2,6 +2,15 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
 import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_CMS_AREAS, PHI_CMS_SPECIAL_AREA_KEYS, type PhiCmsAreaKey } from "../../../constants/cms-areas";
+
+/*
+ * The Areas the menu names, every one but Public, in the registry's words: `area_<key>`. A new Area of the
+ * registry is named here without anybody adding it.
+ */
+const PHI_ACCOUNT_MENU_AREA_LABELS = Object.fromEntries(
+  PHI_CMS_AREAS.filter((area) => area.key !== "public").map((area) => [`area_${area.key}`, area.label]),
+) as Record<`area_${Exclude<PhiCmsAreaKey, "public">}`, string>;
 
 const PHI_ACCOUNT_MENU_LABEL_SET = definePhiLabelSet({
   key: "widget:account-menu",
@@ -16,11 +25,7 @@ const PHI_ACCOUNT_MENU_LABEL_SET = definePhiLabelSet({
     register: "Register",
     // The Areas, named here because the menu is where a person reads them rather than routes by them.
     areas_title: "Go to",
-    area_app: "App",
-    area_admin: "Admin",
-    area_builder: "Builder",
-    area_editor: "Editor",
-    area_accounting: "Accounting",
+    ...PHI_ACCOUNT_MENU_AREA_LABELS,
   },
 });
 
@@ -69,11 +74,8 @@ export async function getPhiAccountMenuLabels(options: PhiGlobalTranslatorOption
      */
     areas: {
       title: labels.areas_title,
-      app: labels.area_app,
-      admin: labels.area_admin,
-      builder: labels.area_builder,
-      editor: labels.area_editor,
-      accounting: labels.area_accounting,
+      ...Object.fromEntries(PHI_CMS_SPECIAL_AREA_KEYS.map((area) => [area, labels[`area_${area}`]])) as
+        Record<Exclude<PhiCmsAreaKey, "public">, string>,
     },
   };
 }

@@ -45,7 +45,7 @@ function buildDashboardRoute({
  * places a Collection over the card contributions now, so the sentence is a page description and lives
  * in the preset's label set with the rest of its words -- see `area-dashboard-label-set.ts`.
  */
-const GENERIC_DASHBOARD_AREAS = ["app", "accounting", "editor"] as const satisfies
+const GENERIC_DASHBOARD_AREAS = ["app", "accounting", "editor", "intra"] as const satisfies
   readonly PhiAreaDashboardKey[];
 
 export const PHI_DASHBOARD_RUNTIME_MODULE_ROUTES = [

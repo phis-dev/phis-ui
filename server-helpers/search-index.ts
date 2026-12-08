@@ -196,7 +196,7 @@ function asIndexingReader(context: PhiSiteRequestContext, area: PhiSearchIndexAr
       access: "authenticated",
       roleClaims: [],
       groupClaims: [],
-      addonRoleClaims: [],
+      levelClaims: [],
     },
   };
 }

@@ -107,11 +107,8 @@ export function getPhiBuilderNavigationDefaultScopeKey(
   area: PhiCmsAreaKey,
   family?: PhiBuilderNavigationPresetFamily | null,
 ) {
-  const resolvedFamily = family ?? (
-    area === "app" || area === "admin" || area === "builder" || area === "editor" || area === "accounting"
-      ? "sidebar"
-      : "header"
-  );
+  // Public is the one Area with a header and no sidebar; every other Area's surface is its sidebar.
+  const resolvedFamily = family ?? (area === "public" ? "header" : "sidebar");
   return formatPhiBuilderNavigationScopeKey(area, resolvedFamily);
 }
 

@@ -314,9 +314,9 @@ numeric `flag`, below); a group names `match: "all" | "any"` and nested `conditi
 
 - `truthy` holds for what JavaScript calls truthy **except an empty list**, which is falsy: a multiple
   choice with nothing chosen is no choice made. `falsy` is its opposite. Of the conditions the
-  first-party presets write, one judges a list: the user editor's "Add-on roles through Core roles"
-  (`impliedAddonRoles`, a multi-select, `truthy`), which stood with nothing in it and now stands only
-  where the person holds such a role. Every other `truthy`/`falsy` the presets of phis-ui, Shop, Support,
+  first-party presets wrote, one judged a list: the user editor's "Add-on roles through Core roles"
+  (`impliedAddonRoles`, a multi-select, `truthy`, gone with the Add-on roles in 0.12). Every other
+  `truthy`/`falsy` the presets of phis-ui, Shop, Support,
   Licenses and Products write reads a yes/no, a text or a number (checked 2026-11-26); a condition a
   Site wrote in the Builder is not checked.
 - `equals` holds where the value is `value`, its type included (`Object.is`: the number 2 is not the text

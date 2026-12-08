@@ -2,7 +2,7 @@ import "server-only";
 
 import type { NextRequest } from "next/server";
 
-import { isPhiCmsAreaKey, type PhiCmsAreaKey } from "../constants/cms-areas";
+import { isPhiCmsAreaKey, phiCmsAreaAccessPolicy, type PhiCmsAreaKey } from "../constants/cms-areas";
 import { canPhiViewerAccess, type PhiAccessViewer } from "../types/access";
 import { getResolvedFormDefinition } from "./form-registry";
 import { getExactSiteArea } from "./site-area";
@@ -109,8 +109,8 @@ export async function resolvePhiServerFormHandler(options: {
   );
   // What the Area's Layout asks before it renders (components/cms/phi-cms-area-access-guard.ts).
   if (
-    !canPhiViewerAccess(PHI_ANONYMOUS_FORM_VIEWER, areaDefinition.accessPolicy) &&
-    !canPhiViewerAccess((await loadSiteRequestContext()).viewer, areaDefinition.accessPolicy)
+    !canPhiViewerAccess(PHI_ANONYMOUS_FORM_VIEWER, phiCmsAreaAccessPolicy(areaDefinition.area)) &&
+    !canPhiViewerAccess((await loadSiteRequestContext()).viewer, phiCmsAreaAccessPolicy(areaDefinition.area))
   ) {
     return null;
   }

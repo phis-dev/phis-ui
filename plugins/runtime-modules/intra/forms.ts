@@ -9,10 +9,10 @@ import { definePhiRuntimeModuleForm } from "../../../components/forms/form-regis
 import { phiFormLabel as label, phiFormRequired as required } from "../../../components/forms/form-descriptor-text";
 import type { PHIS_ENTITLEMENT_DELIVERY_LABEL_MAX } from "@phis/contracts/entitlements";
 import {
-  PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
-  PHI_ACCOUNTING_FORM_HANDLER_KEYS,
-  PHI_ACCOUNTING_FORM_IDS,
-  PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+  PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+  PHI_INTRA_FORM_HANDLER_KEYS,
+  PHI_INTRA_FORM_IDS,
+  PHI_INTRA_RUNTIME_MODULE_ID,
 } from "./ids";
 
 /** Core's longest link text; typed against the contract's constant, so a change there fails here. */
@@ -40,8 +40,8 @@ const show = (key: "entry" | "current", text: string): PhiFormFieldDescriptor =>
  */
 const ENTITLEMENT_DELIVERY_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
-  key: PHI_ACCOUNTING_FORM_IDS.entitlementDelivery,
-  labelSetKey: "@phis/ui/modules/accounting/labels/entitlement-delivery-form",
+  key: PHI_INTRA_FORM_IDS.entitlementDelivery,
+  labelSetKey: "@phis/ui/modules/intra/labels/entitlement-delivery-form",
   fields: [
     { key: "entryId", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
     show("entry", "Entitlement"),
@@ -52,7 +52,7 @@ const ENTITLEMENT_DELIVERY_DESCRIPTOR: PhiFormDescriptor = {
       label: label("product", "Product"),
       description: label("product_hint", "The entitlement's own product, or a part of its bundle."),
       optionsProvider: {
-        providerKey: PHI_ACCOUNTING_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
+        providerKey: PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
         dependencies: [{ param: "entryId", source: "form", valuePath: "entryId", required: true }],
       },
       validation: required("product_required", "Choose the product."),
@@ -97,7 +97,7 @@ const ENTITLEMENT_DELIVERY_DESCRIPTOR: PhiFormDescriptor = {
  * Relayed to Core's Accounting route with the session: who may report a delivery -- the Site roles Admin and
  * Accountant, never a Maintainer -- and which products an entry delivers is Core's to settle there.
  */
-export const PHI_ACCOUNTING_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
+export const PHI_INTRA_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
   {
     phase: "submit",
     category: "site",
@@ -106,24 +106,24 @@ export const PHI_ACCOUNTING_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
     csrfPath: null,
     requiresCsrf: false,
     credentialPolicy: "site-session",
-    key: createPhiSharedFormProviderKey("handler", "accounting-entitlement-delivery"),
-    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
+    key: createPhiSharedFormProviderKey("handler", "intra-entitlement-delivery"),
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
     title: "Report a product's delivery for an entitlement",
-    handlerKey: PHI_ACCOUNTING_FORM_HANDLER_KEYS.entitlementDelivery,
+    handlerKey: PHI_INTRA_FORM_HANDLER_KEYS.entitlementDelivery,
     method: "POST",
     upstreamPath: "/api/site/accounting/entitlements/{entryId}/delivery",
   },
 ] satisfies readonly PhiFormHandlerProviderDescriptor[];
 
 const loadDeliveryLabels = createPhiFormLabelSetLoader(
-  () => import("./trees/accounting-customer-file-label-set").then((module) => module.getPhiAccountingEntitlementDeliveryFormLabels),
+  () => import("./trees/intra-customer-file-label-set").then((module) => module.getPhiIntraEntitlementDeliveryFormLabels),
 );
 
-export const PHI_ACCOUNTING_RUNTIME_MODULE_FORMS = [
+export const PHI_INTRA_RUNTIME_MODULE_FORMS = [
   definePhiRuntimeModuleForm({
-    ownerModuleId: PHI_ACCOUNTING_RUNTIME_MODULE_ID,
-    areas: ["accounting"],
-    formId: PHI_ACCOUNTING_FORM_IDS.entitlementDelivery,
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
+    areas: ["intra"],
+    formId: PHI_INTRA_FORM_IDS.entitlementDelivery,
     version: 1,
     flags: 0,
     title: "Set a delivery",
@@ -131,7 +131,7 @@ export const PHI_ACCOUNTING_RUNTIME_MODULE_FORMS = [
     category: "forms",
     tags: ["entitlements", "delivery"],
     descriptor: ENTITLEMENT_DELIVERY_DESCRIPTOR,
-    submitHandlerKey: PHI_ACCOUNTING_FORM_HANDLER_KEYS.entitlementDelivery,
+    submitHandlerKey: PHI_INTRA_FORM_HANDLER_KEYS.entitlementDelivery,
     loadLabels: loadDeliveryLabels,
   }),
 ] as const;
