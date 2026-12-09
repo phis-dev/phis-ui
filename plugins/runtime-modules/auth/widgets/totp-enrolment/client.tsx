@@ -63,7 +63,7 @@ export function PhiAuthTotpEnrolmentWidgetClient({
    * Form still held the first one's id.
    */
   const requestRef = useRef<Promise<Enrollment> | null>(null);
-  const pendingRef = useRef<string | null>(null);
+  const lifecycleRef = useRef({ generation: 0 });
   const confirmedRef = useRef(false);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -88,10 +88,11 @@ export function PhiAuthTotpEnrolmentWidgetClient({
     // A development remount is the same mount: the deletion its cleanup scheduled is called off.
     if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
     deleteTimerRef.current = null;
+    const lifecycle = lifecycleRef.current;
+    const generation = ++lifecycle.generation;
     let current = true;
-    requestRef.current ??= startEnrolment(labels.setupFailed);
-    requestRef.current.then((started) => {
-      pendingRef.current = started.factorId;
+    const request = requestRef.current ??= startEnrolment(labels.setupFailed);
+    request.then((started) => {
       if (!current) return;
       setEnrollment(started);
       emitPhiSignalCapability(
@@ -112,11 +113,14 @@ export function PhiAuthTotpEnrolmentWidgetClient({
        * and the next enrolment replaces it anyway. Deferred a task, so a development remount can call it off.
        */
       deleteTimerRef.current = setTimeout(() => {
-        const pending = pendingRef.current;
-        if (!pending || confirmedRef.current) return;
-        void requestPhiJson(`/api/auth/account/factors/${encodeURIComponent(pending)}`, {
-          method: "DELETE",
-          csrf: true,
+        // Closing can beat the POST's response. Wait for its factor, then check again: an effect
+        // replay may have taken ownership while this cleanup was waiting for the same request.
+        void request.then((started) => {
+          if (lifecycle.generation !== generation || confirmedRef.current) return;
+          return requestPhiJson(`/api/auth/account/factors/${encodeURIComponent(started.factorId)}`, {
+            method: "DELETE",
+            csrf: true,
+          });
         }).catch(() => undefined);
       }, 0);
     };

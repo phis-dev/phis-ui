@@ -58,6 +58,7 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
   const [phase, setPhase] = useState<Phase>({ kind: "waiting" });
   const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
   const runningRef = useRef(false);
+  const activeRef = useRef(false);
 
   /*
    * One ceremony at a time: Core's options, the browser's prompt, and what it made handed to the Form.
@@ -65,16 +66,18 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
    * without a round trip in between (a browser may insist on that, `preparePhiPasskeyOptions`).
    */
   const run = useCallback(async () => {
-    if (runningRef.current) return;
+    if (!activeRef.current || runningRef.current) return;
     runningRef.current = true;
     setPhase({ kind: "waiting" });
     try {
       let options = readFreshPhiPasskeyOptions(preparedRef.current);
       if (!options) {
         options = await requestPhiPasskeyOptions(OPTIONS_PATH, labels.errors);
+        if (!activeRef.current) return;
         preparedRef.current = { options, preparedAt: Date.now() };
       }
       const response = await createPhiPasskeyCredential(options, labels.errors);
+      if (!activeRef.current) return;
       preparedRef.current = null;
       emitPhiSignalCapability(
         emitSignal,
@@ -85,6 +88,7 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
       );
       setPhase({ kind: "created" });
     } catch (caught) {
+      if (!activeRef.current) return;
       const message = caught instanceof Error ? caught.message : labels.errors.failed;
       setPhase({ kind: "failed", message, retry: message !== labels.errors.unsupported });
     } finally {
@@ -95,15 +99,21 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
   // Started as the dialog opens; the ref keeps a development double mount from asking twice.
   const startedRef = useRef(false);
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-    queueMicrotask(() => {
-      if (!isPhiWebAuthnSupported()) {
-        setPhase({ kind: "failed", message: labels.errors.unsupported, retry: false });
-        return;
-      }
-      void run();
-    });
+    activeRef.current = true;
+    if (!startedRef.current) {
+      startedRef.current = true;
+      queueMicrotask(() => {
+        if (!activeRef.current) return;
+        if (!isPhiWebAuthnSupported()) {
+          setPhase({ kind: "failed", message: labels.errors.unsupported, retry: false });
+          return;
+        }
+        void run();
+      });
+    }
+    // Unused options expire in Core. A late answer must not start a browser prompt or hand a
+    // credential to a registration Form after its dialog has gone away.
+    return () => { activeRef.current = false; };
   }, [labels.errors.unsupported, run]);
 
   // The Form's answer: recovery codes come with the account's first passkey only, and only then is there a dialog to open.
