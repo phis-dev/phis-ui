@@ -15,12 +15,12 @@ export const PHI_USER_MANAGEMENT_INTRA_ROUTES = [
     anchor: "settings",
     ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
     presetKey: PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY,
-    title: "Staff access",
-    path: "/settings/staff-access",
-    itemKey: "@phis/ui/modules/user-management/nav/intra/settings/staff-access",
+    title: "Access",
+    path: "/settings/access",
+    itemKey: "@phis/ui/modules/user-management/nav/intra/settings/access",
     icon: "antd:safety-certificate",
     loadTree: ({ page, runtime }) =>
-      import("./trees/phi-default-intra-staff-access-page-tree")
-        .then((module) => module.buildPhiDefaultIntraStaffAccessPageTree({ page, runtime })),
+      import("./trees/phi-default-intra-access-page-tree")
+        .then((module) => module.buildPhiDefaultIntraAccessPageTree({ page, runtime })),
   }),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

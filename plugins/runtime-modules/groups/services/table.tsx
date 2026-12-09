@@ -30,6 +30,8 @@ import {
   readPhiSelectedGroupAbilities,
   shapePhiGroupCreateBody,
   shapePhiGroupInvitationBody,
+  shapePhiGroupSpaceBody,
+  withPhiGroupSpaceSizes,
 } from "./group-requests";
 
 /*
@@ -42,6 +44,8 @@ import {
  */
 const API_PATH = "/api/site/groups";
 const INVITATIONS_PATH = "/api/site/groups/invitations";
+// A group's Space by its address, which names it before it exists: Core makes it on the first write.
+const SPACES_PATH = "/api/site/media/spaces";
 // Administration is the one surface that asks for retired groups: the key stays taken, so the place
 // that reports a name collision has to be able to show what is holding the name.
 const SITE_SCOPE_PARAMS = { scope: "site", includeRetired: "1" };
@@ -80,7 +84,9 @@ async function loadGroupRows(
     await fetch(`${API_PATH}?${params.toString()}`, createPhiTableProviderRequestInit(signal)),
     RESPONSE_OPTIONS,
   );
-  return { rows: readPhiTableRows(result?.rows).map(withStringLevel), total: readTotal(result) };
+  const rows = readPhiTableRows(result?.rows).map(withStringLevel);
+  // Administration sizes the Spaces, in megabytes; the App's list only reads its bytes.
+  return { rows: scopeParams === SITE_SCOPE_PARAMS ? rows.map(withPhiGroupSpaceSizes) : rows, total: readTotal(result) };
 }
 
 /**
@@ -315,6 +321,28 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
      * turning one on may have turned the other on, and the cell would otherwise keep showing what the
      * caller proposed instead of what Core wrote.
      */
+    /*
+     * The group's Space, in administration only: its quota and the Profile it writes new files to. Core
+     * decides who may (a group's Manager sizes up to the ceiling, the Profile is Maintainer and Admin) and
+     * makes the Space where there is none yet, so the row is read again rather than patched in place.
+     */
+    const spaceBody = request.resourceKey === "groups" && request.kind === "field"
+      ? shapePhiGroupSpaceBody(request.fieldKey, request.proposedValue)
+      : null;
+    if (spaceBody && request.kind === "field") {
+      const groupId = readPhiPositiveInteger(request.rowIdentity);
+      if (!groupId) throw new PhiTableProviderError("invalid-query", "A Space edit needs the group.");
+      await readPhiTableProviderResponse<ApiResponse>(
+        await fetch(`${SPACES_PATH}/group:${groupId}`, {
+          ...init,
+          method: "PATCH",
+          headers: { ...init.headers, "content-type": "application/json" },
+          body: JSON.stringify(spaceBody),
+        }),
+        RESPONSE_OPTIONS,
+      );
+      return { status: "accepted" as const, invalidation: "view" as const };
+    }
     // The kind first: only a field mutation has a `fieldKey` to look up at all. A group's own `kind` is
     // never among them -- it is fixed when the group is made.
     const fieldKey = request.kind === "field" ? readPhiGroupEditableFlag(request.fieldKey) ?? undefined : undefined;

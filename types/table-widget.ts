@@ -217,6 +217,13 @@ export type PhiTableColumnDefinition = {
   visibleWhen?: PhiRuntimeConditionExpression;
   ellipsis?: boolean;
   valueMap?: Readonly<Record<string, string>>;
+  /**
+   * What stored values are called, from one Options Provider (value -> label), under `valueMap`: an
+   * Add-on id as the Add-on's name. For the `text`, `badge` and `tags` renderers; a value neither
+   * knows stays raw. The Table asks the Provider once for all its columns, so every column of one
+   * Table names the same Provider.
+   */
+  valueLabelsProvider?: PhiControlOptionsProviderConfig;
   tagColorMap?: Readonly<Record<string, PhiTableTagColor>>;
   tagVariant?: PhiTableTagVariant;
   /**
@@ -270,13 +277,18 @@ type PhiTableFilterCommon = {
 };
 
 /*
- * How wide a filter's Control is: a column's sizing without `fill`, read by the same reader. `content`
- * is the Control's own width -- a select as wide as its widest option, a text field as wide as it is
- * drawn -- held in `minWidth`/`maxWidth` where they are set; `fixed` is `width` and nothing else. A row of
- * filters wraps rather than shares out its width, so there is no remaining width for `fill` to take.
- * A `date` or `dateRange` filter keeps its picker's own width and takes no sizing.
+ * How wide a Control is where its own default is not wanted: a column's sizing without `fill`, read by
+ * the same reader (`readPhiSizing`). `content` is the Control's own width -- a select as wide as its
+ * widest option, a text field as wide as it is drawn -- held in `minWidth`/`maxWidth` where they are set;
+ * `fixed` is `width` and nothing else.
+ *
+ * A Table filter's (`sizing`): a row of filters wraps rather than shares out its width, so there is no
+ * remaining width for `fill` to take, and a `date` or `dateRange` filter keeps its picker's own width
+ * and takes no sizing. A Form field's (`config.sizing`, FORMS.md "Control widths"): it replaces the width
+ * the field's type gives its Control by default.
  */
-type PhiTableFilterSizing = Extract<PhiTableColumnSizing, { mode: "content" | "fixed" }>;
+export type PhiControlSizing = Extract<PhiTableColumnSizing, { mode: "content" | "fixed" }>;
+type PhiTableFilterSizing = PhiControlSizing;
 
 export type PhiTableFilterDefinition = PhiTableFilterCommon & (
   | {
@@ -294,6 +306,12 @@ export type PhiTableFilterDefinition = PhiTableFilterCommon & (
   | {
       type: "select";
       multiple?: boolean;
+      /**
+       * A single select that always holds a choice: no clear button, and the first option is chosen once
+       * the options arrive (and again when the held value is no longer among them). With no options it
+       * holds nothing. Not for a `multiple` select.
+       */
+      required?: boolean;
       options?: readonly { label: string; value: string }[];
       optionsProvider?: PhiControlOptionsProviderConfig | null;
       defaultValue?: string | readonly string[];
@@ -321,6 +339,12 @@ export type PhiTableFilterDefinition = PhiTableFilterCommon & (
         start?: string;
         end?: string;
       };
+      /**
+       * A relative default: the last N days, today and the N-1 days before it, resolved at render in the
+       * Site's time zone (start = today - (N - 1), end = today). A positive whole number; the reader may
+       * clear it. An explicit `defaultValue` wins.
+       */
+      defaultLastDays?: number;
     }
 );
 

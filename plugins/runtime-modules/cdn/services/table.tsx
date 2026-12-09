@@ -85,7 +85,7 @@ export function toPhiCdnFileRow(file: PhisCdnAdminFileV1, locale: string): Recor
     publishedAt: file.publishedAt,
     url: file.url,
     state: file.state,
-    origin: file.origin.kind === "addon" ? file.origin.addonId ?? "addon" : file.origin.kind,
+    origin: file.origin.addonId ?? file.origin.kind,
     addonId: file.origin.addonId,
     actorUserId: file.origin.actorUserId,
     sourceUrl: file.origin.sourceUrl,

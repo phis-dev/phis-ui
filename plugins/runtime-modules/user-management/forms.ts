@@ -45,9 +45,26 @@ const selfEnabledCondition = {
 } as const satisfies PhiRuntimeValueCondition;
 
 
+const rolesContain = (value: string) => ({
+  source: "form",
+  valuePath: "roles",
+  operator: "contains",
+  value,
+}) as const satisfies PhiRuntimeValueCondition;
+
+/*
+ * An Admin holds every role already, and Core refuses the combination (400 admin_exclusive): every other
+ * role is out of reach while Admin is checked, and Admin while any other one is.
+ */
 const roleOptions = PHI_BASE_ROLE_OPTIONS.map((option) => ({
   value: option.value,
   label: label(`role_${option.value}`, option.label),
+  disabledWhen: option.value === "admin"
+    ? {
+        match: "any",
+        conditions: PHI_BASE_ROLE_OPTIONS.filter((other) => other.value !== "admin").map((other) => rolesContain(other.value)),
+      } as const
+    : rolesContain("admin"),
 }));
 
 const identityFields = [
@@ -117,8 +134,8 @@ function descriptor(
         description: label(
           edit ? "rolesHint" : "authOnlyHint",
           edit
-            ? "Leave roles empty for an auth-only account. Your own roles cannot be changed here."
-            : "Leave roles empty for an auth-only account.",
+            ? "Leave roles empty for an auth-only account. Your own roles cannot be changed here. An Admin holds every role already, so Admin cannot be combined with other roles."
+            : "Leave roles empty for an auth-only account. An Admin holds every role already, so Admin cannot be combined with other roles.",
         ),
         options: roleOptions,
         initialValue: [],

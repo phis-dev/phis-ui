@@ -1,3 +1,4 @@
+import type { PhiControlOptionsProviderConfig } from "../components/controls/phi-control-options";
 import type { PhiSignalRouteSet } from "./signals";
 import type {
   PhiTableTagColor,
@@ -27,6 +28,8 @@ export type PhiRecordFieldDefinition = {
   label: string;
   renderer?: PhiTableValueRenderer;
   valueMap?: Readonly<Record<string, string>>;
+  /** What stored values are called, from one Options Provider, under `valueMap` (as a Table column's; one Provider per Record). */
+  valueLabelsProvider?: PhiControlOptionsProviderConfig;
   tagColorMap?: Readonly<Record<string, PhiTableTagColor>>;
   tagVariant?: PhiTableTagVariant;
   /** The rest of the line, for a value too long to share it -- a message, a stack, a JSON object. */

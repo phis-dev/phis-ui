@@ -225,6 +225,11 @@ Table footer remains attached to the Table body and does not introduce another g
 A `date` filter picks one day and a `dateRange` filter a span (`startKey`/`endKey`); both hold plain
 `YYYY-MM-DD` texts in the query, and an empty pick drops the key.
 
+A `dateRange` filter may start on a relative span: `defaultLastDays: N` (a whole number, 1 or more) holds
+the last N days -- today and the N-1 days before it, counted in the Site's time zone -- from the first
+render (start = today - (N - 1), end = today). The reader can clear it, and clearing shows everything. An
+explicit `defaultValue` wins over it; the Inspector offers it as "Default Last Days".
+
 A select filter may declare static options or one normal Options Provider binding. Dynamic option
 resolution uses the active Module provider registry exactly like other Phi choice Controls; the Table
 must not fetch or branch on a domain Provider key to populate a filter.
@@ -241,11 +246,20 @@ of a longer list behaves the same in both places:
   that answers the search is not narrowed again by the Select. A multiple select filter passes `selected`
   but has no Provider search, like the Form's multiple select field.
 
+A single select filter may set `required: true`: it always holds a choice. It has no clear button, the
+first option is chosen (through the same change a person's pick makes, so the query and every listener
+see it alike) once the options arrive, and again whenever the held value is no longer among them. With no
+options it holds nothing and the query goes out without it. A `multiple` select refuses `required`. The
+Inspector shows it as "Always chosen" on select filters.
+
 The filter holds an option's value as its source names it: static options are texts, and an Options
 Provider may name its choices by number -- a category by its id -- which the query then carries as that
 number.
 
 **Filter width.** Without config a filter's Control has its own width (owner, 2026-12-09):
+
+A select fitted to its options is never narrower than a compact control (`PHI_LAYOUT.numberControlMax`,
+144px), so boxes with short options line up (owner, 2026-12-09).
 
 - a select filter, single or `multiple`, and a boolean filter drawn as a select are as wide as their
   widest option, and as the placeholder they show while empty (the label, where `labelPlacement` is
@@ -275,7 +289,9 @@ fixed
 length units, as for columns. A `date` or `dateRange` filter and a boolean `control: "switch"` have no
 width to set and refuse any other `sizing` as a config error, as do `fill`, a `fixed` sizing without a
 `width` and a value that is no length. The Inspector offers Sizing, Width, Minimum Width and Maximum
-Width on every filter that is not a date picker.
+Width on every filter that is not a date picker. The shape is `PhiControlSizing` and the reader
+`readPhiSizing` (`components/widgets/config/sizing-config.ts`), shared with a Form field's `config.sizing`
+([FORMS.md](./FORMS.md), "Control widths").
 
 Every self-contained query Control is controlled by the Binding's resolved query. A Widget must not keep
 a second filter-value store beside the Binding. Initial filter defaults are merged into the Binding's
@@ -540,6 +556,16 @@ info: { fieldKey: "ladder" } // a declared `string` field of the same resource
   check holds `fieldKey` to a declared `string` field of the resource ([Checked where it is made](#checked-where-it-is-made)).
   The Inspector offers `info.fieldKey`.
 
+### Value labels from a Provider
+
+A column (and a Record field, same key) may declare `valueLabelsProvider`: one Options Provider binding
+whose options name the stored values -- `{ providerKey: ...installedAddons }` names an Add-on id by its
+manifest name. The label is the option's `label`, found by the option's `value`; the placement's own
+`valueMap` wins over it, and a value neither knows stays raw. It applies to the `text`, `badge` and `tags`
+renderers, which draw through `valueMap`. The Widget asks the Provider once for all its columns (or
+fields), so every column of one Table names the same Provider; two different ones are refused when the
+configuration is read. A filter over the same ids is an ordinary `select` filter with `optionsProvider`.
+
 ### Read renderers
 
 `renderer` names how a value is drawn, from one closed vocabulary (`PhiTableValueRenderer`) that a
@@ -642,6 +668,11 @@ translation, a description. The area is as tall as its text and wraps it; Enter 
 other cell and Shift+Enter breaks the line. The value is the same string either way: the Control changes
 how it is typed, never how it is stored, and a Provider that must not receive line breaks refuses them
 in its own validation.
+
+A text, textarea or number editor that is disabled for a row -- `editor.disabledWhen` holds, or the row's editing is
+refused -- shows the plain value through the column's own renderer instead of a greyed-out input: there is nothing
+to type into, and the value reads better as text. A switch, checkbox, select, radio or choice group stays a
+disabled Control, because its state has to stay visible.
 
 `boolean[]` is not a Provider field type. An array of positional truth values has no stable option
 identity and must not be used to model a choice group. A scalar consent or enabled state remains

@@ -1463,7 +1463,9 @@ descriptor, not listed anywhere in the Builder. A `phis:asset/...` reference is 
 reference resolver and needs no Module at all.
 
 An image a Widget of yours shows that opens larger over the page when clicked is `PhiLightboxImageControl`,
-from `@phis/ui/media`: the overlay, the zoom and the close come with it.
+from `@phis/ui/media`: the overlay, the zoom and the close come with it. `previewSrc` makes the enlarged view show another
+address than the drawn one (the original behind a thumbnail), fetched only when it opens, and
+`PhiLightboxImageGroupControl` around several of them lets that view page through them.
 
 ### Offering a media source
 

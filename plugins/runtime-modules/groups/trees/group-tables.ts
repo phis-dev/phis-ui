@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { PhiGroupMembershipFlags, PhiSiteGroupKind } from "../../../../constants/site-groups";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
@@ -17,6 +18,8 @@ import type { PhiProviderResourceSource } from "../../../../types/runtime-data-p
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { PHI_GROUPS_COMPANY_ICON } from "../icons";
 import type { getPhiGroupFormLabels } from "../labels";
+import type { PhiSiteMediaStorageSettings } from "../../../../gateway/site-media-storage-reader";
+import { PHI_STORAGE_SIZE_UNIT_LABEL } from "../../../../components/forms/storage-size";
 
 /*
  * What the two Groups Pages have in common, written once.
@@ -79,6 +82,60 @@ export function buildPhiGroupSettingColumns(labels: PhiGroupLabels): PhiTableCol
       titleIcon: "share-alt",
       titleDisplay: "icon",
     },
+  ];
+}
+
+/**
+ * A group's Space as administration reads and sets it: what it uses, its own quota, and the Storage
+ * Profile it writes new files to.
+ *
+ * The quota is a cell for every group, an Add-on's too -- Core decides who may and makes the Space where
+ * there is none yet. The Profiles are this Site's, so the choices are set here (`editor.options`), as the
+ * Media settings' Spaces table sets them: the offered ones that take new files, by key, which is the name
+ * the operator gave a Profile. With one such Profile or none there is nothing to choose and the cell is
+ * text. Where the Site has no Group Spaces, Core takes no write and the columns only read.
+ */
+export function buildPhiGroupSpaceColumns(
+  labels: PhiGroupLabels,
+  media: { groupSpacesEnabled: boolean; storage: PhiSiteMediaStorageSettings },
+): PhiTableColumnDefinition[] {
+  const { storage } = media;
+  const offered = storage.allowedProfileIds.length > 0
+    ? storage.profiles.filter((profile) => storage.allowedProfileIds.includes(profile.id))
+    : storage.profiles;
+  const choices = offered
+    .filter((profile) => !profile.disabled)
+    .map((profile) => ({ value: profile.key, label: profile.key }));
+  return [
+    {
+      key: "spaceUsedMegabytes",
+      fieldKey: "spaceUsedMegabytes",
+      title: labels.columns.spaceUsed,
+      align: "right",
+      sizing: { mode: "content" },
+    },
+    {
+      key: "spaceQuotaMegabytes",
+      fieldKey: "spaceQuotaMegabytes",
+      title: labels.columns.spaceQuota,
+      description: labels.columns.spaceQuotaHint,
+      emptyText: labels.columns.spaceDefault,
+      align: "right",
+      sizing: { mode: "content" },
+      ...(media.groupSpacesEnabled ? { editor: { prefix: PHI_STORAGE_SIZE_UNIT_LABEL } } : {}),
+    },
+    ...(media.groupSpacesEnabled
+      ? [{
+          key: "spaceStorageProfile",
+          fieldKey: "spaceStorageProfile",
+          title: labels.columns.storage,
+          description: labels.columns.storageHint,
+          // No Space yet: the Site's default for new Group Spaces decides when one is made.
+          emptyText: labels.columns.spaceDefault,
+          sizing: { mode: "content" },
+          ...(choices.length > 1 ? { editor: { control: "select", options: choices } } : {}),
+        } satisfies PhiTableColumnDefinition]
+      : []),
   ];
 }
 
@@ -194,7 +251,7 @@ export function buildPhiGroupMembersTable({
       sizing: { mode: "content" },
     },
     ...(administration ? [
-      { key: "sourceProviderId", fieldKey: "sourceProviderId", title: labels.columns.source, renderer: "badge", sizing: { mode: "content" } },
+      { key: "sourceProviderId", fieldKey: "sourceProviderId", title: labels.columns.source, renderer: "badge", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
       { key: "createdAt", fieldKey: "createdAt", title: labels.columns.since, renderer: "datetime", sizing: { mode: "content" } },
     ] satisfies PhiTableColumnDefinition[] : []),
   ];

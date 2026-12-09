@@ -1,0 +1,119 @@
+import type { PhiFormFieldDescriptor } from "@phis/contracts/forms";
+
+import { PHI_LAYOUT } from "../../theme/phi-tokens";
+import type { PhiCssLength } from "../../types/length";
+import type { PhiControlSizing } from "../../types/table-widget";
+import { readPhiSizing } from "../widgets/config/sizing-config";
+import { createPhiConfigReader } from "../widgets/config/strict-config-reader";
+import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
+
+/*
+ * How wide a field's Control stands in its row (FORMS.md, "Control widths", which has the table).
+ *
+ * A Control that fills its column says nothing about what it holds: a Yes/No select ran 500 pixels in a
+ * Settings Form. So each field type has a default by what it holds -- a choice from a list as wide as its
+ * options, a short text 377, a text 610, what runs over lines the reading measure, a number or a picker
+ * its own width -- and a field may state its own in `config.sizing` (`PhiControlSizing`, the shape a Table
+ * filter takes). A maximum and not a width, applied only where the Form has room for labels beside its
+ * fields (`.phi-form-control-width`, `styles/layout.css`): a narrow Form's Controls still fill their row.
+ */
+
+/** What the Form draws around a field's Control: CSS lengths, each absent where it says nothing. */
+export type PhiFormFieldWidth = {
+  /** The Control's width. Absent, it fills its column up to `maxWidth`. */
+  width?: string;
+  minWidth?: string;
+  maxWidth?: string;
+  /** The width is a select's own: its widest option and its placeholder (`usePhiSelectContentWidth`). */
+  fitOptions?: true;
+};
+
+const KEYS = PHI_FORM_FIELD_PROVIDER_KEYS;
+
+/** The field types whose Control has no width to give: what they are drawn as is their whole size. */
+const PHI_FORM_FIELD_TYPES_WITHOUT_WIDTH: ReadonlySet<string> = new Set([
+  KEYS.checkbox,
+  KEYS.switch,
+  KEYS.checkboxGroup,
+  KEYS.flags,
+  KEYS.hidden,
+  KEYS.honeypot,
+  // Its parts are rows of the Form's own tracks (`PhiFormFieldParts`); a width would pull them off them.
+  KEYS.address,
+]);
+
+/** The choices from a list, as wide as their widest option. */
+const PHI_FORM_FITTED_FIELD_TYPES: ReadonlySet<string> = new Set([KEYS.select, KEYS.multiSelect]);
+
+/*
+ * Each type's default maximum, in pixels; a type not named keeps its Control's own width. A select not
+ * fitted to its options holds a typed text, and several typed values stand side by side as tags.
+ */
+/*
+ * A date and a time with its seconds ("2026-12-09 14:30:00", the picker's own format): the step after
+ * `numberControlMax` on the sequence the layout widths are taken from.
+ */
+const PHI_DATETIME_CONTROL_MAX = 233;
+
+const PHI_FORM_FIELD_DEFAULT_MAX_WIDTH: ReadonlyMap<string, number> = new Map(([
+  [PHI_LAYOUT.contentMaxNarrow, [KEYS.email, KEYS.tel, KEYS.password, KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension, KEYS.select]],
+  [PHI_LAYOUT.contentMax, [KEYS.text, KEYS.url, KEYS.linkTarget, KEYS.multiSelect]],
+  [PHI_LAYOUT.readingMax, [KEYS.textarea, KEYS.list, KEYS.table, KEYS.tree, KEYS.upload, KEYS.display]],
+] as const).flatMap(([max, keys]) => keys.map((key): [string, number] => [key, max])));
+
+/*
+ * The pickers fill their box (`style.width: 100%`), so a maximum would leave their width to whatever the
+ * box shrinks to; they are given theirs: a day or an hour as wide as a number, a datetime 233.
+ */
+const PHI_FORM_PICKER_FIELD_WIDTH: ReadonlyMap<string, number> = new Map([
+  [KEYS.time, PHI_LAYOUT.numberControlMax],
+  [KEYS.date, PHI_LAYOUT.numberControlMax],
+  [KEYS.datetime, PHI_DATETIME_CONTROL_MAX],
+]);
+
+function formatLength(length: PhiCssLength | number) {
+  return typeof length === "number" ? `${length}px` : length;
+}
+
+/**
+ * A field's own width, `config.sizing`, or `undefined` where it states none. Throws a `PhiConfigError`
+ * for a sizing that is not one, and for any sizing on a field whose Control has no width.
+ */
+export function readPhiFormFieldSizing(
+  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "config">,
+): PhiControlSizing | undefined {
+  const reader = createPhiConfigReader(field.config ?? {}, "config");
+  const sizing = reader.object("sizing", (sizingReader) => readPhiSizing(sizingReader, ["content", "fixed"]));
+  if (sizing !== undefined && PHI_FORM_FIELD_TYPES_WITHOUT_WIDTH.has(field.fieldProviderKey)) {
+    reader.fail("sizing", "nothing: this field's Control has no width to set");
+  }
+  return sizing;
+}
+
+/** The width a field's Control is drawn at, or `null` where the Form adds nothing to the Control's own. */
+export function resolvePhiFormFieldWidth(
+  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "config" | "optionsProvider">,
+): PhiFormFieldWidth | null {
+  const sizing = readPhiFormFieldSizing(field);
+  /*
+   * A Provider that answers a search on the server (`loadMode: "server"`) has no list to measure before
+   * the typing, and its answers narrow with every letter: such a select is not fitted to its options.
+   */
+  const searched = field.optionsProvider?.search?.enabled === true && field.optionsProvider.loadMode === "server";
+  const fitted = PHI_FORM_FITTED_FIELD_TYPES.has(field.fieldProviderKey)
+    && field.config?.allowCustom !== true
+    && !searched;
+  if (sizing?.mode === "fixed") return { width: formatLength(sizing.width) };
+  if (sizing) {
+    return {
+      ...(fitted ? { fitOptions: true as const } : {}),
+      ...(sizing.minWidth === undefined ? {} : { minWidth: formatLength(sizing.minWidth) }),
+      ...(sizing.maxWidth === undefined ? {} : { maxWidth: formatLength(sizing.maxWidth) }),
+    };
+  }
+  if (fitted) return { fitOptions: true };
+  const picker = PHI_FORM_PICKER_FIELD_WIDTH.get(field.fieldProviderKey);
+  if (picker !== undefined) return { width: formatLength(picker) };
+  const max = PHI_FORM_FIELD_DEFAULT_MAX_WIDTH.get(field.fieldProviderKey);
+  return max === undefined ? null : { maxWidth: formatLength(max) };
+}

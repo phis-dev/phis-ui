@@ -63,6 +63,8 @@ const PHI_FORM_LIST_COLUMN_RENDERERS: ReadonlySet<PhiTableValueRenderer> = new S
 const CONFIG_KEYS = new Set([
   "columns", "addLabel", "emptyLabel", "editLabel", "minItems", "maxItems", "reorderable", "itemKeyField",
   "itemLabelField", "removeDisabledWhen", "removeDisabledReason", "entryLayout",
+  // Every field's own width, read by the Form rather than by the list (`readPhiFormFieldSizing`).
+  "sizing",
 ]);
 
 const SEVERAL_CHOICE_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([

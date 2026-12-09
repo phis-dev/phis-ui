@@ -5,6 +5,8 @@ vi.mock("../../helpers/phis-server-credentials", () => ({
   readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
 }));
 
+import { PHI_CORE_ROLE_PROVIDER_ID, PhiBaseRole } from "@phis/contracts/access";
+import { PhiGroupMembershipFlags } from "../../constants/site-groups";
 import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
 import { PHI_VIEWER_ACCESS_ANYONE } from "../../types/access";
 import type { PhiCmsPageNode } from "../../types/cms";
@@ -54,6 +56,19 @@ const page = (path: string, areaMask: number): PhiCmsPageNode => ({
 });
 
 const RUNTIME = { locale: { current: "en" }, site: { key: "site" } } as never;
+
+/** The Staff access page's viewers: an Admin, a Manager of one role, and Staff who manage none. */
+const viewerRuntime = (viewer: Record<string, unknown>) =>
+  ({ locale: { current: "en" }, site: { key: "site" }, viewer: { access: "authenticated", roleClaims: [], groupClaims: [], levelClaims: [], ...viewer } }) as never;
+const ADMIN_RUNTIME = viewerRuntime({ roleClaims: [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags: PhiBaseRole.Admin }] });
+const MANAGER_RUNTIME = viewerRuntime({
+  roleClaims: [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags: PhiBaseRole.Staff }],
+  levelClaims: [{ ladder: "@phis/shop", level: PhiGroupMembershipFlags.Manager, duties: 0 }],
+});
+const STAFF_RUNTIME = viewerRuntime({
+  roleClaims: [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags: PhiBaseRole.Staff }],
+  levelClaims: [{ ladder: "@phis/shop", level: PhiGroupMembershipFlags.Editor, duties: 0 }],
+});
 
 /** Nothing the Page builder may call: it also runs with no request, when the Presets' texts are collected. */
 function refuseCore() {
@@ -122,12 +137,12 @@ describe("the Users page's access dialog", () => {
   });
 });
 
-describe("the Staff access page", () => {
+describe("the Access page", () => {
   const route = PHI_USER_MANAGEMENT_INTRA_ROUTES.find((entry) => entry.presetKey === PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY)!;
 
   it("is a Settings entry of the Internal Area the Module now serves, on by default there", () => {
     expect(route.area).toBe("intra");
-    expect(route.path).toBe("/settings/staff-access");
+    expect(route.path).toBe("/settings/access");
     expect(route.navigation?.[0]).toMatchObject({ navKey: "intra:sidebar", anchor: "settings" });
     // No policy can say "Manager of some Add-on"; the Page offers only what the viewer may grant on.
     expect(route.navigation?.[0]?.item.accessPolicy).toBeUndefined();
@@ -137,7 +152,7 @@ describe("the Staff access page", () => {
 
   it("is built without Core, lists the holders of a grantable Add-on and the selected person's own grant", async () => {
     const fetchMock = refuseCore();
-    const tree = await route.loadTree({ page: page("/settings/staff-access", 512), runtime: RUNTIME } as never);
+    const tree = await route.loadTree({ page: page("/settings/access", 512), runtime: ADMIN_RUNTIME } as never);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(checkPhiPresetTreeContract(tree, { forms: PHI_USER_MANAGEMENT_GRANT_FORMS })).toEqual([]);
     expect(checkPhiPresetTables(tree, { dataProviders: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
@@ -149,9 +164,43 @@ describe("the Staff access page", () => {
     expect(tree.controllerSettings?.[0]?.config).toMatchObject({ grants: { params: { locale: "en" }, done: "Access granted." } });
   });
 
+  it("names the selected person's columns by what they say: granted personally, counts as", async () => {
+    const tree = await route.loadTree({ page: page("/settings/access", 512), runtime: ADMIN_RUNTIME } as never);
+    const [, access] = tables(tree.contentWidgets as Widget[]);
+    const columns = (access!.config.presentation as { columns: { key: string; title: string }[] }).columns;
+    const titles = columns.filter((column) => ["personal", "effective"].includes(column.key)).map((column) => column.title);
+    expect(titles).toEqual(["Granted personally", "Counts as"]);
+  });
+
+  it("gives a Manager of any role the management page, the own-roles view to everybody else", async () => {
+    refuseCore();
+    const manager = await route.loadTree({ page: page("/settings/access", 512), runtime: MANAGER_RUNTIME } as never);
+    expect(tables(manager.contentWidgets as Widget[]).map(resourceOf)).toEqual(["holders", "access"]);
+    const own = await route.loadTree({ page: page("/settings/access", 512), runtime: STAFF_RUNTIME } as never);
+    expect(own.pageMeta?.title?.value).toBe("Access");
+    expect(own.pageMeta?.description?.value).toBe("Your roles on this Site. A Manager of a role changes them.");
+    expect(checkPhiPresetTreeContract(own, { forms: PHI_USER_MANAGEMENT_GRANT_FORMS })).toEqual([]);
+    expect(checkPhiPresetTables(own, { dataProviders: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
+    // One read-only Table of their own roles: no holders Table, no Role select, no dialog, no Form, no Controller.
+    const widgets = own.contentWidgets as Widget[];
+    expect(widgets).toHaveLength(1);
+    const [access] = tables(widgets);
+    expect(resourceOf(access!)).toBe("access");
+    expect(access!.config.source).toMatchObject({ params: { self: true } });
+    const features = access!.config.features as { editing: { mode: string }; filters?: unknown; actions?: unknown };
+    expect(features.editing.mode).toBe("none");
+    expect(features.filters).toBeUndefined();
+    expect(features.actions).toBeUndefined();
+    const columns = (access!.config.presentation as { columns: { key: string; editor?: unknown; title: string }[] }).columns;
+    expect(columns.map((column) => column.key)).toEqual(["ladder", "subject", "personal", "effective", "origins"]);
+    expect(columns.some((column) => column.editor)).toBe(false);
+    expect(own.overlays).toEqual([]);
+    expect(own.controllerSettings ?? []).toEqual([]);
+  });
+
   it("grants from a Form that hands its values on, since Core takes the grant as numbers", async () => {
     refuseCore();
-    const tree = await route.loadTree({ page: page("/settings/staff-access", 512), runtime: RUNTIME } as never);
+    const tree = await route.loadTree({ page: page("/settings/access", 512), runtime: ADMIN_RUNTIME } as never);
     const form = (tree.contentWidgets as Widget[]).find((widget) => widget.widgetType.endsWith("/form"))!;
     expect(form.config).toMatchObject({ formId: PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID, execution: { mode: "signal" } });
     const definition = PHI_USER_MANAGEMENT_GRANT_FORMS.find((entry) => entry.formId === PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID)!;

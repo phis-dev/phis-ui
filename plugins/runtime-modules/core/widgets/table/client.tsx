@@ -43,6 +43,7 @@ import { usePhiApplicationFeedback } from "../../../../../components/runtime/use
 import { usePhiTableBinding } from "../../../../../components/tables/client/phi-table-binding";
 import { usePhiTableBindingParams } from "../../../../../components/tables/client/phi-table-binding-params";
 import { PhiTableBindingControl } from "../../../../../components/tables/client/phi-table-binding-control";
+import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
 import { isTableQueryNarrowedByReader } from "./reader-query";
 import {
@@ -105,7 +106,8 @@ import { PhiRevealOnceDialogControl } from "../../../../../components/controls/p
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiCompactGroupControl } from "../../../../../components/controls/phi-compact-group-control";
 import { PhiDatePickerControl } from "../../../../../components/controls/phi-date-picker-control";
-import { usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { usePhiIntlRenderedAt, usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { resolvePhiTableLastDays } from "./default-last-days";
 import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../../../../types/calendar-keys";
 import type { PhiTemporalValue } from "../../../../../types/calendar";
 import { isPhiRecord } from "../../../../../helpers/is-record";
@@ -160,8 +162,9 @@ function renderTableValue(
   column: PhiTableColumnDefinition,
   row: Record<string, unknown> | undefined,
   labels: PhiRenderedValueLabels,
+  valueLabels?: Readonly<Record<string, string>>,
 ): ReactNode {
-  const lead = renderPhiValueWithLead(renderPhiValueContent(value, column, labels), {
+  const lead = renderPhiValueWithLead(renderPhiValueContent(value, applyPhiValueLabels(column, valueLabels), labels), {
     icon: column.iconFieldKey ? row?.[column.iconFieldKey] : undefined,
     image: column.imageFieldKey ? row?.[column.imageFieldKey] : undefined,
   });
@@ -225,10 +228,16 @@ function buildTableColumnHeading(column: PhiTableColumnDefinition) {
   );
 }
 
-function buildDefaultFilterState(filters: readonly PhiTableFilterDefinition[] | undefined) {
-  return Object.fromEntries((filters ?? []).flatMap((filter) =>
-    filter.defaultValue === undefined ? [] : [[filter.key, filter.defaultValue]],
-  )) as Record<string, TableFilterValue>;
+function buildDefaultFilterState(
+  filters: readonly PhiTableFilterDefinition[] | undefined,
+  now: { timeZone: string; at: number },
+) {
+  return Object.fromEntries((filters ?? []).flatMap((filter) => {
+    if (filter.type === "dateRange" && filter.defaultValue === undefined && filter.defaultLastDays !== undefined) {
+      return [[filter.key, resolvePhiTableLastDays(filter.defaultLastDays, now.timeZone, new Date(now.at))]];
+    }
+    return filter.defaultValue === undefined ? [] : [[filter.key, filter.defaultValue]];
+  })) as Record<string, TableFilterValue>;
 }
 
 function buildQueryFilters(
@@ -394,6 +403,8 @@ export function PhiTableWidgetClient({
   const configKey = JSON.stringify(inputConfig);
   const config = useMemo(() => JSON.parse(configKey) as PhiTableWidgetConfig, [configKey]);
   const { presentation, features, source } = config;
+  // One Options Provider names the values of every column that declares it (`valueLabelsProvider`), asked once.
+  const valueLabels = usePhiValueLabels(presentation.columns.find((column) => column.valueLabelsProvider)?.valueLabelsProvider);
   /*
    * What the reader set, tagged with the configuration it was set against (`usePhiTableBindingParams`).
    * A Builder edit of the configured params or columns is a new starting point; the reader's earlier
@@ -408,10 +419,12 @@ export function PhiTableWidgetClient({
   const resolvedSource = useMemo(() => source ? { ...source, params: bindingParams } : null, [bindingParams, source]);
   const resolvedControlSize = presentation.controlSize ??
     (features.tools?.mode !== "external" ? "small" : undefined);
+  const siteTimeZone = usePhiIntlTimeZone();
+  const renderedAt = usePhiIntlRenderedAt();
   const initialQuery = config.initialQuery ?? {};
   const defaultSorts = initialQuery.sorts ?? features.sorting?.defaultSorts ?? [];
   const initialFilters = {
-    ...buildQueryFilters(features.filters, buildDefaultFilterState(features.filters)),
+    ...buildQueryFilters(features.filters, buildDefaultFilterState(features.filters, { timeZone: siteTimeZone, at: renderedAt })),
     ...(initialQuery.filters ?? {}),
   };
   const [searchDraft, setSearchDraft] = useState(initialQuery.search ?? "");
@@ -870,7 +883,7 @@ export function PhiTableWidgetClient({
           proposedValue,
         }).catch(() => undefined);
       } : undefined,
-      render: (value: unknown, row) => renderTableValue(value, column, row, labels),
+      render: (value: unknown, row) => renderTableValue(value, column, row, labels, valueLabels),
     }));
     if (rowActions.length || features.rowReordering?.enabled) {
       result.push({
@@ -903,7 +916,7 @@ export function PhiTableWidgetClient({
       });
     }
     return result;
-  }, [activateAction, commitField, conditionSources, features.actions?.rowLayout, features.editing?.disabledWhen, features.editing?.mode, features.rowReordering?.enabled, isFieldMutationPending, labels, loading, presentation.columns, resolvedControlSize, resource, rowActions]);
+  }, [activateAction, commitField, conditionSources, features.actions?.rowLayout, features.editing?.disabledWhen, features.editing?.mode, features.rowReordering?.enabled, isFieldMutationPending, labels, loading, presentation.columns, valueLabels, resolvedControlSize, resource, rowActions]);
 
   const resolveSummaryValue = useCallback((item: PhiTableSummaryItemDefinition): PhiTableSummaryValue | undefined => {
     if (item.value.source === "provider") return summary[item.value.fieldKey];
@@ -1574,6 +1587,15 @@ export function TableFilter({ filter, field, sourceConfig, value, size, onChange
   const resolvedOptions = usePhiTableFilterOptions({ filter, field, sourceConfig, value });
   const siteTimeZone = usePhiIntlTimeZone();
   const style = buildTableFilterStyle(filter);
+  const required = filter.type === "select" && filter.required === true && !filter.multiple;
+  const firstOption = resolvedOptions.options[0]?.value;
+  const held = typeof value === "string" || typeof value === "number" ? String(value) : "";
+  const holdsOption = resolvedOptions.options.some((option) => String(option.value) === held);
+  // A required select always holds a choice: the first option once options arrive, and again when the
+  // held one is no longer offered. It goes through `onChange` as a person's pick does.
+  useEffect(() => {
+    if (required && firstOption !== undefined && !holdsOption && !resolvedOptions.warning) onChange(firstOption);
+  }, [required, firstOption, holdsOption, resolvedOptions.warning, onChange]);
   if (filter.type === "select") {
     return filter.multiple ? (
       <PhiMultiSelectControl<string | number> allowClear value={readTableFilterChoices(value)}
@@ -1582,7 +1604,7 @@ export function TableFilter({ filter, field, sourceConfig, value, size, onChange
         fitOptions style={style}
       />
     ) : (
-      <PhiSelectControl<string | number> allowClear
+      <PhiSelectControl<string | number> allowClear={!required}
         value={typeof value === "string" || typeof value === "number" ? value : undefined}
         disabled={Boolean(resolvedOptions.warning)} options={resolvedOptions.options} size={size}
         onSearch={resolvedOptions.onSearch} filterOptionsLocally={resolvedOptions.filterOptionsLocally}

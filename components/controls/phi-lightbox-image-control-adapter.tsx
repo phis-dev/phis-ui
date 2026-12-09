@@ -8,8 +8,14 @@
 
 import { Image } from "antd";
 
+import type { ReactNode } from "react";
+
 import type { PhiLightboxImageControlProps } from "./phi-lightbox-image-control";
 
-export function PhiLightboxImageControlAdapter({ src, alt, title, width, height, style }: PhiLightboxImageControlProps) {
-  return <Image alt={alt} src={src} title={title} width={width} height={height} style={style} preview />;
+export function PhiLightboxImageControlAdapter({ src, previewSrc, alt, title, width, height, style }: PhiLightboxImageControlProps) {
+  return <Image alt={alt} src={src} title={title} width={width} height={height} style={style} preview={previewSrc ? { src: previewSrc } : true} />;
+}
+
+export function PhiLightboxImageGroupControlAdapter({ children }: { children: ReactNode }) {
+  return <Image.PreviewGroup>{children}</Image.PreviewGroup>;
 }

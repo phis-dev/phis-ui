@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
@@ -97,7 +98,7 @@ export async function buildPhiTaxesJournalPageTree({ page, runtime }: { page: Ph
               label: words.filter_profile,
               optionsProvider: { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.profiles },
             },
-            { key: "addon", type: "text", label: labels.filter_addon, placeholder: labels.filter_addon_placeholder },
+            { key: "addon", type: "select", label: labels.filter_addon, placeholder: labels.filter_addon_placeholder, optionsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
           ],
           pagination: { enabled: true, pageSize: 50, pageSizes: [50, 100] },
           sorting: { mode: "none" },

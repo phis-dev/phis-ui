@@ -256,6 +256,9 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "editable", title: "Editable", type: "boolean" },
           { key: "personalLevel", title: "Own level", type: "number" },
           { key: "personalDuties", title: "Own duties", type: "number" },
+          // On a level row, a level that does not count as granted and why (Core's `inactiveReason`).
+          { key: "levelState", title: "Level state", type: "string" },
+          { key: "inactiveHint", title: "Inactive hint", type: "string" },
         ],
         query: { search: false, filterFields: ["userId", "ladder"], sorting: "none", pagination: "none" },
         actions: [{ key: "refresh", title: "Refresh", scope: "resource" }],

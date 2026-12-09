@@ -75,14 +75,16 @@ async function readJson(response: Response, words: PhiGrantWords) {
 }
 
 async function loadAccess({ query, params, locale, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
-  const userId = readPhiPositiveInteger(query.filters?.userId);
+  // `params.self`: the viewer's own access, which no selection asks for (the own-roles view).
+  const ownView = params?.self === true;
+  const words = wordsOf(params);
+  const viewerUserId = await fetchPhiGrantViewerUserId();
+  const userId = ownView ? viewerUserId : readPhiPositiveInteger(query.filters?.userId);
   // Nobody chosen is an empty list, not an error: the Table has nobody to show yet.
   if (!userId) return { rows: [], total: 0 };
-  const words = wordsOf(params);
-  const [ladders, payload, viewerUserId] = await Promise.all([
+  const [ladders, payload] = await Promise.all([
     fetchPhiGrantLadders(signal, locale),
     fetch(`${STANDING_PATH}?userId=${userId}`, createPhiTableProviderRequestInit(signal)).then((response) => readJson(response, words)),
-    fetchPhiGrantViewerUserId(),
   ]);
   const standing = isPhiRecord(payload) && isPhiRecord(payload.standing) ? payload.standing as PhiUserStanding : null;
   if (!standing || standing.userId !== userId) {
@@ -94,6 +96,8 @@ async function loadAccess({ query, params, locale, signal }: PhiTableProviderQue
     words,
     self: viewerUserId === userId,
     ladderFilter: readPhiTableStringFilter(query, "ladder") || null,
+    heldOnly: ownView,
+    inactiveHints: inactiveHintsOf(params),
   });
   return { rows, total: rows.length };
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PhiCmsFlags, PhiCmsPageType, PhiCmsStatus } from "../../../constants/phi-cms";
 import { PHI_DIALOG_COMMANDS_CONFIG, PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../helpers/cms-dialog";
 import { checkPhiPresetTreeContract } from "../../../helpers/preset-tree-contract-check";
+import { PHI_LAYOUT } from "../../../theme/phi-tokens";
 import { PHI_VIEWER_ACCESS_ANYONE } from "../../../types/access";
 import type { PhiCmsPageNode } from "../../../types/cms";
 import type { PhiFormDescriptor } from "../../../types";
@@ -63,6 +64,33 @@ function build() {
     ],
   });
 }
+
+/* SETTINGS.md section 4: the panels run the Page's width; a Form keeps its own measure. */
+describe("the Settings page shell's width", () => {
+  it("states no maximum on the Collapsible, so a panel's Tables take the width of the Page", () => {
+    const tree = buildPhiSettingsPageShellTree({
+      page: PAGE,
+      ownerModuleId: "@phis/ui/modules/shell-test",
+      presetKey: "shell-test-page",
+      regionId: -1,
+      label: "Example",
+      panels: [{
+        nodeKey: "panelMain",
+        title: "Main",
+        sections: [
+          { kind: "form", nodeKey: "mainForm", formId: "@phis/ui/modules/shell-test/forms/main", label: "Main" },
+          { nodeKey: "mainTable", typeKey: "table", label: "Rows" },
+        ],
+      }],
+    });
+    const collapsible = tree.layoutNodes.find((node) => String(node.widgetType).endsWith("collapsible"))!;
+    expect(collapsible.config).not.toHaveProperty("maxSize");
+    const form = tree.contentWidgets.find((node) => node.label === "Main")!;
+    expect(form.config.maxFormWidth).toBe(PHI_LAYOUT.readingMax);
+    const table = tree.contentWidgets.find((node) => node.label === "Rows")!;
+    expect(table.config).not.toHaveProperty("maxSize");
+  });
+});
 
 /* The Settings shell's dialogs are `nodes.dialog`'s, under the ids and labels the shell always gave them. */
 describe("the Settings page shell's dialogs", () => {

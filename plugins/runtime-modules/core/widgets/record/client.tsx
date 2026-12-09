@@ -17,6 +17,7 @@ import {
   usePhiSignalIdentity,
 } from "../../../../../components/runtime/runtime-signal-identity";
 import { usePhiApplicationFeedback } from "../../../../../components/runtime/use-phi-application-feedback";
+import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { renderPhiValueContent } from "../../../../../components/widgets/client/shared/phi-rendered-value";
 import { usePhiTableProvider } from "../../../../../components/widgets/client/shared/phi-table-provider";
 import {
@@ -71,6 +72,8 @@ export function PhiRecordWidgetClient({
   ) => emitPhiSignalCapability(emitSignal, emitRoutes, capabilityId, value, correlationId), [emitRoutes, emitSignal]);
   const { showMessage } = usePhiApplicationFeedback();
   const { provider, resource, bindingError } = usePhiTableProvider(config.source);
+  // One Options Provider names the values of every field that declares it (`valueLabelsProvider`), asked once.
+  const valueLabels = usePhiValueLabels(config.presentation.fields.find((field) => field.valueLabelsProvider)?.valueLabelsProvider);
   // Sent with the read and part of what makes one new: an open record is read again after a switch.
   const locale = usePhiIntlLocale();
   const timeZone = usePhiIntlTimeZone();
@@ -242,7 +245,7 @@ export function PhiRecordWidgetClient({
         key: field.key,
         label: field.label,
         full: field.full,
-        value: renderPhiValueContent(readPhiDotPath(record, field.fieldKey), field, labels, "block"),
+        value: renderPhiValueContent(readPhiDotPath(record, field.fieldKey), applyPhiValueLabels(field, valueLabels), labels, "block"),
       }))}
     />
   );

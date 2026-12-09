@@ -31,6 +31,10 @@ export const PHI_HAND_SET_CSS_VARIABLE_FAMILIES = Object.freeze([
   "form-actions",
   "form-cell",
   "form-column-gutter",
+  // A field's Control width, written by `PhiFormControl` and applied in `styles/layout.css` (FORMS.md, "Control widths").
+  "form-control-width",
+  "form-control-min-width",
+  "form-control-max-width",
   "form-label-end",
   "form-label-gutter",
   "form-label-justify",

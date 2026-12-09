@@ -1168,3 +1168,15 @@ a[data-phi-external-mark]::after {
     display: block;
   }
 }
+
+/* --- Lightbox ------------------------------------------------------------------------------------ */
+
+/*
+ * The toolbar under the enlarged picture. Ant Design fills it with the mask colour at 10% and has no
+ * token for that, so over a bright picture its icons lose their ground. The preview sits on the dark mask
+ * in every mode, so one value serves light and dark. The class is repeated for the specificity antd's
+ * hashed selector has.
+ */
+.ant-image-preview-actions.ant-image-preview-actions {
+  background-color: rgba(0, 0, 0, 0.65);
+}

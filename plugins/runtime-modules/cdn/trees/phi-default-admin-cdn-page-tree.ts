@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
 import {
   PHI_CDN_ADMIN_PAGE_PRESET_KEY,
@@ -266,7 +267,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
                 tagColorMap: stateColors,
                 sizing: { mode: "content" },
               },
-              { key: "origin", fieldKey: "origin", title: labels.columns.origin, valueMap: originNames, sizing: { mode: "content" } },
+              { key: "origin", fieldKey: "origin", title: labels.columns.origin, valueMap: originNames, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
               { key: "publishedAt", fieldKey: "publishedAt", title: labels.columns.published, renderer: "datetime", sortable: true, sizing: { mode: "content" } },
             ],
             emptyState: { title: labels.emptyTitle, description: labels.emptyText },
@@ -385,8 +386,8 @@ export async function buildPhiDefaultAdminCdnPageTree({
               { key: "platform", fieldKey: "platform", label: labels.columns.platform, renderer: "tags", valueMap: platformNames },
               { key: "state", fieldKey: "state", label: labels.columns.state, renderer: "badge", valueMap: labels.states, tagColorMap: stateColors },
               { key: "publishedAt", fieldKey: "publishedAt", label: labels.columns.published, renderer: "datetime" },
-              { key: "origin", fieldKey: "origin", label: labels.columns.origin, valueMap: originNames },
-              { key: "addonId", fieldKey: "addonId", label: labels.detail.addon },
+              { key: "origin", fieldKey: "origin", label: labels.columns.origin, valueMap: originNames, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
+              { key: "addonId", fieldKey: "addonId", label: labels.detail.addon, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
               { key: "actorUserId", fieldKey: "actorUserId", label: labels.detail.actor },
               { key: "sha256", fieldKey: "sha256", label: labels.columns.sha256, renderer: "code", full: true },
               { key: "url", fieldKey: "url", label: labels.detail.url, renderer: "link", full: true },

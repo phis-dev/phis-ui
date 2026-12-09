@@ -63,11 +63,15 @@ assert.equal(
     assert.ok(resource, `The ${resourceKey} resource stays declared.`);
     const fields: readonly PhiTableProviderFieldDefinition[] = resource.fields ?? [];
     const mutable = fields.filter((field) => field.mutable).map((field) => field.key);
-    // The group's own flags and nothing else: what the member list discloses, and what the group does
-    // with conversations. A name, a key and a membership are not edited from a cell.
-    assert.deepEqual(mutable, ["showMemberCompany", "threads", "crossGroupThreads"],
-      `Only the group flags are editable on a ${resourceKey} row.`);
-    for (const key of mutable) {
+    /*
+     * The group's own flags: what the member list discloses, and what the group does with conversations.
+     * A name, a key and a membership are not edited from a cell. Administration also sizes and places
+     * the group's Space -- a write to Core's Space route, which decides who may, not to the group.
+     */
+    const spaceFields = resourceKey === "groups" ? ["spaceQuotaMegabytes", "spaceStorageProfile"] : [];
+    assert.deepEqual(mutable, ["showMemberCompany", "threads", "crossGroupThreads", ...spaceFields],
+      `Only the group flags${spaceFields.length > 0 ? " and the Space" : ""} are editable on a ${resourceKey} row.`);
+    for (const key of mutable.filter((field) => !spaceFields.includes(field))) {
       const gate: unknown = fields.find((field) => field.key === key)?.mutableWhen;
       assert.deepEqual(
         gate,

@@ -33,7 +33,7 @@ export const PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdM
 const STAFF_ACCESS_PAGE_PRESET = {
   domain: "page",
   ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
-  presetKey: "intra-staff-access-page",
+  presetKey: "intra-access-page",
 } as const;
 
 /** The Staff access page: everybody on the chosen Add-on, the selected person's own grant, the grant dialog. */

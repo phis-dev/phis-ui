@@ -30,6 +30,12 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS = {
    * `support`; anybody else is refused by Core and gets no options (FORMS.md, "Options providers").
    */
   siteMembers: createPhiSharedRuntimeDataProviderKey("options", "core-site-members"),
+  /**
+   * The Site's installed Add-ons: each option the Add-on id and its manifest `name` (the id where it
+   * names none). One list for every Staff account (Core `GET /api/site/addons`); a Table column
+   * names an Add-on id through it (`valueLabelsProvider`) and a select filter offers it.
+   */
+  installedAddons: createPhiSharedRuntimeDataProviderKey("options", "core-installed-addons"),
 } as const;
 
 /**
@@ -39,3 +45,11 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS = {
  * it -- `search: { enabled: true, minChars: PHI_SITE_MEMBER_SEARCH_MIN_CHARS }` -- in a Module too.
  */
 export const PHI_SITE_MEMBER_SEARCH_MIN_CHARS = 3;
+
+/**
+ * The Options Provider binding that names an Add-on id: for a Table column or Record field
+ * (`valueLabelsProvider`) and for a select filter (`optionsProvider`).
+ */
+export const PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER = {
+  providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.installedAddons,
+} as const;

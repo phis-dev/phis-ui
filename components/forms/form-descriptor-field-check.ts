@@ -10,6 +10,7 @@ import {
   readPhiFormTimeFieldConfig,
 } from "./temporal-field";
 import { readPhiFormDisplayFieldConfig } from "./display-field";
+import { readPhiFormFieldSizing } from "./form-field-width";
 
 /**
  * What a Form's fields break of the rules their Controls read them by, as messages, checked where the
@@ -33,6 +34,8 @@ import { readPhiFormDisplayFieldConfig } from "./display-field";
  *   `timeZone`, a zone `Intl` knows -- whether
  *   an active Module registers that adapter is the Area's to know; a `time` field's `seconds`; a `display`
  *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit.
+ * - any field's own width, `config.sizing` (`readPhiFormFieldSizing`, FORMS.md "Control widths"): the
+ *   shape a Table filter's takes, and none on a field whose Control has no width -- a checkbox, a switch.
  *
  * A validation rule naming a Provider nobody declares is refused by catalog construction, which knows
  * the Area's Providers (`plugins/runtime-modules/resolver.ts`); this check knows only the descriptor.
@@ -82,6 +85,11 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
         readPhiFormDisplayFieldConfig(field.config);
         if (field.validation?.length) findings.push(`${where} is a display field, which sends nothing and validates nothing.`);
       }
+    } catch (error) {
+      findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      readPhiFormFieldSizing(field);
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
     }

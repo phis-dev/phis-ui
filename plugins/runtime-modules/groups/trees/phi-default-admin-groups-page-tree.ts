@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PHI_GRANTS_DATA_PROVIDER_KEY, PHI_GRANTS_RESOURCE_KEYS } from "../../../../constants/grant-provider-keys";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
@@ -23,6 +24,7 @@ import {
   buildPhiGroupEditAction,
   buildPhiGroupRetireAction,
   buildPhiGroupSettingColumns,
+  buildPhiGroupSpaceColumns,
   buildPhiGroupsFooter,
 } from "./group-tables";
 import {
@@ -36,6 +38,8 @@ import { buildPhiGroupFormDialog, type PhiGroupDialogSubmit } from "./group-dial
 import { buildPhiGroupTeamAccessTable } from "./group-administration-tables";
 import type { PhiFormDescriptor } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import { getResolvedSiteMediaSettings } from "../../../../gateway/site-media-settings";
+import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 
 const SYNTHETIC_ADMIN_GROUPS_REGION_IDS = {
   regionContent: -451,
@@ -59,7 +63,15 @@ export async function buildPhiDefaultAdminGroupsPageTree({
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const labels = await getPhiGroupFormLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  // The Site's Storage Profiles name the choices of a group Space's storage cell.
+  const [labels, media] = await Promise.all([
+    getPhiGroupFormLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
+    getResolvedSiteMediaSettings({
+      apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
+      internalToken: readPhiServerApiCredentials().internalToken,
+      siteKey: runtime.site.key,
+    }),
+  ]);
   const controllerAddress = createPhiGroupsControllerAddress();
   const membersTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetMembersTable);
   const createFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetCreateForm);
@@ -357,11 +369,10 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               { key: "key", fieldKey: "key", title: labels.columns.key, renderer: "code", sizing: { mode: "content" } },
               buildPhiGroupKindColumn(labels),
               { key: "memberCount", fieldKey: "memberCount", title: labels.columns.members, align: "right", sizing: { mode: "content" } },
-              { key: "spaceUsedBytes", fieldKey: "spaceUsedBytes", title: labels.columns.spaceUsed, sizing: { mode: "content" } },
-              { key: "spaceQuotaBytes", fieldKey: "spaceQuotaBytes", title: labels.columns.spaceQuota, sizing: { mode: "content" } },
+              ...buildPhiGroupSpaceColumns(labels, media),
               // Administration always manages every group, so the switch is always here.
               ...buildPhiGroupSettingColumns(labels),
-              { key: "providerId", fieldKey: "providerId", title: labels.columns.source, renderer: "badge", sizing: { mode: "content" } },
+              { key: "providerId", fieldKey: "providerId", title: labels.columns.source, renderer: "badge", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
               // A retired group is listed here and nowhere else, so this is where its state is read.
               {
                 key: "state",

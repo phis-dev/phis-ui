@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import {
@@ -76,7 +77,7 @@ export async function buildPhiTaxesSourcesParts(runtime: PhiBlockRuntime): Promi
           columns: [
             { key: "position", fieldKey: "position", title: labels.column_position, align: "right", sizing: { mode: "content" } },
             { key: "key", fieldKey: "key", title: labels.column_source, renderer: "code", sizing: { mode: "content" } },
-            { key: "providerAddonId", fieldKey: "providerAddonId", title: labels.column_addon, renderer: "code", sizing: { mode: "content" } },
+            { key: "providerAddonId", fieldKey: "providerAddonId", title: labels.column_addon, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
             { key: "countries", fieldKey: "countries", title: labels.column_countries, renderer: "tags", sizing: { mode: "fill", minWidth: 160 } },
             { key: "presets", fieldKey: "presets", title: labels.column_presets, renderer: "tags", sizing: { mode: "content" } },
             {

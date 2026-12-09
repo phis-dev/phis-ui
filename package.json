@@ -840,7 +840,8 @@
         "PhiAreaUploadWidget",
         "PhiAssetConfigWidget",
         "PhiAssetFolderControl",
-        "PhiLightboxImageControl"
+        "PhiLightboxImageControl",
+        "PhiLightboxImageGroupControl"
       ],
       "./module/projection/client": [
         "openPhiSiteModuleClientDoor"

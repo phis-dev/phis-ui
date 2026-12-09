@@ -1,4 +1,5 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
+import { parsePhiControlOptionsProviderConfig } from "../../../../../components/controls/phi-control-options";
 import { readBoolean, readInteger, readString } from "../../../../../components/widgets/config/parser-primitives";
 import { createPhiConfigReader, type PhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
 import type { PhiCmsWidgetPlugin } from "../../../../../types/cms-plugins";
@@ -67,6 +68,7 @@ function readRecordField(value: unknown): PhiRecordFieldDefinition | null {
     label: readString(value.label) ?? fieldKey,
     renderer: readRecordValueRenderer(value.renderer),
     valueMap: readStringMap(value.valueMap),
+    valueLabelsProvider: parsePhiControlOptionsProviderConfig(value.valueLabelsProvider) ?? undefined,
     tagColorMap: isPhiRecord(value.tagColorMap)
       ? value.tagColorMap as PhiRecordFieldDefinition["tagColorMap"]
       : undefined,

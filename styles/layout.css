@@ -380,6 +380,18 @@
 }
 
 /*
+ * How wide a field's Control stands in its column (FORMS.md, "Control widths"): the box `PhiFormControl`
+ * draws around it writes its width, its least and its most as custom properties, and they apply only once
+ * the Form is wide enough for labels beside their fields (377, below). In a narrower Form -- a phone, a
+ * Drawer, an Inspector -- every Control fills its row, as it always has. `min(100%, ...)` because a width
+ * is never wider than the column it is in.
+ */
+.phi-form-control-width {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/*
  * The actions row opens its own grid, so it has no row of the form to sit in, and it takes the tracks
  * the Form Widget wrote for it: the layout's control range, which is where the inputs above it stand.
  * Reading the label column instead would indent the button past a form whose labels sit on top of
@@ -451,6 +463,12 @@
  * the other has to move with it.
  */
 @container phi-form (min-width: 377px) {
+  .phi-form-control-width {
+    width: var(--phi-form-control-width, auto);
+    min-width: min(100%, var(--phi-form-control-min-width, 0px));
+    max-width: min(100%, var(--phi-form-control-max-width, 100%));
+  }
+
   .phi-form-cell {
     grid-row: var(--phi-form-cell-row-medium);
     grid-column: var(--phi-form-cell-columns-medium);

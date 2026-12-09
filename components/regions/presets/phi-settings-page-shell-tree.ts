@@ -187,6 +187,10 @@ export type PhiSettingsPageShellPanel = {
  * one of the Collapsible's slots. Modules pass their panels; they never build Settings layout
  * themselves.
  *
+ * The Collapsible has no maximum width: a panel's Tables take the width of the Page. A panel's Form
+ * keeps its own measure (`maxFormWidth`, the reading measure) and its Controls the width their field
+ * type gives them (FORMS.md, "Control widths"), so a Form in a wide panel does not stretch across it.
+ *
  * Each panel wraps its sections in a vertical Layout because a sequential slot renders exactly one
  * child node, while a panel may hold several sections at once.
  */
@@ -384,15 +388,13 @@ export function buildPhiSettingsPageShellTree({
         defaultOpenSlotKeys: ["slot_0"],
         titleStrong: true,
         /*
-         * Where the Settings column stops. Set here rather than on each Form: the panels are what a
-         * reader's eye follows down the page, and a panel running the full width of a wide screen with
-         * a narrow form inside it reads as two columns that do not line up. One maximum on the
-         * Collapsible holds titles and forms in the same column.
-         *
-         * A maximum, not a width -- the Collapsible still fills a narrow screen edge to edge. The reading
-         * measure, like an entry or the Terms: a Settings page is read down, not filled across.
+         * No maximum: the panels run the width of the Page (owner, 2026-12-09). They stopped at the
+         * reading measure once, which held titles and forms in one column -- and cramped every Table a
+         * panel holds (taxes, billing, groups), whose columns are what needs the room. What keeps a
+         * panel readable now is each of its parts: a Form stops at its own measure (`maxFormWidth`
+         * below) and its Controls at the width their type gives them (FORMS.md, "Control widths"); a
+         * panel's description is the (i) behind its title, not a line of text across the panel.
          */
-        maxSize: { width: PHI_LAYOUT.readingMax },
         margin: 0,
         padding: 0,
       },
@@ -477,7 +479,12 @@ export function buildPhiSettingsPageShellTree({
                 },
                 execution: { mode: "handler" },
                 source: null,
-                // As wide as the column it stands in, so title and fields share one edge.
+                /*
+                 * The Form's own measure, now that the panel has none. The label column is a share of the
+                 * Form's width, so a Form across a wide panel would set its labels a third of the screen
+                 * away from their fields; at the reading measure it keeps them as they were, and the
+                 * Controls inside stop at their type's width rather than filling the row.
+                 */
                 maxFormWidth: PHI_LAYOUT.readingMax,
                 ...configOverrides,
                 signalRoutes: {

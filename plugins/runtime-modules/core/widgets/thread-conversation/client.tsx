@@ -25,6 +25,7 @@ import type { PhiThreadConversationLabels } from "../../messaging/label-defaults
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
+import { PhiThreadAttachments } from "./attachments";
 import { offersPhiMessageTranslation } from "./message-language";
 
 export type PhiThreadConversationWidgetClientProps = PhiClientBlockBaseProps<
@@ -877,26 +878,7 @@ function PhiThreadMessageRow({
       ) : null}
 
 
-      {message.assets.length > 0 ? (
-        <PhiFlexControl wrap gap="small">
-          {message.assets.map((asset) => (
-            /*
-             * The address the message carries, and the only one there is.
-             *
-             * An attachment has no address of its own -- its delivery policy is `Internal` -- so this
-             * href is the message saying who may read it. A new tab opens it without losing the
-             * conversation underneath.
-             */
-            <PhiButtonControl
-              key={asset.assetId}
-              label={asset.fileName}
-              type="link"
-              href={asset.href}
-              newTab
-            />
-          ))}
-        </PhiFlexControl>
-      ) : null}
+      <PhiThreadAttachments assets={message.assets} />
     </PhiFlexControl>
   );
 }

@@ -120,9 +120,9 @@ const TOTP_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
     },
     {
       key: "graceUntil",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.datetime,
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
       label: label("totpGraceUntil", "Grace deadline"),
-      description: label("totpGraceUntilHint", "Applies only with grace enforcement. UTC date and time."),
+      description: label("totpGraceUntilHint", "Applies only with grace enforcement. Members can still sign in without a second factor until the end of this day (site time zone)."),
     },
     {
       key: "roles",

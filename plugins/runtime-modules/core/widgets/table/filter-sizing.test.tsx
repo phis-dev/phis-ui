@@ -73,9 +73,9 @@ describe("a filter's Control", () => {
 
   it("is as wide as its widest option where no width is configured", () => {
     expect(render({ key: "state", label: "State", type: "select", options }))
-      .toContain("width:calc(8.5ch + 18px + 1.25em)");
+      .toContain("width:max(calc(8.5ch + 18px + 1.25em), 144px)");
     expect(render({ key: "state", label: "State", type: "select", multiple: true, options }))
-      .toContain("width:calc(8.5ch + 24px + 18px + 1.25em)");
+      .toContain("width:max(calc(8.5ch + 24px + 18px + 1.25em), 144px)");
   });
 
   it("takes a configured fixed width instead", () => {
@@ -86,7 +86,7 @@ describe("a filter's Control", () => {
 
   it("is held in configured bounds around its own width", () => {
     expect(render({ key: "active", label: "Active", type: "boolean", sizing: { mode: "content", minWidth: 160, maxWidth: 240 } }))
-      .toMatch(/width:calc\([^;"]+\);min-width:160px;max-width:240px/u);
+      .toMatch(/width:max\(calc\([^;"]+\), 144px\);min-width:160px;max-width:240px/u);
     expect(render({ key: "name", label: "Name", type: "text", sizing: { mode: "fixed", width: 300 } }))
       .toContain("width:300px");
   });

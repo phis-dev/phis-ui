@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -326,7 +327,7 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
             secondary: { fieldKey: "reference" },
             sizing: { mode: "fill", minWidth: 200 },
           },
-          { key: "source", fieldKey: "source", title: labels.entitlements.columns.source, renderer: "code", sizing: { mode: "content" } },
+          { key: "source", fieldKey: "source", title: labels.entitlements.columns.source, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
           {
             key: "standing",
             fieldKey: "standing",

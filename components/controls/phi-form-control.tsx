@@ -79,6 +79,8 @@ import {
   resolveFormChosenOptionFlags,
 } from "../forms/form-option-flags";
 import { PHI_SHARED_FORM_PROVIDER_REGISTRY } from "../forms/shared-form-provider-registry";
+import { resolvePhiFormFieldWidth } from "../forms/form-field-width";
+import { usePhiSelectContentWidth } from "./phi-select-content-width";
 import {
   resolvePhiControlOptionsDependencies,
   usePhiControlOptionsProvider,
@@ -216,6 +218,11 @@ function collectPhiFormWatchedKeys(fields: PhiFormDescriptor["fields"]): readonl
         if (condition.source === "form") keys.add(condition.valuePath.split(".")[0] ?? "");
       }
     }
+    for (const option of field.options ?? []) {
+      for (const condition of collectPhiRuntimeValueConditions(option.disabledWhen)) {
+        if (condition.source === "form") keys.add(condition.valuePath.split(".")[0] ?? "");
+      }
+    }
     for (const dependency of field.optionsProvider?.dependencies ?? []) {
       if (dependency.source === "form") keys.add(dependency.valuePath.split(".")[0] ?? "");
     }
@@ -295,14 +302,19 @@ function PhiResolvedFormFieldControl({
   readOnly?: boolean;
 } & Pick<PhiFormFieldProviderProps, "value" | "checked" | "onChange" | "formContext" | "mediaLimits" | "size" | "getPopupContainer">) {
   const staticOptions = useMemo(
-    () => field.options?.map((option) => ({
+    () => field.options?.map(({ disabledWhen, ...option }) => ({
       ...option,
+      // An option's own condition reads the Form's values; where it holds the option cannot be chosen.
+      disabled: option.disabled === true || (disabledWhen !== undefined &&
+        evaluatePhiRuntimeConditionExpression(disabledWhen, { form: formValues }) === "matched")
+        ? true
+        : option.disabled,
       label: resolvePhiFormText(option.label, labels, formConfig),
       description: option.description
         ? resolvePhiFormText(option.description, labels, formConfig)
         : undefined,
     })),
-    [field.options, formConfig, labels],
+    [field.options, formConfig, formValues, labels],
   );
   // Raw text only: how long it has to be, whether it is used at all, and who filters is declared on
   // the field and applied by the hook, so every control that resolves options obeys the same rules.
@@ -396,32 +408,56 @@ function PhiResolvedFormFieldControl({
   const controlLabel = field.controlLabel
     ? resolvePhiFormText(field.controlLabel, labels, formConfig)
     : undefined;
+  // How wide the Control stands in its column (FORMS.md, "Control widths"; `.phi-form-control-width`).
+  const width = resolvePhiFormFieldWidth(field);
+  const fittedWidth = usePhiSelectContentWidth({
+    enabled: width?.fitOptions === true,
+    options: controlOptions,
+    placeholder,
+    multiple: field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
+    size,
+  });
+  const boxWidth = width?.width ?? fittedWidth;
+  const control = (
+    <Control
+      id={id}
+      field={field}
+      label={label}
+      description={description}
+      controlLabel={controlLabel}
+      labels={labels}
+      formConfig={formConfig}
+      placeholder={placeholder}
+      options={controlOptions}
+      onSearch={resolvedOptions.search.enabled ? setSearchDraft : undefined}
+      filterOptionsLocally={resolvedOptions.search.filterLocally}
+      disabled={disabled}
+      readOnly={readOnly}
+      value={controlValue}
+      checked={checked}
+      onChange={controlOnChange}
+      formContext={formContext}
+      size={size}
+      {...(getPopupContainer ? { getPopupContainer } : {})}
+      {...(formValues ? { formValues } : {})}
+      {...(mediaLimits ? { mediaLimits } : {})}
+    />
+  );
 
   return (
     <>
-      <Control
-        id={id}
-        field={field}
-        label={label}
-        description={description}
-        controlLabel={controlLabel}
-        labels={labels}
-        formConfig={formConfig}
-        placeholder={placeholder}
-        options={controlOptions}
-        onSearch={resolvedOptions.search.enabled ? setSearchDraft : undefined}
-        filterOptionsLocally={resolvedOptions.search.filterLocally}
-        disabled={disabled}
-        readOnly={readOnly}
-        value={controlValue}
-        checked={checked}
-        onChange={controlOnChange}
-        formContext={formContext}
-        size={size}
-        {...(getPopupContainer ? { getPopupContainer } : {})}
-        {...(formValues ? { formValues } : {})}
-        {...(mediaLimits ? { mediaLimits } : {})}
-      />
+      {width ? (
+        <div
+          className="phi-form-control-width"
+          style={{
+            ...(boxWidth ? { "--phi-form-control-width": boxWidth } : {}),
+            ...(width.minWidth ? { "--phi-form-control-min-width": width.minWidth } : {}),
+            ...(width.maxWidth ? { "--phi-form-control-max-width": width.maxWidth } : {}),
+          } as CSSProperties}
+        >
+          {control}
+        </div>
+      ) : control}
       {resolvedOptions.warning ? (
         <PhiAlertControl level="warning" showIcon title={resolvedOptions.warning} />
       ) : null}

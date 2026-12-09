@@ -11,6 +11,8 @@ import { PHIS_FORM_RELAY_HEADER, PHIS_SITE_KEY_HEADER } from "../constants/http-
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
 import { isPhiRecord } from "../helpers/is-record";
 import { shapePhiFormHandlerRequest } from "./form-handler-request";
+import { getResolvedSiteConfig } from "./site-config";
+import { shapePhiAuthTotpPolicyBody } from "../helpers/auth-grace-day";
 
 /**
  * How the catalog of the Area a Form was submitted from is reached.
@@ -403,10 +405,20 @@ export function buildPhiSiteFormRouteHandlers({
       if ("error" in shaped) {
         return toJsonResponse({ ok: false, error: shaped.error }, 400);
       }
+      let upstreamBody = shaped.body;
+      if (descriptor.submitHandlerKey === "auth.admin.totp-policy") {
+        // The grace deadline is a day in the form and an instant in Core: the Site's time zone turns one into the other.
+        const site = await getResolvedSiteConfig({
+          apiBaseUrl: upstreamBaseUrl,
+          internalToken: readBearerToken(relayHeaders),
+          siteKey: relayHeaders.get(PHIS_SITE_KEY_HEADER)?.trim() ?? "",
+        });
+        upstreamBody = shapePhiAuthTotpPolicyBody(upstreamBody, site.timeZone);
+      }
       const upstreamResponse = await fetch(`${upstreamBaseUrl}${shaped.path}`, {
         method: descriptor.method,
         headers: headersToPlainObject(proxyHeaders),
-        body: JSON.stringify(shaped.body),
+        body: JSON.stringify(upstreamBody),
         cache: "no-store",
         signal: AbortSignal.timeout(timeoutMs),
       });

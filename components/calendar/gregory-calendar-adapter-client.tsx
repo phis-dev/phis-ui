@@ -18,6 +18,7 @@ import {
 } from "../../types/calendar";
 import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../types/calendar-keys";
 import { PhiFlexControl } from "../controls/phi-flex-control";
+import { PHI_LAYOUT } from "../../theme/phi-tokens";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
 
 dayjs.extend(quarterOfYear);
@@ -149,6 +150,9 @@ function renderDatePicker(props: PhiCalendarAdapterDatePickerProps) {
   return (
     <DatePicker
       {...common}
+      // Never narrower than a compact control (number, time, a select with short options): a date box
+      // beside them in a filter row or a Form lines up (owner, 2026-12-09). A range holds two dates and is wider.
+      style={{ ...common.style, minWidth: `min(100%, ${PHI_LAYOUT.numberControlMax}px)` }}
       multiple={multiple}
       value={multiple
         ? selectionValues

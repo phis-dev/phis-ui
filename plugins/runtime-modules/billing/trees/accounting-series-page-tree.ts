@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
@@ -187,7 +188,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
               { key: "reset", fieldKey: "reset", title: labels.columns.reset, valueMap: labels.resets, sizing: { mode: "content" } },
               { key: "next", fieldKey: "next", title: labels.columns.next, renderer: "code", sizing: { mode: "content" } },
               { key: "kinds", fieldKey: "kinds", title: labels.columns.kinds, renderer: "tags", valueMap: labels.kinds, sizing: { mode: "fill", minWidth: 128 } },
-              { key: "sources", fieldKey: "sources", title: labels.columns.sources, renderer: "tags", sizing: { mode: "fill", minWidth: 128 } },
+              { key: "sources", fieldKey: "sources", title: labels.columns.sources, renderer: "tags", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "fill", minWidth: 128 } },
               {
                 key: "state",
                 fieldKey: "state",

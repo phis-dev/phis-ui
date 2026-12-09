@@ -1,5 +1,6 @@
 "use client";
 
+import { resolvePhiTableCellMode } from "./phi-table-cell-mode";
 import { usePhiShellStickyTop } from "../shell/use-phi-shell-sticky-top";
 import { Button, Flex, Table } from "antd";
 import type { TableColumnsType } from "antd";
@@ -1104,7 +1105,10 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
             }
           : undefined;
         let content: ReactNode;
-        if (editor && editing?.mode === "row" && identity != null &&
+        if (editor && resolvePhiTableCellMode({ editor, disabled: Boolean(editor.disabled) }) === "text") {
+          // Nothing to type into for this row: the plain value says it better than a greyed-out input.
+          content = column.render ? column.render(value, row) : value as ReactNode;
+        } else if (editor && editing?.mode === "row" && identity != null &&
           String(identity) === String(editingRowIdentity)) {
           // Present in the patch is the answer, `null` included: an emptied date or number is not its old value.
           const editValue = Object.prototype.hasOwnProperty.call(rowEditPatch, column.fieldPath)

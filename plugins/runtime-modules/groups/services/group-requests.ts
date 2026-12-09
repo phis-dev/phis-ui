@@ -1,4 +1,5 @@
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { phiBytesToStorageSize, phiStorageSizeToBytes } from "../../../../components/forms/storage-size";
 import {
   PhiGroupMembershipFlags,
   PhiSiteGroupKind,
@@ -33,6 +34,38 @@ export function shapePhiGroupCreateBody(
   const kind = readPhiSiteGroupKind(fixedKind ?? Number(values.kind));
   if (!key || !name || kind === null) return null;
   return { key, name, kind };
+}
+
+/**
+ * A group row's Space in the unit administration reads it in: megabytes, as the Media settings state every
+ * quota. `null` stays `null` -- no Space yet, or no override of its own, which is the Site default.
+ */
+export function withPhiGroupSpaceSizes(row: Record<string, unknown>) {
+  return {
+    ...row,
+    spaceUsedMegabytes: phiBytesToStorageSize(row.spaceUsedBytes),
+    spaceQuotaMegabytes: phiBytesToStorageSize(row.spaceQuotaBytes),
+  };
+}
+
+/**
+ * `PATCH /api/site/media/spaces/group:<id>` from one edited cell of the administration list: the quota in
+ * bytes (an emptied cell is `null`, the Site default) or the Profile's key. Anything else is no Space edit.
+ */
+export function shapePhiGroupSpaceBody(
+  fieldKey: string,
+  proposedValue: unknown,
+): { quotaBytes: number | null } | { storageProfile: string } | null {
+  if (fieldKey === "spaceQuotaMegabytes") {
+    if (proposedValue === null) return { quotaBytes: null };
+    if (typeof proposedValue !== "number" || !Number.isFinite(proposedValue) || proposedValue < 0) return null;
+    return { quotaBytes: phiStorageSizeToBytes(proposedValue) };
+  }
+  if (fieldKey === "spaceStorageProfile") {
+    const key = typeof proposedValue === "string" ? proposedValue.trim() : "";
+    return key ? { storageProfile: key } : null;
+  }
+  return null;
 }
 
 /** `POST /api/site/groups/invitations` (`PhiTeamInvitationInput`): the selected Team, an address, a level up to Editor. */

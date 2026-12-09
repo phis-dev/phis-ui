@@ -34,7 +34,7 @@ const PHI_AUTH_ADMIN_SETTINGS_LABEL_SET = definePhiLabelSet({
     totp_enforcement_immediate: "Immediately for existing sessions",
     totp_enforcement_grace: "After a grace deadline",
     totp_grace_until_label: "Grace deadline",
-    totp_grace_until_hint: definePhiMessageLabel("Applies only with grace enforcement. UTC date and time."),
+    totp_grace_until_hint: definePhiMessageLabel("Applies only with grace enforcement. Members can still sign in without a second factor until the end of this day (site time zone)."),
     totp_roles_label: "Required for roles",
     totp_roles_hint: definePhiMessageLabel("Leave empty to require two-factor authentication for every site member."),
     role_admin: "Admin",

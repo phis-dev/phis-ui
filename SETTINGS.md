@@ -113,6 +113,14 @@ budget; a Module exceeding it splits into multiple mounted pages.
 Panels wrap their sections in a vertical Layout because a sequential Layout slot renders exactly one
 child node, while a panel may hold several sections at once.
 
+The Collapsible states no maximum width: the panels run the width of the Page (owner, 2026-12-09). They
+stopped at the reading measure once, which held titles and fields in one column and cramped every Table a
+panel holds -- taxes, billing, groups -- whose columns are what needs the room. Each part keeps itself
+readable instead: a panel Form keeps its own measure (`maxFormWidth`, the reading measure, so its label
+column stays beside its fields), its Controls stop at the width their field type gives them
+([FORMS.md](./FORMS.md), "Control widths"), and a panel's description is the (i) behind its title, not a
+line of text across the panel.
+
 Each Form panel carries its own primary Save button: the shell states it as the Form Widget's `submit`
 ([FORMS.md](./FORMS.md)), so it is drawn in the control column under the inputs rather than placed as a
 Button Widget in the slot below. Save is per panel; a shared page-level save action is not part of this

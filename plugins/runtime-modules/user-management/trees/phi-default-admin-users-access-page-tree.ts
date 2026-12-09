@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import {
   PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
@@ -66,11 +67,11 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
               controlSize: "small",
               layout: { mode: "auto", overflowX: "auto" },
               columns: [
-                { key: "addonId", fieldKey: "addonId", title: labels.columns.addon, renderer: "code", sizing: { mode: "content" }, sticky: "left" },
-                { key: "fields", fieldKey: "fields", title: labels.columns.fields, ...fieldTags },
-                { key: "background", fieldKey: "background", title: labels.columns.background, ...fieldTags },
+                { key: "addonId", fieldKey: "addonId", title: labels.columns.addon, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" }, sticky: "left" },
+                { key: "fields", fieldKey: "fields", title: labels.columns.fields, description: labels.columnDescriptions.fields, ...fieldTags },
+                { key: "background", fieldKey: "background", title: labels.columns.background, description: labels.columnDescriptions.background, ...fieldTags },
                 { key: "granted", fieldKey: "granted", title: labels.columns.granted, ...fieldTags, tagColorMap: { name: "success", email: "success", phone: "success", address: "success" } },
-                { key: "awaiting", fieldKey: "awaiting", title: labels.columns.awaiting, ...fieldTags, tagColorMap: { name: "warning", email: "warning", phone: "warning", address: "warning" } },
+                { key: "awaiting", fieldKey: "awaiting", title: labels.columns.awaiting, description: labels.columnDescriptions.awaiting, ...fieldTags, tagColorMap: { name: "warning", email: "warning", phone: "warning", address: "warning" } },
                 { key: "grantedAt", fieldKey: "grantedAt", title: labels.columns.grantedAt, renderer: "datetime", sizing: { mode: "content" } },
               ],
               emptyState: { title: labels.empty.addons },
@@ -140,7 +141,7 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
               layout: { mode: "auto", overflowX: "auto" },
               columns: [
                 { key: "at", fieldKey: "at", title: labels.columns.at, renderer: "datetime", sizing: { mode: "content" } },
-                { key: "addonId", fieldKey: "addonId", title: labels.columns.addon, renderer: "code", sizing: { mode: "content" } },
+                { key: "addonId", fieldKey: "addonId", title: labels.columns.addon, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
                 { key: "actor", fieldKey: "actor", title: labels.columns.actor, valueMap: { "": labels.nobody }, sizing: { mode: "content" } },
                 { key: "road", fieldKey: "road", title: labels.columns.road, renderer: "badge", valueMap: labels.roads, sizing: { mode: "content" } },
                 { key: "operation", fieldKey: "operation", title: labels.columns.operation, valueMap: labels.operations, sizing: { mode: "content" } },
@@ -164,7 +165,7 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
               tools: { mode: "self-contained", reset: true, reload: true },
               filters: [
                 { key: "subject", type: "text", label: labels.filters.subject, placeholder: labels.filters.subjectPlaceholder },
-                { key: "addonId", type: "text", label: labels.filters.addon, placeholder: labels.filters.addonPlaceholder },
+                { key: "addonId", type: "select", label: labels.filters.addon, placeholder: labels.filters.addonPlaceholder, optionsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
               ],
             },
           },

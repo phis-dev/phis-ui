@@ -41,6 +41,13 @@ export type PhiUserAccessRow = {
   /** The person's own grant on the row's ladder, kept for the change a cell makes. */
   personalLevel: number;
   personalDuties: number;
+  /**
+   * Core's `inactiveReason` of the row's ladder, on its level row: `"inactive"` where nothing counts (`staff`,
+   * `role`), `"reduced"` where it counts as a lower level (`level`), empty where it counts as granted and on
+   * every other row. `inactiveHint` is the reason said in the reader's language, empty alike.
+   */
+  levelState: "inactive" | "reduced" | "";
+  inactiveHint: string;
 };
 
 function personalOf(origins: readonly ({ origin: PhiGrantOrigin; level: number; duties: number })[]) {
@@ -60,12 +67,18 @@ export function projectPhiUserAccessRows({
   words,
   self,
   ladderFilter,
+  heldOnly = false,
+  inactiveHints,
 }: {
   standing: PhiUserStanding;
   ladders: readonly PhiGrantLadder[];
   words: PhiGrantWords;
   self: boolean;
   ladderFilter?: string | null;
+  /** Lists only the ladders the person holds something on (the Admin holds every one): the own-roles view. */
+  heldOnly?: boolean;
+  /** What the hint beside a level that does not count says, by reason, in the reader's language. */
+  inactiveHints: PhiLadderHolderInactiveHints;
 }): PhiUserAccessRow[] {
   const rows: PhiUserAccessRow[] = [];
   const userId = standing.userId;
@@ -88,6 +101,8 @@ export function projectPhiUserAccessRows({
         editable: false,
         personalLevel: 0,
         personalDuties: 0,
+        levelState: "",
+        inactiveHint: "",
       });
     }
   }
@@ -95,6 +110,7 @@ export function projectPhiUserAccessRows({
   for (const ladder of ladders) {
     if (ladderFilter && ladder.ladder !== ladderFilter) continue;
     const held = standing.ladders.find((entry) => entry.ladder === ladder.ladder);
+    if (heldOnly && !held && !admin) continue;
     const origins = held?.origins ?? [];
     const personal = personalOf(origins);
     // The Admin holds every level and duty without a grant; a person who is Admin is shown so.
@@ -102,13 +118,17 @@ export function projectPhiUserAccessRows({
     const effectiveDuties = admin || effectiveLevel === PhiGroupMembershipFlags.Manager ? 0b11111 : held?.duties ?? 0;
     const editable = ladder.grantableLevelMax > 0 && !self
       && (personal.level < PhiGroupMembershipFlags.Manager || ladder.grantableLevelMax === PhiGroupMembershipFlags.Manager);
+    const reason = held?.inactiveReason ?? null;
     const base = {
       userId, ladder: ladder.ladder, ladderLabel: ladder.label, personalLevel: personal.level, personalDuties: personal.duties,
+      levelState: "" as const, inactiveHint: "",
     };
     rows.push({
       ...base,
       key: `${userId}/level:${ladder.ladder}`,
       kind: "level",
+      levelState: reason === null ? "" : reason === "level" ? "reduced" : "inactive",
+      inactiveHint: reason === null ? "" : inactiveHints[reason],
       subject: words.level,
       description: "",
       personal: String(personal.level),

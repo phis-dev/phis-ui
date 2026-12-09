@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PhiSiteGroupKind } from "../../../../constants/site-groups";
 import { PHI_GROUPS_COMPANY_ICON, PHI_GROUPS_RUNTIME_MODULE_ICONS } from "../icons";
 import { PHI_GROUPS_FORM_IDS, PHI_GROUPS_EDIT_FORM_DESCRIPTOR } from "../forms";
-import { buildPhiGroupEditAction, buildPhiGroupSettingColumns } from "./group-tables";
+import { buildPhiGroupEditAction, buildPhiGroupSettingColumns, buildPhiGroupSpaceColumns } from "./group-tables";
 
 const labels = {
   columns: {
@@ -13,6 +13,12 @@ const labels = {
     threadsHint: "hint threads",
     crossGroupThreads: "Across",
     crossGroupThreadsHint: "hint across",
+    spaceUsed: "Space used",
+    spaceQuota: "Space quota",
+    spaceQuotaHint: "hint quota",
+    spaceDefault: "Site default",
+    storage: "Storage",
+    storageHint: "New files go to this profile; existing files stay where they are.",
   },
   actions: { edit: "Edit" },
 } as unknown as Parameters<typeof buildPhiGroupSettingColumns>[0];
@@ -56,5 +62,46 @@ describe("the edit action", () => {
   it("is backed by a Form that asks for the name only", () => {
     expect(PHI_GROUPS_EDIT_FORM_DESCRIPTOR.key).toBe(PHI_GROUPS_FORM_IDS.edit);
     expect(PHI_GROUPS_EDIT_FORM_DESCRIPTOR.fields.map((field) => field.key)).toEqual(["name"]);
+  });
+});
+
+describe("the group Space columns", () => {
+  const profile = (id: number, key: string, disabled = false) => ({
+    id, key, providerId: "@phis/storage-s3/s3", local: false, disabled, spaces: 0,
+  });
+  const storage = {
+    profiles: [profile(1, "local"), profile(2, "s3"), profile(3, "old", true), profile(4, "archive")],
+    siteSpaceProfileId: 1,
+    defaultUserProfileId: null,
+    defaultGroupProfileId: null,
+    allowedProfileIds: [1, 2, 3],
+  };
+  const byKey = (columns: ReturnType<typeof buildPhiGroupSpaceColumns>) =>
+    Object.fromEntries(columns.map((column) => [column.key, column]));
+
+  it("edits the quota in megabytes and offers the Site's offered, enabled Profiles by key", () => {
+    const columns = byKey(buildPhiGroupSpaceColumns(labels, { groupSpacesEnabled: true, storage }));
+    expect(columns.spaceQuotaMegabytes).toMatchObject({ editor: { prefix: "MB" }, emptyText: "Site default", description: "hint quota" });
+    expect(columns.spaceStorageProfile).toMatchObject({
+      title: "Storage",
+      description: "New files go to this profile; existing files stay where they are.",
+      editor: { control: "select", options: [{ value: "local", label: "local" }, { value: "s3", label: "s3" }] },
+    });
+    expect(columns.spaceUsedMegabytes?.editor).toBeUndefined();
+  });
+
+  it("shows the Profile as text where there is nothing to choose", () => {
+    const columns = byKey(buildPhiGroupSpaceColumns(labels, {
+      groupSpacesEnabled: true,
+      storage: { ...storage, allowedProfileIds: [2, 3] },
+    }));
+    expect(columns.spaceStorageProfile).toBeDefined();
+    expect(columns.spaceStorageProfile?.editor).toBeUndefined();
+  });
+
+  it("only reads where the Site has no Group Spaces", () => {
+    const columns = byKey(buildPhiGroupSpaceColumns(labels, { groupSpacesEnabled: false, storage }));
+    expect(columns.spaceQuotaMegabytes?.editor).toBeUndefined();
+    expect(columns.spaceStorageProfile).toBeUndefined();
   });
 });

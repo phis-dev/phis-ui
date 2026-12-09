@@ -18,13 +18,20 @@ const words: PhiGrantWords = {
 };
 
 describe("a row of the Users Table", () => {
-  it("puts the account type first, then the effective Core roles but Staff, which the type says", () => {
+  it("shows the Staff type only for Staff without a Core role, else the roles alone", () => {
+    expect(projectPhiUserManagementUserRow({ id: 9, accountType: "staff", effectiveRoleTags: ["staff"], levels: [] }, words).accountTags)
+      .toEqual(["staff"]);
+    expect(projectPhiUserManagementUserRow({ id: 10, accountType: "staff", effectiveRoleTags: ["admin", "staff"], levels: [] }, words).accountTags)
+      .toEqual(["admin"]);
+    expect(projectPhiUserManagementUserRow({ id: 11, accountType: "customer", effectiveRoleTags: [], levels: [] }, words).accountTags)
+      .toEqual(["customer"]);
+  });
+
+  it("lists the effective Core roles but Staff", () => {
     const row = projectPhiUserManagementUserRow({
       id: 10, accountType: "staff", effectiveRoleTags: ["accountant", "staff"], levels: [],
     }, words);
-    expect(row.accountTags).toEqual(["staff", "accountant"]);
-    expect(projectPhiUserManagementUserRow({ id: 11, accountType: "customer", effectiveRoleTags: [], levels: [] }, words).accountTags)
-      .toEqual(["customer"]);
+    expect(row.accountTags).toEqual(["accountant"]);
   });
 
   it("writes each level as the ladder's label and the level's word, in the order Core answered", () => {

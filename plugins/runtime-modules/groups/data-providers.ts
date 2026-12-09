@@ -134,6 +134,16 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           ] },
           { key: "spaceUsedBytes", title: "Space used", type: "number" },
           { key: "spaceQuotaBytes", title: "Space quota", type: "number" },
+          /*
+           * The group's Space as administration sizes and places it, through Core's Space route
+           * (`PATCH /api/site/media/spaces/group:<id>`), which makes the Space where the group has none
+           * yet. Megabytes, as every quota of the Media settings states them; empty hands the Space back to
+           * the Site default. The Profile is its key; Core takes it from Maintainer and Admin only, and
+           * only among the Profiles the Site offers -- the Page names them (`editor.options`).
+           */
+          { key: "spaceUsedMegabytes", title: "Space used", type: "number" },
+          { key: "spaceQuotaMegabytes", title: "Space quota", type: "number", mutable: true, constraints: { min: 0 } },
+          { key: "spaceStorageProfile", title: "Storage", type: "string", mutable: true },
         ],
         query: { search: false, sorting: "none", pagination: "offset", total: true },
         actions: [

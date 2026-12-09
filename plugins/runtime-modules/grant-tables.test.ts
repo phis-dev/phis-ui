@@ -59,6 +59,29 @@ describe("the grant Tables", () => {
     expect(role?.secondary).toBeUndefined();
   });
 
+  it("explain every heading with a hint from the label set", () => {
+    const holders = bound(buildPhiLadderHoldersTable({ grants, locale: "en" }));
+    expect(Object.fromEntries(holders.map((column) => [column.key, column.description]))).toEqual({
+      displayName: "column_name_hint",
+      level: "column_level_hint",
+      duties: "column_duties_hint",
+      origins: "column_origin_hint",
+    });
+    const access = bound(buildPhiUserAccessTable({ grants, locale: "en", ladderColumn: true, emptyText: "none" }));
+    expect(Object.fromEntries(access.map((column) => [column.key, column.description]))).toEqual({
+      ladder: "column_role_hint",
+      subject: "column_what_hint",
+      personal: "column_own_hint",
+      effective: "column_effective_hint",
+      origins: "column_origin_hint",
+    });
+  });
+
+  it("keep the holders Table's role filter always chosen, never cleared", () => {
+    const table = buildPhiLadderHoldersTable({ grants, locale: "en" });
+    expect(table.features.filters).toMatchObject([{ key: "ladder", type: "select", required: true, description: "ladder_filter_hint" }]);
+  });
+
   it("tag an inactive or reduced holder's level and explain it by its reason, the hints' words handed to the Provider", () => {
     const table = buildPhiLadderHoldersTable({ grants, locale: "en" });
     expect(table.source.params).toMatchObject({

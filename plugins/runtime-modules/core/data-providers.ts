@@ -182,6 +182,15 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     title: "Site members",
     description: "The Site's members by user id, searched by name or address, for staff acting on a member's behalf.",
   },
+  {
+    key: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.installedAddons,
+    ownerModuleId: PHI_CORE_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Installed Add-ons",
+    description: "The Site's installed Add-ons by id, named by their manifest name, for any Staff surface that shows an Add-on id.",
+  },
   /*
    * The offer the curation Form picks from: who may be named as an entry's author, and the categories it
    * may be filed under. One endpoint answers both, so they read it under one load key.

@@ -10,6 +10,7 @@ import {
   readPhiSelectedGroupAbilities,
   shapePhiGroupCreateBody,
   shapePhiGroupInvitationBody,
+  shapePhiGroupSpaceBody,
 } from "./group-requests";
 import { readPhiGroupsControllerRefusal } from "../controller/refusal";
 
@@ -149,6 +150,17 @@ describe("creating a group", () => {
   });
 });
 
+describe("a group Space edit, as Core's Space route takes it", () => {
+  it("states a quota in bytes, an emptied one as the Site default, and the Profile by its key", () => {
+    expect(shapePhiGroupSpaceBody("spaceQuotaMegabytes", 1.5)).toEqual({ quotaBytes: 1_572_864 });
+    expect(shapePhiGroupSpaceBody("spaceQuotaMegabytes", null)).toEqual({ quotaBytes: null });
+    expect(shapePhiGroupSpaceBody("spaceQuotaMegabytes", -1)).toBeNull();
+    expect(shapePhiGroupSpaceBody("spaceStorageProfile", " s3 ")).toEqual({ storageProfile: "s3" });
+    expect(shapePhiGroupSpaceBody("spaceStorageProfile", "")).toBeNull();
+    expect(shapePhiGroupSpaceBody("threads", true)).toBeNull();
+  });
+});
+
 describe("the Groups Provider", () => {
   const signal = new AbortController().signal;
 
@@ -194,6 +206,46 @@ describe("the Groups Provider", () => {
     await provider.mutate({ kind: "action", resourceKey: "invitations", actionKey: "revoke", rowIdentity: "4", query: { filters: { groupId: 3 } }, signal } as never);
     expect(fetch.mock.calls[0]![0]).toBe("/api/site/groups/invitations?groupId=3&id=4");
     expect(fetch.mock.calls[0]![1]?.method).toBe("DELETE");
+  });
+
+  it("sizes and places a group's Space through Core's Space route, in bytes and by Profile key", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return json({ space: { address: "group:7" } });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const edit = (fieldKey: string, proposedValue: unknown) => provider.mutate({
+      kind: "field", resourceKey: "groups", rowIdentity: "7", fieldKey, originalValue: null, proposedValue, signal,
+    } as never);
+    expect(await edit("spaceQuotaMegabytes", 50)).toMatchObject({ status: "accepted", invalidation: "view" });
+    await edit("spaceQuotaMegabytes", null);
+    await edit("spaceStorageProfile", "s3");
+    expect(fetch.mock.calls.map(([url, init]) => [url, init?.method, JSON.parse(String(init?.body))])).toEqual([
+      ["/api/site/media/spaces/group:7", "PATCH", { quotaBytes: 50 * 1_048_576 }],
+      ["/api/site/media/spaces/group:7", "PATCH", { quotaBytes: null }],
+      ["/api/site/media/spaces/group:7", "PATCH", { storageProfile: "s3" }],
+    ]);
+    // The App's own list carries no Space edit; it never reaches Core's Space route.
+    await expect(provider.mutate({
+      kind: "field", resourceKey: "myGroups", rowIdentity: "7", fieldKey: "spaceQuotaMegabytes", originalValue: null, proposedValue: 5, signal,
+    } as never)).rejects.toMatchObject({ code: "mutation-not-supported" });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("shows administration a group's Space in megabytes, and the App its bytes as before", async () => {
+    const row = { id: 7, membershipFlags: null, kind: 3, retired: false, spaceUsedBytes: 3 * 1_048_576, spaceQuotaBytes: null };
+    const fetch = vi.fn(async (url: string) => {
+      void url;
+      return json({ rows: [row], total: 1 });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const admin = await provider.query({ resourceKey: "groups", query: { page: 1, pageSize: 25 }, signal } as never);
+    expect(admin.rows[0]).toMatchObject({ spaceUsedMegabytes: 3, spaceQuotaMegabytes: null });
+    const mine = await provider.query({ resourceKey: "myGroups", query: { page: 1, pageSize: 25 }, signal } as never);
+    expect(mine.rows[0]).not.toHaveProperty("spaceUsedMegabytes");
   });
 
   it("leaves a group as the signed-in account", async () => {

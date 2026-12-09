@@ -63,6 +63,7 @@ const STANDING: PhiUserStanding = {
     ladder: SHOP,
     level: 7,
     duties: 1,
+    inactiveReason: null,
     origins: [
       { origin: { kind: "personal" }, level: 7, duties: 1 },
       { origin: { kind: "team", groupId: 3, groupName: "Support", teamLevel: 7 }, level: 3, duties: 0 },
@@ -71,7 +72,7 @@ const STANDING: PhiUserStanding = {
 };
 
 const rowsFor = (viewer: "admin" | "shopManager" | "maintainer", standing = STANDING, self = false) =>
-  projectPhiUserAccessRows({ standing, ladders: laddersFor(viewer), words: WORDS, self });
+  projectPhiUserAccessRows({ standing, ladders: laddersFor(viewer), words: WORDS, self, inactiveHints: HINTS });
 
 const byKey = <T extends { key: string }>(rows: readonly T[], key: string): T => rows.find((row) => row.key === key)!;
 
@@ -138,7 +139,7 @@ describe("one person's access", () => {
   it("keeps a Manager's own grant the Admin's", () => {
     const manager: PhiUserStanding = {
       ...STANDING,
-      ladders: [{ ladder: SHOP, level: 15, duties: 0, origins: [{ origin: { kind: "personal" }, level: 15, duties: 0 }] }],
+      ladders: [{ ladder: SHOP, level: 15, duties: 0, inactiveReason: null, origins: [{ origin: { kind: "personal" }, level: 15, duties: 0 }] }],
     };
     expect(byKey(rowsFor("shopManager", manager), `7/level:${SHOP}`).editable).toBe(false);
     expect(byKey(rowsFor("admin", manager), `7/level:${SHOP}`).editable).toBe(true);
@@ -161,13 +162,27 @@ describe("one person's access", () => {
 
   it("shows an Admin holding every level and duty", () => {
     const admin: PhiUserStanding = { userId: 1, coreRoles: { flags: PhiBaseRole.Admin, origins: [] }, ladders: [] };
-    const rows = projectPhiUserAccessRows({ standing: admin, ladders: laddersFor("admin"), words: WORDS, self: false });
+    const rows = projectPhiUserAccessRows({ standing: admin, ladders: laddersFor("admin"), words: WORDS, self: false, inactiveHints: HINTS });
     expect(byKey(rows, `1/level:${SHOP}`).effective).toBe("15");
     expect(byKey(rows, `1/duty:${SHOP}:0`).effective).toBe("on");
   });
 
+  it("tags a level that does not count with Core's reason and keeps the heldOnly view to what the person holds", () => {
+    const reduced: PhiUserStanding = { ...STANDING, ladders: [{ ...STANDING.ladders[0]!, inactiveReason: "level" }] };
+    const rows = projectPhiUserAccessRows({
+      standing: reduced, ladders: laddersFor("admin"), words: WORDS, self: true, heldOnly: true, inactiveHints: HINTS,
+    });
+    expect(byKey(rows, `7/level:${SHOP}`)).toMatchObject({ levelState: "reduced", inactiveHint: HINTS.level, editable: false });
+    expect(byKey(rows, `7/duty:${SHOP}:0`)).toMatchObject({ levelState: "", inactiveHint: "" });
+    // A ladder the person holds nothing on is not listed in the own-roles view.
+    expect(rows.some((row) => row.ladder === LICENSES)).toBe(false);
+    expect(rowsFor("admin").some((row) => row.ladder === LICENSES)).toBe(true);
+    const staff: PhiUserStanding = { ...STANDING, ladders: [{ ...STANDING.ladders[0]!, inactiveReason: "staff" }] };
+    expect(byKey(projectPhiUserAccessRows({ standing: staff, ladders: laddersFor("admin"), words: WORDS, self: true, inactiveHints: HINTS }), `7/level:${SHOP}`).levelState).toBe("inactive");
+  });
+
   it("narrows to one ladder without the Core roles for the Add-on page", () => {
-    const rows = projectPhiUserAccessRows({ standing: STANDING, ladders: laddersFor("admin"), words: WORDS, self: false, ladderFilter: SHOP });
+    const rows = projectPhiUserAccessRows({ standing: STANDING, ladders: laddersFor("admin"), words: WORDS, self: false, ladderFilter: SHOP, inactiveHints: HINTS });
     expect(rows.map((row) => row.key)).toEqual([`7/level:${SHOP}`, `7/duty:${SHOP}:0`]);
     expect(readPhiUserAccessRowUserId(rows[0]!.key)).toBe(7);
   });

@@ -35,7 +35,8 @@ function readLevels(value: unknown): PhiUserManagementUserLevel[] {
  * One user row with what the Users Table draws besides the route's own fields:
  *
  * - `accountTags`: the account type first (`staff`, `customer`), then the effective Core role keys -- all
- *   but `staff`, which the type already says (any Core role makes somebody Staff);
+ *   but `staff`; the `staff` type itself is left out once a Core role is held, since any Core role implies
+ *   Staff (owner, 2026-12-09);
  * - `levelTags`: per ladder the label and the level in the reader's words, "Accounting: Manager".
  */
 export function projectPhiUserManagementUserRow(row: Record<string, unknown>, words: PhiGrantWords): Record<string, unknown> {
@@ -47,7 +48,7 @@ export function projectPhiUserManagementUserRow(row: Record<string, unknown>, wo
   return {
     ...row,
     levels,
-    accountTags: accountType ? [accountType, ...roles] : roles,
+    accountTags: accountType && !(accountType === "staff" && roles.length > 0) ? [accountType, ...roles] : roles,
     levelTags: levels.map((entry) => `${entry.label}: ${describePhiLadderLevel(entry.level, words)}`),
   };
 }

@@ -41,7 +41,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS = {
 export const PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS = PHI_GRANTS_RESOURCE_KEYS;
 
 /** The Internal Area's page where an Add-on's Manager hands out levels and duties on its ladder. */
-export const PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY = "intra-staff-access-page";
+export const PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY = "intra-access-page";
 
 /** The three resources of the customer data access Provider. */
 export const PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS = {

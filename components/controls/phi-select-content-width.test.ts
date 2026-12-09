@@ -59,17 +59,17 @@ describe("the width a Select keeps", () => {
 
 describe("the CSS width", () => {
   it("is the text in ch, the box's padding and border in px and its arrow in em", () => {
-    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 9.5 }])).toBe("calc(9.5ch + 26px + 1.25em)");
-    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 9.5 }], "small")).toBe("calc(9.5ch + 18px + 1.25em)");
+    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 9.5 }])).toBe("max(calc(9.5ch + 26px + 1.25em), 144px)");
+    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 9.5 }], "small")).toBe("max(calc(9.5ch + 18px + 1.25em), 144px)");
   });
 
   it("takes the widest of several lead-ins with max()", () => {
     expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 9.5 }, { leadPx: 22, ch: 7 }]))
-      .toBe("calc(max(9.5ch, 7ch + 22px) + 26px + 1.25em)");
+      .toBe("max(calc(max(9.5ch, 7ch + 22px) + 26px + 1.25em), 144px)");
   });
 
   it("keeps a box waiting for its options a box", () => {
-    expect(formatPhiSelectContentWidth([])).toBe("calc(6ch + 26px + 1.25em)");
-    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 2 }])).toBe("calc(6ch + 26px + 1.25em)");
+    expect(formatPhiSelectContentWidth([])).toBe("max(calc(6ch + 26px + 1.25em), 144px)");
+    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 2 }])).toBe("max(calc(6ch + 26px + 1.25em), 144px)");
   });
 });

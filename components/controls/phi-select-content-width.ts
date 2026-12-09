@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { PHI_LAYOUT } from "../../theme/phi-tokens";
 import type { PhiControlSize } from "../../types/control";
 import type { PhiControlOption } from "./phi-control-options";
 
@@ -106,7 +107,8 @@ export function formatPhiSelectContentWidth(extent: PhiSelectContentExtent, size
     return leadPx > 0 ? `${text} + ${leadPx}px` : text;
   });
   const text = terms.length === 1 ? terms[0] : `max(${terms.join(", ")})`;
-  return `calc(${text} + ${resolveChromePx(size)}px + 1.25em)`;
+  // Never narrower than a compact control (number, time): boxes with short options line up (owner, 2026-12-09).
+  return `max(calc(${text} + ${resolveChromePx(size)}px + 1.25em), ${PHI_LAYOUT.numberControlMax}px)`;
 }
 
 /**

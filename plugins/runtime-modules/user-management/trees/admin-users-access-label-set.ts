@@ -28,6 +28,15 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     column_addon: "Add-on",
     column_fields: "Reads",
     column_background: "Asks in the background",
+    column_fields_description: definePhiMessageLabel(
+      "What it reads while somebody acts through it -- a customer at checkout, staff at an order -- and only what that person may see. Nothing outside this list, on any road.",
+    ),
+    column_background_description: definePhiMessageLabel(
+      "What it asks to read with nobody acting, in a job or an event. It reads none of it until granted here.",
+    ),
+    column_awaiting_description: definePhiMessageLabel(
+      "Asked in the background but not granted yet: grant what is asked to allow it.",
+    ),
     column_granted: "Granted",
     column_awaiting: "Awaiting",
     column_granted_at: "Granted on",
@@ -71,7 +80,7 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     // The log pages without a count: what a page holds, and which page it is.
     log_footer: "%1 entries on page %2",
     filter_subject: "Person",
-    filter_subject_placeholder: "Subject",
+    filter_subject_placeholder: "Person",
     filter_addon: "Add-on",
     filter_addon_placeholder: "@scope/name",
   },
@@ -88,6 +97,11 @@ export async function getPhiAdminUsersAccessLabels(options: PhiGlobalTranslatorO
       log: { title: labels.panel_log, description: labels.panel_log_description },
     },
     widgets: { addons: labels.addons_label, retention: labels.retention_label, log: labels.log_label },
+    columnDescriptions: {
+      fields: labels.column_fields_description,
+      background: labels.column_background_description,
+      awaiting: labels.column_awaiting_description,
+    },
     columns: {
       addon: labels.column_addon,
       fields: labels.column_fields,

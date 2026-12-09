@@ -1,3 +1,4 @@
+import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
@@ -202,7 +203,7 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
             columns: buildPhiBillingDocumentColumns(documents, [
-              { key: "source", fieldKey: "sourceAddonId", title: documents.columns.source, renderer: "code", sizing: { mode: "content" } },
+              { key: "source", fieldKey: "sourceAddonId", title: documents.columns.source, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
               { key: "reference", fieldKey: "reference", title: documents.columns.reference, sizing: { mode: "content" } },
               buildPhiBillingDocumentDeliveryColumn(documents),
               buildPhiBillingDocumentMarksColumn(documents),
@@ -227,7 +228,7 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
               { key: "issuerKind", type: "select", label: labels.filters.issuerKind, options: option(documents.issuerKinds) },
               { key: "issuer", type: "text", label: labels.filters.issuer },
               { key: "kinds", type: "select", multiple: true, label: documents.filterKind, options: option(documents.kinds) },
-              { key: "source", type: "text", label: labels.filters.source },
+              { key: "source", type: "select", label: labels.filters.source, optionsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
               {
                 key: "period",
                 type: "dateRange",
@@ -322,8 +323,8 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
               { key: "issuedAt", fieldKey: "issuedAt", label: documents.columns.date, renderer: "datetime" },
               { key: "issuer", fieldKey: "issuerName", label: documents.columns.issuer },
               { key: "issuerKind", fieldKey: "issuerKind", label: labels.filters.issuerKind, valueMap: documents.issuerKinds },
-              { key: "source", fieldKey: "sourceAddonId", label: documents.columns.source, renderer: "code" },
-              { key: "consumer", fieldKey: "consumerAddonId", label: labels.detail.consumer, renderer: "code" },
+              { key: "source", fieldKey: "sourceAddonId", label: documents.columns.source, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
+              { key: "consumer", fieldKey: "consumerAddonId", label: labels.detail.consumer, valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER },
               { key: "reference", fieldKey: "reference", label: documents.columns.reference },
               { key: "total", fieldKey: "total", label: documents.columns.total, renderer: "money" },
               { key: "presentment", fieldKey: "presentment", label: documents.columns.totalHint, renderer: "money" },

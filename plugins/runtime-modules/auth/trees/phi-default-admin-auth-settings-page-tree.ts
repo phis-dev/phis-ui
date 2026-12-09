@@ -1,5 +1,6 @@
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { readPhiAuthGraceDay } from "../../../../helpers/auth-grace-day";
 import { PHI_AUTH_ADMIN_SETTINGS_FORM_IDS } from "../admin-settings-forms";
 import { getPhiAuthAdminSettingsLabels } from "../../../../components/forms/auth-admin-settings-labels";
 import { getResolvedSiteAuthAdminSettings } from "../../../../gateway/site-auth-settings";
@@ -101,7 +102,7 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
           initialValues: {
             required: settings.totpPolicy.required,
             enforcement: settings.totpPolicy.enforcement,
-            graceUntil: settings.totpPolicy.graceUntil,
+            graceUntil: readPhiAuthGraceDay(settings.totpPolicy.graceUntil, runtime.site.timeZone),
             roles: settings.totpPolicy.roles,
           },
         }],

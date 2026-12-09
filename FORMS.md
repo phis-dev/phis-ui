@@ -248,6 +248,24 @@ errors: {
   }
   ```
 
+### Option conditions
+
+A written-out option may carry its own `disabledWhen`, beside the static `disabled`: the same runtime
+condition syntax a field uses, and where it holds the option is shown but cannot be chosen. It reads the
+Form's values alone -- `source: "form"`, any operator but `optionFlag`; the parser refuses every other
+source -- and is evaluated live, so the options follow what the Form holds. A value already chosen is not
+removed by it. The Admin users forms use it for the role list: every other role is disabled while
+`roles` contains `"admin"`, and `"admin"` while it contains any other role (Core refuses the combination
+as `admin_exclusive` regardless).
+
+```ts
+{ value: "builder", label: label("role_builder", "Builder"),
+  disabledWhen: { source: "form", valuePath: "roles", operator: "contains", value: "admin" } }
+```
+
+Options from an Options Provider carry no condition. Contract addition (`PhiFormOptionDescriptor.disabledWhen`
+in `@phis/contracts/forms`, with the next contracts release).
+
 ### The empty option
 
 A `select` field that offers options -- written out or from an Options Provider -- may declare
@@ -494,6 +512,62 @@ A Form is drawn at one of two sizes, the Controls' vocabulary without `large` (`
 - The widths stay the Form's own: a small Form in a popover is usually under 377px, so it is `compact` and
   its labels stand above their inputs. That is the template, not a fault (Layout and placement).
 - `medium` writes nothing new: no label size, the same gaps and the same submit as before sizes existed.
+
+### Control widths
+
+A select fitted to its options is never narrower than a compact control (`PHI_LAYOUT.numberControlMax`,
+144px), so boxes with short options line up (owner, 2026-12-09).
+A date picker (`date`, `datetime`, a Table's `date` filter, the date input Widget) holds the same
+minimum (`gregory-calendar-adapter-client.tsx`); a range picker holds two dates and is wider anyway.
+
+A field's Control does not fill its row: it stops where what it holds ends (owner, 2026-12-09). A
+row's control column is whatever the Form's width leaves after its labels, and a Control that filled it
+said nothing about its value -- a Yes/No select ran 500 pixels in a Settings Form, and would have run a
+thousand once Settings panels took the width of their Tables. So each field type has a default, by what it
+holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
+
+| Field type | Default width |
+| --- | --- |
+| `select`, `multi-select` | Its content: the widest option and the placeholder, estimated the way a Table filter's select is (`fitOptions`, `phi-select-content-width.ts`). It grows as options arrive and does not narrow again. |
+| `select` / `multi-select` with `config.allowCustom`, or whose `optionsProvider` searches on the server (`search.enabled`, `loadMode: "server"`) | Up to 377 (`contentMaxNarrow`), 610 (`contentMax`) for several values: there is no list to measure before the typing. |
+| `number`, `storage-size`, `money` | Its own, `PHI_LAYOUT.numberControlMax` (144), as before. |
+| `time`, `date` | 144 (`numberControlMax`), a width and not a maximum: the pickers fill their box. |
+| `datetime` | 233: a day and a time with its seconds. |
+| `color` | Its swatch's own width. |
+| `email`, `tel`, `password`, `country`, `cascader`, `slider`, `dimension` | Up to 377 (`contentMaxNarrow`). |
+| `text`, `url`, `link-target` | Up to 610 (`contentMax`). |
+| `textarea`, `list`, `table`, `tree`, `upload`, `display` | Up to the reading measure, 754 (`readingMax`). |
+| `checkbox`, `switch`, `checkbox-group`, `flags`, `segmented`, `hidden`, `honeypot`, `address` | Unchanged. An address's parts stand on the Form's own tracks (`PhiFormFieldParts`). |
+| A Module's field type | Unchanged: only its Module knows what its Control draws. It may state `sizing`. |
+
+- **A maximum, not a width.** Below it the Control still fills its column. And only where the Form has
+  labels beside its fields: in a Form narrower than 377 (`compact`, where labels stand above their fields)
+  every Control fills its row again, so a phone, a Drawer or an Inspector is unchanged. `PhiFormControl`
+  draws a box around the Control (`.phi-form-control-width`) that writes the width as custom properties,
+  and the `phi-form` container query in `styles/layout.css` applies them from 377 on.
+- **The label column is unchanged.** Labels stay in the Form Layout's label range and every Control
+  starts at the same line; only where a Control ends moves. The Form's own width is still its cap
+  (`maxFormWidth`, [Form Widget](#form-widget)), and the label column is a share of it -- which is why a
+  Form across a wide panel still keeps a cap rather than taking the panel's width.
+- **A field states its own** in `config.sizing`, the shape and the reader of a Table filter's `sizing`
+  (`PhiControlSizing`, `readPhiSizing`; TABLES.md, "Filter width"):
+
+  ```ts
+  { mode: "content", minWidth?: PhiCssLength, maxWidth?: PhiCssLength } // its own width, held between the bounds
+  { mode: "fixed", width: PhiCssLength }                                // this width
+  ```
+
+  It replaces the type's default. `content` is the Control's own width: a select's from its options, any
+  other Control's as it is drawn -- its row -- held in `minWidth`/`maxWidth` where they are set; `mode`
+  absent is `content`. Lengths are pixels as numbers or CSS lengths with their unit. Read strictly
+  (`readPhiFormFieldSizing`): `fill`, a `fixed` without its `width`, a length that is none, and any
+  `sizing` on a field whose Control has no width (`checkbox`, `switch`, `checkbox-group`, `flags`,
+  `hidden`, `honeypot`, `address`) throw a `PhiConfigError` where the field is drawn, and are findings
+  where the Form is made ([Checked where it is made](#checked-where-it-is-made)). It sits in `config`
+  because the descriptor's own keys are `@phis/contracts/forms`, whose parser keeps only the keys it
+  names; the Form Builder offers no field for it yet, as it authors no fields yet.
+- **Dialogs are as wide as before.** A dialog's width is worked out from its Form's columns
+  (`resolvePhiDialogFormGeometry`, `PHI_DIALOG_WIDTH_*`), not from its Controls.
 
 ### Popup container
 
@@ -1052,7 +1126,8 @@ ISO 4217 code a payment accepts, whole minor-unit bounds -- and a `currencyField
 the same Form; a `flags` field's written options as bits named once, with `requires` naming two of them;
 a `date` or `datetime` field's `calendarAdapterKey` an adapter key ([Calendars](#calendars)), a `datetime`
 field's `timeZone` a zone `Intl` knows; a `time` field's `seconds` a flag; a `display` field's `format` one
-of its three, and no validation rule on it.
+of its three, and no validation rule on it; and any field's own width, `config.sizing`
+([Control widths](#control-widths)).
 Each finding names the Form id. A package runs it in its tests over every Form it ships, as phis-ui runs it
 over its own (`plugins/runtime-modules/preset-text-sources.test.ts`); a Site never loads it. A rule naming
 a validation Provider no active Module declares is refused by catalog construction
@@ -1148,7 +1223,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 | `openActionKey` | The action key that opens a record -- a Table's row action or a Collection View's item action -- default `edit`. |
 | `titleFromRecord` | Optional `{ template, field }`: a title made of the record the `source` reads, announced on `recordTitle`. See below. |
 | `signalRoutes` | The Widget's routes. |
-| `maxFormWidth` | How wide the form itself may get, measured at the fields rather than around the box. Unstated, `PHI_LAYOUT.contentMax`, or that for each column of a Form of columns; see below. Not in `defaultConfig`. |
+| `maxFormWidth` | How wide the form itself may get, measured at the fields rather than around the box. Unstated, `PHI_LAYOUT.contentMax`, or that for each column of a Form of columns; see below. Not in `defaultConfig`. Its Controls stop sooner, at their type's width ([Control widths](#control-widths)). |
 | block geometry | `maxSize`, `minSize`, `size`, `surface` -- read from the node like any other Widget. They measure the block the slot frame draws, which is the box *around* the Form's own. |
 
 - **A Form is capped at the reading measure unless the placement says otherwise.** The house cap is

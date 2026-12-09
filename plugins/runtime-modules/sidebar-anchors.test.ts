@@ -125,7 +125,7 @@ describe("the first-party sidebars", () => {
       "Conversations",
       // User Management's Staff access page, where an Add-on's Manager hands out its levels (0.12).
       "Settings",
-      "  Staff access",
+      "  Access",
       "Admin",
     ]);
     /*

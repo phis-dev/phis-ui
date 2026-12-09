@@ -9,7 +9,6 @@ import {
   type PhiTableColumnDefinition,
   type PhiTableColumnEditorControl,
   type PhiTableColumnSecondaryValue,
-  type PhiTableColumnSizing,
   type PhiTableTagColor,
   type PhiTableTagVariant,
   type PhiTableSort,
@@ -32,7 +31,7 @@ import { createPhiConfigReader, PhiConfigError, type PhiConfigReader } from "../
 import { readPhiControlSize } from "../../../../../types/control";
 import { PHI_CONTROL_SIZE_FIELD } from "../../../../../components/widgets/config/control-signal-config";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../../../../constants/core-data-provider-keys";
-import { readPhiLengthValue } from "../../../../../types/length";
+import { readPhiSizing } from "../../../../../components/widgets/config/sizing-config";
 import { parsePhiControlOptionsProviderConfig } from "../../../../../components/controls/phi-control-options";
 import {
   collectPhiRuntimeValueConditions,
@@ -307,10 +306,6 @@ function checkTableConditionFilterKeys(config: Omit<PhiTableWidgetConfig, "sourc
   }
 }
 
-function readLength(reader: PhiConfigReader, key: string) {
-  return reader.value(key, "a CSS length", (value) => readPhiLengthValue(value) ?? undefined);
-}
-
 /** A required text: absent is as wrong as the wrong type, because the entry means nothing without it. */
 function requireString(reader: PhiConfigReader, key: string) {
   return reader.string(key) ?? reader.fail(key, "a text", reader.record[key]);
@@ -413,27 +408,13 @@ function readTableSummary(reader: PhiConfigReader): PhiTableSummaryConfig {
   };
 }
 
-/*
- * A column's sizing, and a filter's: the same shape read the same way, a filter offering every mode but
- * `fill` (`PhiTableFilterDefinition`). Absent, the mode is `content`.
- */
-function readTableSizing<const TMode extends PhiTableColumnSizing["mode"]>(
-  reader: PhiConfigReader,
-  modes: readonly TMode[],
-): Extract<PhiTableColumnSizing, { mode: TMode }> {
-  const mode: PhiTableColumnSizing["mode"] = reader.oneOf("mode", modes) ?? "content";
-  const sizing: PhiTableColumnSizing = mode === "fixed"
-    ? { mode, width: readLength(reader, "width") ?? reader.fail("width", "a CSS length for a fixed width") }
-    : { mode, minWidth: readLength(reader, "minWidth"), maxWidth: readLength(reader, "maxWidth") };
-  return sizing as Extract<PhiTableColumnSizing, { mode: TMode }>;
-}
-
+// A column's sizing, and a filter's: the shared shape (`readPhiSizing`), a filter offering every mode but `fill`.
 function readTableColumnSizing(reader: PhiConfigReader) {
-  return readTableSizing(reader, ["content", "fixed", "fill"]);
+  return readPhiSizing(reader, ["content", "fixed", "fill"]);
 }
 
 function readTableFilterSizing(reader: PhiConfigReader) {
-  return readTableSizing(reader, ["content", "fixed"]);
+  return readPhiSizing(reader, ["content", "fixed"]);
 }
 
 /** What a stored value is called and which colour its Tag is: a column's, and its second value's. */
@@ -500,6 +481,11 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     hidden: reader.boolean("hidden"),
     ellipsis: reader.boolean("ellipsis"),
     valueMap,
+    valueLabelsProvider: reader.value(
+      "valueLabelsProvider",
+      "an options provider",
+      (value) => parsePhiControlOptionsProviderConfig(value) ?? undefined,
+    ),
     tagColorMap,
     tagVariant: reader.oneOf("tagVariant", PHI_TABLE_TAG_VARIANTS) as PhiTableTagVariant | undefined ?? "outlined",
     emptyText: reader.string("emptyText"),
@@ -508,6 +494,13 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     info: reader.object("info", (infoReader) => ({ fieldKey: requireString(infoReader, "fieldKey") })),
     visibleWhen: readColumnVisibleCondition(reader),
   };
+}
+
+/** Every column naming a `valueLabelsProvider` names the same one: the Table asks it once for all of them. */
+function readColumnsWithOneLabelsProvider(columns: PhiTableColumnDefinition[], reader: PhiConfigReader) {
+  const keys = new Set(columns.flatMap((column) => column.valueLabelsProvider ? [column.valueLabelsProvider.providerKey] : []));
+  if (keys.size > 1) reader.fail("columns", "columns that name one valueLabelsProvider between them");
+  return columns;
 }
 
 function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
@@ -529,6 +522,9 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
       defaultValue: reader.string("defaultValue") };
   }
   if (type === "select") {
+    if (reader.boolean("required") && reader.boolean("multiple")) {
+      reader.fail("required", "nothing: a multiple select may hold no choice");
+    }
     return {
       key,
       type,
@@ -536,6 +532,7 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
       labelPlacement,
       description,
       multiple: reader.boolean("multiple"),
+      required: reader.boolean("required"),
       ...(sizing ? { sizing } : {}),
       options: reader.list("options", (optionReader) => ({
         label: requireString(optionReader, "label"),
@@ -585,6 +582,11 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
         start: rangeReader.string("start"),
         end: rangeReader.string("end"),
       })),
+      defaultLastDays: reader.value(
+        "defaultLastDays",
+        "a whole number of days, 1 or more",
+        (value) => typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : undefined,
+      ),
     };
   }
   return {
@@ -742,7 +744,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       controlSize: controlSize ?? (toolsMode === "self-contained" ? "small" : "medium"),
       title: presentation.string("title"),
       description: presentation.string("description"),
-      columns: presentation.list("columns", readColumn) ?? [],
+      columns: readColumnsWithOneLabelsProvider(presentation.list("columns", readColumn) ?? [], presentation),
       layout: {
         mode: layout.oneOf("mode", ["auto", "fixed"] as const) ?? "auto",
         overflowX: layout.oneOf("overflowX", ["auto", "visible"] as const) ?? "auto",
@@ -1060,6 +1062,8 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "placeholder", type: "string", label: "Placeholder", visibleWhen: PHI_TABLE_SINGLE_VALUE_FILTER },
         { key: "defaultValue", type: "string", label: "Default", visibleWhen: PHI_TABLE_SINGLE_VALUE_FILTER },
         { key: "multiple", type: "boolean", label: "Multiple", visibleWhen: { field: "type", equals: "select" } },
+        // A single select only: no clear button, the first option chosen when none is held.
+        { key: "required", type: "boolean", label: "Always chosen", visibleWhen: { field: "type", equals: "select" } },
         {
           key: "options",
           type: "collection",
@@ -1086,6 +1090,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "endKey", type: "string", label: "End Key", required: true, visibleWhen: { field: "type", equals: "dateRange" } },
         { key: "startPlaceholder", type: "string", label: "Start Placeholder", visibleWhen: { field: "type", equals: "dateRange" } },
         { key: "endPlaceholder", type: "string", label: "End Placeholder", visibleWhen: { field: "type", equals: "dateRange" } },
+        { key: "defaultLastDays", type: "number", label: "Default Last Days", min: 1, precision: 0, visibleWhen: { field: "type", equals: "dateRange" } },
         // The Control's width, as a column's (TABLES.md, "Filter width"); without `fill`.
         {
           key: "sizing.mode",
