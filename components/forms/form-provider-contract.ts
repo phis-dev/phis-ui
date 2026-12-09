@@ -33,6 +33,7 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   select: createPhiSharedFormProviderKey("field", "select"),
   url: createPhiSharedFormProviderKey("field", "url"),
   tel: createPhiSharedFormProviderKey("field", "tel"),
+  otp: createPhiSharedFormProviderKey("field", "otp"),
   number: createPhiSharedFormProviderKey("field", "number"),
   storageSize: createPhiSharedFormProviderKey("field", "storage-size"),
   slider: createPhiSharedFormProviderKey("field", "slider"),
@@ -149,6 +150,7 @@ export const PHI_FORM_HANDLER_PROVIDER_KEYS = {
   authProviderLinkConfirm: createPhiSharedFormProviderKey("handler", "auth-provider-link-confirm"),
   authProfilePassword: createPhiSharedFormProviderKey("handler", "auth-profile-password"),
   authProfileEmail: createPhiSharedFormProviderKey("handler", "auth-profile-email"),
+  authTotpConfirm: createPhiSharedFormProviderKey("handler", "auth-totp-confirm"),
   contact: createPhiSharedFormProviderKey("handler", "contact"),
   unsubscribe: createPhiSharedFormProviderKey("handler", "unsubscribe"),
 } as const;
@@ -213,6 +215,29 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
   { key: PHI_FORM_FIELD_PROVIDER_KEYS.honeypot, title: "Honeypot", valueType: "string", presentation: "honeypot" },
   { key: PHI_FORM_FIELD_PROVIDER_KEYS.url, title: "URL", valueType: "string", presentation: "control" },
   { key: PHI_FORM_FIELD_PROVIDER_KEYS.tel, title: "Telephone", valueType: "string", presentation: "control" },
+  /*
+   * A code of known length, one character per cell (`PhiOtpControl`): an authenticator's six digits, a code
+   * sent by mail. A string like `text`, but complete or not before anything is checked, and drawn as the
+   * cells people recognise from every sign-in prompt.
+   */
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.otp,
+    title: "One-time code",
+    valueType: "string",
+    presentation: "control",
+    settingsFields: [
+      { key: "length", type: "number", label: "Cells", min: 4, max: 12 },
+      {
+        key: "characters",
+        type: "choice",
+        label: "Characters",
+        options: [
+          { value: "digits", label: "Digits" },
+          { value: "alphanumeric", label: "Letters and digits" },
+        ] as { value: string; label: string }[],
+      },
+    ],
+  },
   {
     key: PHI_FORM_FIELD_PROVIDER_KEYS.number,
     title: "Number",

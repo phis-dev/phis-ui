@@ -5,6 +5,7 @@ export const PhiRuntimeRenderClientType = {
   AuthLogout: "@phis/ui/modules/auth/controller/default#logout",
   AuthMethods: "@phis/ui/modules/auth/controller/default#methods",
   AuthSecurity: "@phis/ui/modules/auth/controller/default#security",
+  AuthTotpEnrolment: "@phis/ui/modules/auth/controller/default#totp-enrolment",
   AuthWorkflow: "@phis/ui/modules/auth/controller/default#workflow",
   AccountPreview: `${PhiCmsWidgetType.Account}#preview`,
   BuilderModeSwitch: `${PhiCmsWidgetType.Switch}#builder-mode`,

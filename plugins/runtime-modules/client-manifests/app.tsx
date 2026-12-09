@@ -13,7 +13,7 @@ import { PHI_DASHBOARD_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../dashb
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../groups/client-data-providers";
 import { PHI_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../app/client-data-providers";
 import { extendPhiRuntimeModuleRenderClientManifest } from "../../../components/runtime/runtime-module-render-client-manifest";
-import { PHI_AUTH_SECURITY_RENDER_CLIENT_LOADER } from "./auth-render-clients";
+import { PHI_AUTH_SECURITY_RENDER_CLIENT_LOADER, PHI_AUTH_TOTP_ENROLMENT_RENDER_CLIENT_LOADER } from "./auth-render-clients";
 export const PHI_APP_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleDataProviderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
@@ -46,5 +46,5 @@ export const PHI_APP_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST =
 export const PHI_APP_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleRenderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
-    [PHI_AUTH_SECURITY_RENDER_CLIENT_LOADER],
+    [PHI_AUTH_SECURITY_RENDER_CLIENT_LOADER, PHI_AUTH_TOTP_ENROLMENT_RENDER_CLIENT_LOADER],
   );

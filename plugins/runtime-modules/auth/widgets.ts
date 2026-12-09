@@ -1,6 +1,7 @@
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 import { PHI_AUTH_LOGOUT_WIDGET_DEFINITION } from "./widgets/logout/config";
 import { PHI_AUTH_SECURITY_WIDGET_DEFINITION } from "./widgets/security/config";
+import { PHI_AUTH_TOTP_ENROLMENT_WIDGET_DEFINITION } from "./widgets/totp-enrolment/config";
 import { PHI_AUTH_WORKFLOW_WIDGET_DEFINITION } from "./widgets/auth-workflow/config";
 import { PHI_AUTH_METHODS_WIDGET_DEFINITION } from "./widgets/auth-methods/config";
 import { definePhiFirstPartyWidget } from "../contracts";
@@ -23,6 +24,16 @@ export const PHI_AUTH_RUNTIME_MODULE_WIDGETS = [
       .then((module) => module.PHI_AUTH_SECURITY_WIDGET_PLUGIN),
     loadPreview: () => import("./widgets/security/plugin")
       .then((module) => module.PHI_AUTH_SECURITY_WIDGET_PLUGIN),
+  }),
+  definePhiFirstPartyWidget({
+    definition: PHI_AUTH_TOTP_ENROLMENT_WIDGET_DEFINITION,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    // The placeholder: drawing the setup view would start an enrolment against Core from inside the Builder.
+    renderPolicies: { runtime: "custom", preview: "visualPlaceholder", authoring: "custom" },
+    loadRuntime: () => import("./widgets/totp-enrolment/plugin")
+      .then((module) => module.PHI_AUTH_TOTP_ENROLMENT_WIDGET_PLUGIN),
+    loadPreview: () => import("./widgets/totp-enrolment/plugin")
+      .then((module) => module.PHI_AUTH_TOTP_ENROLMENT_WIDGET_PLUGIN),
   }),
   definePhiFirstPartyWidget({
     definition: PHI_AUTH_WORKFLOW_WIDGET_DEFINITION,

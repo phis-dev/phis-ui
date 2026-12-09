@@ -96,4 +96,36 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       },
     ],
   },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.identities,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Own linked login providers",
+    description: "The external sign-in identities linked to the signed-in account (GET /api/auth/account/security).",
+    resources: [
+      {
+        resourceKey: "identities",
+        title: "Linked login providers",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "Identity", type: "string", required: true },
+          { key: "providerKey", title: "Provider", type: "string" },
+          { key: "issuer", title: "Issuer", type: "string" },
+          { key: "createdAt", title: "Linked", type: "datetime" },
+          { key: "lastUsedAt", title: "Last used", type: "datetime" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+        ],
+      },
+    ],
+  },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

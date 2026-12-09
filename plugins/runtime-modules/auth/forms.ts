@@ -17,6 +17,7 @@ import { PHI_SHARED_FORM_IDS } from "../../../components/forms/shared-form-ids";
 import { createPhiFormLabelSetLoader, loadPhiFormLocale } from "../../../components/forms/shared-form-loaders";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 import { PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM } from "./team-invitation";
+import { PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM } from "./totp-confirm-form";
 
 /** The Forms the Auth Module registers: signing in, registering, confirming, the account credentials. */
 export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinition[] = [
@@ -151,6 +152,9 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
     submitHandlerKey: "auth.profile.email",
     loadLabels: createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/profile")
       .then((module) => module.getPhiProfileEmailFormLabels)),
-  }),  // Accepting a Team invitation from the link in its mail (0.12): a Public Page, as a password reset is.
+  }),
+  // Confirming an authenticator app from the Security Page's dialog.
+  PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM,
+  // Accepting a Team invitation from the link in its mail (0.12): a Public Page, as a password reset is.
   PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM,
 ];

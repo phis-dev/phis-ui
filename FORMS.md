@@ -705,7 +705,7 @@ plan dialog and saved with the listing in one submit.
   `scripts/validate-form-field-rows.mjs` (in `runtime-modules:check`) refuses each of those shapes; the
   places that had one when it came stand in its temporary list until they are moved.
 - Core field providers: `text`, `email`, `password`, `textarea`, `hidden`, `honeypot`, `checkbox`,
-  `select`, `url`, `tel`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `time`,
+  `select`, `url`, `tel`, `otp`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `time`,
   `switch`, `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`,
   `color`, `money`, `country`, `address`, `flags`, `list`, `display`. The Asset Module
   owns `media-asset` (below); it is not part of the shared registry.
@@ -815,6 +815,13 @@ plan dialog and saved with the listing in one submit.
     through; `required` says whether empty is allowed. It needs an explicit `message`, from the Form's Label
     Set. No phone library: this checks the shape, not whether the number exists.
   - Display (tables, record views) shows the stored E.164 as it is; there is no grouping.
+- `otp` is a one-time code drawn as cells (`PhiOtpControl`): an authenticator's six digits, a code sent by
+  mail or by a passkey fallback. The value is the string the cells hold, complete or not, so `required` and
+  a `pattern` rule (`^\d{6}$`) say when it is whole. `config.length` is the number of cells (4 to 12, six
+  where unstated) and `config.characters` `digits` (the default: a phone shows its digit keypad, anything
+  else is dropped as it is typed or pasted) or `alphanumeric`. The cells have no single input a label
+  could point at, so the field's label is their accessible name. It is the same Control as the Core `otp`
+  Widget, for a code asked outside a Form.
 - `country` is a country of ISO 3166-1 (`constants/countries.ts`, all 249 codes). The value is its alpha-2
   code in capitals (`"CH"`), as Core stores an address's country; the options are the codes named in the
   page's language through `Intl.DisplayNames` and sorted as that language sorts

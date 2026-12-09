@@ -45,4 +45,10 @@ export const PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
    */
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authProfilePassword, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Account password", phase: "submit", handlerKey: "auth.profile.password", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/profile/password", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authProfileEmail, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Account email", phase: "submit", handlerKey: "auth.profile.email", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/profile/email/request", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
+  /*
+   * Confirming an authenticator app the account is adding, with the code it shows. Core's workflow route:
+   * it reads the session (an unfinished sign-in included), so the relay forwards it, and it answers the
+   * account's recovery codes, which the Security Page's recovery dialog shows from the Form's result.
+   */
+  { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authTotpConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Authenticator app confirmation", phase: "submit", handlerKey: "auth.totp.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/workflow/totp/confirm", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
 ] as const;

@@ -270,11 +270,29 @@ insufficient session is restricted to the required Auth workflow until it satisf
 
 The normal App `/security` surface is not this gate. It lets a fully authenticated user add or remove
 allowed factors, manage linked identities, regenerate recovery codes, and revoke sessions. Core rejects a
-change that would leave the user below current Site policy. The authenticators and linked providers are the `auth-security` Widget's panel, whose enrolment (QR code,
-manual key, code, then the recovery codes) is a Dialog over the page and whose Cancel deletes the pending
-factor. The sessions are their own panel: a Core Table over the Auth Module's own-sessions Table Provider,
-whose row action ends a session through Core's revoke route (not the one the request is made from, which
-only logout ends).
+change that would leave the user below current Site policy. The page is Settings panels
+(`trees/phi-default-app-security-page-tree.ts`):
+
+- **Authenticator app** is the `auth-security` Widget: the account's authenticator apps, each removable
+  behind a confirm. Its Add emits `addAuthenticator`, which the Page routes to the enrolment dialog.
+- Adding one is two dialogs of the Page, built with `nodes.dialog` through the Module's
+  `buildPhiSecurityDialog` (`trees/security-dialogs.ts`). The enrolment dialog holds the
+  `auth-totp-enrolment` Widget (`view: "setup"`: it starts the enrolment as it mounts, shows the QR code
+  and the manual key, and hands the pending factor's id to the Form's `valuesSet`) and the
+  `auth/totp-confirm` Form (hidden `factorId`, the code as an `otp` field), whose footer Verify submits
+  it through the `auth.totp.confirm` handler to Core's `/api/v1/auth/workflow/totp/confirm`. The Form's
+  `submitSuccess` tells the enrolment it is no longer pending, opens the recovery dialog with Core's
+  answer (the same Widget in `view: "recovery-codes"`), reloads the authenticator list and closes the
+  enrolment. Closed any other way, the enrolment Widget deletes its pending factor again through the
+  account's factor route. Both dialogs are `remount`, so each opening starts afresh.
+- **Linked login providers** is a Core Table over the Module's own-identities Table Provider
+  (`tables/auth-identities`), read only.
+- **Sessions** is a Core Table over the own-sessions Table Provider, whose row action ends a session
+  through Core's revoke route (not the one the request is made from, which only logout ends).
+
+A next credential on this page (a passkey) follows the same shape: a panel Widget emits an add
+capability, `buildPhiSecurityDialog` builds its dialog with the display Widget it needs above a registered
+Form, and the Form's success routes reload the panel.
 
 External IdP assurance may satisfy a Site policy only when Core validates an explicit provider assurance
 claim under a configured trust mapping. A policy requiring a local Site TOTP enrollment is not satisfied

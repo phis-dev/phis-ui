@@ -28,8 +28,6 @@ const PHI_AUTH_SECURITY_WIDGET_LABEL_SET = definePhiLabelSet({
     authenticators_required: "Required",
     authenticators_remove_confirm: definePhiMessageLabel("Remove this authenticator?"),
     authenticators_remove: "Remove",
-    providers_title: "Linked login providers",
-    providers_empty: definePhiMessageLabel("No external login provider linked."),
     confirm_cancel: "Cancel",
   },
 });
@@ -56,10 +54,6 @@ export async function getPhiAuthSecurityWidgetLabels(
       required: labels.authenticators_required,
       removeConfirm: labels.authenticators_remove_confirm,
       remove: labels.authenticators_remove,
-    },
-    providers: {
-      title: labels.providers_title,
-      empty: labels.providers_empty,
     },
   };
 }

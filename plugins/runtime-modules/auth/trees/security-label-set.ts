@@ -13,8 +13,19 @@ const PHI_SECURITY_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_AUTH_RUNT
     email: "Email",
     authenticators: "Authenticator app",
     authenticators_description: definePhiMessageLabel(
-      "Manage authenticator apps and linked login providers for this site.",
+      "Manage the authenticator apps that confirm your sign-in on this site.",
     ),
+    // Moved here from the security Widget's set with their wording, so their translations still apply.
+    providers: "Linked login providers",
+    providers_description: definePhiMessageLabel(
+      "External accounts you can sign in with, such as Google or GitHub, linked to this account.",
+    ),
+    providers_empty: definePhiMessageLabel("No external login provider linked."),
+    providers_footer: definePhiMessageLabel("%1 linked"),
+    providers_column_provider: "Provider",
+    providers_column_issuer: "Issuer",
+    providers_column_linked: "Linked",
+    providers_column_last_used: "Last used",
     sessions: "Sessions",
     sessions_description: definePhiMessageLabel(
       "Devices and browsers signed in to your account; end one you don't recognise.",
@@ -43,6 +54,18 @@ export async function getPhiSecurityPageLabels(options: PhiGlobalTranslatorOptio
     email: labels.email,
     authenticators: labels.authenticators,
     authenticatorsDescription: labels.authenticators_description,
+    providers: labels.providers,
+    providersDescription: labels.providers_description,
+    providersTable: {
+      empty: labels.providers_empty,
+      footer: labels.providers_footer,
+      columns: {
+        provider: labels.providers_column_provider,
+        issuer: labels.providers_column_issuer,
+        linked: labels.providers_column_linked,
+        lastUsed: labels.providers_column_last_used,
+      },
+    },
     sessions: labels.sessions,
     sessionsDescription: labels.sessions_description,
     sessionsTable: {

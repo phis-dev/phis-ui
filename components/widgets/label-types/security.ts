@@ -18,10 +18,6 @@ export type PhiAuthSecurityWidgetLabels = {
     removeConfirm: string;
     remove: string;
   };
-  providers: {
-    title: string;
-    empty: string;
-  };
 };
 
 export function formatPhiAuthSecurityWidgetLabel(template: string, value: string | number) {

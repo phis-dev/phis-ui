@@ -300,6 +300,7 @@ const FLOATING: Readonly<Record<string, string>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.dimension]: "the unit lists",
   [PHI_FORM_FIELD_PROVIDER_KEYS.country]: "the country list",
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "the country list",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.tel]: "the calling-code list",
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the colour panel",
   [PHI_ASSET_MEDIA_ASSET_FORM_PROVIDER_DESCRIPTOR.key]: "the Media picker",
   [PHI_ASSET_MEDIA_ASSETS_FORM_PROVIDER_DESCRIPTOR.key]: "the Media picker",

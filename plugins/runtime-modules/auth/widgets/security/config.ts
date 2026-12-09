@@ -2,13 +2,19 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import type { PhiCmsPaddingOnlyWidgetConfig } from "../../../../../components/widgets/config/helpers";
 import { parsePhiPaddingOnlyWidgetConfig } from "../../../../../components/widgets/config/helpers";
+import { readPhiSignalRouteSet } from "../../../../../types/signals";
 
-export type PhiAuthSecurityWidgetConfig = PhiCmsPaddingOnlyWidgetConfig;
+export type PhiAuthSecurityWidgetConfig = PhiCmsPaddingOnlyWidgetConfig & {
+  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+};
 
 export function parsePhiAuthSecurityWidgetConfig(
   rawConfig: Record<string, unknown> | null | undefined,
 ): PhiAuthSecurityWidgetConfig {
-  return parsePhiPaddingOnlyWidgetConfig(rawConfig);
+  return {
+    ...parsePhiPaddingOnlyWidgetConfig(rawConfig),
+    signalRoutes: readPhiSignalRouteSet(rawConfig?.signalRoutes),
+  };
 }
 
 export const PHI_AUTH_SECURITY_WIDGET_DEFINITION = {
@@ -17,10 +23,23 @@ export const PHI_AUTH_SECURITY_WIDGET_DEFINITION = {
   typeKey: "auth-security",
   slotSizePolicy: "intrinsic",
   title: "Account Security",
-  description: "Authenticated self-service for factors, linked identities, and recovery.",
+  description: "The signed-in account's authenticator apps: listed, removed, and a new one asked for.",
   category: "account",
   tags: ["auth", "security", "totp"],
   icon: "antd:safety-certificate",
+  runtimeSignals: {
+    emits: [
+      /*
+       * Adding one is asked for, not done here: the Page routes this to its enrolment dialog
+       * (`nodes.dialog`), where the QR code and the confirm Form are.
+       */
+      { id: "addAuthenticator", action: "activate", valueType: "none" },
+    ],
+    listens: [
+      // Read the list again -- after the dialog confirmed a new one.
+      { id: "reload", channel: "reload", action: "activate", valueType: "none" },
+    ],
+  },
   fields: [],
   parseConfig: parsePhiAuthSecurityWidgetConfig,
 } satisfies Pick<
@@ -34,6 +53,7 @@ export const PHI_AUTH_SECURITY_WIDGET_DEFINITION = {
   | "category"
   | "tags"
   | "icon"
+  | "runtimeSignals"
   | "fields"
   | "parseConfig"
 >;

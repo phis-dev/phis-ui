@@ -39,6 +39,9 @@ const PhiLazyMoneyFormControl = lazyPhiFormFieldControl(() =>
   import("./extended-form-field-controls").then((module) => module.PhiMoneyFormControl));
 const PhiLazyTelFormControl = lazyPhiFormFieldControl(() =>
   import("./structured-form-field-controls").then((module) => module.PhiTelFormControl));
+// Loaded where a Form asks for a code, so the cells stay out of every other Form's chunk.
+const PhiLazyOtpFormControl = lazyPhiFormFieldControl(() =>
+  import("./otp-form-control").then((module) => module.PhiOtpFormControl));
 const PhiLazyCountryFormControl = lazyPhiFormFieldControl(() =>
   import("./structured-form-field-controls").then((module) => module.PhiCountryFormControl));
 // Eight parts in six rows.
@@ -239,6 +242,9 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.tel, {
       Control: PhiLazyTelFormControl,
+    }),
+    phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.otp, {
+      Control: PhiLazyOtpFormControl,
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.number, {
       Control: PhiLazyNumberFormControl,
