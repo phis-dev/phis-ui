@@ -52,6 +52,7 @@ export function buildPhiGroupTeamAccessTable({
           fieldKey: "ladderLabel",
           title: labels.teamAccess.ladder,
           sizing: { mode: "content" },
+          emptyText: labels.teamAccess.core,
           info: { fieldKey: "ladder" },
         },
         { key: "subject", fieldKey: "subject", title: labels.teamAccess.subject, sizing: { mode: "content", minWidth: 160 } },

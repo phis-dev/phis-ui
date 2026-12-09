@@ -111,6 +111,8 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     ),
     team_access_empty: definePhiMessageLabel("Select a Team. Only a Team carries access."),
     team_access_column_ladder: "Role",
+    // What the Role column says for a Core role, which belongs to no Add-on ladder.
+    team_access_core: "Core",
     team_access_column_subject: "Grants",
     team_access_column_value: "Value",
     team_access_column_description: "Description",
@@ -340,6 +342,7 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       description: labels.team_access_description,
       empty: labels.team_access_empty,
       ladder: labels.team_access_column_ladder,
+      core: labels.team_access_core,
       subject: labels.team_access_column_subject,
       value: labels.team_access_column_value,
       details: labels.team_access_column_description,
