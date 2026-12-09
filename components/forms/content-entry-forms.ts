@@ -28,15 +28,30 @@ export const PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY = "sourceLoc
 
 /*
  * Placement per width (FORMS.md, "Placement"): at compact every field stands alone with its label above;
- * at medium it is one column with the label beside its control, as `PHI_FORM_DEFAULT_LAYOUT` places it;
- * from wide the short fields share a row as halves (`PHI_FORM_SIDE_*_HALF`), the long ones keep the left
- * half's label and run their control to the Form's edge, so their labels line up with the halves'. The
- * body stands stacked at every width.
+ * at medium it is one column with the label beside its control, as `PHI_FORM_SIDE_*_HALF` place it; from
+ * wide the short fields share a row as halves, the long ones keep the left half's label and run their
+ * control to the Form's edge, so their labels line up with the halves'. This Form gives its labels one
+ * track more than the contract halves from wide (5 of 12 per half, owner 2026-12-09) -- its own choice,
+ * not the contract's. The body stands stacked at every width.
  */
-const ENTRY_ACROSS = { start: PHI_FORM_SIDE_START_HALF.label.wide.end, end: PHI_FORM_GRID_LAST_LINE } as const;
+const ENTRY_START_LABEL_WIDE = { start: 1, end: 6 } as const;
+const ENTRY_START_CONTROL_WIDE = { start: 6, end: 13 } as const;
+const ENTRY_END_LABEL_WIDE = { start: 13, end: 18 } as const;
+const ENTRY_END_CONTROL_WIDE = { start: 18, end: PHI_FORM_GRID_LAST_LINE } as const;
+const ENTRY_ACROSS = { start: ENTRY_START_LABEL_WIDE.end, end: PHI_FORM_GRID_LAST_LINE } as const;
+
+const ENTRY_START_HALF = {
+  label: { ...PHI_FORM_SIDE_START_HALF.label, wide: ENTRY_START_LABEL_WIDE, spacious: ENTRY_START_LABEL_WIDE },
+  control: { ...PHI_FORM_SIDE_START_HALF.control, wide: ENTRY_START_CONTROL_WIDE, spacious: ENTRY_START_CONTROL_WIDE },
+} as const;
+
+const ENTRY_END_HALF = {
+  label: { ...PHI_FORM_SIDE_END_HALF.label, wide: ENTRY_END_LABEL_WIDE, spacious: ENTRY_END_LABEL_WIDE },
+  control: { ...PHI_FORM_SIDE_END_HALF.control, wide: ENTRY_END_CONTROL_WIDE, spacious: ENTRY_END_CONTROL_WIDE },
+} as const;
 
 const ENTRY_FULL_SIDE_LABEL = {
-  label: PHI_FORM_SIDE_START_HALF.label,
+  label: ENTRY_START_HALF.label,
   control: { ...PHI_FORM_SIDE_START_HALF.control, wide: ENTRY_ACROSS, spacious: ENTRY_ACROSS },
 } as const;
 
@@ -62,7 +77,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "slug",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
-      placement: PHI_FORM_SIDE_START_HALF,
+      placement: ENTRY_START_HALF,
       label: label("slugLabel", "Address"),
       placeholder: label("slugPlaceholder", "news-entry-address"),
       /*
@@ -81,7 +96,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "title",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
-      placement: PHI_FORM_SIDE_END_HALF,
+      placement: ENTRY_END_HALF,
       label: label("titleLabel", "Title"),
       validation: required("titleError", "A title is required."),
     },
@@ -131,7 +146,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "sourceLocale",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
-      placement: PHI_FORM_SIDE_START_HALF,
+      placement: ENTRY_START_HALF,
       label: label("sourceLocaleLabel", "Written in"),
       placeholder: { kind: "config", key: PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY, fallback: "The Site's source language" },
       optionsProvider: { providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.siteLocales },
@@ -140,7 +155,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "translate",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
-      placement: PHI_FORM_SIDE_END_HALF,
+      placement: ENTRY_END_HALF,
       label: label("translateLabel", "May be translated"),
       initialValue: true,
     },

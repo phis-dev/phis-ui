@@ -33,9 +33,9 @@ describe("content entry Form placement", () => {
 
   it("pairs address and title from wide", () => {
     for (const mode of ["wide", "spacious"] as const) {
-      expect(ranges("slug", mode)).toEqual({ label: [1, 5], control: [5, 13] });
-      expect(ranges("title", mode)).toEqual({ label: [13, 17], control: [17, 25] });
-      expect(ranges("subtitle", mode)).toEqual({ label: [1, 5], control: [5, 25] });
+      expect(ranges("slug", mode)).toEqual({ label: [1, 6], control: [6, 13] });
+      expect(ranges("title", mode)).toEqual({ label: [13, 18], control: [18, 25] });
+      expect(ranges("subtitle", mode)).toEqual({ label: [1, 6], control: [6, 25] });
       expect(ranges("content", mode)).toEqual({ label: [1, 25], control: [1, 25] });
     }
   });
