@@ -122,6 +122,7 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
           formId: PHI_USER_MANAGEMENT_FORM_IDS.usersAccessRetention,
           label: labels.widgets.retention,
           configOverrides: {
+            card: { presentation: "wash" },
             source: { providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.usersAccess, resourceKey: RESOURCES.retention },
           },
         }],

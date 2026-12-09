@@ -1236,7 +1236,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 | `submit` | `inline` or `external` (default). `inline` draws the button the descriptor's `submit` describes; `external` draws none, and the Form is submitted through its `submit` input or by Enter. |
 | `submitOnEnter` | Whether Enter in a single-line field submits. Unstated, it is on in a dialog's body (a Modal Overlay) and off anywhere else: a dialog asks one question, while a second Form or a search on a page or in a Drawer gives Enter more than one meaning. A placement that states it wins either way. |
 | `controlSize` | `small` or `medium` (default). How large the Form draws its fields, their labels and its submit ([Size](#size)). |
-| `card` | `{ presentation, title, padding }` or absent. The box the Widget draws around the Form, its submit and its links: `card` on a Page of its own, `panel` for the smaller inset of chrome, `wash` for a ground without a frame. Absent is no box, no ground and no inset. |
+| `card` | `{ presentation, title, padding }` or absent. The box the Widget draws around the Form, its submit and its links: `card` on a Page of its own, `panel` for the smaller inset of chrome, `wash` for a ground without a frame. Required for a Form Widget in a bare Page Layout. |
 | `feedback` | `{ mode, successText? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing -- a text, or a text with values of the answer in it (below). Set, it moves the answer out of the Form rather than adding one. |
 | `links` | `[{ key, href, requiresFeature? }]`, drawn below the submit. The text is `actions.<key>Label` of the Form's label set; a link whose `requiresFeature` is not published by an active Module is left out. |
 | `formConfig` | Placement config: `initialValues`, `initialValuesFromQuery`, values read by `config` text, and values an `optionsProvider` reads (see [Fields](#fields)). |
@@ -1286,20 +1286,22 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   reaches through a component token ([THEME.md](./THEME.md)), which a hand-built box is not. It wraps the
   submit and the links as well as the fields, because a button outside the box it submits reads as
   something else's button. `title` is a heading in the box's own bar, already translated by whoever placed
-  the Form, and `padding` is only for where the Theme's inset for this box is wrong. Absent stays absent:
-  a Form placed before this existed is unchanged.
+  the Form, and `padding` is only for where the Theme's inset for this box is wrong.
 - The three presentations are one ladder -- how far the box sets itself off from what is behind it -- and
   each step is stated once. `card` and `panel` share the Theme's container ground and its frame and differ
   only in the inset (`padding` against `paddingSM`), because the inset already says how deep the box sits
   and a second ground would say it again. `wash` is the step below both: `colorFillQuaternary`, the
   quietest filling the Theme has, the surface step for a corner, no frame, and the base inset -- the one a
   Collapsible's body takes, because a filled area holding fields is a body rather than chrome -- so the
-  ground does not run flush into the labels. It is for a Form that already stands on a container.
-- Absent is the fourth step and the default: no ground, no frame, no inset. A Form in a Split Card half --
-  the Login and its siblings -- is there, and the Layout in that half already paints the card's ground, so
-  a box would be a plate inside a plate. Absent is also the only state in which the Form's cap and the width its fields read are
-  the same measure: every inset sits between the two, so a Form capped at `contentMax` reads 610 flush and
-  568 inside a `card`, which puts it one layout mode below the cap it was given.
+  ground does not run flush into the labels.
+- A Page preset gives a Form Widget in a bare Layout its own `card`, at least `{ presentation: "wash" }`.
+  A Form already inside a Layout or Region Surface may omit its box. That includes the Split Card halves
+  on the Login and other public authentication Pages. Overlays, including dialogs, and Forms drawn
+  within Card bodies provide their own surrounding box and are exempt. A Split Card Layout with no
+  Surface leaves its halves bare. `checkPhiPagePresetLayout` reports a Form Widget that needs a box.
+- Absent remains the rendering default, with no ground, frame or inset. It leaves the Form's cap and the
+  width its fields read at the same measure. A Form capped at `contentMax` reads 610 flush and 568 inside
+  a `card`, which puts it one layout mode below the cap it was given.
 - The Widget resolves the definition on the Server, loads labels and `loadInitialValues`, wraps the body
   in the owner Module's UI provider, and renders `PhiFormControl` in a client host.
 - **Fields in front of work that is no submit.** One Widget draws a registered Form itself: the CDN's

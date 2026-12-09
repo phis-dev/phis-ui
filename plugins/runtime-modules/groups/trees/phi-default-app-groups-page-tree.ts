@@ -1,4 +1,3 @@
-import { PHI_TEXT_SOURCE_PRESET } from "../../../../helpers/text-source";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
@@ -64,7 +63,6 @@ export async function buildPhiDefaultAppGroupsPageTree({
   const controllerAddress = createPhiGroupsControllerAddress();
   const myGroupsTableAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMyGroupsTable);
   const membersTableAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembersTable);
-  const membershipFormAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm);
   const managesSomeGroup = canPhiViewerManageSomeGroup({
     siteWide: canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_SITE_MAINTENANCE),
     groupClaims: runtime.viewer.groupClaims,
@@ -257,15 +255,6 @@ export async function buildPhiDefaultAppGroupsPageTree({
               action: "activate",
               valueType: "none",
               receiver: membersTableAddress,
-            },
-            {
-              routeKey: "app-groups-controller-membership-submit",
-              capabilityId: "membershipSubmit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: membershipFormAddress,
             },
           ],
         },
@@ -462,6 +451,13 @@ export async function buildPhiDefaultAppGroupsPageTree({
         label: labels.membership.title,
         config: {
           formId: PHI_GROUPS_FORM_IDS.myMembership,
+          /*
+           * The button is the Form's own (`inline`), so the actions row starts where the controls start;
+           * a toolbar Widget below it stood in the Page's column and was indented against the labels.
+           * `wash`: a Form stands on a ground, and this Page's base Layout has none.
+           */
+          submit: "inline",
+          card: { presentation: "wash" },
           formConfig: {},
           execution: { mode: "handler" },
           signalRoutes: {
@@ -475,46 +471,6 @@ export async function buildPhiDefaultAppGroupsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult,
               receiver: controllerAddress,
             }],
-            listens: [{
-              routeKey: "app-groups-membership-submit",
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: membershipFormAddress,
-            }],
-          },
-        },
-      }),
-      nodes.widget({
-        id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipCommands,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "command-toolbar",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
-        sortOrder: 3,
-        label: labels.membership.submit,
-        flags: PhiCmsFlags.NoTranslate,
-        config: {
-          key: "app-groups-membership-commands",
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          compact: false,
-          wrap: true,
-          showLabels: true,
-          controlSize: "medium",
-          buttons: [
-            { key: "save", emits: [{ capabilityId: "command", value: "saveMembership" }], label: labels.membership.submit, variant: "primary", icon: "save" },
-          ],
-          signalRoutes: {
-            emits: [{
-              routeKey: "app-groups-membership-command",
-              capabilityId: "command",
-              scope: "page",
-              channel: "command",
-              action: "activate",
-              valueType: "string",
-              receiver: controllerAddress,
-            }],
           },
         },
       }),
@@ -523,8 +479,8 @@ export async function buildPhiDefaultAppGroupsPageTree({
         id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 4,
-        sortOrder: 4,
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
+        sortOrder: 3,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
         label: labels.invitations.title,

@@ -77,12 +77,9 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       },
       { id: "reload", action: "activate", valueType: "none" },
       /*
-       * Two submits, because they are two Forms and the toolbar asks for one of them by name. It was
-       * one output aimed by a value -- `save` against `saveMembership` -- which put the choice of
-       * receiver in the payload, where a route could not see it.
+       * The create Form is submitted from the dialog's toolbar; the Controller carries the ask on.
        */
       { id: "createSubmit", action: "activate", valueType: "none" },
-      { id: "membershipSubmit", action: "activate", valueType: "none" },
       // A dialog a Form was written from closes once the write took; the Page names which dialogs.
       { id: "dialogClose", action: "close", valueType: "none" },
       // What the edit Form starts with when it asks: the name of the group whose row was acted on.

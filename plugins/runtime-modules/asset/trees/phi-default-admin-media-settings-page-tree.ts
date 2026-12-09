@@ -125,6 +125,7 @@ export async function buildPhiDefaultAdminMediaSettingsPageTree({
           nodeKey: "widgetMediaForm",
           formId: PHI_MEDIA_SETTINGS_FORM_IDS.general,
           label: labels.intro.title,
+          configOverrides: { card: { presentation: "wash" } },
           initialValues: {
             defaultUserQuotaBytes: settings.defaultUserQuotaBytes,
             defaultGroupQuotaBytes: settings.defaultGroupQuotaBytes,
@@ -145,6 +146,7 @@ export async function buildPhiDefaultAdminMediaSettingsPageTree({
           nodeKey: "widgetStorageForm",
           formId: PHI_MEDIA_SETTINGS_FORM_IDS.storage,
           label: labels.storage.title,
+          configOverrides: { card: { presentation: "wash" } },
           /*
            * As the choices carry them: a Profile id as text. An unset default is the Site's Local Profile,
            * which is itself one of the choices -- so it is shown as that choice rather than as an empty

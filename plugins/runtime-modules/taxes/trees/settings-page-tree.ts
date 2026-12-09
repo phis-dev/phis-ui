@@ -83,6 +83,7 @@ export async function buildPhiTaxesSettingsPageTree({ page, runtime }: { page: P
           label: labels.schedule_label,
           savedMessage: labels.saved,
           configOverrides: {
+            card: { presentation: "wash" },
             source: { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.sources, resourceKey: RESOURCES.schedule },
           },
         }],

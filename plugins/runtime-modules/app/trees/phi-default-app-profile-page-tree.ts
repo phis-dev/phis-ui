@@ -71,6 +71,7 @@ export async function buildPhiDefaultAppProfilePageTree({
           nodeKey: "widgetName",
           formId: PHI_APP_FORM_IDS.profileName,
           label: labels.name,
+          configOverrides: { card: { presentation: "wash" } },
           /*
            * What the account says today, read from the viewer the page was rendered for. The Form
            * asks the server for nothing: whoever is asking is who the answer is about, which is what
@@ -92,6 +93,7 @@ export async function buildPhiDefaultAppProfilePageTree({
           nodeKey: "widgetPhone",
           formId: PHI_APP_FORM_IDS.profilePhone,
           label: labels.phone,
+          configOverrides: { card: { presentation: "wash" } },
           initialValues: {
             phone: runtime.viewer.profile?.phone ?? "",
             mobile: runtime.viewer.profile?.mobile ?? "",
@@ -130,6 +132,7 @@ export async function buildPhiDefaultAppProfilePageTree({
            * one.
            */
           configOverrides: {
+            card: { presentation: "wash" },
             signalRoutes: {
               emits: [{
                 routeKey: "app-profile-locale-reload",
@@ -170,6 +173,7 @@ export async function buildPhiDefaultAppProfilePageTree({
            * else on success.
            */
           configOverrides: {
+            card: { presentation: "wash" },
             signalRoutes: {
               emits: [{
                 routeKey: "app-profile-theme-reload",

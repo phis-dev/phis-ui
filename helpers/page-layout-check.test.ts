@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { PhiCmsLayoutType } from "../constants/cms-layout-type-keys";
+import { PhiCmsWidgetType } from "../constants/cms-widget-types";
 import { PhiCmsRegionType } from "../constants/phi-cms";
 import { PHI_PAGE, PHI_SPACE } from "../theme/antd-css-var-contract";
 import type { PhiResolvedCmsPageTree } from "../types/cms";
 import { resolvePhiCmsAreaMask } from "../constants/cms-areas";
 import { checkPhiPagePresetLayout } from "./page-layout-check";
 import { resolvePhiPageInsetConfig } from "./page-inset";
+import { PHI_SURFACE_CARD } from "./surface-presets";
 
 /* A Page as the rule wants it, and one step off it per test. */
 
@@ -17,12 +20,23 @@ function layout(id: number, parent: number | null, typeKey: string, config: Reco
 
 const PUBLIC = resolvePhiCmsAreaMask("public");
 
-function page(overrides: { content?: Record<string, unknown>; nodes?: unknown[]; hero?: boolean; areaMask?: number } = {}) {
+function form(parentLayoutNodeId: number, config: Record<string, unknown> = {}) {
+  return { id: 8, label: "Page Form", widgetType: PhiCmsWidgetType.Form, parentLayoutNodeId, config };
+}
+
+function page(overrides: {
+  content?: Record<string, unknown>;
+  nodes?: unknown[];
+  widgets?: unknown[];
+  overlays?: unknown[];
+  hero?: boolean;
+  areaMask?: number;
+} = {}) {
   const areaMask = overrides.areaMask ?? PUBLIC;
   return {
     page: { areaMask } as never,
-    overlays: [],
-    contentWidgets: [],
+    overlays: overrides.overlays ?? [],
+    contentWidgets: overrides.widgets ?? [],
     regions: [
       ...(overrides.hero ? [{ id: -2, regionType: PhiCmsRegionType.Hero, rootLayoutNodeId: 10, config: {} }] : []),
       { id: -1, regionType: PhiCmsRegionType.Content, rootLayoutNodeId: 1,
@@ -41,6 +55,81 @@ function page(overrides: { content?: Record<string, unknown>; nodes?: unknown[];
 describe("checkPhiPagePresetLayout", () => {
   it("passes a Page built by the rule", () => {
     expect(checkPhiPagePresetLayout(page())).toEqual([]);
+  });
+
+  it.each([undefined, null, {}, { title: "Heading alone" }, { presentation: "transparent" }])(
+    "requires a Form card in a bare Page Layout when card config is %j",
+    (card) => {
+      const findings = checkPhiPagePresetLayout(page({ widgets: [form(2, { card })] }));
+      expect(findings).toEqual([{ node: "Page Form", message: expect.stringContaining('presentation: "wash"') }]);
+    },
+  );
+
+  it.each(["wash", "panel", "card"])("accepts a Form's own %s card", (presentation) => {
+    expect(checkPhiPagePresetLayout(page({ widgets: [form(2, { card: { presentation } })] }))).toEqual([]);
+  });
+
+  it("looks through nested Layouts to the Form's Surface ancestor", () => {
+    expect(checkPhiPagePresetLayout(page({
+      nodes: [layout(5, 3, "flex-vertical", {})],
+      widgets: [form(5)],
+    }))).toEqual([]);
+    const findings = checkPhiPagePresetLayout(page({
+      nodes: [layout(5, 2, "flex-vertical", { surface: {} })],
+      widgets: [form(5)],
+    }));
+    expect(findings.map(({ node }) => node)).toEqual(["Page Form"]);
+  });
+
+  it("finds a bare Form even when another Form on the Page has a Surface", () => {
+    const findings = checkPhiPagePresetLayout(page({
+      widgets: [form(3), { ...form(2), id: 9, label: "Bare Form" }],
+    }));
+    expect(findings.map(({ node }) => node)).toEqual(["Bare Form"]);
+  });
+
+  it("only follows ancestors that lead to a Page Region", () => {
+    expect(checkPhiPagePresetLayout(page({
+      nodes: [layout(5, 6, "flex-vertical", {}), layout(6, 5, "flex-vertical", {})],
+      widgets: [form(5), { ...form(99), id: 9 }],
+    }))).toEqual([]);
+  });
+
+  it("accepts a Region Surface surrounding the Form", () => {
+    expect(checkPhiPagePresetLayout(page({ content: { surface: CARD }, widgets: [form(2)] }))).toEqual([]);
+  });
+
+  it("accepts the Surface of a Split Card half, as on the public Login Page", () => {
+    const splitCard = (config: Record<string, unknown>) => ({
+      id: 5, parentLayoutNodeId: 2, config, label: "split card",
+      widgetType: PhiCmsLayoutType.SplitCard,
+    });
+    const check = (config: Record<string, unknown>) => checkPhiPagePresetLayout(page({
+      nodes: [splitCard(config), layout(6, 5, "flex-vertical", {})],
+      widgets: [form(6)],
+    }));
+    expect(check({ surface: PHI_SURFACE_CARD })).toEqual([]);
+    expect(check({}).map(({ node }) => node)).toEqual(["Page Form"]);
+  });
+
+  it.each(["headerLayoutNodeId", "bodyLayoutNodeId", "footerLayoutNodeId"])(
+    "leaves Forms nested under an Overlay's %s to the Overlay",
+    (root) => {
+      expect(checkPhiPagePresetLayout(page({
+        nodes: [layout(5, null, "flex-vertical", {}), layout(6, 5, "flex-vertical", {})],
+        widgets: [form(6)],
+        overlays: [{ [root]: 5 }],
+      }))).toEqual([]);
+    },
+  );
+
+  it("only checks the Core Form Widget type", () => {
+    expect(checkPhiPagePresetLayout(page({
+      widgets: [
+        { ...form(2), widgetType: PhiCmsWidgetType.Card },
+        { ...form(2), widgetType: "@example/widgets/form" },
+      ],
+    }))).toEqual([]);
   });
 
   it("wants the Theme's Page inset on the content Region, all four sides", () => {

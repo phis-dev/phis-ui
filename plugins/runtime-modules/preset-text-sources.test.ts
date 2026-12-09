@@ -68,6 +68,7 @@ import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "./catalog";
 import { resolvePhiCmsDescriptorCatalog } from "./descriptor-compiler";
 import { resolvePhiCmsAreaMask, type PhiCmsAreaKey } from "../../constants/cms-areas";
 import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
+import { checkPhiPagePresetFormSurfaces } from "../../helpers/page-layout-check";
 import { createPhiModuleMediaResolver } from "../../helpers/module-media";
 import { checkPhiPresetForms, checkPhiPresetTables, checkPhiPresetTextSources } from "../../module-page-check";
 import type { PhiBlockRuntime } from "../../types";
@@ -259,6 +260,11 @@ async function collectProblems(
 }
 
 describe("phis-ui's Presets", () => {
+  it("give every bare Page Form its own Surface", async () => {
+    const problems = await collectProblems(checkPhiPagePresetFormSurfaces);
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
   it("say of every Widget with text whose words it holds", async () => {
     const problems = await collectProblems(checkPhiPresetTextSources);
     expect(problems, problems.join("\n")).toEqual([]);

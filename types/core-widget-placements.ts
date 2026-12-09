@@ -368,8 +368,8 @@ export type PhiCmsFormWidgetSuccessText =
 export type PhiCmsFormWidgetCardConfig = {
   /**
    * `card` is a box on a Page of its own; `panel` is the same box at the inset of chrome -- a Settings
-   * section; `wash` is the quietest filling the Theme has with no frame at all, for a Form that already
-   * stands on a container and only needs its fields set off from it.
+   * section; `wash` is the quietest filling the Theme has and draws no frame. It is the minimum box
+   * for a bare Form Widget in a Page preset.
    */
   presentation: "card" | "panel" | "wash";
   /** A heading in a bar above the fields, already translated by whoever placed the Form. */

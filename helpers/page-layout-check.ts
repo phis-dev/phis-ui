@@ -1,5 +1,6 @@
+import { readPhiFormWidgetCardConfig } from "../components/forms/form-widget-card-config";
+import { PhiCmsWidgetType } from "../constants/cms-widget-types";
 import { PhiCmsRegionType } from "../constants/phi-cms";
-
 import { PHI_LAYOUT_GAP, PHI_PAGE, PHI_SPACE } from "../theme/antd-css-var-contract";
 import { resolvePhiPageInset } from "./page-inset";
 import type { PhiCmsLayoutNode, PhiResolvedCmsPageTree } from "../types/cms";
@@ -28,7 +29,8 @@ import { readPhiSurface } from "../types/surface";
  * It reads the stated config only and resolves nothing: a distance is a step of `PHI_SPACE` or nothing, and
  * a Layout's config is one its own parser takes -- a Grid of five columns is refused, for the Grid takes 1,
  * 2, 3, 4 or 6, and on a live page a Layout whose config is refused is left out without a message. Widget
- * configs are not parsed here; their parsers live with the Widgets.
+ * configs are left to their own parsers. The Form card reader also tells the check whether a Form
+ * would draw its card.
  */
 
 export type PhiPageLayoutFinding = {
@@ -91,6 +93,43 @@ function hasPadding(config: Record<string, unknown>) {
   return PADDING_KEYS.some((key) => {
     const step = stepOf(config[key]);
     return config[key] != null && step !== "none";
+  });
+}
+
+/** The Form Surface rule, also checked across the first-party preset catalog. */
+export function checkPhiPagePresetFormSurfaces(tree: PhiResolvedCmsPageTree): PhiPageLayoutFinding[] {
+  const byId = new Map(tree.layoutNodes.map((node) => [node.id, node]));
+  const regionsByRoot = new Map(tree.regions.map((region) => [region.rootLayoutNodeId, region]));
+  const overlayRoots = new Set(tree.overlays.flatMap((overlay) => [
+    overlay.headerLayoutNodeId,
+    overlay.bodyLayoutNodeId,
+    overlay.footerLayoutNodeId,
+  ]));
+
+  // A Form drawn within a Card body has no separate CMS Widget node in this tree.
+  return tree.contentWidgets.flatMap((widget) => {
+    if (widget.widgetType !== PhiCmsWidgetType.Form || readPhiFormWidgetCardConfig(widget.config?.card)) return [];
+
+    const visited = new Set<PhiCmsLayoutNode["id"]>();
+    let layoutId: PhiCmsLayoutNode["parentLayoutNodeId"] = widget.parentLayoutNodeId;
+    while (layoutId != null && !visited.has(layoutId)) {
+      const layout = byId.get(layoutId);
+      if (!layout) return [];
+      if (overlayRoots.has(layout.id) || readPhiSurface(layout.config?.surface)) return [];
+
+      const region = regionsByRoot.get(layout.id);
+      if (region) {
+        if (readPhiSurface(region.config.surface)) return [];
+        return [{
+          node: nameOf(widget),
+          message: "A Form Widget in a Page Layout needs a Surface ancestor or its own `card` with at least `presentation: \"wash\"`.",
+        }];
+      }
+
+      visited.add(layout.id);
+      layoutId = layout.parentLayoutNodeId;
+    }
+    return [];
   });
 }
 
@@ -212,5 +251,5 @@ export function checkPhiPagePresetLayout(tree: PhiResolvedCmsPageTree): PhiPageL
     }
   }
 
-  return findings;
+  return [...findings, ...checkPhiPagePresetFormSurfaces(tree)];
 }

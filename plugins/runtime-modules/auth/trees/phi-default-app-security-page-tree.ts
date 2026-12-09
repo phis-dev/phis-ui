@@ -60,6 +60,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
           nodeKey: "widgetPassword",
           formId: PHI_SHARED_FORM_IDS.profilePassword,
           label: labels.password,
+          configOverrides: { card: { presentation: "wash" } },
         }],
       },
       {
@@ -77,6 +78,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
           nodeKey: "widgetEmail",
           formId: PHI_SHARED_FORM_IDS.profileEmail,
           label: labels.email,
+          configOverrides: { card: { presentation: "wash" } },
         }],
       },
       {
@@ -107,7 +109,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
               borders: true,
               layout: { mode: "auto", overflowX: "auto" },
               columns: [
-                { key: "userAgent", fieldKey: "userAgent", title: labels.sessionsTable.columns.device, ellipsis: true, sizing: { mode: "fill", minWidth: 200 } },
+                { key: "userAgent", fieldKey: "userAgent", title: labels.sessionsTable.columns.device, sizing: { mode: "fill", minWidth: 200 } },
                 { key: "ipAddress", fieldKey: "ipAddress", title: labels.sessionsTable.columns.ip, sizing: { mode: "content" } },
                 { key: "createdAt", fieldKey: "createdAt", title: labels.sessionsTable.columns.signedIn, renderer: "datetime", sizing: { mode: "content" } },
                 { key: "lastSeenAt", fieldKey: "lastSeenAt", title: labels.sessionsTable.columns.lastActive, renderer: "datetime", sizing: { mode: "content" } },

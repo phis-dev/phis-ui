@@ -17,7 +17,6 @@ export const PHI_APP_GROUPS_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(ap
   "widgetMyGroupsTable",
   "widgetMembersTable",
   "widgetMembershipForm",
-  "widgetMembershipCommands",
   "widgetInvitationsTable",
   "widgetInviteForm",
   "widgetInviteCommands",

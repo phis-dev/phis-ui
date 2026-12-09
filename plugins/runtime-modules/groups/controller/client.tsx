@@ -187,11 +187,9 @@ function PhiGroupsControllerView({
       return;
     }
     if (signal.channel === "command") {
-      // The Forms are submitted from outside, so a toolbar asks and this carries it to the right one.
+      // The create Form is submitted from outside, so a toolbar asks and this carries it on.
       if (signal.value === "save") {
         emitCapability("createSubmit", null, signal.correlationId);
-      } else if (signal.value === "saveMembership") {
-        emitCapability("membershipSubmit", null, signal.correlationId);
       }
       return;
     }

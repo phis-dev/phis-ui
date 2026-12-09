@@ -12,6 +12,7 @@ import {
 import { isPhiFormId, normalizePhiFormId, type PhiFormId } from "../../types/form-id";
 import { readPhiSignalRouteSet } from "../../types/signals";
 import { readPhiFormWidgetTitleFromRecord, type PhiFormWidgetTitleFromRecord } from "./form-record-title";
+import { readPhiFormWidgetCardConfig } from "./form-widget-card-config";
 import { readPhiFormWidgetSuccessText } from "./form-success-text";
 import {
   readRenderableBlockConfig,
@@ -149,14 +150,6 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
 
   const execution = readRecord(rawConfig.execution);
 
-  const card = readRecord(rawConfig.card);
-  const cardPresentation =
-    card.presentation === "card" || card.presentation === "panel" || card.presentation === "wash"
-      ? card.presentation
-      : null;
-  const cardPadding = typeof card.padding === "number" || typeof card.padding === "string"
-    ? card.padding
-    : null;
   const maxFormWidth = readPhiFormWidgetMaxFormWidth(rawConfig.maxFormWidth);
   const feedback = readRecord(rawConfig.feedback);
   const feedbackSuccessText = readPhiFormWidgetSuccessText(feedback.successText);
@@ -176,15 +169,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
      * Widget that resolved the Form knows, so it is answered there and never left open.
      */
     maxFormWidth,
-    /*
-     * No box unless one is named, and the name is read rather than the block's presence: an author who
-     * takes the box off again leaves an empty `card` behind, and an empty block is not a box.
-     */
-    card: cardPresentation == null ? null : {
-      presentation: cardPresentation,
-      title: typeof card.title === "string" && card.title.trim() ? card.title.trim() : null,
-      padding: cardPadding,
-    },
+    card: readPhiFormWidgetCardConfig(rawConfig.card),
     ...(controlSize ? { controlSize } : {}),
     // Absent means silent, so a Form that says nothing about feedback keeps reporting where it stands.
     feedback: rawConfig.feedback == null ? null : {
