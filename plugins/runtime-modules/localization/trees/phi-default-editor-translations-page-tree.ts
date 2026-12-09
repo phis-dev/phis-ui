@@ -182,19 +182,27 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
             columns: [
-              { key: "source", fieldKey: "source", title: widgetLabels.columns.source, sizing: { mode: "content", minWidth: 320, maxWidth: 480 } },
-              { key: "sourceContext", fieldKey: "sourceContext", title: widgetLabels.columns.context, renderer: "code", sizing: { mode: "content", minWidth: 144 } },
+              {
+                key: "source",
+                fieldKey: "source",
+                title: widgetLabels.columns.source,
+                sortable: true,
+                sizing: { mode: "content", minWidth: 320, maxWidth: 480 },
+                // The context under the text; none, no second line.
+                secondary: { fieldKey: "sourceContext" },
+              },
               {
                 key: "status",
                 fieldKey: "status",
                 title: widgetLabels.columns.status,
                 renderer: "badge",
+                sortable: true,
                 valueMap: { missing: widgetLabels.rowStatus.missing, translated: widgetLabels.rowStatus.translated },
                 sizing: { mode: "content", minWidth: 104 },
               },
-              { key: "translation", fieldKey: "translation", title: widgetLabels.columns.translation, sizing: { mode: "fill", minWidth: 480 } },
-              { key: "createdAt", fieldKey: "createdAt", title: widgetLabels.columns.created, renderer: "datetime", sizing: { mode: "content", minWidth: 168 } },
-              { key: "updatedAt", fieldKey: "updatedAt", title: widgetLabels.columns.updated, renderer: "datetime", sizing: { mode: "content", minWidth: 168 } },
+              { key: "translation", fieldKey: "translation", title: widgetLabels.columns.translation, sortable: true, sizing: { mode: "fill", minWidth: 480 } },
+              { key: "createdAt", fieldKey: "createdAt", title: widgetLabels.columns.created, renderer: "datetime", sortable: true, sizing: { mode: "content", minWidth: 168 } },
+              { key: "updatedAt", fieldKey: "updatedAt", title: widgetLabels.columns.updated, renderer: "datetime", sortable: true, sizing: { mode: "content", minWidth: 168 }, secondary: { fieldKey: "lastUsedOn", renderer: "date" } },
             ],
             emptyState: { title: widgetLabels.empty.title, description: widgetLabels.empty.text },
             footer: {
@@ -233,7 +241,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
               },
             ],
             pagination: { enabled: true, pageSize: 25, pageSizes: [25, 50, 100] },
-            sorting: { mode: "none" },
+            sorting: { mode: "single" },
             tools: { mode: "self-contained", reset: true, reload: true },
             actions: {
               row: [

@@ -162,18 +162,21 @@ export async function buildPhiDefaultAdminLocalesPageTree({
                 fieldKey: "source",
                 title: widgetLabels.columns.source,
                 sticky: "left",
+                sortable: true,
                 sizing: { mode: "content", maxWidth: "30%" },
+                // The context under the text; none, no second line.
+                secondary: { fieldKey: "sourceContext" },
               },
-              { key: "sourceContext", fieldKey: "sourceContext", title: widgetLabels.columns.context, renderer: "badge", sizing: { mode: "content" } },
               {
                 key: "translation",
                 fieldKey: "translation",
                 title: widgetLabels.columns.translation,
+                sortable: true,
                 sizing: { mode: "fill", minWidth: 320 },
                 // A translation is as long as its source: several lines, wrapped, not one cut-off row.
                 editor: { control: "textarea" },
               },
-              { key: "updatedAt", fieldKey: "updatedAt", title: widgetLabels.columns.updated, renderer: "datetime", sizing: { mode: "content" } },
+              { key: "updatedAt", fieldKey: "updatedAt", title: widgetLabels.columns.updated, renderer: "datetime", sortable: true, sizing: { mode: "content" }, secondary: { fieldKey: "lastUsedOn", renderer: "date" } },
             ],
             emptyState: { title: widgetLabels.empty.title, description: widgetLabels.empty.text },
             controlSize: "small",
@@ -203,7 +206,7 @@ export async function buildPhiDefaultAdminLocalesPageTree({
               optionsProvider: { providerKey: PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS.adminSiteLocales },
             }],
             pagination: { enabled: true, pageSize: 25, pageSizes: [25, 50, 100] },
-            sorting: { mode: "none" },
+            sorting: { mode: "single" },
             rowSelection: {
               mode: "multiple",
               preserveSelectedRowIdentities: false,

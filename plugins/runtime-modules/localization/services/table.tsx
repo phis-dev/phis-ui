@@ -51,6 +51,12 @@ function buildQueryParams(query: PhiTableQuery) {
   const params = buildPhiTablePageParams(query);
   const search = query.search?.trim() ?? "";
   if (search) params.set("search", search);
+  // The route's own parameters, as the users list's (`sortKey`, `sortOrder=ascend|descend`).
+  const sort = query.sorts?.[0];
+  if (sort) {
+    params.set("sortKey", sort.key);
+    params.set("sortOrder", sort.direction === "descending" ? "descend" : "ascend");
+  }
   return params;
 }
 
@@ -67,13 +73,7 @@ async function loadSiteTranslations({
   );
   const translations = isPhiRecord(result?.translations) ? result.translations : {};
   const selectedLocale = typeof result?.selectedLocale === "string" ? result.selectedLocale : "";
-  const rows = readPhiTableRows(translations.rows).map((row) => ({
-    ...row,
-    sourceContext:
-      typeof row.sourceContext === "string" && row.sourceContext.trim()
-        ? row.sourceContext
-        : "default",
-  }));
+  const rows = readPhiTableRows(translations.rows);
   return {
     rows,
     total: typeof translations.total === "number" ? translations.total : undefined,

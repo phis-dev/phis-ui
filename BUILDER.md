@@ -359,6 +359,11 @@ writes through the Site route `/api/site/editor/translations` (`GET`, `PATCH`, `
 contract belongs to `@phis/server` ([phis-server docs/API.md](https://github.com/phis-dev/phis-server/blob/main/docs/API.md)). Source messages
 are never created here; they are collected by normal rendering and content extraction.
 
+Both translation Tables (`siteTranslations`, `editorTranslations`) show the message's context as the
+second line under the Source text (no context, no second line) and the day the message was last read as
+the second line under Updated (`lastUsedOn`); their columns sort on the Core, the Provider sending the
+primary sort as `sortKey` and `sortOrder=ascend|descend`, as the users list does.
+
 ### Builder drag and drop contract
 
 Builder DnD uses the shared semantic drag and drop contract in
