@@ -3,6 +3,7 @@ export type PhiBuilderRevisionsWidgetLabels = {
   scopeLabel: string;
   kindOptions: {
     area: string;
+    modules: string;
     page: string;
     navigation: string;
     theme: string;
@@ -92,6 +93,7 @@ export const PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS: PhiBuilderRevisionsWid
   scopeLabel: "Scope",
   kindOptions: {
     area: "Area",
+    modules: "Modules",
     page: "Page",
     navigation: "Navigation",
     theme: "Theme",

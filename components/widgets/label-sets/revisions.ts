@@ -14,6 +14,7 @@ const PHI_BUILDER_REVISIONS_WIDGET_LABEL_SET = definePhiLabelSet({
     kind_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindLabel,
     scope_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.scopeLabel,
     kind_area: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindOptions.area,
+    kind_modules: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindOptions.modules,
     kind_page: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindOptions.page,
     kind_navigation: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindOptions.navigation,
     kind_theme: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.kindOptions.theme,
@@ -90,6 +91,7 @@ export async function getPhiBuilderRevisionsWidgetLabels(options: PhiGlobalTrans
     scopeLabel: labels.scope_label,
     kindOptions: {
       area: labels.kind_area,
+      modules: labels.kind_modules,
       page: labels.kind_page,
       navigation: labels.kind_navigation,
       theme: labels.kind_theme,

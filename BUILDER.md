@@ -213,9 +213,12 @@ The Modules workspace edits each Area's Module selection, which is stored apart 
 Modules revision of the Area (`POST /api/site/cms/area/modules` with `{ area, draft?, config: { modules
 } }`, published by `POST /api/site/cms/area/modules/publish` with `{ area, revisionId? }`). It names no
 shell identity and never writes or freezes a structure, so an Area that only had its Modules saved keeps
-running on its code-owned shell and the next shell preset still reaches it. In Revisions, an Area's
-history lists both kinds; a Modules revision has no `sourcePreset`, is restored into the Module draft, and
-never carries "Preset update available".
+running on its code-owned shell and the next shell preset still reaches it. In Revisions, the two
+are separate kinds: `area` lists the structure revisions and `modules` the Module selections, each marked
+published and draft against its own pointers. Every row names its `kind`, and a restore or delete names
+the same kind (`GET/DELETE /api/site/cms/revisions`, `POST .../restore`, with `kind=modules` and `area`). A
+Modules revision has no `sourcePreset`, is restored into the Module draft, and never carries "Preset update
+available"; its Review opens as an Area revision (`reviewKind=area`).
 
 The Modules table refuses to switch on a second Module that brings an Area's shell, naming the Module
 that holds it (`shell-provider-taken`). Switching on one over a structure the Area stores for another
@@ -289,8 +292,8 @@ The builder must not assume that every navigation item resolves to a page path.
 Scope rules:
 
 - revision scope is selected by `revisionKind`
-- supported kinds are `area`, `page`, `navigation`, and `theme`
-- `area` scope uses the current builder area
+- supported kinds are `area` (the structure), `modules` (the Area's Module selection), `page`, `navigation`, and `theme`
+- `area` and `modules` scope use the current builder area; the Modules select offers that Area alone
 - `page` scope resolves to a CMS storage path, not a navigation item
 - `navigation` scope resolves to a navigation key
 - `theme` scope resolves to a theme key; the Site Theme uses `default`
@@ -315,7 +318,7 @@ to it, and replacing the address with itself fetched the Page again and started 
 After a successful clear or restore, the Builder discards the affected Shell or Page's cached draft and
 undo history. Shells and Pages load that context from the server when opened again.
 The Revisions Controller names that context in its `draftStatus` broadcast: `area` alone is the Shell,
-`area` with `pageKey` one Page, `area` with `areaModules` the Module selection. A Page is found in the
+`area` with `pageKey` one Page, `area` with `areaModules` the Module selection (a `modules` scope). A Page is found in the
 Area's page catalog by its storage path, a Module's Page -- whose scope has no path -- by its preset
 identity (`findPhiBuilderPageKeyFromPresetSource`); a Page scope that names no Page of the catalog names
 no context, never the Shell (`resolvePhiRevisionsDraftContextTarget`). For a Page, the Builder also reads

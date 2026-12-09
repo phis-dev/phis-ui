@@ -32,6 +32,7 @@ import {
   resolvePhiBuilderPageKeyFromCatalogPath,
 } from "../../../../helpers/cms-page-catalog";
 import {
+  normalizePhiBuilderRevisionsKindSearchParam,
   PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM,
   PHI_BUILDER_THEME_KEY_SEARCH_PARAM,
 } from "../../../../helpers/cms-scope-search-params";
@@ -72,15 +73,13 @@ function readPresetSource(value: unknown): PhiCmsPresetSource | null {
 }
 
 function readRevisionScope(value: unknown): PhiBuilderRevisionScope | null {
-  if (!isPhiRecord(value) ||
-    (value.kind !== "area" && value.kind !== "page" && value.kind !== "navigation" && value.kind !== "theme") ||
-    !isPhiCmsAreaKey(value.area)
-  ) {
+  const kind = normalizePhiBuilderRevisionsKindSearchParam(value && isPhiRecord(value) ? value.kind : null);
+  if (!isPhiRecord(value) || !kind || !isPhiCmsAreaKey(value.area)) {
     return null;
   }
   const sourcePreset = readPresetSource(value.sourcePreset);
   return {
-    kind: value.kind,
+    kind,
     area: value.area,
     path: typeof value.path === "string" ? value.path : null,
     navKey: typeof value.navKey === "string" ? value.navKey : null,
@@ -113,7 +112,7 @@ function readParams(value: unknown): RevisionsTableParams | null {
     const { kind, scopeKey: configuredScopeKey } = binding;
     const state = getPhiWorkspaceCatalogSnapshot();
     const search = new URLSearchParams(window.location.search);
-    const scopeArea = kind === "area" ? configuredScopeKey as PhiBuilderAreaKey : binding.area;
+    const scopeArea = kind === "area" || kind === "modules" ? configuredScopeKey as PhiBuilderAreaKey : binding.area;
     const pages = resolvePhiBuilderActivePageCatalog(
       scopeArea,
       state.modulePresetPagesByArea,
@@ -487,7 +486,8 @@ function buildRevisionReviewHref(
   row: PhiBuilderRevisionHistoryRow,
 ) {
   const search = new URLSearchParams({
-    reviewKind: params.scope.kind,
+    // The review route reads an Area's Module selection as an Area revision.
+    reviewKind: params.scope.kind === "modules" ? "area" : params.scope.kind,
     reviewRevision: String(row.revisionId),
     reviewArea: params.scope.area,
     reviewPage: params.reviewPagePath,
@@ -506,23 +506,13 @@ function buildTableData(
   result: PhiBuilderRevisionHistoryResponse,
 ): PhiTableProviderQueryResult {
   const rows = result.rows.map((row, index) => {
-    /*
-     * An Area's history holds its structure revisions and its Modules revisions side by side. A Modules
-     * revision names no preset (`sourcePreset` null) and is published or drafted by its own pointers,
-     * which the row states; `current` speaks of the structure only, so it says nothing about such a row.
-     */
-    const isAreaModulesRevision = params.scope.kind === "area" && !row.sourcePreset;
-    const isPublished =
-      row.isPublished || (!isAreaModulesRevision && result.current.publishedRevisionId === row.revisionId);
+    // The server lists one kind at a time and marks each row against that kind's own pointers. Only
+    // a history without any Working Draft shows its newest row as the open one; a Module selection
+    // with no draft open has none.
+    const isPublished = row.isPublished;
     const isWorkingDraft =
       row.isWorkingDraft ||
-      (!isAreaModulesRevision && result.current.workingDraftRevisionId === row.revisionId) ||
-      (
-        !isAreaModulesRevision &&
-        result.current.workingDraftRevisionId == null &&
-        index === 0 &&
-        !isPublished
-      );
+      (row.kind !== "modules" && result.current.workingDraftRevisionId == null && index === 0 && !isPublished);
     const revisionTags = [
       `#${row.revisionId}`,
       ...(isPublished ? [params.labels.publishedLabel] : []),
@@ -633,9 +623,6 @@ async function mutateRevision(request: PhiTableProviderMutationRequest) {
       revisionId,
       restoredRevisionId: result.revisionId,
       scope: params.scope,
-      areaModules: params.scope.kind === "area" && current.rows.some(
-        (row) => row.revisionId === revisionId && !row.sourcePreset,
-      ),
     };
   } else if (request.actionKey === "delete") {
     const revisionId = readRevisionId(request.rowIdentity);

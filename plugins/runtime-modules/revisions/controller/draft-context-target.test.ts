@@ -44,7 +44,7 @@ describe("the Builder context a revision action replaced", () => {
   it("finds a Module Page by its preset identity, its scope carrying no path", () => {
     const scope = resolvePhiBuilderRevisionScope("page", "app", "m-shop-orders", pagesOf("app"), "");
     expect(scope.path).toBeNull();
-    expect(resolvePhiRevisionsDraftContextTarget(scope, false, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget(scope, catalog))
       .toEqual({ area: "app", pageKey: "m-shop-orders" });
   });
 
@@ -63,21 +63,22 @@ describe("the Builder context a revision action replaced", () => {
       },
     };
     const scope = { kind: "page", area: "app", path: null, sourcePreset: { ...ordersSource } };
-    expect(resolvePhiRevisionsDraftContextTarget(scope, false, moved))
+    expect(resolvePhiRevisionsDraftContextTarget(scope, moved))
       .toEqual({ area: "app", pageKey: "m-shop-orders" });
   });
 
   it("finds the Site's own Page by its storage path", () => {
     const scope = resolvePhiBuilderRevisionScope("page", "public", "about", pagesOf("public"), "");
     expect(scope.path).toBe("/about");
-    expect(resolvePhiRevisionsDraftContextTarget(scope, false, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget(scope, catalog))
       .toEqual({ area: "public", pageKey: "about" });
   });
 
   it("names the Shell for an Area scope, and the Module selection for a Modules revision", () => {
     const scope = resolvePhiBuilderRevisionScope("area", "app", "", [], "", "default", ordersSource);
-    expect(resolvePhiRevisionsDraftContextTarget(scope, false, catalog)).toEqual({ area: "app" });
-    expect(resolvePhiRevisionsDraftContextTarget(scope, true, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget(scope, catalog)).toEqual({ area: "app" });
+    const modules = resolvePhiBuilderRevisionScope("modules", "app", "", [], "");
+    expect(resolvePhiRevisionsDraftContextTarget(modules, catalog))
       .toEqual({ area: "app", areaModules: true });
   });
 
@@ -88,15 +89,15 @@ describe("the Builder context a revision action replaced", () => {
       path: null,
       sourcePreset: { ownerModuleId: "@phis/shop", presetKey: "gone", sourcePresetVersion: 1 },
     };
-    expect(resolvePhiRevisionsDraftContextTarget(unknown, false, catalog)).toBeNull();
-    expect(resolvePhiRevisionsDraftContextTarget({ kind: "page", area: "app", path: null }, false, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget(unknown, catalog)).toBeNull();
+    expect(resolvePhiRevisionsDraftContextTarget({ kind: "page", area: "app", path: null }, catalog))
       .toBeNull();
   });
 
   it("names nothing for a Navigation or Theme scope", () => {
-    expect(resolvePhiRevisionsDraftContextTarget({ kind: "navigation", area: "public", navKey: "header" }, false, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget({ kind: "navigation", area: "public", navKey: "header" }, catalog))
       .toBeNull();
-    expect(resolvePhiRevisionsDraftContextTarget({ kind: "theme", area: "public", themeKey: "default" }, false, catalog))
+    expect(resolvePhiRevisionsDraftContextTarget({ kind: "theme", area: "public", themeKey: "default" }, catalog))
       .toBeNull();
   });
 });

@@ -37,7 +37,7 @@ export function normalizePhiBuilderRuntimeModuleIdsSearchParam(
   }
 }
 
-/** What a revision can be the revision of -- the one list the review route and the Revisions page read. */
+/** What a revision can be the revision of, as the review route reads it. */
 export const PHI_CMS_REVIEW_KINDS = ["area", "page", "navigation", "theme"] as const;
 export type PhiCmsReviewKind = (typeof PHI_CMS_REVIEW_KINDS)[number];
 
@@ -45,6 +45,15 @@ export function isPhiCmsReviewKind(value: unknown): value is PhiCmsReviewKind {
   return (PHI_CMS_REVIEW_KINDS as readonly unknown[]).includes(value);
 }
 
-export function normalizePhiBuilderRevisionsKindSearchParam(value: unknown): PhiCmsReviewKind | null {
-  return isPhiCmsReviewKind(value) ? value : null;
+/**
+ * What the Revisions page lists the history of. An Area's Module selection is a history of its own,
+ * beside the Area's structure, though both are Area revisions to the review route.
+ */
+export const PHI_BUILDER_REVISION_KINDS = ["area", "modules", "page", "navigation", "theme"] as const;
+export type PhiBuilderRevisionKind = (typeof PHI_BUILDER_REVISION_KINDS)[number];
+
+export function normalizePhiBuilderRevisionsKindSearchParam(value: unknown): PhiBuilderRevisionKind | null {
+  return (PHI_BUILDER_REVISION_KINDS as readonly unknown[]).includes(value)
+    ? value as PhiBuilderRevisionKind
+    : null;
 }

@@ -93,3 +93,16 @@ describe("the binding a Revisions Table request carries", () => {
     expect(readPhiRevisionsTableBinding({ area: "app", kind: "area", scopeKey: "/phis/ui/dashboard" })).toBeNull();
   });
 });
+
+describe("the Module selection as a kind of its own", () => {
+  it("takes the Area as its scope, as the Area's structure does", () => {
+    expect(readPhiRevisionsTableBinding({ area: "app", kind: "modules", scopeKey: "app" }))
+      .toEqual({ area: "app", kind: "modules", scopeKey: "app" });
+    expect(readPhiRevisionsTableBinding({ area: "app", kind: "modules", scopeKey: "/page" })).toBeNull();
+  });
+
+  it("is read from the address, and resolves to the open Area", () => {
+    expect(resolvePhiRevisionsControllerBinding(catalog(), at("phiBuilderArea=app&revisionKind=modules")))
+      .toEqual({ area: "app", kind: "modules", scopeKey: "app" });
+  });
+});

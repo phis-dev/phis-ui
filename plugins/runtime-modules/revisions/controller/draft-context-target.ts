@@ -28,7 +28,6 @@ export type PhiRevisionsDraftContextTarget =
  */
 export function resolvePhiRevisionsDraftContextTarget(
   scope: Readonly<Record<string, unknown>> | null,
-  areaModules: boolean,
   catalog: Pick<PhiWorkspaceCatalogState, "modulePresetPagesByArea" | "customPages" | "persistedPageCatalogByArea">,
 ): PhiRevisionsDraftContextTarget | null {
   const area = scope?.area;
@@ -36,7 +35,10 @@ export function resolvePhiRevisionsDraftContextTarget(
     return null;
   }
   if (scope?.kind === "area") {
-    return areaModules ? { area, areaModules: true } : { area };
+    return { area };
+  }
+  if (scope?.kind === "modules") {
+    return { area, areaModules: true };
   }
   if (scope?.kind !== "page") {
     return null;

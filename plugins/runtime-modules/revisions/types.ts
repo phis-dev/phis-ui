@@ -8,7 +8,9 @@ import {
   parsePhiBuilderNavigationScopeKey,
 } from "../../../helpers/cms-navigation-catalog";
 
-export type PhiBuilderRevisionKind = "area" | "page" | "navigation" | "theme";
+import type { PhiBuilderRevisionKind } from "../../../helpers/cms-scope-search-params";
+
+export type { PhiBuilderRevisionKind };
 
 export type PhiBuilderRevisionScope = {
   kind: PhiBuilderRevisionKind;
@@ -30,6 +32,8 @@ export type PhiBuilderRevisionHistoryRow = {
   message: string | null;
   meta?: Record<string, unknown>;
   sourceRevisionId: number | null;
+  /** What the revision belongs to: `modules` for an Area's Module selection, `area` for its structure. */
+  kind: PhiBuilderRevisionKind;
   isPublished: boolean;
   isWorkingDraft: boolean;
   isDeleted?: boolean;
@@ -96,6 +100,11 @@ export function resolvePhiBuilderRevisionScope(
       themeKey: null,
       sourcePreset: areaPresetSource,
     };
+  }
+
+  // The Module selection belongs to no preset: it is read for the Area whatever structure it runs.
+  if (kind === "modules") {
+    return { kind, area: cmsArea, path: null, navKey: null, themeKey: null, sourcePreset: null };
   }
 
   if (kind === "page") {

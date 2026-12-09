@@ -555,6 +555,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
                   control: "select",
                   optionLabels: [
                     { value: "area", label: revisionsLabels.kindOptions.area },
+                    { value: "modules", label: revisionsLabels.kindOptions.modules },
                     { value: "page", label: revisionsLabels.kindOptions.page },
                     { value: "navigation", label: revisionsLabels.kindOptions.navigation },
                     { value: "theme", label: revisionsLabels.kindOptions.theme },

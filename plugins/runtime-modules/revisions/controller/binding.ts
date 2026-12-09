@@ -10,7 +10,7 @@ import {
   normalizePhiBuilderAreaSearchParam,
   normalizePhiBuilderPageSearchParam,
   normalizePhiBuilderRevisionsKindSearchParam,
-  type PhiCmsReviewKind,
+  type PhiBuilderRevisionKind,
 } from "../../../../helpers/cms-scope-search-params";
 import {
   resolvePhiBuilderActivePageCatalog,
@@ -23,7 +23,7 @@ import { isPhiRecord } from "../../../../helpers/is-record";
 /** The scope the Revisions Controller hands the history Table: the one binding the Table reads by. */
 export type PhiRevisionsTableBinding = {
   area: PhiBuilderAreaKey;
-  kind: PhiCmsReviewKind;
+  kind: PhiBuilderRevisionKind;
   scopeKey: string;
 };
 
@@ -48,7 +48,7 @@ export function isPhiRevisionsCatalogReady(state: CatalogState, search: URLSearc
 }
 
 /** The kind the address names, the Area where it names none. */
-export function readPhiRevisionsAddressKind(search: URLSearchParams): PhiCmsReviewKind {
+export function readPhiRevisionsAddressKind(search: URLSearchParams): PhiBuilderRevisionKind {
   return normalizePhiBuilderRevisionsKindSearchParam(search.get(PHI_BUILDER_REVISIONS_KIND_SEARCH_PARAM)) ?? "area";
 }
 
@@ -84,7 +84,7 @@ export function resolvePhiRevisionsControllerBinding(
         : resolvePhiBuilderRevisionNavScopeKey(state.area, search.get(PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM))
       : kind === "theme"
         ? requestedScope || search.get(PHI_BUILDER_THEME_KEY_SEARCH_PARAM) || "default"
-        : normalizePhiBuilderAreaSearchParam(requestedScope) ?? state.area;
+        : normalizePhiBuilderAreaSearchParam(requestedScope) ?? state.area; // area and modules: the Area itself
   return { area: state.area, kind, scopeKey };
 }
 
@@ -102,7 +102,7 @@ export function readPhiRevisionsTableBinding(params: unknown): PhiRevisionsTable
   const kind = normalizePhiBuilderRevisionsKindSearchParam(params.kind);
   const scopeKey = typeof params.scopeKey === "string" ? params.scopeKey.trim() : "";
   if (!kind || !scopeKey) return null;
-  const fits = kind === "area"
+  const fits = kind === "area" || kind === "modules"
     ? isPhiBuilderAreaKey(scopeKey)
     : kind === "page"
       ? scopeKey.startsWith("/")

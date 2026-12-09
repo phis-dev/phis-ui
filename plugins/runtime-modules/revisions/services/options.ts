@@ -46,7 +46,7 @@ function collectPageOptions(
 function resolveKind(context: PhiControlOptionsProviderContext) {
   const value = readPhiControlOptionsProviderSourceValue(context, "kindParam") ??
     context.sourceConfig?.kind;
-  return value === "page" || value === "navigation" || value === "theme" ? value : "area";
+  return value === "modules" || value === "page" || value === "navigation" || value === "theme" ? value : "area";
 }
 
 function resolveOptions(context: PhiControlOptionsProviderContext): PhiResolvedControlOptions {
@@ -67,6 +67,7 @@ function resolveOptions(context: PhiControlOptionsProviderContext): PhiResolvedC
     return {
       options: [
         { value: "area", label: "Area" },
+        { value: "modules", label: "Modules" },
         { value: "page", label: "Page" },
         { value: "navigation", label: "Navigation" },
         { value: "theme", label: "Theme" },
@@ -81,9 +82,12 @@ function resolveOptions(context: PhiControlOptionsProviderContext): PhiResolvedC
     ? context.sourceConfig.scopeKey
     : null;
   const requestedScope = search.get(PHI_BUILDER_REVISIONS_SCOPE_SEARCH_PARAM);
-  if (kind === "area") {
+  if (kind === "area" || kind === "modules") {
     return {
-      options: [...PHI_BUILDER_AREA_OPTIONS],
+      // The Area's Module selection is the open Area's alone; its scope select offers no other.
+      options: kind === "modules"
+        ? PHI_BUILDER_AREA_OPTIONS.filter((option) => option.value === area)
+        : [...PHI_BUILDER_AREA_OPTIONS],
       value: area,
       valueMode: "authoritative",
     };

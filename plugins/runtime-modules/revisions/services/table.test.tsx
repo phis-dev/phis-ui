@@ -44,6 +44,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       savedByLabel: null,
       message: null,
       sourceRevisionId: null,
+      kind: "area",
       isPublished: true,
       isWorkingDraft: false,
       sourcePreset: shellSource,
@@ -171,5 +172,39 @@ describe("the Builder's Revisions history Table", () => {
       hook.result.current.changeBindingParams({ scopeKey: "/" });
     });
     await waitFor(() => expect(reads()).toHaveLength(2));
+  });
+  it("reads an Area's Module selection as its own kind and marks its rows by the server's word", async () => {
+    const modulesRow = (revisionId: number, flags: { isPublished: boolean; isWorkingDraft: boolean }) => ({
+      revisionId,
+      createdAt: "2026-11-24T10:00:00.000Z",
+      createdByUserId: null,
+      createdByLabel: null,
+      savedAt: null,
+      savedByLabel: null,
+      message: null,
+      sourceRevisionId: null,
+      kind: "modules",
+      sourcePreset: null,
+      ...flags,
+    });
+    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({
+      kind: "modules",
+      scope: { area: "public", path: null, navKey: null, themeKey: null },
+      current: { publishedRevisionId: 3, workingDraftRevisionId: null },
+      rows: [modulesRow(5, { isPublished: false, isWorkingDraft: false }), modulesRow(3, { isPublished: true, isWorkingDraft: false })],
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const hook = renderHook(useHistoryTable, { wrapper });
+    await flush();
+    act(() => {
+      hook.result.current.changeBindingParams({ area: "public", kind: "modules", scopeKey: "public" });
+    });
+    await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(2));
+    // No ownerModuleId/presetKey: the Module selection belongs to no preset.
+    expect(reads()).toEqual(["/api/site/cms/revisions?kind=modules&area=public"]);
+    const [newest, published] = hook.result.current.table.rows as Array<Record<string, unknown>>;
+    // Without a Working Draft the newest Module revision is not taken for one.
+    expect(newest).toMatchObject({ isPublished: false, isWorkingDraft: false, deleteDisabled: false });
+    expect(published).toMatchObject({ isPublished: true, isWorkingDraft: false, deleteDisabled: true });
+    expect((newest.reviewHref as string)).toContain("reviewKind=area");
   });
 });

@@ -167,12 +167,15 @@ function PhiRevisionsControllerMount({
        * Revisions read the Public Area's history first.
        */
       if (
-        readPhiRevisionsAddressKind(search) !== "area" ||
+        (readPhiRevisionsAddressKind(search) !== "area" && readPhiRevisionsAddressKind(search) !== "modules") ||
         !isPhiRevisionsCatalogReady(getPhiWorkspaceCatalogSnapshot(), search)
       ) {
         return;
       }
-      handBinding({ area: signal.value, kind: "area", scopeKey: signal.value }, signal.correlationId);
+      handBinding(
+        { area: signal.value, kind: readPhiRevisionsAddressKind(search) === "modules" ? "modules" : "area", scopeKey: signal.value },
+        signal.correlationId,
+      );
       return;
     }
 
@@ -257,7 +260,7 @@ function PhiRevisionsControllerMount({
         return;
       }
       search.set(PHI_BUILDER_REVISIONS_KIND_SEARCH_PARAM, kind);
-      if (kind === "area") {
+      if (kind === "area" || kind === "modules") {
         search.delete(PHI_BUILDER_REVISIONS_SCOPE_SEARCH_PARAM);
       } else {
         search.set(PHI_BUILDER_REVISIONS_SCOPE_SEARCH_PARAM, scopeKey);
@@ -281,10 +284,9 @@ function PhiRevisionsControllerMount({
       const kind = normalizePhiBuilderRevisionsKindSearchParam(scope?.kind);
       const area = scope?.area;
       if (key === "restore" || key === "resetPage") {
-        const structural = (kind === "area" || kind === "page") && isPhiBuilderAreaKey(area);
+        const structural = (kind === "area" || kind === "modules" || kind === "page") && isPhiBuilderAreaKey(area);
         const target = resolvePhiRevisionsDraftContextTarget(
           scope,
-          action?.areaModules === true,
           getPhiWorkspaceCatalogSnapshot(),
         );
         reportDraftStatus({
