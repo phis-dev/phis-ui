@@ -848,6 +848,30 @@ input.ant-input.ant-input-lg {
 }
 
 /*
+ * A text area's clear button stands on its first line, in every size.
+ *
+ * Ant Design hangs the button from the box's top at `paddingXS`, which is the middle of the first line
+ * only for a text area at the default size: a small one is one small control line tall, so the cross
+ * stood below its line -- visible in an underlined cell editor. The button is given the control line
+ * of its size from the box's top, its cross in the middle. A field that states its own padding inline
+ * (the inline editors) overrides this through the Control.
+ */
+.ant-input-textarea-affix-wrapper.ant-input-affix-wrapper .ant-input-suffix .ant-input-clear-icon {
+  inset-block-start: 0;
+  height: calc(var(--phi-control-height) - 2 * var(--phi-line-width));
+  display: flex;
+  align-items: center;
+}
+
+.ant-input-textarea-affix-wrapper.ant-input-affix-wrapper-sm .ant-input-suffix .ant-input-clear-icon {
+  height: calc(var(--phi-control-height-sm) - 2 * var(--phi-line-width));
+}
+
+.ant-input-textarea-affix-wrapper.ant-input-affix-wrapper-lg .ant-input-suffix .ant-input-clear-icon {
+  height: calc(var(--phi-control-height-lg) - 2 * var(--phi-line-width));
+}
+
+/*
  * A group with addons is a table, and its input is an inline box in an unnamed cell: the line of the table
  * is that box's strut, so it is the field's line too, or the row stays taller than the input in it. An
  * addon is a cell of that row; its own padding would only add to the row.
