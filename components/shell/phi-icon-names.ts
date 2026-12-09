@@ -34,6 +34,7 @@ export const PHI_ANTD_ICON_NAMES: Readonly<Record<string, PhiAntdIconKey>> = {
   "shopping-outlined": "ShoppingOutlined",
   "shopping-cart": "ShoppingCartOutlined",
   "shopping-cart-outlined": "ShoppingCartOutlined",
+  "shop-outlined": "ShopOutlined",
   star: "StarOutlined",
   "star-outlined": "StarOutlined",
   question: "QuestionCircleOutlined",

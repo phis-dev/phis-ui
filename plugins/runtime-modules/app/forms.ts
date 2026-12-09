@@ -103,11 +103,9 @@ const nameDescriptor: PhiFormDescriptor = {
 /**
  * The two numbers beside the name, a Form of their own because Core keeps them behind their own write
  * (`PATCH /api/v1/auth/profile/phone`), which takes both at once: what is sent is what is kept, an empty
- * field clears its number. They are written as the person writes them -- spaces, a leading `+`, an
- * extension -- so the rule is the Core's own length and nothing about the digits; the member picker finds a
- * person by them either way.
+ * field clears its number. The field is the `tel` Control, so a number is sent as E.164 ("+41791234567")
+ * and held to the `tel` rule.
  */
-const PHONE_MAX_LENGTH = 64;
 const phoneDescriptor: PhiFormDescriptor = {
   schemaVersion: 1,
   key: PHI_APP_FORM_IDS.profilePhone,
@@ -119,9 +117,8 @@ const phoneDescriptor: PhiFormDescriptor = {
       label: label("phone", "Business phone"),
       autoComplete: "work tel",
       validation: [{
-        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.maxLength,
-        message: label("tooLong", "At most 64 characters."),
-        config: { max: PHONE_MAX_LENGTH },
+        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.tel,
+        message: label("phoneInvalid", "Enter a telephone number."),
       }],
     },
     {
@@ -130,9 +127,8 @@ const phoneDescriptor: PhiFormDescriptor = {
       label: label("mobile", "Mobile"),
       autoComplete: "mobile tel",
       validation: [{
-        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.maxLength,
-        message: label("tooLong", "At most 64 characters."),
-        config: { max: PHONE_MAX_LENGTH },
+        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.tel,
+        message: label("phoneInvalid", "Enter a telephone number."),
       }],
     },
   ],
@@ -280,7 +276,7 @@ const loadPhoneLabels = createPhiFormLabelSetLoader(
   (labels) => ({
     phone: labels.fields.phone,
     mobile: labels.fields.mobile,
-    tooLong: labels.tooLong,
+    phoneInvalid: labels.phoneInvalid,
     successTitle: labels.feedback.successTitle,
     successText: labels.feedback.successText,
     actions: { submitLabel: labels.submitLabel },

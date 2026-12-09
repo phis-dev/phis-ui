@@ -120,6 +120,7 @@ const PHI_ANTD_ICON_LOADERS = {
   SendOutlined: () => import("@ant-design/icons-svg/es/asn/SendOutlined"),
   SettingOutlined: () => import("@ant-design/icons-svg/es/asn/SettingOutlined"),
   ShareAltOutlined: () => import("@ant-design/icons-svg/es/asn/ShareAltOutlined"),
+  ShopOutlined: () => import("@ant-design/icons-svg/es/asn/ShopOutlined"),
   ShoppingCartOutlined: () => import("@ant-design/icons-svg/es/asn/ShoppingCartOutlined"),
   ShoppingOutlined: () => import("@ant-design/icons-svg/es/asn/ShoppingOutlined"),
   SkinOutlined: () => import("@ant-design/icons-svg/es/asn/SkinOutlined"),

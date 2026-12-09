@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_AUTH_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 const PHI_SECURITY_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_AUTH_RUNTIME_MODULE_IDENTITY, {
@@ -11,7 +11,27 @@ const PHI_SECURITY_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_AUTH_RUNT
     page: "Security",
     password: "Password",
     email: "Email",
-    sessions: "Authenticators and sessions",
+    authenticators: "Authenticator app",
+    authenticators_description: definePhiMessageLabel(
+      "Manage authenticator apps and linked login providers for this site.",
+    ),
+    sessions: "Sessions",
+    sessions_description: definePhiMessageLabel(
+      "Devices and browsers signed in to your account; end one you don't recognise.",
+    ),
+    sessions_table: "Sessions",
+    sessions_column_device: "Device",
+    sessions_column_ip: "IP address",
+    sessions_column_signed_in: "Signed in",
+    sessions_column_last_active: "Last active",
+    sessions_column_current: "This device",
+    sessions_this_device: "This device",
+    sessions_empty: definePhiMessageLabel("No other session is signed in."),
+    sessions_footer: definePhiMessageLabel("%1 signed in"),
+    sessions_end: "End session",
+    sessions_end_title: definePhiMessageLabel("End this session?"),
+    sessions_end_description: definePhiMessageLabel("The device is signed out and has to sign in again."),
+    sessions_cancel: "Cancel",
   },
 });
 
@@ -21,6 +41,26 @@ export async function getPhiSecurityPageLabels(options: PhiGlobalTranslatorOptio
     page: labels.page,
     password: labels.password,
     email: labels.email,
+    authenticators: labels.authenticators,
+    authenticatorsDescription: labels.authenticators_description,
     sessions: labels.sessions,
+    sessionsDescription: labels.sessions_description,
+    sessionsTable: {
+      label: labels.sessions_table,
+      columns: {
+        device: labels.sessions_column_device,
+        ip: labels.sessions_column_ip,
+        signedIn: labels.sessions_column_signed_in,
+        lastActive: labels.sessions_column_last_active,
+        current: labels.sessions_column_current,
+      },
+      thisDevice: labels.sessions_this_device,
+      empty: labels.sessions_empty,
+      footer: labels.sessions_footer,
+      end: labels.sessions_end,
+      endTitle: labels.sessions_end_title,
+      endDescription: labels.sessions_end_description,
+      cancel: labels.sessions_cancel,
+    },
   };
 }

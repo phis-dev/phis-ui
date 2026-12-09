@@ -8,6 +8,7 @@ import { PHI_BILLING_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION } from "../bil
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../billing/client-data-providers";
 import { PHI_COMMON_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST } from "./common-data-providers";
 import { extendPhiRuntimeModuleDataProviderClientManifest } from "../../../components/runtime/runtime-module-data-provider-client-manifest";
+import { PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../auth/client-data-providers";
 import { PHI_DASHBOARD_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../dashboard/client-data-providers";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../groups/client-data-providers";
 import { PHI_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../app/client-data-providers";
@@ -17,6 +18,8 @@ export const PHI_APP_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleDataProviderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
     [
+      // The account's own sessions, on its Security page.
+      ...PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       // The App reads groups too: someone sees which groups they are in and who else is in them.
       ...PHI_DASHBOARD_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_GROUPS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,

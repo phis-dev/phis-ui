@@ -61,7 +61,6 @@ const PHI_PROFILE_PHONE_WIDGET_LABEL_SET = definePhiLabelSet({
     phone_label: "Business phone",
     mobile_label: "Mobile",
     phone_invalid: "Enter a telephone number.",
-    too_long: "At most 64 characters.",
     submit_label: "Save",
     success_title: "Numbers updated",
     success_text: definePhiMessageLabel("Your telephone numbers have been saved."),
@@ -251,7 +250,6 @@ export async function getPhiProfilePhoneWidgetLabels(options: PhiGlobalTranslato
   return {
     fields: { phone: labels.phone_label, mobile: labels.mobile_label },
     phoneInvalid: labels.phone_invalid,
-    tooLong: labels.too_long,
     submitLabel: labels.submit_label,
     feedback: { successTitle: labels.success_title, successText: labels.success_text },
   };

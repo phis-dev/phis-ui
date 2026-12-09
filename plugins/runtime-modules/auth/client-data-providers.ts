@@ -13,3 +13,14 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
         .PhiAuthInstallationsTableProviderClient,
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderClientDefinition[];
+
+/** The account's own sessions are read where the account is: the App, not the Admin. */
+export const PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    loadLive: async () =>
+      (await import("./services/sessions-table"))
+        .PhiAuthSessionsTableProviderClient,
+  },
+] satisfies readonly PhiRuntimeModuleDataProviderClientDefinition[];

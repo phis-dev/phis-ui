@@ -55,4 +55,45 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       },
     ],
   },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Own sessions",
+    description: "The signed-in account's live sessions on this Site (GET /api/auth/account/security); one it does not sit in can be ended.",
+    resources: [
+      {
+        resourceKey: "sessions",
+        title: "Sessions",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "Session", type: "string", required: true },
+          { key: "userAgent", title: "Device", type: "string" },
+          { key: "ipAddress", title: "IP address", type: "string" },
+          { key: "createdAt", title: "Signed in", type: "datetime" },
+          { key: "lastSeenAt", title: "Last active", type: "datetime" },
+          { key: "current", title: "This device", type: "string" },
+          { key: "revocable", title: "Can be ended", type: "boolean" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          {
+            key: "revoke",
+            title: "End session",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+          },
+        ],
+      },
+    ],
+  },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

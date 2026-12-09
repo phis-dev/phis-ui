@@ -1,5 +1,4 @@
 export type PhiAuthSecurityWidgetLabels = {
-  intro: string;
   /** The way out of either confirmation; each answers with the action's own word. */
   confirmCancel: string;
   errors: {
@@ -7,7 +6,6 @@ export type PhiAuthSecurityWidgetLabels = {
     loadFailed: string;
     csrfFailed: string;
     factorRemoveFailed: string;
-    sessionRevokeFailed: string;
   };
   authenticators: {
     title: string;
@@ -23,17 +21,6 @@ export type PhiAuthSecurityWidgetLabels = {
   providers: {
     title: string;
     empty: string;
-  };
-  sessions: {
-    title: string;
-    empty: string;
-    current: string;
-    other: string;
-    noDeviceDetails: string;
-    revoked: string;
-    active: string;
-    revokeConfirm: string;
-    revoke: string;
   };
 };
 

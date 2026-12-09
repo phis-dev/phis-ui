@@ -16,6 +16,7 @@ import type {
   PhiFormProviderKey,
   PhiFormValidationProviderDescriptor,
 } from "../../types/form-descriptor";
+import { isPhiPhoneNumber } from "../../helpers/phone-number";
 import { PhiTextControl } from "../controls/phi-text-control";
 import { PhiCheckboxControl } from "../controls/phi-checkbox-control";
 import { PhiCheckboxGroupControl } from "../controls/phi-checkbox-group-control";
@@ -36,6 +37,8 @@ const PhiLazyStorageSizeFormControl = lazyPhiFormFieldControl(() =>
   import("./extended-form-field-controls").then((module) => module.PhiStorageSizeFormControl));
 const PhiLazyMoneyFormControl = lazyPhiFormFieldControl(() =>
   import("./extended-form-field-controls").then((module) => module.PhiMoneyFormControl));
+const PhiLazyTelFormControl = lazyPhiFormFieldControl(() =>
+  import("./structured-form-field-controls").then((module) => module.PhiTelFormControl));
 const PhiLazyCountryFormControl = lazyPhiFormFieldControl(() =>
   import("./structured-form-field-controls").then((module) => module.PhiCountryFormControl));
 // Eight parts in six rows.
@@ -235,19 +238,7 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
       ),
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.tel, {
-      Control: ({ id, field, value, onChange, placeholder, disabled, readOnly, size }) => (
-        <PhiTextControl
-          size={size}
-          id={id}
-          value={typeof value === "string" ? value : ""}
-          inputType="phone"
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readOnly}
-          autoComplete={field.autoComplete}
-          onChange={(nextValue) => onChange?.(nextValue)}
-        />
-      ),
+      Control: PhiLazyTelFormControl,
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.number, {
       Control: PhiLazyNumberFormControl,
@@ -404,7 +395,12 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
             "Telephone validation requires a translated message because the active Ant Design locales do not provide one.",
           );
         }
-        return { type: "tel", message };
+        return {
+          async validator(_, value) {
+            if (value === undefined || value === null || value === "") return;
+            if (!isPhiPhoneNumber(value)) throw new Error(message);
+          },
+        };
       },
     }),
     phiSharedValidationRule(PHI_FORM_VALIDATION_PROVIDER_KEYS.pattern, {

@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from "r
 import { PhiAddressControl } from "../controls/phi-address-control";
 import { PhiCheckboxGroupControl } from "../controls/phi-checkbox-group-control";
 import { PhiCountrySelectControl } from "../controls/phi-country-select-control";
+import { PhiPhoneControl } from "../controls/phi-phone-control";
+import { usePhiIntlLocale } from "../root/phi-intl-locale";
+import { readPhiCountryCode } from "../../constants/countries";
+import { readPhiLocaleCountry } from "../../helpers/phone-number";
 import { PhiDimensionControl } from "../controls/phi-dimension-control";
 import { readPhiDimensionValue } from "../../types/dimension";
 import {
@@ -38,6 +42,36 @@ export const PhiCountryFormControl: ComponentType<PhiFormFieldProviderProps> = (
     onChange={(code) => onChange?.(code ?? undefined)}
   />
 );
+
+/** The key in the Form's Label Set for the name of the calling-code list, English where the Form states none. */
+export const PHI_FORM_TEL_COUNTRY_LABEL_KEY = "telCountryCode";
+
+/**
+ * A telephone number (`PhiPhoneControl`): calling code and number as one field, the value E.164. The
+ * country assumed for a number that names none is the Form's own `country` field where it has one, else
+ * the region of the page's locale (de-CH gives CH), else none.
+ */
+export const PhiTelFormControl: ComponentType<PhiFormFieldProviderProps> = ({
+  id, field, value, onChange, labels, placeholder, disabled, readOnly, formContext, size, getPopupContainer,
+}) => {
+  const locale = usePhiIntlLocale();
+  const formCountry = readPhiCountryCode(formContext?.getValues().country);
+  return (
+    <PhiPhoneControl
+      id={id}
+      size={size}
+      getPopupContainer={getPopupContainer}
+      value={typeof value === "string" ? value : null}
+      defaultCountry={formCountry ?? readPhiLocaleCountry(locale)}
+      countryAriaLabel={labels?.[PHI_FORM_TEL_COUNTRY_LABEL_KEY]?.trim() || undefined}
+      placeholder={placeholder}
+      autoComplete={field.autoComplete}
+      disabled={disabled}
+      readOnly={readOnly}
+      onChange={(next) => onChange?.(next)}
+    />
+  );
+};
 
 function describeProblem(problem: PhiAddressProblem, labels: PhiFormAddressLabels) {
   if (problem.kind === "tooLong") {

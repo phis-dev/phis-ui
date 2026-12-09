@@ -1,9 +1,8 @@
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
-import type { PhiCmsPaddingOnlyWidgetConfig } from "../../../../../components/widgets/config/helpers";
-import { PHI_AUTH_SECURITY_WIDGET_DEFINITION } from "./config";
+import { PHI_AUTH_SECURITY_WIDGET_DEFINITION, type PhiAuthSecurityWidgetConfig } from "./config";
 import { PhiAuthSecurityWidget } from "./server";
 
-export const PHI_AUTH_SECURITY_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsPaddingOnlyWidgetConfig> = {
+export const PHI_AUTH_SECURITY_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiAuthSecurityWidgetConfig> = {
   ...PHI_AUTH_SECURITY_WIDGET_DEFINITION,
   render: ({ runtime, config }) => <PhiAuthSecurityWidget runtime={runtime} config={config} />,
 };

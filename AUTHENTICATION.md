@@ -270,7 +270,11 @@ insufficient session is restricted to the required Auth workflow until it satisf
 
 The normal App `/security` surface is not this gate. It lets a fully authenticated user add or remove
 allowed factors, manage linked identities, regenerate recovery codes, and revoke sessions. Core rejects a
-change that would leave the user below current Site policy.
+change that would leave the user below current Site policy. The authenticators and linked providers are the `auth-security` Widget's panel, whose enrolment (QR code,
+manual key, code, then the recovery codes) is a Dialog over the page and whose Cancel deletes the pending
+factor. The sessions are their own panel: a Core Table over the Auth Module's own-sessions Table Provider,
+whose row action ends a session through Core's revoke route (not the one the request is made from, which
+only logout ends).
 
 External IdP assurance may satisfy a Site policy only when Core validates an explicit provider assurance
 claim under a configured trust mapping. A policy requiring a local Site TOTP enrollment is not satisfied

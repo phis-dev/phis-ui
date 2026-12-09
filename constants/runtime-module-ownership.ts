@@ -273,6 +273,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "options/theme-presets": ["theme", "presets"],
   "options/translation-contexts": ["localization", "translation-contexts"],
   "tables/auth-installations": ["auth", "installations"],
+  "tables/auth-sessions": ["auth", "sessions"],
   "tables/threads-customer-file": ["threads", "customer-file"],
   "signals/auth-workflow-state": ["auth", "workflow-state"],
   "signals/background-config": ["core", "background-config"],

@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { PhiBlockRuntime } from "../../../../../types";
 import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
@@ -10,7 +10,6 @@ import { PhiEntryListControl } from "../../../../../components/controls/phi-entr
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
 import { PhiConfirmControl } from "../../../../../components/controls/phi-confirm-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
-import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiSkeletonControl } from "../../../../../components/controls/phi-skeleton-control";
 import { PHI_LAYOUT_GAP } from "../../../../../theme/antd-css-var-contract";
 import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
@@ -19,12 +18,7 @@ import {
   formatPhiAuthSecurityWidgetLabel,
   type PhiAuthSecurityWidgetLabels,
 } from "../../../../../components/widgets/label-types/security";
-import { usePhiPathname } from "../../../../../components/runtime/use-phi-pathname";
-
-const PhiAuthWorkflowBody = lazy(
-  () => import("../../../../../components/widgets/client/auth-workflow-body")
-    .then((module) => ({ default: module.PhiAuthWorkflowBody })),
-);
+import { PhiAuthTotpEnrollDialog } from "./totp-enroll-dialog";
 
 type SecurityPayload = {
   policy: { factor: { requiredMethod?: "totp" | null } | null };
@@ -43,16 +37,6 @@ type SecurityPayload = {
     createdAt: string;
     lastUsedAt: string | null;
   }>;
-  sessions: Array<{
-    id: string;
-    createdAt: string | null;
-    lastSeenAt: string | null;
-    expiresAt: string | null;
-    revokedAt: string | null;
-    ipAddress: string | null;
-    userAgent: string | null;
-  }>;
-  currentSessionId: string;
 };
 
 export function PhiAuthSecurityWidgetClient({
@@ -68,15 +52,13 @@ export function PhiAuthSecurityWidgetClient({
   /** The page's locale, which dates are written in; the browser's own language is not the Site's. */
   runtime: Pick<PhiBlockRuntime, "locale">;
   labels: PhiAuthSecurityWidgetLabels;
-  /** The shared second-factor body's own words; adding a device is drawn by that component. */
+  /** The shared second-factor body's own words; adding a device is drawn by the enrolment Dialog. */
   workflowLabels: PhiAuthWorkflowBodyLabels;
 }) {
   const [payload, setPayload] = useState<SecurityPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState(false);
-  // Back to where the enrolment began, whatever address this panel stands at.
-  const pathname = usePhiPathname();
   const pageLocale = runtime.locale.current;
   const dateFormat = useMemo(
     () => new Intl.DateTimeFormat(pageLocale, { dateStyle: "medium", timeStyle: "short" }),
@@ -91,7 +73,7 @@ export function PhiAuthSecurityWidgetClient({
        * The HTTP status is the answer. The body is the account's state and carries no `ok` of its own:
        * asking it for one refused every answer, and the panel said "could not be loaded" to everybody.
        */
-      if (!ok || !next || !Array.isArray(next.sessions)) throw new Error(labels.errors.loadFailed);
+      if (!ok || !next || !Array.isArray(next.factors)) throw new Error(labels.errors.loadFailed);
       setPayload(next);
       setError(null);
     } catch (caught) {
@@ -108,7 +90,7 @@ export function PhiAuthSecurityWidgetClient({
   }, [load]);
 
   /*
-   * Both removals are one delete behind a confirm, which no Form expresses: there is nothing to fill
+   * The removal is one delete behind a confirm, which no Form expresses: there is nothing to fill
    * in. The answer is the list read again, because the server decides what remains.
    */
   async function removeAndReload(path: string, failedMessage: string) {
@@ -132,31 +114,7 @@ export function PhiAuthSecurityWidgetClient({
     );
   }
 
-  function revokeSession(sessionId: string) {
-    return removeAndReload(
-      `/api/auth/account/sessions/${encodeURIComponent(sessionId)}`,
-      labels.errors.sessionRevokeFailed,
-    );
-  }
-
   const padding = config?.padding;
-  if (enrolling) {
-    return (
-      <PhiFlexControl vertical style={{ padding }}>
-        <Suspense fallback={<PhiSkeletonControl lines={4} />}>
-          <PhiAuthWorkflowBody
-            mode="enroll"
-            next={pathname}
-            labels={workflowLabels}
-            onComplete={async () => {
-              setEnrolling(false);
-              await load();
-            }}
-          />
-        </Suspense>
-      </PhiFlexControl>
-    );
-  }
   if (loading || !payload) {
     return (
       <PhiFlexControl vertical style={{ padding }}>
@@ -174,10 +132,14 @@ export function PhiAuthSecurityWidgetClient({
      * this scale, and the paragraph's own margin came on top of it (owner, 2026-11-26).
      */
     <PhiFlexControl vertical gap={PHI_LAYOUT_GAP} style={{ padding }}>
-      {/* No heading: the Settings panel this stands in is titled with what it is. */}
-      <PhiTypographyControl presentation="paragraph" type="secondary" style={{ marginBottom: 0 }}>
-        {labels.intro}
-      </PhiTypographyControl>
+      <PhiAuthTotpEnrollDialog
+        open={enrolling}
+        labels={workflowLabels}
+        cancelLabel={labels.confirmCancel}
+        onClose={() => setEnrolling(false)}
+        onEnrolled={() => load()}
+      />
+      {/* No heading and no intro: the Settings panel this stands in is titled and described by its own (i) hint. */}
       {error ? <PhiAlertControl level="error" showIcon title={error} dismissible onDismiss={() => setError(null)} /> : null}
       <PhiCardControl
         title={labels.authenticators.title}
@@ -220,32 +182,6 @@ export function PhiAuthSecurityWidgetClient({
             key: String(identity.id),
             title: identity.providerKey,
             description: identity.issuer,
-          }))}
-        />
-      </PhiCardControl>
-      <PhiCardControl title={labels.sessions.title}>
-        <PhiEntryListControl
-          emptyDescription={labels.sessions.empty}
-          entries={payload.sessions.map((session) => ({
-            key: String(session.id),
-            title: session.id === payload.currentSessionId ? labels.sessions.current : labels.sessions.other,
-            description: [session.ipAddress, session.userAgent].filter(Boolean).join(" · ")
-              || labels.sessions.noDeviceDetails,
-            status: session.revokedAt
-              ? <PhiTagControl>{labels.sessions.revoked}</PhiTagControl>
-              : <PhiTagControl color="green">{labels.sessions.active}</PhiTagControl>,
-            action: session.id !== payload.currentSessionId && !session.revokedAt
-              ? (
-                <PhiConfirmControl
-                  title={labels.sessions.revokeConfirm}
-                  confirmLabel={labels.sessions.revoke}
-                  cancelLabel={labels.confirmCancel}
-                  onConfirm={() => void revokeSession(session.id)}
-                  danger
-                  trigger={{ label: labels.sessions.revoke, type: "link", danger: true }}
-                />
-              )
-              : null,
           }))}
         />
       </PhiCardControl>

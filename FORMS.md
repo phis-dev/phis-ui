@@ -793,6 +793,28 @@ plan dialog and saved with the listing in one submit.
   maximum throws a `PhiConfigError`, and so does a value of the wrong shape, rather than showing it empty
   and saving nothing over it. A currency that comes from another field of the same Form (a destination's
   own currency) is not expressible: the field states its currency in its config.
+- `tel` is a telephone number drawn as one joined field (`PhiPhoneControl`, in a `PhiCompactGroupControl`): on
+  the left a searchable list of calling codes -- each option "flag Switzerland +41", the chosen one "flag +41",
+  named in the page's language through the same `Intl.DisplayNames` list as `country`, the list itself named
+  by the Label Set key `telCountryCode` ("Country calling code" where the Form states none) -- on the right
+  the number input, which keeps the field's label. The value stays one string: E.164 without spaces
+  (`"+41791234567"`), or absent -- never `""`. Calling codes are `constants/calling-codes.ts`, keyed by the
+  codes of `constants/countries.ts` (no second country list); the logic is `helpers/phone-number.ts`.
+  - Reading a value: a leading `+` is split at the longest known calling code; where several countries share
+    it (`+1`, `+7`, `+44`, `+358`, ...) the country the Control already has (the one chosen, else the default)
+    is kept if it shares the code, else the primary country of the code (`+1` US, `+7` RU, `+44` GB). A value
+    without `+` keeps all its digits as the national number, with the default country.
+  - Typing: spaces, dashes and brackets are accepted and dropped at once. One leading trunk `0` is dropped
+    ("079..." gives "+4179..."), except for Italy, San Marino and the Vatican. A number typed or pasted with a
+    `+` is taken whole, and the list follows its country. Choosing another country rewrites the code and
+    keeps the digits. Without any country a number is held as its digits alone, and fails the rule below.
+  - The default country, for a number that names none: the Form's own `country` field if it has one, else
+    the region of the page's locale (`de-CH` gives CH), else none -- the list shows "+…". The Site's config
+    has no country of its own.
+  - The `tel` validation rule accepts `+` and 4 to 15 digits (E.164, no spaces) and lets an empty value
+    through; `required` says whether empty is allowed. It needs an explicit `message`, from the Form's Label
+    Set. No phone library: this checks the shape, not whether the number exists.
+  - Display (tables, record views) shows the stored E.164 as it is; there is no grouping.
 - `country` is a country of ISO 3166-1 (`constants/countries.ts`, all 249 codes). The value is its alpha-2
   code in capitals (`"CH"`), as Core stores an address's country; the options are the codes named in the
   page's language through `Intl.DisplayNames` and sorted as that language sorts
@@ -1087,7 +1109,7 @@ plan dialog and saved with the listing in one submit.
   `number` takes `min`, `max`, `step`, `precision`, and `integer`.
 - A rule without `message` uses the active Ant Design locale's validation messages, with the field label
   passed as `label`. `tel` and `matches-field` require an explicit message, because the Ant Design
-  locales have none for them.
+  locales have none for them. `tel` checks E.164 (`+`, 4 to 15 digits).
 - A `honeypot` field is moved off screen and hidden from assistive technology; the handler rejects a
   filled honeypot.
 - Client validation is interaction feedback, never a security boundary.
