@@ -114,7 +114,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     // What the Role column says for a Core role, which belongs to no Add-on ladder.
     team_access_core: "Core",
     team_access_column_subject: "Grants",
-    // What kind of grant a row is; a duty stands out in colour, being an Add-on's own extra right beside its level.
+    // What kind of grant a row is, each kind in its own status colour; a duty is an Add-on's own extra right beside its level.
     team_access_column_kind: "Type",
     team_access_kind_role: "Role",
     team_access_kind_level: "Level",

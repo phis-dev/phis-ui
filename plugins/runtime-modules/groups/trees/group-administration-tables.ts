@@ -62,7 +62,7 @@ export function buildPhiGroupTeamAccessTable({
           title: labels.teamAccess.kind,
           renderer: "badge",
           valueMap: labels.teamAccess.kinds,
-          tagColorMap: { duty: "processing" },
+          tagColorMap: { role: "success", level: "processing", duty: "warning" },
           sizing: { mode: "content" },
         },
         {
