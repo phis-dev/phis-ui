@@ -26,7 +26,6 @@ const PHI_EDITOR_TRANSLATIONS_WIDGET_LABEL_SET = definePhiRuntimeModuleLabelSet(
     column_context: "Context",
     column_status: "Status",
     column_translation: "Translation",
-    column_created: "Created",
     column_updated: "Updated",
     column_actions: "Actions",
     action_edit: "Edit",
@@ -37,6 +36,10 @@ const PHI_EDITOR_TRANSLATIONS_WIDGET_LABEL_SET = definePhiRuntimeModuleLabelSet(
     translation_placeholder: "Enter translation",
     delete_title: "Delete translation",
     delete_description: definePhiMessageLabel("Delete this translated variant?"),
+    delete_selected_label: "Delete selected",
+    delete_selected_title: definePhiMessageLabel("Delete %1 selected translations?"),
+    delete_selected_description: definePhiMessageLabel("The selected translated variants will be deleted permanently."),
+    delete_selected_failed: definePhiMessageLabel("%1 of %2 translations could not be deleted."),
     empty_title: definePhiMessageLabel("No translations found."),
     empty_text: definePhiMessageLabel("No source messages match the current filters."),
     footer_count: "%1 source messages",
@@ -77,7 +80,6 @@ export async function getPhiEditorTranslationsWidgetLabels(
       context: labels.column_context,
       status: labels.column_status,
       translation: labels.column_translation,
-      created: labels.column_created,
       updated: labels.column_updated,
       actions: labels.column_actions,
     },
@@ -89,9 +91,13 @@ export async function getPhiEditorTranslationsWidgetLabels(
       delete: labels.action_delete,
     },
     translationPlaceholder: labels.translation_placeholder,
+    deleteSelectedLabel: labels.delete_selected_label,
     delete: {
       title: labels.delete_title,
       description: labels.delete_description,
+      selectedTitle: labels.delete_selected_title,
+      selectedDescription: labels.delete_selected_description,
+      selectedFailed: labels.delete_selected_failed,
     },
     empty: {
       title: labels.empty_title,
@@ -135,7 +141,6 @@ export type PhiEditorTranslationsWidgetLabels = {
     context: string;
     status: string;
     translation: string;
-    created: string;
     updated: string;
     actions: string;
   };
@@ -147,9 +152,14 @@ export type PhiEditorTranslationsWidgetLabels = {
     delete: string;
   };
   translationPlaceholder: string;
+  deleteSelectedLabel: string;
   delete: {
     title: string;
     description: string;
+    selectedTitle: string;
+    selectedDescription: string;
+    /** %1 of %2 translations the bulk delete could not remove. */
+    selectedFailed: string;
   };
   empty: {
     title: string;

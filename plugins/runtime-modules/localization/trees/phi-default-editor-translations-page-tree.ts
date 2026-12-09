@@ -21,6 +21,7 @@ import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from ".
 import { getPhiEditorTranslationsPageLabels } from "./editor-translations-label-set";
 import { getPhiEditorTranslationsWidgetLabels } from "./editor-translations-widget-label-set";
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_LOCALIZATION_TABLE_PARAM_KEYS } from "../table-params";
 import { PHI_LOCALIZATION_FORM_IDS } from "../forms";
 import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import {
@@ -178,6 +179,8 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           source: {
             providerKey: PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS.table,
             resourceKey: "editorTranslations",
+            // What the bulk delete tells when some of the selection could not be deleted.
+            params: { [PHI_LOCALIZATION_TABLE_PARAM_KEYS.deleteFailedText]: widgetLabels.delete.selectedFailed },
           },
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
@@ -201,7 +204,6 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
                 sizing: { mode: "content", minWidth: 104 },
               },
               { key: "translation", fieldKey: "translation", title: widgetLabels.columns.translation, sortable: true, sizing: { mode: "fill", minWidth: 480 } },
-              { key: "createdAt", fieldKey: "createdAt", title: widgetLabels.columns.created, renderer: "datetime", sortable: true, sizing: { mode: "content", minWidth: 168 } },
               { key: "updatedAt", fieldKey: "updatedAt", title: widgetLabels.columns.updated, renderer: "datetime", sortable: true, sizing: { mode: "content", minWidth: 168 }, secondary: { fieldKey: "lastUsedOn", renderer: "date" } },
             ],
             emptyState: { title: widgetLabels.empty.title, description: widgetLabels.empty.text },
@@ -242,8 +244,30 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
             ],
             pagination: { enabled: true, pageSize: 25, pageSizes: [25, 50, 100] },
             sorting: { mode: "single" },
+            rowSelection: {
+              mode: "multiple",
+              preserveSelectedRowIdentities: false,
+              // The rows the row delete refuses: no translation yet, or an external source.
+              disabledWhen: { match: "any", conditions: [
+                { source: "row", valuePath: "hasTranslation", operator: "falsy" },
+                { source: "row", valuePath: "protected", operator: "truthy" },
+              ] },
+            },
             tools: { mode: "self-contained", reset: true, reload: true },
             actions: {
+              bulk: [{
+                key: "deleteSelected",
+                label: widgetLabels.deleteSelectedLabel,
+                icon: "antd:delete",
+                display: "icon",
+                mode: "danger",
+                execution: "provider",
+                confirm: {
+                  title: widgetLabels.delete.selectedTitle,
+                  description: widgetLabels.delete.selectedDescription,
+                  okText: widgetLabels.actions.delete,
+                },
+              }],
               row: [
                 {
                   key: "edit",

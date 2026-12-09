@@ -9,6 +9,7 @@ import {
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_LOCALIZATION_TABLE_PARAM_KEYS } from "../table-params";
 import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import {
   PhiTableProviderError,
@@ -264,6 +265,45 @@ export function PhiLocalizationTableProviderClient({ children }: { children: Rea
       signal: request.signal,
     };
     let url = apiPath;
+    if (request.actionKey === "deleteSelected" && request.resourceKey === "editorTranslations") {
+      /*
+       * The Site's editor route deletes one variant per call (`msgId`, `locale`), so one after the other,
+       * each on its own: one the Core refuses does not hold back the rest.
+       */
+      const identities = request.selectedRowIdentities ?? [];
+      if (identities.length === 0) {
+        throw new PhiTableProviderError("selection-required", "Select at least one translation.");
+      }
+      let failed = 0;
+      for (const identity of identities) {
+        try {
+          const [msgId = "", locale = ""] = String(identity).split(":", 2);
+          if (!/^\d+$/.test(msgId) || !locale) throw new Error("invalid-row-identity");
+          if (recordsRef.current.get(`editorTranslations:${String(identity)}`)?.protected === true) {
+            throw new Error("protected-external-source");
+          }
+          await readPhiTableProviderResponse<ApiResponse>(
+            await fetch(`${apiPath}?${new URLSearchParams({ msgId, locale }).toString()}`, { ...init, method: "DELETE" }),
+            RESPONSE_OPTIONS,
+          );
+        } catch (error) {
+          if (request.signal.aborted) throw error;
+          failed += 1;
+        }
+      }
+      if (failed === 0) {
+        return { status: "accepted" as const, invalidation: "view" as const };
+      }
+      const param = request.params?.[PHI_LOCALIZATION_TABLE_PARAM_KEYS.deleteFailedText];
+      const template = typeof param === "string" && param ? param : "%1 of %2 translations could not be deleted.";
+      return {
+        status: "rejected" as const,
+        // What was deleted is gone from the view whatever else failed.
+        invalidation: "view" as const,
+        errorCode: "delete-failed",
+        message: template.replace("%1", String(failed)).replace("%2", String(identities.length)),
+      };
+    }
     if (request.actionKey === "deleteSelected" && request.resourceKey === "siteTranslations") {
       const identities = request.selectedRowIdentities ?? [];
       if (identities.length === 0) {

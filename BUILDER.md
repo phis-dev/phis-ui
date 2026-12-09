@@ -364,6 +364,11 @@ second line under the Source text (no context, no second line) and the day the m
 the second line under Updated (`lastUsedOn`); their columns sort on the Core, the Provider sending the
 primary sort as `sortKey` and `sortOrder=ascend|descend`, as the users list does.
 
+The `editorTranslations` Table carries row checkboxes and a bulk "Delete selected" like the admin Table;
+the editor route deletes one variant per call, so the Provider sends the selection one `DELETE` after the
+other and reports "%1 of %2 translations could not be deleted." when some are refused. Rows without a
+translation or from an external source cannot be selected, and the Table has no Created column.
+
 ### Builder drag and drop contract
 
 Builder DnD uses the shared semantic drag and drop contract in
