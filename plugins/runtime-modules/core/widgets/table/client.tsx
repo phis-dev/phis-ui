@@ -1603,7 +1603,7 @@ export function TableFilter({ filter, field, sourceConfig, value, size, onChange
       <PhiMultiSelectControl<string | number> allowClear value={readTableFilterChoices(value)}
         disabled={Boolean(resolvedOptions.warning)} options={resolvedOptions.options} size={size}
         placeholder={hiddenLabelPlaceholder} onChange={(next) => onChange(readTableFilterChoices(next))}
-        fitOptions style={style}
+        style={style}
       />
     ) : (
       <PhiSelectControl<string | number> allowClear={!required}

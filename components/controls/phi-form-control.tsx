@@ -414,7 +414,6 @@ function PhiResolvedFormFieldControl({
     enabled: width?.fitOptions === true,
     options: controlOptions,
     placeholder,
-    multiple: field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
     size,
   });
   const boxWidth = width?.width ?? fittedWidth;

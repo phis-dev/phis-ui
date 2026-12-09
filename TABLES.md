@@ -263,16 +263,17 @@ number.
 A select fitted to its options is never narrower than a compact control (`PHI_LAYOUT.numberControlMax`,
 144px), so boxes with short options line up (owner, 2026-12-09).
 
-- a select filter, single or `multiple`, and a boolean filter drawn as a select are as wide as their
+- a single select filter and a boolean filter drawn as a select are as wide as their
   widest option, and as the placeholder they show while empty (the label, where `labelPlacement` is
   `none`) -- the Select's `fitOptions`. The width is estimated from the texts, per character in `ch`
   (narrow letters half, capitals and wide letters more, full-width scripts double), plus the box's
-  padding and border, the arrow (`1.25em`) and an option's icon, swatch or, for `multiple`, its tag. An
+  padding and border, the arrow (`1.25em`) and an option's icon or swatch. An
   estimate rather than a measurement, so the server and the browser draw the same box and nothing
   shifts on load. Options that arrive later -- from an Options Provider, a search -- widen the box; it
   does not narrow again while it stands, so a search does not shrink it under the typing. The open list
   is as wide as its options either way. A binding field's select (`tool.control: "select"`) is fitted
   the same way;
+- a `multiple` select filter is not fitted (its value is a growing list of tags): it has the Control's own width;
 - a text filter is as wide as the text field draws, and the Table's own search box stays 260px;
 - a `date` or `dateRange` filter keeps its picker's width.
 

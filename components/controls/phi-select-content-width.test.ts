@@ -41,10 +41,6 @@ describe("what a Select shows", () => {
     ])).toEqual([{ leadPx: 0, ch: 8 }, { leadPx: 22, ch: 3.5 }, { leadPx: 32, ch: 6 }]);
   });
 
-  it("puts a Multi Select's options in a tag, and its placeholder in none", () => {
-    expect(measurePhiSelectContent([{ label: "Alpine" }], { placeholder: "Areas", multiple: true }))
-      .toEqual([{ leadPx: 0, ch: 5 }, { leadPx: 24, ch: 5.5 }]);
-  });
 });
 
 describe("the width a Select keeps", () => {

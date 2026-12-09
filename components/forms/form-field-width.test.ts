@@ -18,7 +18,8 @@ const max = (px: number) => ({ maxWidth: `${px}px` });
 describe("a field's Control width by its type", () => {
   it("fits a choice from a list to its options", () => {
     expect(resolvePhiFormFieldWidth(field(KEYS.select))).toEqual({ fitOptions: true });
-    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect))).toEqual({ fitOptions: true });
+    // A multi-select holds a growing list of tags: not fitted, up to 610 like a text.
+    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect))).toEqual(max(PHI_LAYOUT.contentMax));
   });
 
   it("gives a select that takes typed values, or whose options a server search answers, a text's width", () => {

@@ -5,7 +5,7 @@ import type { PhiControlSize } from "../../types/control";
 import type { PhiControlOption } from "./phi-control-options";
 
 /*
- * A Select as wide as what it can show: its widest option, and the placeholder it shows while empty.
+ * A (single) Select as wide as what it can show: its widest option, and the placeholder it shows while empty.
  *
  * Estimated from the texts, not measured. A measurement needs the box drawn first and then drawn again,
  * and a Table's filters would jump on every page load; an estimate is the same on the server and in the
@@ -16,6 +16,8 @@ import type { PhiControlOption } from "./phi-control-options";
  * A text's width is counted in `ch`, the width of "0": narrow letters count half, capitals more, the
  * widest letters and full-width scripts more again. Generous rather than tight -- a box a little too wide
  * reads the same, one a little too narrow cuts the option it was sized for.
+ *
+ * A Multi Select is not fitted: its value is a growing list of tags, not one of its options (owner, 2026-12-09).
  */
 
 /** The widest text behind each lead-in: `ch` of text after `leadPx` of icon, swatch or tag. */
@@ -42,19 +44,13 @@ export function estimatePhiTextWidthCh(text: string) {
 /** The selection draws an option's icon at 14px and its swatch at 24px, each 8px before the label. */
 const PHI_SELECT_ICON_LEAD_PX = 14 + 8;
 const PHI_SELECT_SWATCH_LEAD_PX = 24 + 8;
-/*
- * A chosen value of a Multi Select is a tag: 8px before its text, 4px after it, a 10px remove icon, 4px
- * inside its end, its border and the 4px between tags -- and the box starts it closer to its edge than
- * a single value, which leaves 24px more than the single value needs.
- */
-const PHI_SELECT_TAG_LEAD_PX = 24;
 /** The smallest text an empty box keeps, so one still waiting for its options is still a box. */
 const PHI_SELECT_MIN_TEXT_CH = 6;
 
 /** What the box shows as its value or placeholder, grouped by lead-in: the widest text in each group. */
 export function measurePhiSelectContent(
   options: readonly Pick<PhiControlOption<string | number>, "label" | "icon" | "preview">[],
-  { placeholder, multiple = false }: { placeholder?: string; multiple?: boolean } = {},
+  { placeholder }: { placeholder?: string } = {},
 ): PhiSelectContentExtent {
   const widest = new Map<number, number>();
   const add = (leadPx: number, text: string) => {
@@ -65,7 +61,7 @@ export function measurePhiSelectContent(
     const affix = option.preview?.kind === "background"
       ? PHI_SELECT_SWATCH_LEAD_PX
       : option.icon ? PHI_SELECT_ICON_LEAD_PX : 0;
-    add(affix + (multiple ? PHI_SELECT_TAG_LEAD_PX : 0), option.label);
+    add(affix, option.label);
   }
   if (placeholder) add(0, placeholder);
   return [...widest].map(([leadPx, ch]) => ({ leadPx, ch })).sort((left, right) => left.leadPx - right.leadPx);
@@ -119,16 +115,14 @@ export function usePhiSelectContentWidth({
   enabled,
   options,
   placeholder,
-  multiple,
   size,
 }: {
   enabled: boolean;
   options: readonly PhiControlOption<string | number>[];
   placeholder?: string;
-  multiple?: boolean;
   size?: PhiControlSize;
 }) {
-  const measured = enabled ? measurePhiSelectContent(options, { placeholder, multiple }) : [];
+  const measured = enabled ? measurePhiSelectContent(options, { placeholder }) : [];
   const [widest, setWidest] = useState<PhiSelectContentExtent>(measured);
   const next = widenPhiSelectContent(widest, measured);
   // Grown since the last render: kept, so the box does not narrow again when the options do.

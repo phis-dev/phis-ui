@@ -42,8 +42,8 @@ const PHI_FORM_FIELD_TYPES_WITHOUT_WIDTH: ReadonlySet<string> = new Set([
   KEYS.address,
 ]);
 
-/** The choices from a list, as wide as their widest option. */
-const PHI_FORM_FITTED_FIELD_TYPES: ReadonlySet<string> = new Set([KEYS.select, KEYS.multiSelect]);
+/** The single choices from a list, as wide as their widest option; a multi-select holds a growing list of tags and is not fitted. */
+const PHI_FORM_FITTED_FIELD_TYPES: ReadonlySet<string> = new Set([KEYS.select]);
 
 /*
  * Each type's default maximum, in pixels; a type not named keeps its Control's own width. A select not
