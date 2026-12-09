@@ -347,8 +347,12 @@ Generic control Widgets reuse the capability sets in `signals/control-signal-cap
   in "Entries Source". An entry's `at` is formatted for the page locale in `timeFormat`
   (`date | datetime | relative`); `time` is shown as written. It listens for `reload` to ask its
   Provider again, and for `bindingParams/change` (`json<timeline-binding-params>`, `{ params }` merged
-  over the stored params) to ask it about something else -- the ticket a Supporter opened. Static
-  options and static entries share one editor,
+  over the stored params) to ask it about something else -- the ticket a Supporter opened.
+  `placement` is `start` (default; an unknown value reads as `start`), `end` or `alternate`. `alternate`
+  takes turns, entries left and right of the line, and the Widget then fills its row (`slotSizePolicy`
+  `fill-inline`; the other two are intrinsic). Below 610px of room (its own container, not the viewport) it
+  stands on one side with each title above its text, since two sides would halve the width of every entry.
+  Static options and static entries share one editor,
   `components/widgets/builder/phi-static-rows-editor.tsx`, configured per kind of row.
 - Steps (`steps`) are a choice drawn as a sequence: options are the steps, the value is the step in
   progress. With `valueMode: "stack-slot-index"` they follow a Stack's active slot, and with `navigable`
