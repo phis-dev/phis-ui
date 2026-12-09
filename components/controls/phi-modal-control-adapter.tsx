@@ -280,8 +280,10 @@ export function PhiModalControlAdapter({
         ref={bodyMeasureRef}
         data-phi-modal-body-measure="true"
         style={{
+          display: "flow-root",
           minWidth: 0,
-          overflow: "hidden",
+          // Contain child margins without making this wrapper a scrollport; sticky descendants use the body's own.
+          overflow: "clip",
           width: "100%",
           ...(blockSize == null ? {} : { minBlockSize: "100%" }),
         }}
