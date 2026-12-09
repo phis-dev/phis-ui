@@ -948,8 +948,8 @@ A Three Column Layout has a left, a middle and a right slot in one row (`phi-thr
 With `balancedSides` (default on) the two sides are as wide as each other, whatever stands in them, so the
 middle stays centred; without it each side is as wide as its content and the middle takes the rest.
 
-`sideShare` says what each balanced side takes of the row, in percent: `10`, `20`, `25`, `30` or `33`, the
-middle taking the rest (10 leaves it 80, 30 leaves it 40, 33 is three equal columns at 33 : 34 : 33). It is
+`sideShare` says what each balanced side takes of the row, in percent: `10`, `15`, `20`, `25`, `30` or `33`, the
+middle taking the rest (10 leaves it 80, 15 leaves it 70, 30 leaves it 40, 33 is three equal columns at 33 : 34 : 33). It is
 offered and read only while `balancedSides` is on. `25` is the default and is stored as absent -- the
 Inspector's "25 %" line writes nothing -- because it is the 1 : 2 : 1 the Layout always had, so a row that
 states nothing reads as before. Any other value is a config error, said in the Builder.

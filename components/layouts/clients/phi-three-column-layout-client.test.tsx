@@ -18,7 +18,7 @@ function middle(grow: number) {
 
 describe("the Three Column side share", () => {
   it("reads every share it offers", () => {
-    for (const share of [10, 20, 25, 30, 33] as const) {
+    for (const share of [10, 15, 20, 25, 30, 33] as const) {
       expect(parsePhiCmsThreeColumnLayoutConfig({ sideShare: share }).sideShare).toBe(share);
     }
   });
@@ -29,7 +29,7 @@ describe("the Three Column side share", () => {
   });
 
   it("refuses a share it does not offer, and one of the wrong type", () => {
-    for (const sideShare of [15, 50, "25", true]) {
+    for (const sideShare of [40, 50, "25", true]) {
       let caught: unknown = null;
       try {
         parsePhiCmsThreeColumnLayoutConfig({ sideShare });
@@ -43,6 +43,7 @@ describe("the Three Column side share", () => {
 
   it.each([
     [10, 80],
+    [15, 70],
     [20, 60],
     [25, 50],
     [30, 40],
@@ -93,6 +94,6 @@ describe("the Three Column side share", () => {
     expect(field).toMatchObject({ visibleWhen: { field: "balancedSides", equals: true } });
     expect(field).toMatchObject({ type: "choice", valueType: "number", emptyOption: { label: "25 %" } });
     expect(findPhiCmsConfigViolations([field], { sideShare: 33 })).toEqual([]);
-    expect(findPhiCmsConfigViolations([field], { sideShare: 15 })).not.toEqual([]);
+    expect(findPhiCmsConfigViolations([field], { sideShare: 40 })).not.toEqual([]);
   });
 });

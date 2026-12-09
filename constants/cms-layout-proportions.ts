@@ -8,7 +8,7 @@
  * 33 is three equal columns (33 : 34 : 33). 25 is the default and is stored as absent: it is the 1 : 2 : 1
  * the Layout always had, so a row that states nothing reads as before.
  */
-export const PHI_CMS_THREE_COLUMN_SIDE_SHARES = [10, 20, 25, 30, 33] as const;
+export const PHI_CMS_THREE_COLUMN_SIDE_SHARES = [10, 15, 20, 25, 30, 33] as const;
 export type PhiCmsThreeColumnSideShare = (typeof PHI_CMS_THREE_COLUMN_SIDE_SHARES)[number];
 export const PHI_CMS_THREE_COLUMN_DEFAULT_SIDE_SHARE: PhiCmsThreeColumnSideShare = 25;
 

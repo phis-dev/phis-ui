@@ -577,6 +577,7 @@ export const PHI_THREE_COLUMN_LAYOUT_DEFINITION = {
       emptyOption: { value: "default", label: "25 %", separator: "after" },
       options: [
         { value: 10, label: "10 %" },
+        { value: 15, label: "15 %" },
         { value: 20, label: "20 %" },
         { value: 30, label: "30 %" },
         { value: 33, label: "33 % (equal columns)" },
