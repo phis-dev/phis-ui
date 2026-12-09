@@ -5,8 +5,9 @@ vi.mock("../../../../helpers/phis-server-credentials", () => ({
   readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
 }));
 // Every label is its own path; the Page's wiring is what is read here, not its wording.
+// Never a thenable: an async getter returning it would otherwise wait on its `then` forever.
 const labelsOf = (path = ""): unknown => new Proxy(() => path, {
-  get: (_target, key) => (typeof key === "string" ? labelsOf(path ? `${path}.${key}` : key) : undefined),
+  get: (_target, key) => (typeof key === "string" && key !== "then" ? labelsOf(path ? `${path}.${key}` : key) : undefined),
   apply: () => path,
   toPrimitive: () => path,
 } as ProxyHandler<() => string>);

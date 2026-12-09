@@ -33,7 +33,13 @@ const named = <T,>(prefix = ""): T => new Proxy({}, {
 }) as T;
 const grants = { labels: named(), words } as never;
 /** The Groups labels are grouped (`teamAccess.title`, `grantWords.none`): each group names its own. */
-const groupLabels = new Proxy({}, { get: (_, group) => named(`${String(group)}.`) }) as never;
+const groupLabels = new Proxy({}, {
+  get: (_, group) => {
+    const labels = named<Record<string, unknown>>(`${String(group)}.`);
+    // `teamAccess.kinds` is a map (value to label), not a single label.
+    return group === "teamAccess" ? new Proxy(labels, { get: (target, key) => key === "kinds" ? { role: "Role", level: "Level", duty: "Duty" } : target[key as string] }) : labels;
+  },
+}) as never;
 
 const resourceOf = (key: string) => PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS
   .find((descriptor) => descriptor.key === PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grants)!

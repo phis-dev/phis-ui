@@ -224,14 +224,14 @@ describe("the Builder's Revisions history Table", () => {
     });
     fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({
       kind: "page",
-      scope: { area: "public", path: "/a", navKey: null, themeKey: null },
+      scope: { area: "public", path: "/", navKey: null, themeKey: null },
       current: { publishedRevisionId: null, workingDraftRevisionId: null },
       rows: [pageRow(5, false), pageRow(3, false)],
     }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const hook = renderHook(useHistoryTable, { wrapper });
     await flush();
     act(() => {
-      hook.result.current.changeBindingParams({ area: "public", kind: "page", scopeKey: "/a" });
+      hook.result.current.changeBindingParams({ area: "public", kind: "page", scopeKey: "/" });
     });
     await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(2));
     const rows = hook.result.current.table.rows as Array<Record<string, unknown>>;
