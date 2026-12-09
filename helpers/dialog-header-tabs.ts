@@ -1,8 +1,27 @@
 import type { PhiCmsContentWidgetNode, PhiCmsLayoutNode, PhiCmsOverlayNode } from "../types/cms";
 import { PhiCmsLayoutType } from "../constants/cms-layout-type-keys";
 import { PhiCmsWidgetType } from "../constants/cms-widget-types";
+import { isPhiRecord } from "./is-record";
 import { readPhiDialogHeaderTabsBinding } from "./read-dialog-header-tabs";
 import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalScope } from "../types/signals";
+
+/**
+ * The canonical tabbed Header Layout: it fills the header's height and anchors the Tab bar at its bottom, so
+ * the navigation's line and ink bar lie on the Header/Body edge.
+ */
+export const PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG = Object.freeze({
+  anchor: Object.freeze({ horizontal: "center", vertical: "bottom" }),
+  gap: 0,
+  padding: 0,
+});
+
+function isCanonicalHeaderConfig(config: Record<string, unknown>): boolean {
+  const anchor = config.anchor;
+  return Object.keys(config).length === 3 && config.gap === 0 && config.padding === 0 &&
+    isPhiRecord(anchor) && Object.keys(anchor).length === 2 &&
+    anchor.horizontal === PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG.anchor.horizontal &&
+    anchor.vertical === PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG.anchor.vertical;
+}
 
 /** Shared by preset compilation and rendering, including stored Overlay trees. */
 export function checkDialogHeaderTabs(
@@ -22,8 +41,8 @@ export function checkDialogHeaderTabs(
   if (!header || header.widgetType !== PhiCmsLayoutType.Flex || header.parentLayoutNodeId != null) {
     findings.push("Dialog headerTabs requires a top-level Flex Header.");
   }
-  if (header && (header.config.gap !== 0 || header.config.padding !== 0 || Object.keys(header.config).some((key) => key !== "gap" && key !== "padding"))) {
-    findings.push("Dialog headerTabs requires the canonical Header config: gap 0, padding 0 and no authored layout overrides.");
+  if (header && !isCanonicalHeaderConfig(header.config)) {
+    findings.push("Dialog headerTabs requires the canonical Header config: gap 0, padding 0, anchored bottom centre and no authored layout overrides.");
   }
   if (!stack || stack.id !== overlay.bodyLayoutNodeId || stack.widgetType !== PhiCmsLayoutType.Stack || stack.parentLayoutNodeId != null || stack.config.slotDisplay === "stacked") {
     findings.push("Dialog headerTabs requires its bound Stack as the single-view Body root.");

@@ -602,6 +602,7 @@ describe("canonical dialog Header tabs", () => {
     expect(dialog.overlay.headerLayoutNodeId).toBe(ids.header);
     expect(parsePhiCmsOverlayConfig(dialog.overlay.config).headerTabs).toEqual({ tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: headerTabs.label });
     expect(tabs.parentLayoutNodeId).toBe(ids.header);
+    expect(dialog.layouts.find((node) => node.id === ids.header)?.config).toEqual({ anchor: { horizontal: "center", vertical: "bottom" }, gap: 0, padding: 0 });
     expect(tabs.config).not.toHaveProperty("value");
     expect(tabs.config).not.toHaveProperty("options");
     expect(tabs.config).not.toHaveProperty("size");

@@ -69,7 +69,7 @@ export function PhiDialogHeaderControl({ title, header }: { title: ReactNode; he
       }}>
         <div ref={titleRef} data-phi-dialog-header-title style={{ width: "max-content", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
       </div>}
-      <div data-phi-dialog-header-navigation style={{ gridArea: twoRows ? "2 / 1" : "1 / 1", minWidth: 0, minBlockSize: MIN_BLOCK_SIZE, display: "flex", alignItems: "flex-end" }}>{header}</div>
+      <div data-phi-dialog-header-navigation style={{ gridArea: twoRows ? "2 / 1" : "1 / 1", minWidth: 0, minBlockSize: MIN_BLOCK_SIZE, display: "grid" }}>{header}</div>
     </div>
   );
 }

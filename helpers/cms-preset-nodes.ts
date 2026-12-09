@@ -24,6 +24,7 @@ import type {
 } from "../types/cms";
 import { createPhiSignalAddress, isPhiSignalScope, PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalScope } from "../types/signals";
 import type { PhiCmsInstanceId } from "../types/cms-instance-id";
+import { PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG } from "./dialog-header-tabs";
 import type { PhiCmsOverlayType, PhiOverlayFooterPresentation } from "../types/cms-overlay";
 
 type PhiCmsPresetNodeDefaults = {
@@ -309,7 +310,7 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
       const headerLayoutNodeId = tabs?.layoutNodeId ?? input.headerLayoutNodeId ?? null;
       const headerLayouts = tabs ? [this.layout({
         typeKey: "flex", id: tabs.layoutNodeId, parentLayoutNodeId: null, slotIndex: 0,
-        label: tabs.label, config: { gap: 0, padding: 0 },
+        label: tabs.label, config: { ...PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG, anchor: { ...PHI_DIALOG_HEADER_TABS_LAYOUT_CONFIG.anchor } },
       })] : [];
       const stackAddress = createPhiSignalAddress("cms", input.bodyLayoutNodeId);
       const headerWidgets = tabs ? [this.widget({

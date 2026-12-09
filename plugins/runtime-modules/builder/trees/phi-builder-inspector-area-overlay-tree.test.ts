@@ -28,7 +28,7 @@ describe("Builder Effects canonical Header tabs", () => {
     expect(binding).toMatchObject({ tabsWidgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsTabs, stackLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody });
     const header = tree.layoutNodes.find((node) => node.id === overlay.headerLayoutNodeId)!;
     expect(header.id).toBe(PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader);
-    expect(header.config).not.toHaveProperty("anchor");
+    expect(header.config).toEqual({ anchor: { horizontal: "center", vertical: "bottom" }, gap: 0, padding: 0 });
     const tabs = tree.contentWidgets.filter((node) => node.parentLayoutNodeId === header.id);
     expect(tabs).toHaveLength(1);
     expect(tabs[0]!.config).not.toHaveProperty("size");
