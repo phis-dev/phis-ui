@@ -1,3 +1,8 @@
+import {
+  PHI_FORM_SIDE_END_HALF,
+  PHI_FORM_SIDE_START_HALF,
+  PHI_FORM_STACKED_FULL,
+} from "@phis/contracts/forms";
 import { definePhiRuntimeModuleForm } from "./form-registry";
 import { flattenPhiFormLabels } from "./form-labels";
 import {
@@ -20,6 +25,22 @@ import { phiFormLabel as label, phiFormRequired as required } from "./form-descr
 /** Where the page that places the entry Form names the Site's source language, for the empty "Written in". */
 export const PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY = "sourceLocalePlaceholder";
 
+/*
+ * The entry Form is two columns: the short fields side by side, the long ones across both. A full-width
+ * field keeps its label beside it, as the half fields do (the Shop's listing Form states the same range);
+ * the body, which is the text the dialog is for, stands stacked across the whole width.
+ */
+const ENTRY_FULL_WIDTH_SIDE_LABEL = {
+  label: PHI_FORM_SIDE_START_HALF.label,
+  control: { ...PHI_FORM_SIDE_START_HALF.control, medium: { start: 5, end: 25 }, wide: { start: 5, end: 25 }, spacious: { start: 5, end: 25 } },
+} as const;
+
+/*
+ * A full-width field fills its column to the Form's edge. Its type's default cap (text 610, link 610,
+ * multi-select 610, textarea 754) would stop it short of where the half-width pair above it ends, and the
+ * row of title and address would stand out beyond the rest (FORMS.md, "Control widths").
+ */
+const ENTRY_FILL_COLUMN = { sizing: { mode: "fixed", width: "100%" } } as const;
 
 function entryFields(kind: PhiContentEntryKind) {
   return [
@@ -36,6 +57,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "slug",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+      placement: PHI_FORM_SIDE_START_HALF,
       label: label("slugLabel", "Address"),
       placeholder: label("slugPlaceholder", "news-entry-address"),
       /*
@@ -54,28 +76,33 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "title",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+      placement: PHI_FORM_SIDE_END_HALF,
       label: label("titleLabel", "Title"),
       validation: required("titleError", "A title is required."),
     },
     {
       key: "subtitle",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+      placement: ENTRY_FULL_WIDTH_SIDE_LABEL,
       label: label("subtitleLabel", "Subtitle"),
+      config: ENTRY_FILL_COLUMN,
     },
     {
       key: "content",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.textarea,
+      placement: PHI_FORM_STACKED_FULL,
       label: label("contentLabel", "Body"),
       placeholder: label("contentPlaceholder", "Markdown"),
       validation: required("contentError", "A body is required."),
-      config: { rows: 8 },
+      config: { rows: 8, ...ENTRY_FILL_COLUMN },
     },
     // A Page of the Public Area, where the list is read, or an address elsewhere -- never a typed path.
     {
       key: "link",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.linkTarget,
+      placement: ENTRY_FULL_WIDTH_SIDE_LABEL,
       label: label("linkLabel", "Link"),
-      config: { area: "public" },
+      config: { area: "public", ...ENTRY_FILL_COLUMN },
     },
     /*
      * Offered from what the Site already uses, and typed where a tag is new: a Site with no tagged entry
@@ -85,10 +112,11 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "tags",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
+      placement: ENTRY_FULL_WIDTH_SIDE_LABEL,
       label: label("tagsLabel", "Tags"),
       optionsProvider: { providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.contentEntryTags },
       // `kind` names whose tags are offered; the Options Provider reads it from the field.
-      config: { allowCustom: true, kind },
+      config: { allowCustom: true, kind, ...ENTRY_FILL_COLUMN },
     },
     /*
      * The Site's languages, handed over by the page that places the Form (`site-locales-config.ts`). Empty
@@ -98,6 +126,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "sourceLocale",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      placement: PHI_FORM_SIDE_START_HALF,
       label: label("sourceLocaleLabel", "Written in"),
       placeholder: { kind: "config", key: PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY, fallback: "The Site's source language" },
       optionsProvider: { providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.siteLocales },
@@ -106,6 +135,7 @@ function entryFields(kind: PhiContentEntryKind) {
     {
       key: "translate",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
+      placement: PHI_FORM_SIDE_END_HALF,
       label: label("translateLabel", "May be translated"),
       initialValue: true,
     },
@@ -187,6 +217,15 @@ const categoryFields = [
     label: label("categoryOrderLabel", "Order"),
   },
 ] as const;
+
+/** The entry Form's descriptor, for a dialog that takes its width from the Form's columns. */
+export function buildPhiContentEntryFormDescriptor(
+  kind: PhiContentEntryKind,
+  formId: string,
+  ownerModuleId: PhiRuntimeModuleId,
+): PhiFormDescriptor {
+  return entryDescriptor(formId, ownerModuleId, entryFields(kind));
+}
 
 function entryDescriptor(
   formId: string,

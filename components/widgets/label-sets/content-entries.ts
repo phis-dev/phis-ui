@@ -27,6 +27,7 @@ const PHI_CONTENT_ENTRY_EDITOR_LABEL_SET = definePhiLabelSet({
     column_slug: "Address",
     column_status: "Status",
     column_language: "Written in",
+    column_language_name: "Language",
     column_tags: "Tags",
     column_published: "Published",
     column_expires: "Expires",
@@ -112,6 +113,7 @@ export type PhiContentEntryEditorLabels = {
     slug: string;
     status: string;
     language: string;
+    languageName: string;
     tags: string;
     published: string;
     expires: string;
@@ -188,6 +190,7 @@ export async function getPhiContentEntryEditorLabels(
       slug: labels.column_slug,
       status: labels.column_status,
       language: labels.column_language,
+      languageName: labels.column_language_name,
       tags: labels.column_tags,
       published: labels.column_published,
       expires: labels.column_expires,

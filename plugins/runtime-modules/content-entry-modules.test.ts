@@ -17,7 +17,7 @@ vi.mock("../../components/widgets/label-sets/content-entries", () => ({
     statuses: { all: "", draft: "", published: "" },
     rowStatus: { draft: "", published: "", submitted: "" },
     columns: {
-      title: "", slug: "", status: "", language: "", tags: "", published: "", expires: "", changed: "", author: "",
+      title: "", slug: "", status: "", language: "", languageName: "", tags: "", published: "", expires: "", changed: "", author: "",
       category: "",
     },
     actions: { withdraw: "", delete: "", new: "", edit: "", publish: "", submit: "", curate: "" },

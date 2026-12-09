@@ -25,10 +25,14 @@ import {
 } from "../../../types/signals";
 import type { PhiFormId } from "../../../types/form-id";
 import type { PhiProviderResourceSource } from "../../../types/runtime-data-provider";
-import { PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY } from "../../forms/content-entry-forms";
+import {
+  PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY,
+  buildPhiContentEntryFormDescriptor,
+} from "../../forms/content-entry-forms";
 import { PHI_CONTENT_ENTRY_CURATION_NONE_CONFIG_KEYS } from "../../forms/content-entry-curation-config";
 import { PHI_SITE_LOCALES_CONFIG_KEY } from "../../forms/site-locales-config";
-import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../helpers/cms-dialog";
+import { PHI_DIALOG_WIDTH_SINGLE_COLUMN, resolvePhiDialogFormGeometry } from "../../../helpers/cms-dialog";
+import type { PhiFormDescriptor } from "../../../types/form-descriptor";
 
 /**
  * The words of an editor Page that differ by kind; everything else is the shared Label Set's.
@@ -129,6 +133,8 @@ type EntryDialogInput = {
    * language (the Form's node is `NoTranslate`), `"site"` for what the Site configured -- its languages.
    */
   formConfigWords?: "label-set" | "site";
+  /** The Form's descriptor, where it has columns: the dialog takes its width from them. Without it, one column. */
+  formDescriptor?: PhiFormDescriptor;
   saveLabel: string;
   cancelLabel: string;
   ids: {
@@ -177,8 +183,10 @@ function buildEntryDialogNodes(
     },
     config: {
       title: input.title,
-      // Every Form of an entry is one column (helpers/cms-dialog.ts).
-      size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN },
+      // A Form of columns sets the dialog's width (helpers/cms-dialog.ts); without one it is one column.
+      ...(input.formDescriptor
+        ? resolvePhiDialogFormGeometry(input.formDescriptor)
+        : { size: { width: PHI_DIALOG_WIDTH_SINGLE_COLUMN } }),
       mountPolicy: "remount",
       /*
        * `immediate`: there is nobody to ask. `request` exists so a Controller can refuse while a save
@@ -394,6 +402,7 @@ export async function buildPhiContentEntryEditorPageTree({
     // What Core stores when the field is left empty: the Site's source language, not its default one.
     [PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY]: sourceLocale?.label ?? runtime.site.sourceLocale,
   };
+  const entryFormDescriptor = buildPhiContentEntryFormDescriptor(kind, formIds.entry, ownerModuleId);
   const createDialog = buildEntryDialogNodes(nodes, {
     ...shared,
     key: "create",
@@ -403,6 +412,7 @@ export async function buildPhiContentEntryEditorPageTree({
     bindsRecord: false,
     formConfig: entryFormConfig,
     formConfigWords: "site",
+    formDescriptor: entryFormDescriptor,
     saveLabel: widgetLabels.form.save,
     cancelLabel: widgetLabels.form.cancel,
     ids: {
@@ -422,6 +432,7 @@ export async function buildPhiContentEntryEditorPageTree({
     bindsRecord: true,
     formConfig: entryFormConfig,
     formConfigWords: "site",
+    formDescriptor: entryFormDescriptor,
     saveLabel: widgetLabels.form.save,
     cancelLabel: widgetLabels.form.cancel,
     ids: {
@@ -526,7 +537,11 @@ export async function buildPhiContentEntryEditorPageTree({
               {
                 key: "sourceLocale",
                 fieldKey: "sourceLocale",
-                title: widgetLabels.columns.language,
+                // The translation icon is the heading; "Language" is its tooltip and name, "Written in" the hint.
+                title: widgetLabels.columns.languageName,
+                titleIcon: "translation",
+                titleDisplay: "icon",
+                description: widgetLabels.columns.language,
                 sizing: { mode: "content" },
               },
               {
