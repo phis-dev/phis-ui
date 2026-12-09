@@ -5,7 +5,7 @@ import { PHI_TABLE_WIDGET_DEFAULT_LABELS } from "../../../../../components/widge
 import { formatPhiTableWidgetLabel } from "../../../../../components/widgets/label-types/table";
 import { PhiNameControl } from "../../../../../components/controls/phi-name-control";
 import { PhiDescriptionHint } from "../../../../../components/controls/phi-description-tooltip-icon";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { PhiMultiSelectControl } from "../../../../../components/controls/phi-multi-select-control";
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
@@ -45,9 +45,15 @@ import { usePhiTableBindingParams } from "../../../../../components/tables/clien
 import { PhiTableBindingControl } from "../../../../../components/tables/client/phi-table-binding-control";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
 import { isTableQueryNarrowedByReader } from "./reader-query";
+import {
+  listPhiTableConditionFilterKeys,
+  pickPhiTableConditionFilterValues,
+  resolvePhiTableConditionWidgets,
+} from "./condition-state";
 import { clearPhiDataDragPayload, readPhiDataDragPayload } from "../../../../../components/runtime/client/phi-data-dnd";
 import {
   renderPhiValueContent,
+  renderPhiValueWithInfo,
   renderPhiValueWithSecondary,
   renderPhiValueWithLead,
   type PhiRenderedValueLabels,
@@ -98,6 +104,10 @@ import { PhiFlexControl } from "../../../../../components/controls/phi-flex-cont
 import { PhiRevealOnceDialogControl } from "../../../../../components/controls/phi-reveal-once-dialog-control";
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiCompactGroupControl } from "../../../../../components/controls/phi-compact-group-control";
+import { PhiDatePickerControl } from "../../../../../components/controls/phi-date-picker-control";
+import { usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../../../../types/calendar-keys";
+import type { PhiTemporalValue } from "../../../../../types/calendar";
 import { isPhiRecord } from "../../../../../helpers/is-record";
 
 /**
@@ -151,10 +161,14 @@ function renderTableValue(
   row: Record<string, unknown> | undefined,
   labels: PhiRenderedValueLabels,
 ): ReactNode {
-  const content = renderPhiValueWithLead(renderPhiValueContent(value, column, labels), {
+  const lead = renderPhiValueWithLead(renderPhiValueContent(value, column, labels), {
     icon: column.iconFieldKey ? row?.[column.iconFieldKey] : undefined,
     image: column.imageFieldKey ? row?.[column.imageFieldKey] : undefined,
   });
+  // The row's own hint after the value, its text from another field of the row (TABLES.md, "Columns").
+  const content = column.info && row
+    ? renderPhiValueWithInfo(lead, readPhiTableControlValue(row, column.info.fieldKey))
+    : lead;
   // The second value under it, from another field of the same row (TABLES.md, "Columns").
   const secondary = column.secondary;
   return secondary && row
@@ -239,6 +253,18 @@ function buildQueryFilters(
     }
   }
   return result;
+}
+
+/** A date filter's stored "YYYY-MM-DD" as the picker's date value; anything else is no date. */
+function toTableDateTemporal(value: unknown): PhiTemporalValue | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? { kind: "date", value: { calendar: "gregory", isoDate: value } }
+    : null;
+}
+
+/** The picker's date as the filter's "YYYY-MM-DD"; a cleared date is "". */
+function readTableDateIso(value: PhiTemporalValue | null): string {
+  return value?.kind === "date" ? value.value.isoDate : "";
 }
 
 /** A multiple select filter's values, all of one kind as the query holds a list. */
@@ -394,16 +420,7 @@ export function PhiTableWidgetClient({
   const [conditionControllerStates, setConditionControllerStates] = useState<
     Record<string, Record<string, unknown>>
   >({});
-  /*
-   * What a condition on this Table can read besides its row: the Controllers that answered, and the
-   * address the Page was opened at -- the one a Page Widget can always read, where an Area Controller
-   * can only be asked by mounting it at Page scope.
-   */
   const conditionPage = usePhiRuntimePageConditionState();
-  const conditionSources = useMemo<PhiTableConditionSources>(
-    () => ({ controllers: conditionControllerStates, page: conditionPage }),
-    [conditionControllerStates, conditionPage],
-  );
   const configuredColumnOrder = useMemo(
     () => presentation.columns.filter((column) => !column.hidden).map((column) => column.key),
     [presentation.columns],
@@ -491,6 +508,26 @@ export function PhiTableWidgetClient({
     moveRow,
     drop,
   } = binding;
+  /*
+   * What a condition on this Table can read besides its row: the Controllers that answered, the address
+   * the Page was opened at -- the one a Page Widget can always read, where an Area Controller can only be
+   * asked by mounting it at Page scope -- and the Table's own state, under its own address as a `widget`
+   * condition reads a Widget's (`condition-state.ts`).
+   */
+  const conditionSender = signalIdentity.sender;
+  const conditionFilterKeys = useMemo(() => listPhiTableConditionFilterKeys(features.filters), [features.filters]);
+  const conditionFilters = useMemo(
+    () => pickPhiTableConditionFilterValues(query.filters, conditionFilterKeys),
+    [conditionFilterKeys, query.filters],
+  );
+  const conditionSources = useMemo<PhiTableConditionSources>(
+    () => ({
+      controllers: conditionControllerStates,
+      page: conditionPage,
+      widgets: resolvePhiTableConditionWidgets(conditionSender, total, conditionFilters),
+    }),
+    [conditionControllerStates, conditionFilters, conditionPage, conditionSender, total],
+  );
   const toolbarActions = useMemo(() => resolveTableActions(features.actions?.toolbar, resource?.actions), [features.actions?.toolbar, resource?.actions]);
   const rowActions = useMemo(() => resolveTableActions(features.actions?.row, resource?.actions), [features.actions?.row, resource?.actions]);
   const bulkActions = useMemo(() => resolveTableActions(features.actions?.bulk, resource?.actions), [features.actions?.bulk, resource?.actions]);
@@ -505,7 +542,7 @@ export function PhiTableWidgetClient({
       ...rowActions,
       ...bulkActions,
     ].flatMap((action) => [action.visibleWhen, action.disabledWhen])
-      .concat(presentation.columns.map((column) => column.editor?.disabledWhen))
+      .concat(presentation.columns.flatMap((column) => [column.editor?.disabledWhen, column.visibleWhen]))
       .concat(resource?.fields.map((field) => field.mutableWhen) ?? [])
       .concat([features.rowSelection?.disabledWhen])
       .concat([features.editing?.disabledWhen])
@@ -769,7 +806,9 @@ export function PhiTableWidgetClient({
   }, [bindingParams, columnOrder, effectiveLoading, emitCapability, error?.code, expandedRowIdentities, resolvedQuery, selectedRowIdentities, total]);
 
   const columns = useMemo<PhiTableControlColumn<TableRow>[]>(() => {
-    const result: PhiTableControlColumn<TableRow>[] = presentation.columns.filter((column) => !column.hidden).map((column) => ({
+    // A column's `visibleWhen` is one answer for every row: the Table's own state, a Controller, the Page.
+    const result: PhiTableControlColumn<TableRow>[] = presentation.columns.filter((column) =>
+      !column.hidden && matchesAllConditions(null, column.visibleWhen, conditionSources)).map((column) => ({
       key: column.key,
       title: buildTableColumnTitle(column),
       fieldPath: column.fieldKey,
@@ -878,15 +917,17 @@ export function PhiTableWidgetClient({
     return pageSize > 0 ? Math.ceil(total / pageSize) : 0;
   }, [resolvedQuery.page, resolvedQuery.pageSize, rows.length, selectedRowIdentities.length, summary, total]);
   const footer = useMemo(() => {
-    if (presentation.header === false || presentation.footerOmitted) return undefined;
-    if (!presentation.footer) return { content: "" };
+    if (presentation.header === false) return undefined;
+    // A Table with a header always ends in its bar (owner, 2026-12-09): `footerOmitted` only says why there is
+    // nothing to count, and the bar then closes the Table empty, as tall as its rounded corner.
+    if (!presentation.footer || presentation.footerOmitted) return { content: "" };
     // The first variant whose value holds says the line instead; see `PhiTableFooterVariant`.
     const variant = presentation.footer.variants?.find(({ when }) => {
       const held = Boolean(resolveSummaryValue({ key: "when", value: when.value }));
       return when.operator === "truthy" ? held : !held;
     });
     const template = variant?.template ?? presentation.footer.template;
-    // An empty line keeps the Table's closing bar; only footerOmitted removes it.
+    // An empty line keeps the Table's closing bar.
     if (!template.trim()) return { align: presentation.footer.align, content: "" };
     const values = variant ? variant.values ?? [] : presentation.footer.values;
     return {
@@ -1496,7 +1537,7 @@ function TableBindingTool({ field, tool, sourceConfig, value, size, onChange, on
           options={displayOptions}
           size={size}
           onChange={onChange}
-          style={{ minWidth: 180 }}
+          fitOptions
         />
       )}
       {create}
@@ -1504,7 +1545,20 @@ function TableBindingTool({ field, tool, sourceConfig, value, size, onChange, on
   );
 }
 
-function TableFilter({ filter, field, sourceConfig, value, size, onChange, labels = PHI_TABLE_WIDGET_DEFAULT_LABELS }: {
+/*
+ * A filter's width (TABLES.md, "Filter width"): `fixed` is its width, `content` the Control's own held in
+ * its bounds. A select's own is as wide as its widest option (`fitOptions`), a text field's as it is drawn.
+ */
+function buildTableFilterStyle(filter: PhiTableFilterDefinition): CSSProperties | undefined {
+  const sizing = "sizing" in filter ? filter.sizing : undefined;
+  if (!sizing) return undefined;
+  return sizing.mode === "fixed"
+    ? { width: sizing.width }
+    : { minWidth: sizing.minWidth, maxWidth: sizing.maxWidth };
+}
+
+/** One of the Table's own filters, drawn in its Collection Header. Exported for its tests. */
+export function TableFilter({ filter, field, sourceConfig, value, size, onChange, labels = PHI_TABLE_WIDGET_DEFAULT_LABELS }: {
   filter: PhiTableFilterDefinition;
   field?: PhiTableProviderFieldDefinition;
   sourceConfig?: Record<string, unknown>;
@@ -1518,18 +1572,21 @@ function TableFilter({ filter, field, sourceConfig, value, size, onChange, label
   const hiddenLabelPlaceholder = filter.labelPlacement === "none" ? filter.label : undefined;
   // Searched and named as a Form field's choices are (`usePhiTableFilterOptions`).
   const resolvedOptions = usePhiTableFilterOptions({ filter, field, sourceConfig, value });
+  const siteTimeZone = usePhiIntlTimeZone();
+  const style = buildTableFilterStyle(filter);
   if (filter.type === "select") {
     return filter.multiple ? (
       <PhiMultiSelectControl<string | number> allowClear value={readTableFilterChoices(value)}
         disabled={Boolean(resolvedOptions.warning)} options={resolvedOptions.options} size={size}
-        placeholder={hiddenLabelPlaceholder} onChange={(next) => onChange(readTableFilterChoices(next))} style={{ minWidth: 180 }}
+        placeholder={hiddenLabelPlaceholder} onChange={(next) => onChange(readTableFilterChoices(next))}
+        fitOptions style={style}
       />
     ) : (
       <PhiSelectControl<string | number> allowClear
         value={typeof value === "string" || typeof value === "number" ? value : undefined}
         disabled={Boolean(resolvedOptions.warning)} options={resolvedOptions.options} size={size}
         onSearch={resolvedOptions.onSearch} filterOptionsLocally={resolvedOptions.filterOptionsLocally}
-        placeholder={hiddenLabelPlaceholder} onChange={onChange} style={{ minWidth: 180 }}
+        placeholder={hiddenLabelPlaceholder} onChange={onChange} fitOptions style={style}
       />
     );
   }
@@ -1544,20 +1601,34 @@ function TableFilter({ filter, field, sourceConfig, value, size, onChange, label
       options={[{ value: "true", label: labels.yes }, { value: "false", label: labels.no }]}
       size={size} placeholder={hiddenLabelPlaceholder}
       onChange={(next) => onChange(next === undefined ? undefined : next === "true")}
-      style={{ minWidth: 140 }} />;
+      fitOptions style={style} />;
+  }
+  if (filter.type === "date") {
+    return <PhiDatePickerControl adapterKey={PHI_GREGORY_CALENDAR_ADAPTER_KEY}
+      selection={{ mode: "single", value: toTableDateTemporal(value) }}
+      selectionMode="single" precision="date" timeZone={siteTimeZone} allowClear
+      placeholder={filter.placeholder ?? hiddenLabelPlaceholder}
+      controlSize={size} ariaLabel={filter.label}
+      onChange={(next) => onChange(next.mode === "single" ? readTableDateIso(next.value) : "")}
+    />;
   }
   if (filter.type === "dateRange") {
     const range = isPhiRecord(value) ? value : {};
-    return <PhiCompactGroupControl>
-      <PhiTextControl value={typeof range.start === "string" ? range.start : ""} placeholder={filter.startPlaceholder}
-        size={size} onChange={(next) => onChange({ ...range, start: next ?? "" })}
-      />
-      <PhiTextControl value={typeof range.end === "string" ? range.end : ""} placeholder={filter.endPlaceholder}
-        size={size} onChange={(next) => onChange({ ...range, end: next ?? "" })}
-      />
-    </PhiCompactGroupControl>;
+    return <PhiDatePickerControl adapterKey={PHI_GREGORY_CALENDAR_ADAPTER_KEY}
+      selection={{
+        mode: "range",
+        start: toTableDateTemporal(range.start),
+        end: toTableDateTemporal(range.end),
+      }}
+      selectionMode="range" precision="date" timeZone={siteTimeZone} allowClear
+      rangePlaceholders={[filter.startPlaceholder ?? "", filter.endPlaceholder ?? ""]}
+      controlSize={size} ariaLabel={filter.label}
+      onChange={(next) => onChange(next.mode === "range"
+        ? { start: readTableDateIso(next.start), end: readTableDateIso(next.end) }
+        : { start: "", end: "" })}
+    />;
   }
   return <PhiTextControl value={typeof value === "string" ? value : ""}
     placeholder={filter.placeholder ?? hiddenLabelPlaceholder}
-    size={size} onChange={(next) => onChange(next ?? "")} />;
+    size={size} style={style} onChange={(next) => onChange(next ?? "")} />;
 }

@@ -1,5 +1,5 @@
 import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
-import type { PhiGrantOrigin } from "@phis/contracts/levels";
+import { isPhisLadderLevelOffered, readPhisAddonLevels, type PhiGrantOrigin } from "@phis/contracts/levels";
 import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import { isPhiRecord } from "../../helpers/is-record";
 import { PHI_GRANT_NO_LEVEL } from "../../constants/grant-provider-keys";
@@ -40,9 +40,16 @@ const LEVEL_NAMES: Readonly<Record<number, PhiLadderLevelName>> = {
 /** One duty of a ladder as Core names it, in the Add-on's source language (`label`, `description`). */
 export type PhiGrantDuty = { bit: number; label: string; description: string };
 
-/** A ladder that counts on the Site, and the highest level the viewer may grant on it (0: none). */
+/**
+ * A ladder that counts on the Site, and the highest level the viewer may grant on it (0: none). `label` is what
+ * a surface calls it, Core's answer: a Core ladder's label in the reader's language ("Accounting"), an Add-on's
+ * package name. `levels` are the levels it offers (`PhisLadderLevels` flags, Member among them): only those are
+ * granted, whoever grants.
+ */
 export type PhiGrantLadder = {
   ladder: string;
+  label: string;
+  levels: number;
   sourceLocale: string | null;
   duties: readonly PhiGrantDuty[];
   grantableLevelMax: number;
@@ -119,11 +126,17 @@ export function describePhiGrantOrigin(origin: PhiGrantOrigin, words: PhiGrantWo
     : fill(words.team, origin.groupName, describePhiLadderLevel(origin.teamLevel, words));
 }
 
-/** The answer of `GET /api/site/grants`, read strictly: a ladder that is not shaped as one is left out. */
+/**
+ * The answer of `GET /api/site/grants`, read strictly: a ladder that is not shaped as one is left out, and so is
+ * one without the levels it offers -- without them there is no ladder.
+ */
 export function readPhiGrantLadders(payload: unknown): PhiGrantLadder[] {
   const ladders = isPhiRecord(payload) && Array.isArray(payload.ladders) ? payload.ladders : [];
   return ladders.flatMap((entry): PhiGrantLadder[] => {
-    if (!isPhiRecord(entry) || typeof entry.ladder !== "string" || !entry.ladder) return [];
+    if (!isPhiRecord(entry) || typeof entry.ladder !== "string" || !entry.ladder
+      || typeof entry.label !== "string" || !entry.label.trim()) return [];
+    const read = readPhisAddonLevels(entry.levels);
+    if (read.levels === 0) return [];
     const duties = Array.isArray(entry.duties)
       ? entry.duties.flatMap((duty): PhiGrantDuty[] => isPhiRecord(duty) && Number.isInteger(duty.bit)
         && (duty.bit as number) >= 0 && (duty.bit as number) <= 4 && typeof duty.label === "string"
@@ -133,6 +146,8 @@ export function readPhiGrantLadders(payload: unknown): PhiGrantLadder[] {
     const max = readPhiGroupMembershipLevel(entry.grantableLevelMax) ?? 0;
     return [{
       ladder: entry.ladder,
+      label: entry.label.trim(),
+      levels: read.levels,
       sourceLocale: typeof entry.sourceLocale === "string" ? entry.sourceLocale : null,
       duties: [...duties].sort((left, right) => left.bit - right.bit),
       grantableLevelMax: max,
@@ -145,16 +160,20 @@ export function isPhiGrantViewerAdmin(ladders: readonly PhiGrantLadder[]): boole
   return ladders.some((ladder) => ladder.grantableLevelMax === PhiGroupMembershipFlags.Manager);
 }
 
-/** The levels a viewer may hand out on a ladder, as cell or Form options, `none` first where `withNone`. */
+/**
+ * The levels a viewer may hand out on a ladder, as cell or Form options, `none` first where `withNone`: up to
+ * `grantableLevelMax` and among `offered` (the ladder's `levels`, `PhisLadderLevels` flags).
+ */
 export function listPhiGrantableLevelOptions(
   grantableLevelMax: number,
+  offered: number,
   words: PhiGrantWords,
   withNone: boolean,
 ): { value: string; label: string }[] {
   return [
     ...(withNone ? [{ value: PHI_GRANT_NO_LEVEL, label: words.none }] : []),
     ...PHI_LADDER_LEVEL_VALUES
-      .filter((level) => level <= grantableLevelMax)
+      .filter((level) => level <= grantableLevelMax && isPhisLadderLevelOffered(offered, level))
       .map((level) => ({ value: String(level), label: words.levels[LEVEL_NAMES[level]!] })),
   ];
 }
@@ -164,7 +183,7 @@ const LADDERS_PATH = "/api/site/grants";
 
 /**
  * The ladders that count on the Site and what the viewer may grant on each. `locale` names the reader's
- * language, in which Core is asked to answer the duty labels (phis-server: the Add-on's source text
+ * language, in which Core is asked to answer Core's ladder labels and the duty labels (phis-server: the Add-on's source text
  * translated through the Site's catalogue; NEW-SHAPES-phis-ui.md, "Welle 3").
  */
 export async function fetchPhiGrantLadders(signal: AbortSignal | undefined, locale: string) {

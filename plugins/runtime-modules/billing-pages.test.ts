@@ -53,10 +53,12 @@ const page = (path: string, areaMask: number) => ({
   layoutConfig: {},
 }) satisfies PhiCmsPageNode;
 
-const viewer = (flags: number) => ({
+const ACCOUNTING_LADDER = `${PHI_CORE_ROLE_PROVIDER_ID}:accounting` as const;
+const viewer = (flags: number, accountingLevel = 0) => ({
   access: "authenticated" as const,
   roleClaims: [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags }],
   groupClaims: [],
+  levelClaims: accountingLevel ? [{ ladder: ACCOUNTING_LADDER, level: accountingLevel, duties: 0 }] : [],
 });
 
 const PAGES = {
@@ -68,9 +70,9 @@ const PAGES = {
   [PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings]: page("/settings/billing", 16),
 } as const;
 
-async function loadTree(presetKey: keyof typeof PAGES, roleFlags: number = PhiBaseRole.Accountant) {
+async function loadTree(presetKey: keyof typeof PAGES, roleFlags: number = PhiBaseRole.Accountant, accountingLevel = 0) {
   const route = PHI_BILLING_RUNTIME_MODULE_ROUTES.find((entry) => entry.presetKey === presetKey);
-  return route!.loadTree({ page: PAGES[presetKey], runtime: { locale: { current: "en" }, viewer: viewer(roleFlags) } } as never);
+  return route!.loadTree({ page: PAGES[presetKey], runtime: { locale: { current: "en" }, viewer: viewer(roleFlags, accountingLevel) } } as never);
 }
 
 function routeIn(area: "app" | "accounting", path: string) {
@@ -98,8 +100,9 @@ describe("the Billing Module", () => {
     expect(routeIn("accounting", "/phis/ui/settings/billing")?.descriptor.presetKey).toBe(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
   });
 
-  it("offers the Accounting entries to Admin and Accountant, Number series in the Settings container, and the App's to every member", () => {
+  it("offers the daily Accounting entries to Admin and Accountant, the Settings to a Manager of Accounting, and the App's to every member", () => {
     const staff = { access: "roles", providerId: PHI_CORE_ROLE_PROVIDER_ID, allowedRoleFlags: PhiBaseRole.Accountant };
+    const manager = { access: "levels", ladder: ACCOUNTING_LADDER, minLevel: 15 };
     expect(PHI_BILLING_RUNTIME_MODULE_ROUTES.map((route) => [
       route.presetKey,
       route.navigation?.[0]?.anchor,
@@ -109,8 +112,8 @@ describe("the Billing Module", () => {
       [PHI_BILLING_PAGE_PRESET_KEYS.accountingDocuments, "main", staff],
       [PHI_BILLING_PAGE_PRESET_KEYS.accountingDunning, "main", staff],
       [PHI_BILLING_PAGE_PRESET_KEYS.accountingToPrint, "main", staff],
-      [PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, "settings", staff],
-      [PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, "settings", staff],
+      [PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, "settings", manager],
+      [PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, "settings", manager],
     ]);
   });
 
@@ -131,7 +134,7 @@ describe("the Billing Module", () => {
       }).find(({ navKey }) => navKey === "accounting:sidebar")!;
       return surface.items.map((item) => [item.label.defaultMessage, item.children.map((child) => child.label.defaultMessage)]);
     };
-    expect(sidebar(true)).toContainEqual(["Settings", ["Number series", "Billing settings"]]);
+    expect(sidebar(true)).toContainEqual(["Settings", ["Number series", "Billing"]]);
     expect(sidebar(false).map(([label]) => label)).not.toContain("Settings");
   });
 
@@ -223,20 +226,23 @@ describe("the Billing Module", () => {
     expect(feedback).toEqual([["periodRefusal.error"], ["document.number"]]);
   });
 
-  it("shows an Accountant the settings and the number series read-only: no editing, no dialogs, no actions", async () => {
-    const series = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries);
-    expect(series.overlays).toEqual([]);
-    const seriesTable = series.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!.config as {
-      features: { actions?: unknown }; signalRoutes: { emits: unknown[] };
-    };
-    expect(seriesTable.features.actions).toBeUndefined();
-    expect(seriesTable.signalRoutes.emits).toEqual([]);
-    const settings = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings);
-    for (const widget of settings.contentWidgets.filter((entry) => entry.widgetType === PhiCmsWidgetType.Table)) {
-      const features = (widget.config as { features: { editing?: { mode: string }; actions?: unknown } }).features;
-      expect(features.editing?.mode ?? "none").toBe("none");
-      expect(features.actions).toBeUndefined();
+  it("tells an Accountant below Manager of Accounting that the settings and the number series are not theirs, and reads nothing", async () => {
+    for (const presetKey of [PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings] as const) {
+      for (const level of [0, 7]) {
+        const tree = await loadTree(presetKey, PhiBaseRole.Accountant, level);
+        expect(tree.contentWidgets.map((widget) => widget.widgetType)).toEqual([PhiCmsWidgetType.SimpleText]);
+        expect(tree.overlays).toEqual([]);
+      }
     }
+  });
+
+  it("lets a Manager of Accounting who is an Accountant edit the settings and the number series as the Admin does", async () => {
+    const series = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, PhiBaseRole.Accountant, 15);
+    expect(series.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "edit", "replace"]);
+    const settings = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, PhiBaseRole.Accountant, 15);
+    const modes = settings.contentWidgets.filter((entry) => entry.widgetType === PhiCmsWidgetType.Table)
+      .map((widget) => (widget.config as { features: { editing?: { mode: string } } }).features.editing?.mode);
+    expect(modes.slice(0, 3)).toEqual(["cell", "cell", "cell"]);
   });
 
   it("adds, changes and replaces a series in dialogs of its Forms, and closes one after asking", async () => {
@@ -290,7 +296,7 @@ describe("the Billing Module", () => {
       });
     expect(tables.map((table) => table.source.resourceKey)).toEqual(["site", "levels", "fees", "suggestions"]);
     const editable = (index: number) => tables[index]!.presentation.columns.filter((column) => column.editor).map((column) => column.key);
-    expect(editable(0)).toEqual(["delivery", "series", "interestRate", "feeTaxable"]);
+    expect(editable(0)).toEqual(["delivery", "dueDays", "series", "interestRate", "feeTaxable"]);
     expect(editable(1)).toEqual(["active", "graceDays", "delivery", "interest"]);
     expect(editable(2)).toEqual(["level1", "level2", "level3"]);
     expect(editable(3)).toEqual([]);

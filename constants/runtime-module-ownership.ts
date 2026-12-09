@@ -199,6 +199,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "forms/unsubscribe": ["public", "unsubscribe"],
   "forms/groups/create": ["groups", "create"],
   "forms/groups/create-project": ["groups", "create-project"],
+  "forms/groups/edit": ["groups", "edit"],
   "forms/groups/invitation": ["groups", "invitation"],
   "forms/groups/membership": ["groups", "membership"],
   "forms/groups/my-membership": ["groups", "my-membership"],

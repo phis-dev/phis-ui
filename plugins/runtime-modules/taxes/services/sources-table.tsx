@@ -41,7 +41,7 @@ type Source = {
 
 /** The presets the sources named, by row id: a preset is asked of its source by both keys. */
 const presetsById = new Map<string, { source: string; preset: string }>();
-/** The order as the Settings Table read it last: a move is placed among these. */
+/** The sources as the Table read them last, in their order: a move is placed among these. */
 let lastOrder: Record<string, unknown>[] = [];
 
 function readSources(payload: Record<string, unknown>): Source[] {
@@ -123,22 +123,10 @@ async function querySources(request: PhiTableProviderQueryRequest): Promise<PhiT
   const payload = await loadSources(request.signal);
   const sources = readSources(payload);
   if (request.resourceKey === RESOURCES.sources) {
-    return {
-      rows: sources.map(toPhiTaxesSourceRow),
-      summary: { schedule: describeSchedule(payload.schedule, request) },
-    };
+    lastOrder = sources.map(toPhiTaxesSourceRow);
+    return { rows: lastOrder, summary: { schedule: describeSchedule(payload.schedule, request) } };
   }
   if (request.resourceKey === RESOURCES.presets) return { rows: toPhiTaxesPresetRows(sources) };
-  if (request.resourceKey === RESOURCES.order) {
-    lastOrder = sources.map((source) => ({
-      key: source.key,
-      position: source.position + 1,
-      providerKey: source.providerKey,
-      providerAddonId: source.providerAddonId,
-      countries: coveredCountries(source),
-    }));
-    return { rows: lastOrder };
-  }
   throw new PhiTableProviderError("resource-not-found", `Unknown rate sources resource "${request.resourceKey}".`);
 }
 
@@ -216,7 +204,7 @@ async function moveSource(request: PhiTableProviderMutationRequest & { kind: "ro
 
 async function mutateSources(request: PhiTableProviderMutationRequest): Promise<PhiTableProviderMutationResult> {
   if (request.resourceKey === RESOURCES.sources && request.kind === "action" && request.actionKey === "sync") return await checkNow(request);
-  if (request.resourceKey === RESOURCES.order && request.kind === "row-move") return await moveSource(request);
+  if (request.resourceKey === RESOURCES.sources && request.kind === "row-move") return await moveSource(request);
   throw new PhiTableProviderError("mutation-not-supported", "Rate sources are asked and ordered here; Core keeps the rest.");
 }
 

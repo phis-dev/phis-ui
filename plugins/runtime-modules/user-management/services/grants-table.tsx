@@ -27,6 +27,7 @@ import {
   readPhiUserAccessRowUserId,
   shapePhiGrantFormValues,
   shapePhiPersonalGrantChange,
+  type PhiLadderHolderInactiveHints,
   type PhiPersonalGrantRequest,
   type PhiUserAccessRow,
 } from "../../ladder-grants-person";
@@ -52,6 +53,19 @@ function readLocale(params: Record<string, unknown> | undefined) {
     throw new PhiTableProviderError("invalid-query", "The grants Table needs the reader's language in its params.");
   }
   return params.locale;
+}
+
+/** The holders Table's hints beside a level that does not count as granted, one per reason, handed by the Page. */
+function inactiveHintsOf(params: Record<string, unknown> | undefined): PhiLadderHolderInactiveHints {
+  const hints = isPhiRecord(params?.inactiveHints) ? params.inactiveHints : null;
+  const read = (reason: keyof PhiLadderHolderInactiveHints) => {
+    const hint = hints?.[reason];
+    if (typeof hint !== "string" || !hint.trim()) {
+      throw new PhiTableProviderError("invalid-query", `The holders Table needs the "${reason}" hint in its params (inactiveHints).`);
+    }
+    return hint;
+  };
+  return { staff: read("staff"), role: read("role"), level: read("level") };
 }
 
 async function readJson(response: Response, words: PhiGrantWords) {
@@ -89,6 +103,7 @@ async function loadHolders({ query, params, locale, signal }: PhiTableProviderQu
   // No Add-on chosen yet: nothing to list.
   if (!key) return { rows: [], total: 0 };
   const words = wordsOf(params);
+  const inactiveHints = inactiveHintsOf(params);
   const [ladders, viewerUserId] = await Promise.all([fetchPhiGrantLadders(signal, locale), fetchPhiGrantViewerUserId()]);
   const ladder = ladders.find((candidate) => candidate.ladder === key);
   if (!ladder) return { rows: [], total: 0 };
@@ -96,7 +111,12 @@ async function loadHolders({ query, params, locale, signal }: PhiTableProviderQu
     await fetch(`${HOLDERS_PATH}?${new URLSearchParams({ ladder: key })}`, createPhiTableProviderRequestInit(signal)),
     words,
   );
-  const rows = projectPhiLadderHolderRows({ payload, ladder, words, viewerUserId });
+  let rows: ReturnType<typeof projectPhiLadderHolderRows>;
+  try {
+    rows = projectPhiLadderHolderRows({ payload, ladder, words, viewerUserId, inactiveHints });
+  } catch (cause) {
+    throw new PhiTableProviderError("invalid-response", cause instanceof Error ? cause.message : "The holders answer is not understood.");
+  }
   return { rows, total: rows.length };
 }
 

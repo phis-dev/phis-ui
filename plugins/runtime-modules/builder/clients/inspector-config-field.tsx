@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useContext, useMemo, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { PhiBackgroundControl, type PhiBackgroundControlProps } from "../../../../components/controls/phi-background-control";
 import { readPhiDotPath, splitPhiDotPath, writePhiDotPath } from "../../../../helpers/dot-path";
 import { PhiCheckboxGroupControl } from "../../../../components/controls/phi-checkbox-group-control";
@@ -77,6 +77,7 @@ import { PhiDescriptionHint } from "../../../../components/controls/phi-descript
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { PhiAlertControl } from "../../../../components/controls/phi-alert-control";
 import { resolvePhiInspectorConditionGroupWrite } from "./inspector-condition-group";
+import type { PhiSignalAddress } from "../../../../types/signals";
 import {
   PHI_INSPECTOR_WIDGET_DEFAULT_LABELS,
   type PhiInspectorFieldLabels,
@@ -976,6 +977,13 @@ function PhiInspectorCollectionFieldControl({
 }
 
 /**
+ * The address of the node the Inspector edits (`cms:<id>`), for a field that writes it itself -- a
+ * `condition-group` with `ownAddress`. The Widget and Layout Inspectors provide it around their fields;
+ * nothing outside the Builder reads it.
+ */
+export const PhiInspectorOwnAddressContext = createContext<PhiSignalAddress | null>(null);
+
+/**
  * A `condition-group` field: the group is one value, `{ match, conditions }`, written only in a shape the
  * strict reader accepts (`resolvePhiInspectorConditionGroupWrite`). Its label and an Edit button in the
  * Inspector column, the group in an Overlay; inside another Overlay's entry, in place there. The match
@@ -997,15 +1005,23 @@ function PhiInspectorConditionGroupFieldControl({
 }) {
   const popup = usePhiWidgetScaffoldPopup();
   const inDialog = useContext(PhiInspectorDialogContext);
+  const ownAddress = useContext(PhiInspectorOwnAddressContext);
   const [overlayOpen, setOverlayOpen] = useState(false);
   /* What the dialog shows while it differs from what is stored: a match chosen before any condition, or a held group. */
   const [draft, setDraft] = useState<{ group: Record<string, unknown>; held: boolean } | null>(null);
+  if (field.ownAddress && !ownAddress) {
+    throw new Error(
+      `The condition group "${field.key}" writes the edited node's own address (ownAddress "${field.ownAddress}") `
+        + "and is drawn only inside a node's Inspector (PhiInspectorOwnAddressContext).",
+    );
+  }
+  const own = field.ownAddress && ownAddress ? { source: field.ownAddress, address: ownAddress } : undefined;
   const stored = isPhiRecord(value) ? value : null;
   const group: Record<string, unknown> = draft?.group ?? stored ?? {};
 
   const apply = (patch: Record<string, unknown>) => {
     const next = { ...group, ...patch };
-    const write = resolvePhiInspectorConditionGroupWrite(next);
+    const write = resolvePhiInspectorConditionGroupWrite(next, own);
     if (write.kind === "write") {
       setDraft(null);
       onChange?.({ [field.key]: write.value });

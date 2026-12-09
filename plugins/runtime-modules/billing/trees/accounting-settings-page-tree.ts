@@ -15,7 +15,7 @@ import {
   PHI_BILLING_SETTINGS_PARAM_KEYS as PARAMS,
   PHI_BILLING_SETTINGS_RESOURCE_KEYS as RESOURCES,
 } from "../ids";
-import { PHI_BILLING_SETTINGS_ACCESS, PHI_BILLING_STAFF_ACCESS } from "../access";
+import { PHI_BILLING_SETTINGS_ACCESS } from "../access";
 import { getPhiBillingSettingsPageLabels } from "../labels";
 
 const SYNTHETIC_REGION_ID = -590;
@@ -34,7 +34,7 @@ const STATE_COLORS = { ready: "success", series: "warning", renderer: "warning" 
  * section 4). Core keeps one value under a version; the Page shows it as four Tables, each cell saved as it
  * is changed (the Provider writes the whole value with the change over it, `services/settings-table.tsx`):
  *
- * - Delivery and dunning: the Site's default way (email or post), the number series reminders are
+ * - Delivery and dunning: the Site's default way (email or post), the payment term of invoices in days, the number series reminders are
  *   numbered from, the default interest, whether a reminder fee carries VAT, and what keeps Core's dunning
  *   from running (`missing`).
  * - Levels: payment reminder (which can be switched off), first and final reminder -- grace period, way,
@@ -54,14 +54,14 @@ export async function buildPhiBillingAccountingSettingsPageTree({
 }): Promise<PhiResolvedCmsPageTree> {
   const labels = await getPhiBillingSettingsPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   const pageMeta = {
-    title: { msgId: 0, source: "Billing settings", value: labels.pageTitle },
+    title: { msgId: 0, source: "Billing", value: labels.pageTitle },
     description: {
       msgId: 0,
       source: "How invoices, credit notes and reminders reach the buyer, and how Core reminds of open invoices.",
       value: labels.pageDescription,
     },
   };
-  if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_STAFF_ACCESS)) {
+  if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS)) {
     const nodes = createPhiCmsPresetNodes(page);
     const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_REGION_ID });
     return {
@@ -98,8 +98,7 @@ export async function buildPhiBillingAccountingSettingsPageTree({
     pagination: { enabled: false },
     sorting: { mode: "none" },
     tools: { mode: "self-contained", reload: true },
-    // An Accountant reads the settings; only the Site's administrator edits them.
-    editing: { mode: canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS) ? "cell" : "none" },
+    editing: { mode: "cell" },
   } as const;
 
   const tree = buildPhiSettingsPageShellTree({
@@ -129,6 +128,14 @@ export async function buildPhiBillingAccountingSettingsPageTree({
                   description: labels.site.columns.delivery.hint,
                   valueMap: labels.channels,
                   editor: { control: "segmented", options: Object.entries(labels.channels).map(([value, label]) => ({ value, label })) },
+                  sizing: { mode: "content" },
+                },
+                {
+                  key: "dueDays",
+                  fieldKey: "dueDays",
+                  title: labels.site.columns.dueDays.title,
+                  description: labels.site.columns.dueDays.hint,
+                  editor: { prefix: labels.site.columns.dueDays.unit },
                   sizing: { mode: "content" },
                 },
                 {
@@ -300,7 +307,7 @@ export async function buildPhiBillingAccountingSettingsPageTree({
               pagination: { enabled: false },
               sorting: { mode: "none" },
               tools: { mode: "self-contained", reload: true },
-              actions: !canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS) ? undefined : {
+              actions: {
                 row: [{
                   key: "apply",
                   label: labels.suggestions.apply.label,

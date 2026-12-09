@@ -106,16 +106,14 @@ describe("the first-party sidebars", () => {
       "Dunning",
       "To print",
       "Taxes",
-      "  Rates",
-      "  Changes",
-      "  Sources",
       "  Journal",
       "  Report",
       "  Failed recordings",
       "Conversations",
+      // What defines the accounting, for a Manager of Accounting (owner, 2026-12-09).
       "Settings",
       "  Number series",
-      "  Billing settings",
+      "  Billing",
       "  Taxes",
       "Admin",
     ]);

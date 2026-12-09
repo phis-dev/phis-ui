@@ -47,6 +47,19 @@ export async function buildPhiDefaultAdminUsersPageTree({
   ]);
   const controllerAddress = createPhiUserManagementControllerAddress();
   const tableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetTable);
+  /*
+   * Account and Roles say nothing while the list shows customers only: every row is a customer, and a
+   * customer holds no role and no level. Read from the Table's own filter (TABLES.md, "The Table's own
+   * state"); a list of every account shows them.
+   */
+  const staffColumnsVisible = {
+    source: "widget",
+    widgetAddress: tableAddress,
+    valuePath: "filters.accountType",
+    operator: "notEquals",
+    value: "customer",
+    whenUnavailable: "matched",
+  } as const;
   const createFormAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetCreateForm);
   const editFormAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetEditForm);
   const historyTableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetHistoryTable);
@@ -352,6 +365,8 @@ export async function buildPhiDefaultAdminUsersPageTree({
           source: {
             providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.table,
             resourceKey: "users",
+            // The words of a level ("Accounting: Manager"), as the grant Tables are handed them.
+            params: { words: grants.words },
           },
           presentation: {
             controlSize: "small",
@@ -362,35 +377,39 @@ export async function buildPhiDefaultAdminUsersPageTree({
               { key: "name", fieldKey: "name", title: widgetLabels.columns.name, sortable: true, sizing: { mode: "fill" }, sticky: "left" },
               { key: "email", fieldKey: "email", title: widgetLabels.columns.email, renderer: "email", sortable: true, sizing: { mode: "content" } },
               {
+                // The account type first, then the Core roles the person holds, their own and their Teams'
+                // (their own are what the edit Form saves). Staff is said by the type: every Core role makes it.
                 key: "accountType",
-                fieldKey: "accountType",
+                fieldKey: "accountTags",
                 title: widgetLabels.columns.account,
-                renderer: "badge",
+                renderer: "tags",
                 sizing: { mode: "content" },
                 valueMap: {
+                  ...grants.words.roles,
                   staff: widgetLabels.accountTypes.staff,
                   customer: widgetLabels.accountTypes.customer,
                 },
-                tagColorMap: { staff: "error", customer: "warning" },
-              },
-              {
-                // What the person holds with their Teams; their own roles are what the edit Form saves.
-                key: "roleTags",
-                fieldKey: "effectiveRoleTags",
-                title: widgetLabels.columns.roles,
-                renderer: "tags",
-                sizing: { mode: "content" },
                 tagColorMap: {
+                  staff: "error",
+                  customer: "warning",
                   admin: "error",
                   maintainer: "error",
-                  editor: "processing",
                   author: "processing",
                   publisher: "warning",
                   builder: "success",
                   supporter: "purple",
                   accountant: "default",
-                  staff: "cyan",
                 },
+                visibleWhen: staffColumnsVisible,
+              },
+              {
+                // Per ladder the effective level ("Accounting: Manager", "Shop: Editor"); customers hold none.
+                key: "roleTags",
+                fieldKey: "levelTags",
+                title: widgetLabels.columns.roles,
+                renderer: "tags",
+                sizing: { mode: "content" },
+                visibleWhen: staffColumnsVisible,
               },
               { key: "userFlagTags", fieldKey: "userFlagTags", title: widgetLabels.columns.userFlags, renderer: "tags", sizing: { mode: "content" } },
               { key: "siteFlagTags", fieldKey: "siteFlagTags", title: widgetLabels.columns.siteFlags, renderer: "tags", sizing: { mode: "content" } },

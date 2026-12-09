@@ -13,6 +13,7 @@ import type {
   PhiTableTagVariant,
   PhiTableValueRenderer,
 } from "../../../../types/table-widget";
+import { PhiDescriptionHint } from "../../../controls/phi-description-tooltip-icon";
 import { PhiFlexControl } from "../../../controls/phi-flex-control";
 import { PhiTagControl } from "../../../controls/phi-tag-control";
 import { PhiTruncatedHoverText } from "../../../controls/phi-truncated-hover-text";
@@ -211,7 +212,9 @@ export function renderPhiValueWithLead(content: ReactNode, lead: PhiRenderedValu
 const PHI_RENDERED_STACK_STYLE = {
   display: "flex",
   flexDirection: "column",
-  alignItems: "flex-start",
+  // Each line spans the cell, so both follow the column's text alignment (a right-aligned amount and
+  // the value under it end on the same edge).
+  alignItems: "stretch",
   minWidth: 0,
 } as const;
 
@@ -241,6 +244,24 @@ export function renderPhiValueWithSecondary(content: ReactNode, secondary: React
       <span style={{ maxWidth: "100%" }}>{content}</span>
       <span style={PHI_RENDERED_SECONDARY_STYLE}>{secondary}</span>
     </span>
+  );
+}
+
+/**
+ * A value with the row's own hint after it (`PhiTableColumnDefinition.info`): the information glyph a
+ * heading's `description` draws (`PhiDescriptionHint`), its text on hover and as its accessible name, and
+ * reachable by keyboard. Only a text is a hint; where there is none -- no value, an empty text, anything
+ * that is not a text -- the value is returned as it was, so a row without one looks like a row of a column
+ * that has none.
+ */
+export function renderPhiValueWithInfo(content: ReactNode, info: unknown): ReactNode {
+  const text = typeof info === "string" ? info.trim() : "";
+  if (!text) return content;
+  return (
+    <PhiFlexControl align="center" gap={4} wrap={false} style={{ display: "inline-flex", maxWidth: "100%" }}>
+      {content}
+      <PhiDescriptionHint description={text} />
+    </PhiFlexControl>
   );
 }
 

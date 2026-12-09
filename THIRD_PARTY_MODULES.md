@@ -393,7 +393,9 @@ A Widget's placement adds two more (`PhiWidgetPlacementBase`, [4b](#4b-place-cor
   is in [FORMS.md](./FORMS.md#conditions), and a condition on the query is why such a request is never
   static ([STATIC_RENDERING.md](./STATIC_RENDERING.md)). `record` reads a field of the record the Page is
   about, by its key, and is settled on the server
-  ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about)).
+  ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about)). A Table's own
+  conditions read the Table itself as a `widget` naming its own address -- `totalRows`
+  ([TABLES.md](./TABLES.md#the-tables-own-state)).
 - `signalRoutes` wires the Widget to the signal bus ([SIGNALS.md](./SIGNALS.md)). Runtime changes to the
   fields above travel as `visibility/change` and the other renderable-block signals
   ([SIGNALS.md](./SIGNALS.md#renderable-block-channels)).

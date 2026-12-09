@@ -15,6 +15,7 @@ import type {
 } from "../../../../types/table-widget";
 import type { PhiProviderResourceSource } from "../../../../types/runtime-data-provider";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_GROUPS_COMPANY_ICON } from "../icons";
 import type { getPhiGroupFormLabels } from "../labels";
 
 /*
@@ -28,7 +29,9 @@ import type { getPhiGroupFormLabels } from "../labels";
 
 type PhiGroupLabels = Awaited<ReturnType<typeof getPhiGroupFormLabels>>;
 
-type PhiGroupRowCondition = { valuePath: string; operator: "truthy" | "falsy" };
+type PhiGroupRowCondition =
+  | { valuePath: string; operator: "truthy" | "falsy" }
+  | { valuePath: string; operator: "equals"; value: string };
 
 /** A membership level as the word the reader knows it by, for a badge and for the level editor. */
 export function buildPhiGroupLevelValueMap(labels: PhiGroupLabels): Record<string, string> {
@@ -52,9 +55,30 @@ export function buildPhiGroupSettingColumns(labels: PhiGroupLabels): PhiTableCol
     sizing: { mode: "content" },
   });
   return [
-    setting("showMemberCompany", labels.columns.showCompany, labels.columns.showCompanyHint),
-    setting("threads", labels.columns.threads, labels.columns.threadsHint),
-    setting("crossGroupThreads", labels.columns.crossGroupThreads, labels.columns.crossGroupThreadsHint),
+    {
+      ...setting("showMemberCompany", labels.columns.showCompany, labels.columns.showCompanyHint),
+      // The heading is the icon alone; `title` stays its accessible name and tooltip.
+      titleIcon: PHI_GROUPS_COMPANY_ICON,
+      titleDisplay: "icon",
+      // Core keeps it on for a Team and a Company; only a Project's switch can be moved.
+      editor: {
+        control: "switch",
+        disabledWhen: {
+          source: "row",
+          valuePath: "kind",
+          operator: "notEquals",
+          value: String(PhiSiteGroupKind.Project),
+        },
+      },
+    },
+    // Conversations between the members: a speech bubble.
+    { ...setting("threads", labels.columns.threads, labels.columns.threadsHint), titleIcon: "message", titleDisplay: "icon" },
+    // Conversations across groups: the share glyph, a line leaving one group for another.
+    {
+      ...setting("crossGroupThreads", labels.columns.crossGroupThreads, labels.columns.crossGroupThreadsHint),
+      titleIcon: "share-alt",
+      titleDisplay: "icon",
+    },
   ];
 }
 
@@ -64,6 +88,32 @@ export function buildPhiGroupsFooter(labels: PhiGroupLabels): PhiTableFooterConf
     template: labels.groups.footer,
     values: [{ key: "groups", value: { source: "core", fieldKey: "totalRows" } }],
     align: "start",
+  };
+}
+
+/**
+ * Changing a group's name, from its row: a dialog the Page places (`openActionKey` `edit`) opens on the
+ * signal, and the Groups Controller carries the write. `blockedWhen` names what makes a row one this reader
+ * cannot rename -- Core's own rule (`siteGroupAbilities.rename`), as far as the row says it.
+ */
+export function buildPhiGroupEditAction(
+  labels: PhiGroupLabels,
+  blockedWhen: readonly PhiGroupRowCondition[],
+): PhiTableActionDefinition {
+  return {
+    key: "edit",
+    label: labels.actions.edit,
+    icon: "edit",
+    display: "icon",
+    execution: "signal",
+    disabledWhen: {
+      match: "any",
+      conditions: blockedWhen.map((condition) => ({
+        source: "row" as const,
+        ...condition,
+        reason: labels.actions.edit,
+      })),
+    },
   };
 }
 

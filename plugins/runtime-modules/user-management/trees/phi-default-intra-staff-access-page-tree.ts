@@ -125,7 +125,7 @@ export async function buildPhiDefaultIntraStaffAccessPageTree({
       title: { msgId: 0, source: "Staff access", value: labels.page_title },
       description: {
         msgId: 0,
-        source: "Hand out the levels and duties of the Add-ons you manage.",
+        source: "Hand out the levels and duties of the roles you manage.",
         value: labels.page_description,
       },
     },

@@ -9,6 +9,7 @@ import type { PhiControlSize, PhiControlVariant } from "../../types/control";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiControlOptionContent } from "./phi-control-option-content";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { usePhiSelectContentWidth } from "./phi-select-content-width";
 
 export type PhiSelectControlProps<TValue extends string | number = string> = {
   /** The DOM id of the input, so a `<label for>` outside the control can name it. */
@@ -30,6 +31,13 @@ export type PhiSelectControlProps<TValue extends string | number = string> = {
   getPopupContainer?: SelectProps["getPopupContainer"];
   popupRootClassName?: string;
   popupZIndex?: number;
+  /**
+   * The box as wide as its widest option, and as its placeholder while empty, rather than a width of
+   * its own -- estimated from the texts, so it is the same on the server and in the browser. Options
+   * that arrive later widen it; it does not narrow again while it stands. A `style.width` wins, and
+   * `style.minWidth`/`maxWidth` hold it in bounds. The open list is as wide as its options either way.
+   */
+  fitOptions?: boolean;
   style?: CSSProperties;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -153,7 +161,8 @@ export function PhiSelectControl<TValue extends string | number = string>({
   getPopupContainer,
   popupRootClassName,
   popupZIndex,
-  style,
+  fitOptions = false,
+  style: ownStyle,
   onFocus,
   onBlur,
   onOpenChange,
@@ -162,6 +171,13 @@ export function PhiSelectControl<TValue extends string | number = string>({
   onChange,
 }: PhiSelectControlProps<TValue>) {
   const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const fittedWidth = usePhiSelectContentWidth({
+    enabled: fitOptions && ownStyle?.width === undefined,
+    options,
+    placeholder,
+    size,
+  });
+  const style = fittedWidth ? { width: fittedWidth, ...ownStyle } : ownStyle;
   // A compact field opens a compact list: its options write small, as the field does (controls.css).
   const popupClassName = [popupRootClassName, size === "small" ? "phi-select-popup--sm" : null]
     .filter(Boolean).join(" ") || undefined;

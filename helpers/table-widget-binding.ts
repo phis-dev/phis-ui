@@ -129,6 +129,15 @@ export function validatePhiTableWidgetBinding(
         errors.push(`Table column "${column.key}" second line renderer is incompatible with field "${secondary.fieldKey}".`);
       }
     }
+    // The row's own hint is a text of the same row, held to the resource as the column's own field is.
+    if (column.info) {
+      const infoField = fieldsByKey.get(column.info.fieldKey);
+      if (!infoField) {
+        errors.push(`Table column "${column.key}" hint references undeclared field "${column.info.fieldKey}".`);
+      } else if (infoField.type !== "string") {
+        errors.push(`Table column "${column.key}" hint field "${column.info.fieldKey}" must be a string field.`);
+      }
+    }
     if (config.presentation.layout.mode === "fixed" && column.sizing?.mode === "content") {
       errors.push(`Table column "${column.key}" cannot use content sizing with fixed Table layout.`);
     }

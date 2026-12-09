@@ -1,5 +1,5 @@
 import { PHI_BASE_ROLE_OPTIONS, PHI_TEAM_GRANTABLE_ROLE_MASK } from "@phis/contracts/access";
-import type { PhiTeamDutyGrant, PhiTeamGrants, PhiTeamLadderGrant } from "@phis/contracts/levels";
+import { PHIS_LADDER_LEVELS_ALL, type PhiTeamDutyGrant, type PhiTeamGrants, type PhiTeamLadderGrant } from "@phis/contracts/levels";
 import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import {
   isPhiGrantViewerAdmin,
@@ -16,7 +16,7 @@ import { PHI_GRANT_NO_LEVEL, PHI_GRANT_OFF, PHI_GRANT_ON } from "../../constants
 
 /**
  * One row of a Team's access: a Core role it gives every member (`on`/`off`, the Admin's alone, never
- * Admin or Maintainer), a ladder's highest level (none, Member, Author, Editor) or one duty with the Team
+ * Admin, Maintainer or Staff -- every member of a Team is Staff already, `PHI_TEAM_GRANTABLE_ROLE_MASK`), a ladder's highest level (none, Member, Author, Editor) or one duty with the Team
  * level that holds it (none or a level). `editable` is the viewer's standing on that row.
  */
 export type PhiTeamAccessRow = {
@@ -24,6 +24,8 @@ export type PhiTeamAccessRow = {
   kind: "role" | "level" | "duty";
   groupId: number;
   ladder: string | null;
+  /** What the row's ladder is called (`PhiGrantLadder.label`); null for a Core role. */
+  ladderLabel: string | null;
   subject: string;
   description: string;
   value: string;
@@ -50,6 +52,7 @@ export function projectPhiTeamAccessRows({
       kind: "role" as const,
       groupId: team.groupId,
       ladder: null,
+      ladderLabel: null,
       subject: words.roles[option.value] ?? option.label,
       description: "",
       value: (team.coreRoleFlags & option.flag) !== 0 ? PHI_GRANT_ON : PHI_GRANT_OFF,
@@ -64,11 +67,12 @@ export function projectPhiTeamAccessRows({
       kind: "level",
       groupId: team.groupId,
       ladder: ladder.ladder,
+      ladderLabel: ladder.label,
       subject: words.level,
       description: "",
       value: String(grant?.maxLevel ?? 0),
-      // A Team carries Editor at most, whoever grants it.
-      valueOptions: editable ? listPhiGrantableLevelOptions(PhiGroupMembershipFlags.Editor, words, true) : [],
+      // A Team carries Editor at most, whoever grants it, and only a level the ladder offers.
+      valueOptions: editable ? listPhiGrantableLevelOptions(PhiGroupMembershipFlags.Editor, ladder.levels, words, true) : [],
       editable,
     });
     for (const duty of ladder.duties) {
@@ -80,11 +84,13 @@ export function projectPhiTeamAccessRows({
         kind: "duty",
         groupId: team.groupId,
         ladder: ladder.ladder,
+        ladderLabel: ladder.label,
         subject: duty.label,
         description: duty.description,
         value: String(entry?.minTeamLevel ?? 0),
-        // The Team level a member must stand at to hold the duty; a Manager of the Team counts too.
-        valueOptions: dutyEditable ? listPhiGrantableLevelOptions(PhiGroupMembershipFlags.Manager, words, true) : [],
+        // The Team level a member must stand at to hold the duty -- the Team's levels, not the ladder's, so all
+        // four; a Manager of the Team counts too.
+        valueOptions: dutyEditable ? listPhiGrantableLevelOptions(PhiGroupMembershipFlags.Manager, PHIS_LADDER_LEVELS_ALL, words, true) : [],
         editable: dutyEditable,
       });
     }

@@ -14,7 +14,7 @@ const PHI_TAXES_WORDS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTI
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     not_staff: definePhiMessageLabel("Taxes are for the site roles Admin and Accountant."),
-    not_admin: definePhiMessageLabel("The order and the schedule of the rate sources are the site administrator's."),
+    not_manager: definePhiMessageLabel("The tax settings are for a Manager of Accounting and the site administrator."),
     confirm_cancel: "Cancel",
     dialog_cancel: "Cancel",
     details: "Details",
@@ -58,18 +58,16 @@ const PHI_TAXES_WORDS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTI
 });
 
 const PHI_TAXES_RATES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTIME_MODULE_IDENTITY, {
-  key: `preset:${PHI_TAXES_PAGE_PRESET_KEYS.rates}`,
+  key: "taxes:settings-rates",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
-    page_title: "Rates",
-    page_description: definePhiMessageLabel("A rates profile's rows and the registrations its taxable rows need."),
     rates_title: "Rates",
     rates_description: definePhiMessageLabel("The rows that apply on the day chosen, today unless another is named, or every row."),
     rates_footer: definePhiMessageLabel("%1 rows"),
     rates_empty_title: definePhiMessageLabel("No rows."),
     rates_empty_text: definePhiMessageLabel("No row applies on this day, or the site has no rates profile yet."),
     filter_on: "On",
-    filter_on_hint: definePhiMessageLabel("A day as YYYY-MM-DD. Today when empty."),
+    filter_on_hint: definePhiMessageLabel("Today when empty."),
     filter_all: "Every row",
     column_checked: "Last confirmed",
     action_open: "Propose a new row",
@@ -103,7 +101,7 @@ const PHI_TAXES_RATES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_
 });
 
 const PHI_TAXES_CHANGES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTIME_MODULE_IDENTITY, {
-  key: `preset:${PHI_TAXES_PAGE_PRESET_KEYS.changes}`,
+  key: "taxes:settings-changes",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     page_title: "Changes",
@@ -149,18 +147,17 @@ const PHI_TAXES_CHANGES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
 });
 
 const PHI_TAXES_SOURCES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTIME_MODULE_IDENTITY, {
-  key: `preset:${PHI_TAXES_PAGE_PRESET_KEYS.sources}`,
+  key: "taxes:settings-sources",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
-    page_title: "Sources",
-    page_description: definePhiMessageLabel("The rate sources in the order they are asked, what they cover, and the presets they offer."),
     sources_title: "Rate sources",
-    sources_description: definePhiMessageLabel("Per country and category the first source that has a rate proposes it. Adding and removing a source is the operator's."),
+    sources_description: definePhiMessageLabel("Drag a source to its place. Per country and category the first source that has a rate proposes it; a later one only fills what the earlier ones lack. Adding and removing a source is the operator's."),
     sources_footer: definePhiMessageLabel("%1 sources · %2"),
-    every_days: definePhiMessageLabel("asked every %1 days, last %2"),
+    every_days: definePhiMessageLabel("checked every %1 days, last checked %2"),
     never_asked: definePhiMessageLabel("not asked yet"),
-    sources_empty_title: definePhiMessageLabel("No rate sources."),
-    sources_empty_text: definePhiMessageLabel("The operator adds one with phis tax sources add."),
+    sources_empty_title: definePhiMessageLabel("No rate sources yet."),
+    sources_empty_text: definePhiMessageLabel("Rates come from Add-ons that supply a rate source (for example the EU's TEDB). None is installed yet; the operator installs one and adds it with phis tax sources add."),
+    sources_none_reason: definePhiMessageLabel("No Add-on supplies a rate source yet."),
     column_position: "Order",
     column_source: "Source",
     column_addon: "Add-on",
@@ -288,17 +285,7 @@ const PHI_TAXES_SETTINGS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAX
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     page_title: "Taxes",
-    page_description: definePhiMessageLabel("The order the rate sources are asked in, and how often."),
-    order_title: "Order of the rate sources",
-    order_description: definePhiMessageLabel("Drag a source to its place. Per country and category the first source that has a rate proposes it; a later one only fills what the earlier ones lack."),
-    order_label: "Rate sources",
-    order_footer: definePhiMessageLabel("%1 sources"),
-    order_empty_title: definePhiMessageLabel("No rate sources."),
-    order_empty_text: definePhiMessageLabel("The operator adds one with phis tax sources add."),
-    column_position: "Order",
-    column_source: "Source",
-    column_addon: "Add-on",
-    column_countries: "Countries",
+    page_description: definePhiMessageLabel("The rates, their changes, the registrations and the rate sources, and how often the sources are checked."),
     schedule_title: "Schedule",
     schedule_description: definePhiMessageLabel("How many days apart the rate sources are asked."),
     schedule_label: "Schedule",
@@ -394,8 +381,8 @@ const PHI_TAXES_FORMS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_RUNTI
     valid_from_hint: definePhiMessageLabel("Replaces the rows' own day. Leave it empty to keep the day the preset states."),
     sourced: "Follow the rate sources",
     sourced_hint: definePhiMessageLabel("A change a rate source reports for these rows is proposed for a person to confirm."),
-    every_days: "Asked every",
-    every_days_hint: definePhiMessageLabel("How many days apart the job asks the rate sources. Check now asks them at once."),
+    every_days: "Check every",
+    every_days_hint: definePhiMessageLabel("How many days apart the job checks the rate sources. Check now checks them at once."),
     every_days_unit: "days",
     every_days_required: definePhiMessageLabel("Enter how many days apart."),
     every_days_invalid: definePhiMessageLabel("A whole number of days from 1 to 366."),

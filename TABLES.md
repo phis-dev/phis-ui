@@ -222,6 +222,9 @@ A self-contained Table separates its Collection Header from the Table Control by
 Pagination uses the same `space.sm` separation below the Table and adds no outer block-end margin. A native
 Table footer remains attached to the Table body and does not introduce another gap.
 
+A `date` filter picks one day and a `dateRange` filter a span (`startKey`/`endKey`); both hold plain
+`YYYY-MM-DD` texts in the query, and an empty pick drops the key.
+
 A select filter may declare static options or one normal Options Provider binding. Dynamic option
 resolution uses the active Module provider registry exactly like other Phi choice Controls; the Table
 must not fetch or branch on a domain Provider key to populate a filter.
@@ -241,6 +244,38 @@ of a longer list behaves the same in both places:
 The filter holds an option's value as its source names it: static options are texts, and an Options
 Provider may name its choices by number -- a category by its id -- which the query then carries as that
 number.
+
+**Filter width.** Without config a filter's Control has its own width (owner, 2026-12-09):
+
+- a select filter, single or `multiple`, and a boolean filter drawn as a select are as wide as their
+  widest option, and as the placeholder they show while empty (the label, where `labelPlacement` is
+  `none`) -- the Select's `fitOptions`. The width is estimated from the texts, per character in `ch`
+  (narrow letters half, capitals and wide letters more, full-width scripts double), plus the box's
+  padding and border, the arrow (`1.25em`) and an option's icon, swatch or, for `multiple`, its tag. An
+  estimate rather than a measurement, so the server and the browser draw the same box and nothing
+  shifts on load. Options that arrive later -- from an Options Provider, a search -- widen the box; it
+  does not narrow again while it stands, so a search does not shrink it under the typing. The open list
+  is as wide as its options either way. A binding field's select (`tool.control: "select"`) is fitted
+  the same way;
+- a text filter is as wide as the text field draws, and the Table's own search box stays 260px;
+- a `date` or `dateRange` filter keeps its picker's width.
+
+A text, select or boolean filter may set `sizing`, the column's shape and reader without `fill` -- a row
+of filters wraps rather than shares out its width, so there is nothing for `fill` to take:
+
+```text
+content          the Control's own width, as above
+└── optional minWidth and maxWidth around it
+
+fixed
+└── required width
+```
+
+`sizing` absent and `{ mode: "content" }` are the same. Lengths are numbers in pixels or the shared CSS
+length units, as for columns. A `date` or `dateRange` filter and a boolean `control: "switch"` have no
+width to set and refuse any other `sizing` as a config error, as do `fill`, a `fixed` sizing without a
+`width` and a value that is no length. The Inspector offers Sizing, Width, Minimum Width and Maximum
+Width on every filter that is not a date picker.
 
 Every self-contained query Control is controlled by the Binding's resolved query. A Widget must not keep
 a second filter-value store beside the Binding. Initial filter defaults are merged into the Binding's
@@ -316,6 +351,9 @@ Table footer and column summary are separate native Table presentation contracts
   `variants` say the line differently while one value holds: each names a `when` -- a footer value
   binding's source and `truthy` or `falsy` -- and its own template and values, and the first that holds
   replaces the declared line; an empty variant template clears the text while keeping the footer bar.
+  A Table with a header always ends in this bar (owner, 2026-12-09): without a `footer`, or with
+  `presentation.footerOmitted` (the reason there is nothing to count), it closes the Table empty, as tall as its
+  rounded corner.
   A sentence that changes with the state ("3 of 5 left" against "Used up") is
   two templates rather than one with a condition inside, because the template fills placeholders and
   nothing else.
@@ -406,9 +444,15 @@ A column may declare presentation metadata such as:
 - `align`
 - `ellipsis`
 - `hidden`
+- `visibleWhen`, when the column is shown at all: a condition on what is not a row -- the Table's own
+  state ([below](#the-tables-own-state)), a Controller, the Page. One answer for every row, so a `row`,
+  `record` or `form` leaf is refused. Unavailable hides the column, as it hides an action; a column that
+  shows until the state is known says `whenUnavailable: "matched"`. `hidden` is the placement's fixed
+  answer and wins. Admin > Users hides Account and Roles while its Account filter shows customers only
 - `valueMap`
 - `emptyText`, what the cell says where the row holds no value (below)
 - `secondary`, a second value under the column's own, from another field of the row (below)
+- `info`, the row's own hint: an `(i)` after the cell's value, its text from another field of the row (below)
 - `tagColorMap` using only Ant Design's closed Tag status values `default`, `success`, `processing`,
   `warning`, and `error`; its preset colors `magenta`, `red`, `volcano`, `orange`, `gold`, `lime`,
   `green`, `cyan`, `blue`, `geekblue`, and `purple`; or the explicit
@@ -474,6 +518,27 @@ secondary: {
 - Its words are translated the way a column's are: a Preset writes `valueMap` and `emptyText` from its
   Label Set in the reader's language; the Inspector offers `secondary.fieldKey`, `secondary.renderer` and
   `secondary.emptyText`, the last declared a label.
+
+`info` puts the row's own hint after the cell's value: the `(i)` the heading's `description` draws, its
+text read from another field of the same row. `description` says one thing for every row; `info` says
+what belongs to this row -- the grant Tables name a role by Core's label and give its key
+(`@phis/server/core:accounting`, what `phis grant --ladder` takes) in the hint beside it (owner,
+2026-12-09):
+
+```ts
+info: { fieldKey: "ladder" } // a declared `string` field of the same resource
+```
+
+- It is drawn as the heading's hint is (`PhiDescriptionHint` through `renderPhiValueWithInfo`): the text
+  on hover and as the glyph's accessible name, the glyph keyboard-focusable. It follows the value and
+  whatever leads it; a `secondary` line stays under both.
+- A row whose field holds no text -- absent, `null`, an empty text, anything that is not a text -- shows
+  no glyph, so such a row looks like one of a column without it.
+- It is shown and nothing more: sorting, filtering and editing stay with the column's own field. The
+  text is the row's, already in the reader's language where it is words; it is not translated again.
+- The reader is strict: `info` that is no object, or without a `fieldKey` text, is refused. The binding
+  check holds `fieldKey` to a declared `string` field of the resource ([Checked where it is made](#checked-where-it-is-made)).
+  The Inspector offers `info.fieldKey`.
 
 ### Read renderers
 
@@ -740,9 +805,68 @@ condition contract. `features.editing.disabledWhen` applies to every configured 
 `visibleWhen` and `disabledWhen` as Provider-owned availability metadata. Each property is one shared
 recursive runtime-condition expression. Groups use `match: "all" | "any"` and may nest groups and leaf
 conditions, so mixed Boolean expressions do not create another Table-specific condition path. Every leaf
-is evaluated against the current `row` where a row scope exists or state supplied by one concrete active
-Controller and uses `truthy`, `falsy`, `equals`, or `contains`; the latter two compare string values.
+is evaluated against the current `row` where a row scope exists, state supplied by one concrete active
+Controller, the Page address, or the Table's own state (below), and uses `truthy`, `falsy`, `equals`,
+`notEquals` or `contains`.
 `source: "form"` is invalid outside a Form. Controller conditions are fail-closed until state arrives.
+
+#### The Table's own state
+
+A condition of a Table can also read the Table itself: a `widget` condition naming the Table's own
+address (`cms:<id>`, `widgetAddress`) reads the state the Table reports to its own conditions
+(`PHI_TABLE_CONDITION_STATE_FIELDS`, `core/widgets/table/condition-state.ts`). It is the grammar's own
+word for what a Widget found out, so `@phis/contracts/conditions` gains no source for it:
+
+- `totalRows`: the rows the whole query has, as the reader counted them -- the footer's `totalRows`.
+- `filters.<key>`: the value one of the Table's own filters holds now (`features.filters`, by its `key`;
+  a `dateRange` by its `startKey` and `endKey`) -- its default from the first render, the reader's choice
+  after. A filter that holds nothing (cleared, an empty text) is unavailable and answers `whenUnavailable`.
+  Only the Table's own filters: a value the placement pins (`fixedFilters`) or one handed in from outside
+  (`externalQuery`) is not the Table's state. `<key>` must name one of its filters: the config reader
+  refuses any other.
+
+`totalRows` is there once the reader has answered. Before the first answer, after a read that failed, and on a
+resource that pages without counting it is not, and the leaf is unavailable: without `whenUnavailable` a
+`disabledWhen` disables and a `visibleWhen` hides until the count arrives. A reload keeps the last count,
+so nothing flips while the Table reads again. An action that should stand ready until the Table knows
+better says `whenUnavailable: "not-matched"` -- unknown counts as not empty. Accounting > Taxes > Sources
+disables Check now that way while no source is listed:
+
+```ts
+disabledWhen: {
+  source: "widget",
+  widgetAddress: createPhiSignalAddress("cms", IDS.widgetSources),
+  valuePath: "totalRows",
+  operator: "falsy",
+  whenUnavailable: "not-matched",
+  reason: labels.sources_none_reason,
+}
+```
+
+A column hidden while a filter says it has nothing to show -- Admin > Users, whose Account and Roles say
+nothing about customers:
+
+```ts
+visibleWhen: {
+  source: "widget",
+  widgetAddress: createPhiSignalAddress("cms", IDS.widgetTable),
+  valuePath: "filters.accountType",
+  operator: "notEquals",
+  value: "customer",
+  whenUnavailable: "matched",
+}
+```
+
+The state is for the Table's own conditions -- its columns, actions, editors, selection and rows -- and is sent to
+no other Widget; no other Widget reports to a Table either. The config reader refuses a `widget` leaf
+that names no `cms:` address or reads a field the Table does not report (a `filters.<key>` included whose
+key is none of its filters), and `checkPhiPresetTables`
+refuses one naming another Widget than the Table it stands in. The Inspector offers it as the source
+`This Table`, with `Until Known` (`whenUnavailable`). The author never types the address: the Table's
+condition groups declare `ownAddress: "widget"` (`condition-group`, `types/cms-plugins.ts`), and the
+Inspector writes the edited Table's `cms:<id>` into every `This Table` condition whenever it writes the
+group -- a Table placed as a copy gets its own address with the first edit. A Preset in code passes the
+address itself, as above.
 
 Controller state is requested and returned only through explicit routes on the `conditionStateRequest`
 emit capability (`reload:none`) and the `conditionStateChange` listen capability

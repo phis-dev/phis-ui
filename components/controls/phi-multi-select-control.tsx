@@ -8,6 +8,7 @@ import type { PhiControlSize, PhiControlVariant } from "../../types/control";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiControlOptionContent } from "./phi-control-option-content";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { usePhiSelectContentWidth } from "./phi-select-content-width";
 import { groupPhiSelectOptions } from "./phi-select-control";
 
 export type PhiMultiSelectControlProps<TValue extends string | number = string> = {
@@ -33,6 +34,11 @@ export type PhiMultiSelectControlProps<TValue extends string | number = string> 
   popupMatchSelectWidth?: boolean | number;
   /** Where the list is mounted; the document's end where left out. */
   getPopupContainer?: SelectProps["getPopupContainer"];
+  /**
+   * The box as wide as one chosen option's tag at its widest, and as its placeholder while empty --
+   * `fitOptions` of `PhiSelectControl`, with the tag around the text. More chosen values wrap.
+   */
+  fitOptions?: boolean;
   style?: SelectProps["style"];
   onFocus?: () => void;
   onBlur?: () => void;
@@ -56,12 +62,21 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
   variant,
   popupMatchSelectWidth = false,
   getPopupContainer,
-  style,
+  fitOptions = false,
+  style: ownStyle,
   onFocus,
   onBlur,
   onChange,
 }: PhiMultiSelectControlProps<TValue>) {
   const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const fittedWidth = usePhiSelectContentWidth({
+    enabled: fitOptions && ownStyle?.width === undefined,
+    options,
+    placeholder,
+    multiple: true,
+    size,
+  });
+  const style = fittedWidth ? { width: fittedWidth, ...ownStyle } : ownStyle;
   // Options that name a group are listed under its heading, as the Select lists them.
   const selectOptions = useMemo(
     () => groupPhiSelectOptions(options.map((option) => ({

@@ -16,6 +16,7 @@ import {
 
 const view = (rest: Partial<PhiBillingSettingsView> = {}): PhiBillingSettingsView => ({
   delivery: "email",
+  dueDays: 30,
   dunning: {
     series: null,
     interestRate: null,
@@ -62,6 +63,11 @@ describe("the billing settings Provider", () => {
     expect("refused" in taxable ? null : taxable.dunning.flags).toBe(1);
     expect(applyPhiBillingSettingsChange(base, { resourceKey: "site", rowIdentity: "site", fieldKey: "interestRate", value: "abc" }, { rateInvalidText: "Satz?" }))
       .toEqual({ refused: "Satz?" });
+    const days = applyPhiBillingSettingsChange(base, { resourceKey: "site", rowIdentity: "site", fieldKey: "dueDays", value: 45 });
+    expect("refused" in days ? null : days.dueDays).toBe(45);
+    for (const bad of [91, -1, 1.5, "30"]) {
+      expect(applyPhiBillingSettingsChange(base, { resourceKey: "site", rowIdentity: "site", fieldKey: "dueDays", value: bad })).toHaveProperty("refused");
+    }
     const off = applyPhiBillingSettingsChange(base, { resourceKey: "levels", rowIdentity: "1", fieldKey: "active", value: false });
     expect("refused" in off ? null : off.dunning.levels[0]!.flags).toBe(1);
     // Only the payment reminder is switched off.

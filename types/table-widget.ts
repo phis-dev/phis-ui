@@ -206,6 +206,15 @@ export type PhiTableColumnDefinition = {
   sticky?: "left" | "right";
   sortable?: boolean;
   hidden?: boolean;
+  /**
+   * When the column is shown at all, as a condition on what is not a row: the Table's own state (a
+   * `widget` condition naming the Table -- `totalRows`, `filters.<key>`; TABLES.md, "The Table's own
+   * state"), a Controller, the Page. A column is one for every row, so a `row` condition has nothing to
+   * read here and is refused. Unavailable hides the column, as for an action; a column that should show
+   * until the state is known says `whenUnavailable: "matched"`. `hidden` stays the placement's fixed
+   * answer and wins.
+   */
+  visibleWhen?: PhiRuntimeConditionExpression;
   ellipsis?: boolean;
   valueMap?: Readonly<Record<string, string>>;
   tagColorMap?: Readonly<Record<string, PhiTableTagColor>>;
@@ -220,6 +229,14 @@ export type PhiTableColumnDefinition = {
   emptyText?: string;
   /** A second value under this one, from another field of the row (`PhiTableColumnSecondaryValue`). */
   secondary?: PhiTableColumnSecondaryValue;
+  /**
+   * A hint per row: the information glyph after the cell's value, its text read from another `string`
+   * field of the same row -- a role's key beside its name. `description` is the one hint of the heading,
+   * the same for every row; this is the row's own. Where the row holds no text the cell shows no glyph.
+   * Drawn as the heading's hint is (`PhiDescriptionHint`): the text on hover and as its accessible name,
+   * reachable by keyboard.
+   */
+  info?: { fieldKey: string };
 };
 
 export type PhiTableColumnEditorControl =
@@ -252,9 +269,25 @@ type PhiTableFilterCommon = {
   description?: string;
 };
 
+/*
+ * How wide a filter's Control is: a column's sizing without `fill`, read by the same reader. `content`
+ * is the Control's own width -- a select as wide as its widest option, a text field as wide as it is
+ * drawn -- held in `minWidth`/`maxWidth` where they are set; `fixed` is `width` and nothing else. A row of
+ * filters wraps rather than shares out its width, so there is no remaining width for `fill` to take.
+ * A `date` or `dateRange` filter keeps its picker's own width and takes no sizing.
+ */
+type PhiTableFilterSizing = Extract<PhiTableColumnSizing, { mode: "content" | "fixed" }>;
+
 export type PhiTableFilterDefinition = PhiTableFilterCommon & (
   | {
       type: "text";
+      placeholder?: string;
+      defaultValue?: string;
+      sizing?: PhiTableFilterSizing;
+    }
+  | {
+      /** One day, held as "YYYY-MM-DD" under `key`. */
+      type: "date";
       placeholder?: string;
       defaultValue?: string;
     }
@@ -264,6 +297,7 @@ export type PhiTableFilterDefinition = PhiTableFilterCommon & (
       options?: readonly { label: string; value: string }[];
       optionsProvider?: PhiControlOptionsProviderConfig | null;
       defaultValue?: string | readonly string[];
+      sizing?: PhiTableFilterSizing;
     }
   | {
       type: "boolean";
@@ -274,6 +308,8 @@ export type PhiTableFilterDefinition = PhiTableFilterCommon & (
        */
       control?: "select" | "switch";
       defaultValue?: boolean;
+      /** The select's width; a switch has none, and a filter that gives one is refused. */
+      sizing?: PhiTableFilterSizing;
     }
   | {
       type: "dateRange";
@@ -452,7 +488,7 @@ export type PhiTableFooterValueBinding = {
  * left" against "Used up" -- is two templates, not one with a condition inside. The first variant whose
  * `when` holds replaces `template` and `values`; none holding leaves the footer as declared. A variant
  * may name no values: "Used up" has nothing to fill in. An empty template clears the text while
- * retaining the closing bar; only `footerOmitted` explicitly removes that bar.
+ * retaining the closing bar; nothing removes that bar from a Table with a header (owner, 2026-12-09).
  */
 export type PhiTableFooterVariant = {
   when: { value: PhiTableSummaryValueSource; operator: "truthy" | "falsy" };
@@ -507,7 +543,8 @@ export type PhiTableWidgetPresentation = PhiControlPresentationConfig & {
    * next person reading the preset, never drawn and never translated. A Table with a header ends in its
    * footer (TABLES.md, "Footer and summary"); one without a header needs neither, so this is only for the
    * rare Table that has a header and nothing a footer could say -- the one setting of a panel, edited in its
-   * cell. `checkPhiPresetTables` takes it in place of the footer and refuses it beside one.
+   * cell. `checkPhiPresetTables` takes it in place of the footer and refuses it beside one. The closing bar
+   * stays: the Table then ends in it empty (owner, 2026-12-09).
    */
   footerOmitted?: string;
   /**

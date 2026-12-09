@@ -39,6 +39,7 @@ import {
 } from "../developer-workspace-types";
 import {
   isPhiInspectorConfigFieldVisible,
+  PhiInspectorOwnAddressContext,
   renderPhiInspectorPaddingConfigControl,
   renderPhiInspectorConfigField,
   renderPhiInspectorSlotTextsField,
@@ -46,8 +47,9 @@ import {
 } from "./inspector-config-field";
 import { hasPhiFlag } from "../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
-import type {
-  PhiSignalRoute,
+import {
+  createPhiSignalAddress,
+  type PhiSignalRoute,
 } from "../../../../types/signals";
 import {
   PhiInspectorSignalSection,
@@ -275,58 +277,63 @@ export function PhiDeveloperBuilderLayoutInspectorWidgetClient({
                       key: "settings",
                       title: "Settings",
                       children: (
-                        <div style={{ display: "grid", gap: PHI_GAP_SM, width: "100%" }}>
-                          {settingsFields.map((field) =>
-                            renderPhiInspectorConfigField({
-                              field,
-                              value: currentDraftRecord?.[field.key],
-                              defaultValue: layoutDefaultConfigRecord?.[field.key],
-                              config: currentDraftRecord ?? {},
-                              defaultConfig: layoutDefaultConfigRecord,
-                              disabled: isPreviewMode,
-                              backgroundLabels,
-                              borderLabels,
-                              renderMediaPicker,
-                              colorPickerLabels,
-                              iconPickerLabels,
-                              fieldLabels,
-                              dataProviderDescriptors,
-                              calendarAdapterDescriptors,
-                              videoProviderDescriptors,
-                              onChange: onConfigPatch,
-                            }),
-                          )}
-                          {slotTextsFields.map((field) =>
-                            renderPhiInspectorSlotTextsField({
-                              field,
-                              value: currentDraftRecord?.[field.key],
-                              slots: textSlots,
-                              disabled: isPreviewMode,
-                              onChange: onConfigPatch,
-                            }),
-                          )}
-                          {/* The same switch a Widget that translates its own text offers, under the same words. */}
-                          {isPhiInspectorTranslateSwitchShown(selectedStructurePlugin, currentDraftRecord)
-                            ? renderPhiInspectorSwitchRow({
-                              key: "translate-text",
-                              label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
-                              checked: !hasPhiFlag(currentDraft?.node.flags ?? 0, PhiCmsFlags.NoTranslate),
-                              disabled: isPreviewMode,
-                              ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
-                            })
-                            : null}
-                          {gridPlacementField ? (
-                            <PhiGridPlacementSettings
-                              config={currentDraftRecord ?? {}}
-                              defaultConfig={layoutDefaultConfigRecord}
-                              occupiedSlotIndices={gridOccupiedSlotIndices}
-                              labels={gridLabels}
-                              withDistribution={gridPlacementField.type === "grid-placement"}
-                              disabled={isPreviewMode}
-                              onConfigChange={onConfigPatch ? (key, value) => onConfigPatch({ [key]: value }) : undefined}
-                            />
-                          ) : null}
-                        </div>
+                        // The Layout's own address, for a field that writes it itself (`ownAddress`).
+                        <PhiInspectorOwnAddressContext.Provider
+                          value={currentDraft ? createPhiSignalAddress("cms", currentDraft.node.id) : null}
+                        >
+                          <div style={{ display: "grid", gap: PHI_GAP_SM, width: "100%" }}>
+                            {settingsFields.map((field) =>
+                              renderPhiInspectorConfigField({
+                                field,
+                                value: currentDraftRecord?.[field.key],
+                                defaultValue: layoutDefaultConfigRecord?.[field.key],
+                                config: currentDraftRecord ?? {},
+                                defaultConfig: layoutDefaultConfigRecord,
+                                disabled: isPreviewMode,
+                                backgroundLabels,
+                                borderLabels,
+                                renderMediaPicker,
+                                colorPickerLabels,
+                                iconPickerLabels,
+                                fieldLabels,
+                                dataProviderDescriptors,
+                                calendarAdapterDescriptors,
+                                videoProviderDescriptors,
+                                onChange: onConfigPatch,
+                              }),
+                            )}
+                            {slotTextsFields.map((field) =>
+                              renderPhiInspectorSlotTextsField({
+                                field,
+                                value: currentDraftRecord?.[field.key],
+                                slots: textSlots,
+                                disabled: isPreviewMode,
+                                onChange: onConfigPatch,
+                              }),
+                            )}
+                            {/* The same switch a Widget that translates its own text offers, under the same words. */}
+                            {isPhiInspectorTranslateSwitchShown(selectedStructurePlugin, currentDraftRecord)
+                              ? renderPhiInspectorSwitchRow({
+                                key: "translate-text",
+                                label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
+                                checked: !hasPhiFlag(currentDraft?.node.flags ?? 0, PhiCmsFlags.NoTranslate),
+                                disabled: isPreviewMode,
+                                ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
+                              })
+                              : null}
+                            {gridPlacementField ? (
+                              <PhiGridPlacementSettings
+                                config={currentDraftRecord ?? {}}
+                                defaultConfig={layoutDefaultConfigRecord}
+                                occupiedSlotIndices={gridOccupiedSlotIndices}
+                                labels={gridLabels}
+                                withDistribution={gridPlacementField.type === "grid-placement"}
+                                disabled={isPreviewMode}
+                                onConfigChange={onConfigPatch ? (key, value) => onConfigPatch({ [key]: value }) : undefined}
+                              />
+                            ) : null}
+                          </div>
+                        </PhiInspectorOwnAddressContext.Provider>
                       ),
                     },
                   ]

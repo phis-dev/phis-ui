@@ -30,6 +30,8 @@ const words: PhiGrantWords = {
 
 const ladder = (grantableLevelMax: number, key = "@phis/shop"): PhiGrantLadder => ({
   ladder: key,
+  label: key === "@phis/server/core:accounting" ? "Accounting" : key,
+  levels: 15,
   sourceLocale: "en",
   duties: [{ bit: 0, label: "Invoicing", description: "Sells on invoice." }],
   grantableLevelMax,
@@ -56,9 +58,10 @@ describe("Team access, as each viewer is offered it", () => {
   it("lets the Admin change the Team's Core roles and every ladder", () => {
     const rows = editable(projectPhiTeamAccessRows({ team, ladders: [ladder(15), ladder(15, "@phis/licenses")], words }));
     expect(rows["role:accountant"]).toBe(true);
-    // A Team never carries Admin or Maintainer, so they are not even rows.
+    // A Team never carries Admin, Maintainer or Staff (every member is Staff already), so they are not even rows.
     expect(rows["role:admin"]).toBeUndefined();
     expect(rows["role:maintainer"]).toBeUndefined();
+    expect(rows["role:staff"]).toBeUndefined();
     expect(rows["level:@phis/shop"]).toBe(true);
     expect(rows["level:@phis/licenses"]).toBe(true);
   });
@@ -71,6 +74,13 @@ describe("Team access, as each viewer is offered it", () => {
     expect(rows["level:@phis/licenses"]).toBe(false);
     // A duty sits beside a Team level: on a ladder the Team holds nothing on, there is nothing to add it to.
     expect(rows["duty:@phis/licenses:0"]).toBe(false);
+  });
+
+  it("names each ladder row by Core's label for the ladder, a Core role by none", () => {
+    const rows = projectPhiTeamAccessRows({ team, ladders: [ladder(15, "@phis/server/core:accounting"), ladder(15)], words });
+    expect(rows.find((row) => row.key === "level:@phis/server/core:accounting")?.ladderLabel).toBe("Accounting");
+    expect(rows.find((row) => row.key === "duty:@phis/shop:0")?.ladderLabel).toBe("@phis/shop");
+    expect(rows.find((row) => row.key === "role:accountant")?.ladderLabel).toBeNull();
   });
 
   it("shows a Maintainer and a Team's own Manager what the Team carries, changeable nowhere", () => {

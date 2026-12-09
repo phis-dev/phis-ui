@@ -55,7 +55,14 @@ export function buildPhiUserAccessTable({
   const { labels, words } = grants;
   const valueMap = buildPhiGrantValueMap(words);
   const columns: PhiTableColumnDefinition[] = [
-    ...(ladderColumn ? [{ key: "ladder", fieldKey: "ladder", title: labels.column_addon, renderer: "code", sizing: { mode: "content" } }] satisfies PhiTableColumnDefinition[] : []),
+    // The role by Core's name for it, its key in the hint beside it (what `phis grant --ladder` takes).
+    ...(ladderColumn ? [{
+      key: "ladder",
+      fieldKey: "ladderLabel",
+      title: labels.column_role,
+      sizing: { mode: "content" },
+      info: { fieldKey: "ladder" },
+    }] satisfies PhiTableColumnDefinition[] : []),
     {
       key: "subject",
       fieldKey: "subject",
@@ -132,7 +139,16 @@ export function buildPhiLadderHoldersTable({
     source: {
       providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grants,
       resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.holders,
-      params: buildPhiGrantSourceParams(words, locale),
+      // The hints beside a level that does not count as granted are a row's text, by reason: the Provider
+      // answers in the browser.
+      params: {
+        ...buildPhiGrantSourceParams(words, locale),
+        inactiveHints: {
+          role: labels.holders_inactive_hint,
+          level: labels.holders_inactive_level_hint,
+          staff: labels.holders_inactive_staff_hint,
+        },
+      },
     },
     presentation: {
       title: labels.holders_title,
@@ -141,7 +157,23 @@ export function buildPhiLadderHoldersTable({
       controlSize: "small",
       columns: [
         { key: "displayName", fieldKey: "displayName", title: labels.column_name, sizing: { mode: "fill", minWidth: 180 } },
-        { key: "level", fieldKey: "level", title: labels.column_level, renderer: "badge", valueMap: buildPhiGrantValueMap(words), sizing: { mode: "content" } },
+        {
+          key: "level",
+          fieldKey: "level",
+          title: labels.column_level,
+          renderer: "badge",
+          valueMap: buildPhiGrantValueMap(words),
+          sizing: { mode: "content" },
+          // A level that does not count as granted (Core's `inactive`): tagged -- inactive where it counts for
+          // nothing, reduced where it counts as a lower level -- and the hint says why.
+          secondary: {
+            fieldKey: "levelState",
+            renderer: "badge",
+            valueMap: { inactive: labels.holders_inactive, reduced: labels.holders_reduced },
+            tagColorMap: { inactive: "warning", reduced: "warning" },
+          },
+          info: { fieldKey: "inactiveHint" },
+        },
         { key: "duties", fieldKey: "duties", title: labels.column_duties, renderer: "tags", sizing: { mode: "content" } },
         { key: "origins", fieldKey: "origins", title: labels.column_origin, sizing: { mode: "content", minWidth: 160 } },
       ],

@@ -18,6 +18,7 @@ import type { PhiFormId } from "../../../../types/form-id";
 import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-placements";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess, type PhiViewerAccessPolicy } from "../../../../types/access";
+import type { PhiSettingsPageShellPanel } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
 import { PHI_TAXES_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_TAXES_RUNTIME_MODULE_FORMS } from "../forms";
 import { buildPhiTaxesValueMaps, getPhiTaxesWordLabels } from "../labels";
@@ -288,73 +289,36 @@ export type PhiTaxesRecordDialog = {
 };
 
 /**
- * A Page of Tables on the base scaffold: each section a Widget in a slot of the Page column, the Form
- * dialogs built on the shared `dialog` (`buildPhiTaxesFormDialogNodes`), the record dialogs as the Billing
- * documents' detail.
- * For a viewer Core refuses -- a Maintainer -- one sentence in place of all of it, and nothing read.
+ * One part of the Settings page `Taxes` -- Rates and Registrations, Changes, Sources: its Collapsible panels
+ * as the shared Settings shell takes them, and the dialogs its Tables open, which the page places beside the
+ * panels (`buildPhiTaxesDialogNodes`).
  */
-export function buildPhiTaxesPageTree({
-  page,
-  runtime,
+export type PhiTaxesSettingsParts = {
+  panels: readonly PhiSettingsPageShellPanel[];
+  formDialogs: readonly PhiTaxesFormDialog[];
+  recordDialogs?: readonly PhiTaxesRecordDialog[];
+};
+
+/**
+ * The dialogs of a Taxes Page: the Form dialogs built on the shared `dialog` (`buildPhiTaxesFormDialogNodes`),
+ * the record dialogs as the Billing documents' detail. The Settings page `Taxes` places them beside its
+ * panels, every other Page beside its Tables.
+ */
+export function buildPhiTaxesDialogNodes({
+  nodes,
   presetKey,
-  regionId,
-  access,
-  denied,
-  pageMeta,
-  sections,
   formDialogs = [],
   recordDialogs = [],
 }: {
-  page: PhiCmsPageNode;
-  runtime: PhiBlockRuntime;
+  nodes: PhiCmsPresetPageNodes;
   presetKey: string;
-  regionId: number;
-  access: PhiViewerAccessPolicy;
-  denied: { widgetId: PhiCmsInstanceId; label: string; text: string };
-  pageMeta: PhiResolvedCmsPageTree["pageMeta"];
-  sections: readonly { id: PhiCmsInstanceId; typeKey: string; label: string; config: Record<string, unknown> }[];
   formDialogs?: readonly PhiTaxesFormDialog[];
   recordDialogs?: readonly PhiTaxesRecordDialog[];
-}): PhiResolvedCmsPageTree {
-  const nodes = createPhiCmsPresetNodes(page);
-  const scaffold = buildPhiBasePageContentScaffold({ page, regionId });
-  if (!canPhiViewerAccess(runtime.viewer, access)) {
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
-      pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: denied.widgetId,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: denied.label,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: denied.text, tone: "secondary" },
-      })],
-    };
-  }
-
+}) {
   const forms = formDialogs.map((dialog, index) => buildPhiTaxesFormDialogNodes(nodes, presetKey, dialog, index));
   const overlays: PhiCmsOverlayNode[] = [...forms.map((form) => form.overlay)];
-  const layoutNodes: PhiCmsLayoutNode[] = [scaffold.layoutNode, ...forms.flatMap((form) => form.layoutNodes)];
-  const contentWidgets: PhiCmsContentWidgetNode[] = [
-    ...sections.map((section, index) => nodes.widget({
-      id: section.id,
-      parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-      typeKey: section.typeKey,
-      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + index,
-      sortOrder: index,
-      // The Module's Label Sets, translated already.
-      flags: PhiCmsFlags.NoTranslate,
-      label: section.label,
-      config: section.config,
-    })),
-    ...forms.flatMap((form) => form.contentWidgets),
-  ];
+  const layoutNodes: PhiCmsLayoutNode[] = [...forms.flatMap((form) => form.layoutNodes)];
+  const contentWidgets: PhiCmsContentWidgetNode[] = [...forms.flatMap((form) => form.contentWidgets)];
 
   recordDialogs.forEach((dialog, index) => {
     const overlayAddress = createPhiSignalAddress("cms", dialog.overlayId);
@@ -422,6 +386,94 @@ export function buildPhiTaxesPageTree({
       },
     }));
   });
+
+  return { overlays, layoutNodes, contentWidgets };
+}
+
+/**
+ * The tree a viewer Core refuses is given -- a Maintainer, or an Accountant on a Settings page: one sentence
+ * in place of everything, and nothing read.
+ */
+export function buildPhiTaxesDeniedPageTree({
+  page,
+  regionId,
+  pageMeta,
+  denied,
+}: {
+  page: PhiCmsPageNode;
+  regionId: number;
+  pageMeta: PhiResolvedCmsPageTree["pageMeta"];
+  denied: { widgetId: PhiCmsInstanceId; label: string; text: string };
+}): PhiResolvedCmsPageTree {
+  const nodes = createPhiCmsPresetNodes(page);
+  const scaffold = buildPhiBasePageContentScaffold({ page, regionId });
+  return {
+    page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    pageMeta,
+    regions: [scaffold.region],
+    layoutNodes: [scaffold.layoutNode],
+    overlays: [],
+    contentWidgets: [nodes.widget({
+      id: denied.widgetId,
+      parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+      typeKey: "simple-text",
+      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+      sortOrder: 0,
+      label: denied.label,
+      flags: PhiCmsFlags.NoTranslate,
+      config: { text: denied.text, tone: "secondary" },
+    })],
+  };
+}
+
+/**
+ * A Page of Tables on the base scaffold: each section a Widget in a slot of the Page column, beside it its
+ * dialogs (`buildPhiTaxesDialogNodes`). For a viewer Core refuses -- a Maintainer -- one sentence in place
+ * of all of it, and nothing read.
+ */
+export function buildPhiTaxesPageTree({
+  page,
+  runtime,
+  presetKey,
+  regionId,
+  access,
+  denied,
+  pageMeta,
+  sections,
+  formDialogs = [],
+  recordDialogs = [],
+}: {
+  page: PhiCmsPageNode;
+  runtime: PhiBlockRuntime;
+  presetKey: string;
+  regionId: number;
+  access: PhiViewerAccessPolicy;
+  denied: { widgetId: PhiCmsInstanceId; label: string; text: string };
+  pageMeta: PhiResolvedCmsPageTree["pageMeta"];
+  sections: readonly { id: PhiCmsInstanceId; typeKey: string; label: string; config: Record<string, unknown> }[];
+  formDialogs?: readonly PhiTaxesFormDialog[];
+  recordDialogs?: readonly PhiTaxesRecordDialog[];
+}): PhiResolvedCmsPageTree {
+  if (!canPhiViewerAccess(runtime.viewer, access)) return buildPhiTaxesDeniedPageTree({ page, regionId, pageMeta, denied });
+  const nodes = createPhiCmsPresetNodes(page);
+  const scaffold = buildPhiBasePageContentScaffold({ page, regionId });
+  const dialogs = buildPhiTaxesDialogNodes({ nodes, presetKey, formDialogs, recordDialogs });
+  const overlays = dialogs.overlays;
+  const layoutNodes: PhiCmsLayoutNode[] = [scaffold.layoutNode, ...dialogs.layoutNodes];
+  const contentWidgets: PhiCmsContentWidgetNode[] = [
+    ...sections.map((section, index) => nodes.widget({
+      id: section.id,
+      parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+      typeKey: section.typeKey,
+      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + index,
+      sortOrder: index,
+      // The Module's Label Sets, translated already.
+      flags: PhiCmsFlags.NoTranslate,
+      label: section.label,
+      config: section.config,
+    })),
+    ...dialogs.contentWidgets,
+  ];
 
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),

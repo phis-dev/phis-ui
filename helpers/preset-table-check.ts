@@ -5,6 +5,25 @@ import type { PhiPresetTreeContractFinding } from "./preset-tree-contract-check"
 import type { PhiRuntimeModuleDefinition } from "../types/cms-plugins";
 import { validatePhiTableWidgetBinding } from "./table-widget-binding";
 import { checkPhiWidgetBinding, type PhiBindingCheckProvider } from "./widget-binding-check";
+import { isPhiRecord } from "./is-record";
+import { createPhiSignalAddress } from "../types/signals";
+
+/**
+ * The Widgets a Table's `widget` conditions name, wherever in its config they stand: an action's, an
+ * editor's, the selection's, a row's. Only the Table itself answers them (`condition-state.ts` of the
+ * Table Widget), so every one of them has to name the Table's own address.
+ */
+function collectTableConditionWidgetAddresses(value: unknown, into: Set<string>) {
+  if (Array.isArray(value)) {
+    for (const entry of value) collectTableConditionWidgetAddresses(entry, into);
+    return;
+  }
+  if (!isPhiRecord(value)) return;
+  if (value.source === "widget" && typeof value.valuePath === "string") {
+    into.add(typeof value.widgetAddress === "string" ? value.widgetAddress : "");
+  }
+  for (const entry of Object.values(value)) collectTableConditionWidgetAddresses(entry, into);
+}
 
 /**
  * Every bound Widget of a preset tree -- Table, Tree and record Widget -- read against the resource its
@@ -17,7 +36,7 @@ import { checkPhiWidgetBinding, type PhiBindingCheckProvider } from "./widget-bi
  * count or paging line), and a Table without a header -- one that only lays out rows or aligns columns --
  * needs none (TABLES.md, "Footer and summary"); the rare Table with a header and nothing to count says why
  * in `footerOmitted`. New Pages kept leaving the footer out, and nothing but a reader missing the count
- * noticed.
+ * noticed. And a `widget` condition of a Table names the Table itself, whose id only the tree knows.
  *
  * Nothing in the browser checks a binding (owner, 2026-11-24): a live Widget trusts the config it is
  * handed, so a binding that does not hold is a Widget that draws the wrong thing, and this check is where
@@ -39,6 +58,15 @@ export function checkPhiPresetTables(
     const bindingFindings = checkPhiWidgetBinding(widget.widgetType, widget.config, providers);
     for (const message of bindingFindings) findings.push({ node: widget.id, message });
     if (widget.widgetType !== PhiCmsWidgetType.Table) continue;
+    const ownAddress = createPhiSignalAddress("cms", widget.id);
+    const conditionAddresses = new Set<string>();
+    // The node's own `visibleWhen` is the placement's, judged by the page around the Table, not by it.
+    const { visibleWhen: _placement, ...tableConfig } = widget.config;
+    collectTableConditionWidgetAddresses(tableConfig, conditionAddresses);
+    for (const address of conditionAddresses) {
+      if (address === ownAddress) continue;
+      findings.push({ node: widget.id, message: `Table condition reads the Widget "${address}": a \`widget\` condition in a Table reads the Table's own state and names its own address "${ownAddress}" (TABLES.md, "The Table's own state").` });
+    }
     const config = widget.config as unknown as PhiTableWidgetConfig;
     const provider = config.source?.providerKey ? providers.get(config.source.providerKey) : undefined;
     const declared = provider?.resources?.some((candidate) =>

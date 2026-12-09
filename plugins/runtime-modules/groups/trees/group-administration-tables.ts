@@ -46,7 +46,14 @@ export function buildPhiGroupTeamAccessTable({
       layout: { mode: "auto", overflowX: "auto" },
       controlSize: "small",
       columns: [
-        { key: "ladder", fieldKey: "ladder", title: labels.teamAccess.ladder, renderer: "code", sizing: { mode: "content" } },
+        // The role by Core's name for it, its key in the hint beside it (what `phis grant team --ladder` takes).
+        {
+          key: "ladder",
+          fieldKey: "ladderLabel",
+          title: labels.teamAccess.ladder,
+          sizing: { mode: "content" },
+          info: { fieldKey: "ladder" },
+        },
         { key: "subject", fieldKey: "subject", title: labels.teamAccess.subject, sizing: { mode: "content", minWidth: 160 } },
         {
           key: "value",

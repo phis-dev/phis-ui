@@ -17,7 +17,15 @@ type PhiGroupLabels = Awaited<ReturnType<typeof getPhiGroupFormLabels>>;
  */
 export type PhiGroupDialogSubmit =
   | { mode: "handler"; valuesRequest?: boolean }
-  | { mode: "signal"; channel: "createValues" | "inviteValues" };
+  | {
+    mode: "signal";
+    channel: "createValues" | "inviteValues" | "editValues";
+    /**
+     * The Form starts with values the Controller holds: it asks on this channel when it mounts and the
+     * Controller answers on `values` (`editValuesRequest` for the edit Form).
+     */
+    valuesRequest?: { channel: string };
+  };
 
 /**
  * A dialog of the Groups Pages: its Form in the body, Cancel and the Form's own submit in the footer.
@@ -123,6 +131,19 @@ export function buildPhiGroupFormDialog({
       },
     },
   });
+  const valuesRequestChannel = submit.mode === "signal"
+    ? submit.valuesRequest?.channel ?? null
+    : submit.valuesRequest ? "values" : null;
+  const valuesRequestRoute: PhiSignalRoute[] = valuesRequestChannel ? [{
+    // Opened on a selected group, the Form starts in it.
+    routeKey: `${workflow}-values-request`,
+    capabilityId: "valuesRequest",
+    scope: "page",
+    channel: valuesRequestChannel,
+    action: "reload",
+    valueType: "none",
+    receiver: controllerAddress,
+  }] : [];
   const emits: PhiSignalRoute[] = submit.mode === "signal"
     ? [{
       routeKey: `${workflow}-submit-values`,
@@ -133,7 +154,7 @@ export function buildPhiGroupFormDialog({
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
       receiver: controllerAddress,
-    }]
+    }, ...valuesRequestRoute]
     : [{
       // A write belongs in the lists right away, and the dialog it came from is done.
       routeKey: `${workflow}-success`,
@@ -144,16 +165,7 @@ export function buildPhiGroupFormDialog({
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult,
       receiver: controllerAddress,
-    }, ...(submit.valuesRequest ? [{
-      // Opened on a selected group, the Form starts in it.
-      routeKey: `${workflow}-values-request`,
-      capabilityId: "valuesRequest",
-      scope: "page" as const,
-      channel: "values",
-      action: "reload" as const,
-      valueType: "none" as const,
-      receiver: controllerAddress,
-    }] : [])];
+    }, ...valuesRequestRoute];
   return {
     ...built,
     widgets: [
@@ -169,7 +181,7 @@ export function buildPhiGroupFormDialog({
           execution: submit.mode === "signal" ? { mode: "signal", phase: "submit" } : { mode: "handler" },
           signalRoutes: {
             emits,
-            listens: [...(submit.mode === "handler" && submit.valuesRequest ? [{
+            listens: [...(valuesRequestChannel ? [{
               routeKey: `${workflow}-values`,
               capabilityId: "valuesSet",
               scope: "page" as const,

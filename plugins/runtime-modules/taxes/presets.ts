@@ -8,36 +8,22 @@ import { PHI_BASE_PAGE_LAYOUT_VERSION } from "../../../components/regions/preset
 import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
 import { resolvePhiAreaRootRouteNavKey } from "../area-root-route";
 import { PHI_TAXES_NAV_ITEM_KEYS, PHI_TAXES_PAGE_PRESET_KEYS, PHI_TAXES_RUNTIME_MODULE_ID } from "./ids";
-import { PHI_TAXES_SETTINGS_ACCESS, PHI_TAXES_STAFF_ACCESS } from "./access";
+import type { PhiViewerAccessPolicy } from "../../../types/access";
+import { PHI_TAXES_DEFINITION_ACCESS, PHI_TAXES_STAFF_ACCESS } from "./access";
 
 type TreeLoader = (input: { page: PhiCmsPageNode; runtime: PhiBlockRuntime }) => Promise<PhiResolvedCmsPageTree>;
 
-/** The six Accounting Pages, in the order the container lists them. */
-const PAGES = [
-  {
-    presetKey: PHI_TAXES_PAGE_PRESET_KEYS.rates,
-    title: "Rates",
-    path: "/taxes/rates",
-    itemKey: PHI_TAXES_NAV_ITEM_KEYS.rates,
-    icon: "antd:table",
-    loadTree: ({ page, runtime }) => import("./trees/rates-page-tree").then((module) => module.buildPhiTaxesRatesPageTree({ page, runtime })),
-  },
-  {
-    presetKey: PHI_TAXES_PAGE_PRESET_KEYS.changes,
-    title: "Changes",
-    path: "/taxes/changes",
-    itemKey: PHI_TAXES_NAV_ITEM_KEYS.changes,
-    icon: "antd:history",
-    loadTree: ({ page, runtime }) => import("./trees/changes-page-tree").then((module) => module.buildPhiTaxesChangesPageTree({ page, runtime })),
-  },
-  {
-    presetKey: PHI_TAXES_PAGE_PRESET_KEYS.sources,
-    title: "Sources",
-    path: "/taxes/sources",
-    itemKey: PHI_TAXES_NAV_ITEM_KEYS.sources,
-    icon: "antd:cloud-download",
-    loadTree: ({ page, runtime }) => import("./trees/sources-page-tree").then((module) => module.buildPhiTaxesSourcesPageTree({ page, runtime })),
-  },
+type PhiTaxesPage = {
+  presetKey: string;
+  title: string;
+  path: string;
+  itemKey: string;
+  icon: string;
+  loadTree: TreeLoader;
+};
+
+/** The daily Accounting Pages, in the order the container `Taxes` lists them. */
+const DAILY_PAGES = [
   {
     presetKey: PHI_TAXES_PAGE_PRESET_KEYS.journal,
     title: "Journal",
@@ -63,29 +49,27 @@ const PAGES = [
     loadTree: ({ page, runtime }) =>
       import("./trees/recordings-page-tree").then((module) => module.buildPhiTaxesRecordingsPageTree({ page, runtime })),
   },
-] as const satisfies readonly {
-  presetKey: string;
-  title: string;
-  path: string;
-  itemKey: string;
-  icon: string;
-  loadTree: TreeLoader;
-}[];
+] as const satisfies readonly PhiTaxesPage[];
 
 /*
- * One entry in the Accounting sidebar's body, `Taxes`, a container of the six Pages for Admin and
+ * One entry in the Accounting sidebar's body, `Taxes`, a container of the three daily Pages for Admin and
  * Accountant, as Core's routes are (owner, 2026-12-06). A Page is never a folder: the container has no Page
- * of its own, its Pages lie side by side under `/taxes`, and the folder's address leads to Rates
- * (`folderTarget`). The entry rides on the Rates route, as an entry rides on a route; the others carry
+ * of its own, its Pages lie side by side under `/taxes`, and the folder's address leads to Journal
+ * (`folderTarget`). The entry rides on the Journal route, as an entry rides on a route; the others carry
  * none of their own. Every entry names its Page by preset, never by path.
+ *
+ * What defines the taxes -- rates, registrations, changes, rate sources, their order and schedule -- is one
+ * page of the Area's Settings container, `Taxes` (`/settings/taxes`), its parts as Collapsible panels, for a
+ * Manager of Accounting and the Admin (owner, 2026-12-09). The Pages Rates, Changes and Sources it replaced,
+ * and their addresses under `/taxes`, are gone.
  */
 const CONTAINER: PhiCmsNavigationInjectionItemDescriptor = {
   itemKey: PHI_TAXES_NAV_ITEM_KEYS.container,
   label: { defaultMessage: "Taxes" },
   icon: "antd:audit",
   accessPolicy: PHI_TAXES_STAFF_ACCESS,
-  folderTarget: PHI_TAXES_NAV_ITEM_KEYS.rates,
-  children: PAGES.map((entry) => ({
+  folderTarget: PHI_TAXES_NAV_ITEM_KEYS.journal,
+  children: DAILY_PAGES.map((entry) => ({
     itemKey: entry.itemKey,
     label: { defaultMessage: entry.title },
     icon: entry.icon,
@@ -94,8 +78,25 @@ const CONTAINER: PhiCmsNavigationInjectionItemDescriptor = {
   })),
 };
 
+/** A sidebar Page of the Settings container with the policy that says who is shown its entry. */
+function settingsPage(
+  entry: PhiTaxesPage,
+  accessPolicy: PhiViewerAccessPolicy,
+): PhiCmsRoutePresetDescriptor {
+  const descriptor = buildPhiSidebarRoutePresetDescriptor({
+    area: "accounting",
+    anchor: "settings",
+    ownerModuleId: PHI_TAXES_RUNTIME_MODULE_ID,
+    ...entry,
+  });
+  return {
+    ...descriptor,
+    navigation: descriptor.navigation?.map((injection) => ({ ...injection, item: { ...injection.item, accessPolicy } })),
+  };
+}
+
 export const PHI_TAXES_RUNTIME_MODULE_ROUTES = [
-  ...PAGES.map((entry, index): PhiCmsRoutePresetDescriptor => ({
+  ...DAILY_PAGES.map((entry, index): PhiCmsRoutePresetDescriptor => ({
     ownerModuleId: PHI_TAXES_RUNTIME_MODULE_ID,
     presetKey: entry.presetKey,
     // Built on the Area's own page tree, as every Accounting sidebar Page (`sidebar-route.ts`).
@@ -108,30 +109,14 @@ export const PHI_TAXES_RUNTIME_MODULE_ROUTES = [
       : [],
     loadTree: entry.loadTree,
   })),
-  /*
-   * The order and the schedule of the rate sources: a page of the Area's Settings container (`settings`
-   * anchor, SETTINGS.md), the Site administrator's alone, as Core's Settings routes are. `/settings/taxes`
-   * lies beneath no other route of the Area.
-   */
-  (() => {
-    const descriptor = buildPhiSidebarRoutePresetDescriptor({
-      area: "accounting",
-      anchor: "settings",
-      ownerModuleId: PHI_TAXES_RUNTIME_MODULE_ID,
-      presetKey: PHI_TAXES_PAGE_PRESET_KEYS.settings,
-      title: "Taxes",
-      path: "/settings/taxes",
-      itemKey: PHI_TAXES_NAV_ITEM_KEYS.settings,
-      icon: "antd:clock-circle",
-      loadTree: ({ page, runtime }) =>
-        import("./trees/settings-page-tree").then((module) => module.buildPhiTaxesSettingsPageTree({ page, runtime })),
-    });
-    return {
-      ...descriptor,
-      navigation: descriptor.navigation?.map((injection) => ({
-        ...injection,
-        item: { ...injection.item, accessPolicy: PHI_TAXES_SETTINGS_ACCESS },
-      })),
-    };
-  })(),
+  // `/settings/taxes` lies beneath no other route of the Area.
+  settingsPage({
+    presetKey: PHI_TAXES_PAGE_PRESET_KEYS.settings,
+    title: "Taxes",
+    path: "/settings/taxes",
+    itemKey: PHI_TAXES_NAV_ITEM_KEYS.settings,
+    icon: "antd:clock-circle",
+    loadTree: ({ page, runtime }) =>
+      import("./trees/settings-page-tree").then((module) => module.buildPhiTaxesSettingsPageTree({ page, runtime })),
+  }, PHI_TAXES_DEFINITION_ACCESS),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

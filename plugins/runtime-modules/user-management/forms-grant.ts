@@ -32,12 +32,12 @@ export const PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_DESCRIPTOR: PhiFormDescriptor
     {
       key: "ladder",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
-      label: label("ladder", "Add-on"),
+      label: label("ladder", "Role"),
       optionsProvider: {
         providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderOptions,
         params: { grantable: true },
       },
-      validation: required("ladderRequired", "Choose an Add-on."),
+      validation: required("ladderRequired", "Choose a role."),
     },
     {
       key: "userId",
@@ -112,7 +112,7 @@ export const PHI_USER_MANAGEMENT_GRANT_FORMS = [
     version: 1,
     flags: 0,
     title: "Grant access",
-    description: "Grant a person a level and duties on an Add-on you manage.",
+    description: "Grant a person a level and duties in a role you manage.",
     category: "forms",
     tags: ["users", "access", "add-ons"],
     descriptor: PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_DESCRIPTOR,

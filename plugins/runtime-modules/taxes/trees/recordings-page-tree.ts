@@ -95,7 +95,7 @@ export async function buildPhiTaxesRecordingsPageTree({ page, runtime }: { page:
             row: [{
               key: "retry",
               label: labels.action_retry,
-              icon: "reload",
+              icon: "redo",
               display: "icon",
               execution: "provider",
               confirm: { title: labels.retry_title, description: labels.retry_text, okText: labels.retry_ok, cancelText: words.confirm_cancel },

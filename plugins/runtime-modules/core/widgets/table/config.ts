@@ -28,24 +28,40 @@ import type {
   PhiCmsConfigField,
   PhiCmsWidgetPlugin,
 } from "../../../../../types/cms-plugins";
-import { createPhiConfigReader, type PhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
+import { createPhiConfigReader, PhiConfigError, type PhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
 import { readPhiControlSize } from "../../../../../types/control";
 import { PHI_CONTROL_SIZE_FIELD } from "../../../../../components/widgets/config/control-signal-config";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../../../../constants/core-data-provider-keys";
 import { readPhiLengthValue } from "../../../../../types/length";
 import { parsePhiControlOptionsProviderConfig } from "../../../../../components/controls/phi-control-options";
 import {
+  collectPhiRuntimeValueConditions,
   readPhiRuntimeConditionExpression,
   resolvePhiRuntimeConditionControllerRequirements,
+  type PhiRuntimeConditionExpression,
 } from "../../../../../types/runtime-condition";
 import { isPhiRecord } from "../../../../../helpers/is-record";
+import {
+  listPhiTableConditionFilterKeys,
+  readPhiTableConditionFilterProblem,
+  readPhiTableConditionProblem,
+} from "./condition-state";
 import type { PhiSurface } from "../../../../../types/surface";
 import { isPhiTableSurfaceDrawable, type PhiTableSurface } from "../../../../../components/tables/phi-table-surface";
 
-const PHI_TABLE_DISABLED_CONDITION_CONFIG_FIELDS: PhiCmsConfigField[] = [
+/*
+ * The fields of one condition. A column's `visibleWhen` (`forColumn`) is one answer for every row: no `row`
+ * source, and no disabled reason.
+ */
+const buildPhiTableConditionConfigFields = (forColumn: boolean): PhiCmsConfigField[] => [
   { key: "source", type: "choice", label: "Source", options: [
-    { value: "row", label: "Row" },
+    ...(forColumn ? [] : [{ value: "row", label: "Row" }]),
     { value: "controller", label: "Controller" },
+    /*
+     * The Table's own state (`condition-state.ts`): a `widget` condition naming the Table's `cms:<id>`,
+     * reading `totalRows` or `filters.<key>` there. The Inspector writes the address (`ownAddress` of the group).
+     */
+    { value: "widget", label: "This Table" },
   ] },
   { key: "controllerAddress", type: "string", label: "Controller Address", visibleWhen: { field: "source", equals: "controller" } },
   { key: "valuePath", type: "string", label: "Value Path", required: true },
@@ -65,8 +81,19 @@ const PHI_TABLE_DISABLED_CONDITION_CONFIG_FIELDS: PhiCmsConfigField[] = [
     { field: "operator", notEquals: "truthy" },
     { field: "operator", notEquals: "falsy" },
   ] },
-  { key: "reason", type: "string", label: "Disabled Reason", text: "message" },
+  /*
+   * What a Controller's or this Table's condition answers before it is known: a Controller that has not
+   * reported, a Table that has not counted yet. Left out, it is unavailable -- an action stays hidden or
+   * disabled until the answer comes.
+   */
+  { key: "whenUnavailable", type: "choice", label: "Until Known", placeholder: "Unavailable", options: [
+    { value: "matched", label: "Holds" },
+    { value: "not-matched", label: "Does not hold" },
+  ], ...(forColumn ? {} : { visibleWhen: { field: "source", notEquals: "row" } }) },
+  ...(forColumn ? [] : [{ key: "reason", type: "string", label: "Disabled Reason", text: "message" } satisfies PhiCmsConfigField]),
 ];
+
+const PHI_TABLE_DISABLED_CONDITION_CONFIG_FIELDS = buildPhiTableConditionConfigFields(false);
 
 /*
  * A group of conditions is one field (`condition-group`): the Inspector writes `{ match, conditions }`
@@ -87,8 +114,24 @@ function buildPhiTableConditionGroupField(
     emptyLabel,
     defaultCondition: { source: "row", valuePath: match === "all" ? "visible" : "disabled", operator: "truthy" },
     conditionFields: PHI_TABLE_DISABLED_CONDITION_CONFIG_FIELDS,
+    ownAddress: "widget",
   };
 }
+
+/*
+ * A column's own `visibleWhen`: one answer for every row, so no `row` source -- the Table's own state or a
+ * Controller -- and no disabled reason.
+ */
+const PHI_TABLE_COLUMN_VISIBLE_CONDITION_FIELD: PhiCmsConfigField = {
+  key: "visibleWhen",
+  type: "condition-group",
+  label: "Visible Conditions",
+  addLabel: "Add condition",
+  emptyLabel: "Always visible",
+  defaultCondition: { source: "widget", valuePath: "totalRows", operator: "truthy", whenUnavailable: "matched" },
+  conditionFields: buildPhiTableConditionConfigFields(true),
+  ownAddress: "widget",
+};
 
 const PHI_TABLE_FOOTER_VALUE_CONFIG_FIELDS: PhiCmsConfigField[] = [
   { key: "key", type: "string", label: "Key", required: true },
@@ -198,10 +241,70 @@ const PHI_TABLE_RENDERER_OPTIONS = [
 const PHI_TABLE_COLUMN_EDITOR_CONTROLS = [
   "switch", "checkbox", "select", "radio", "segmented", "multi-select", "checkbox-group", "icon-picker", "textarea",
 ] as const;
+/** The Inspector rules that show a field only for a Text or Date filter. */
+const PHI_TABLE_SINGLE_VALUE_FILTER = [
+  { field: "type", notEquals: "select" },
+  { field: "type", notEquals: "boolean" },
+  { field: "type", notEquals: "dateRange" },
+] as const;
+
+/** The Inspector rules that show a field only for a filter with a width of its own: not a date picker. */
+const PHI_TABLE_SIZED_FILTER = [
+  { field: "type", notEquals: "date" },
+  { field: "type", notEquals: "dateRange" },
+] as const;
+
 const PHI_TABLE_ALIGNS = ["left", "center", "right"] as const;
 
 function readCondition(reader: PhiConfigReader, key: string) {
-  return reader.value(key, "a condition", (value) => readPhiRuntimeConditionExpression(value) ?? undefined);
+  const expression = reader.value(key, "a condition", (value) => readPhiRuntimeConditionExpression(value) ?? undefined);
+  const problem = expression ? readPhiTableConditionProblem(expression) : undefined;
+  return problem ? reader.fail(key, problem, reader.record[key]) : expression;
+}
+
+/** Sources a column's `visibleWhen` cannot read: it is one answer for every row, outside any Form or record. */
+const PHI_TABLE_COLUMN_CONDITION_REFUSED_SOURCES = new Set(["row", "record", "form"]);
+
+/** A column's `visibleWhen`: a Table condition on anything but a row (`PhiTableColumnDefinition.visibleWhen`). */
+function readColumnVisibleCondition(reader: PhiConfigReader) {
+  const expression = readCondition(reader, "visibleWhen");
+  const refused = expression
+    ? collectPhiRuntimeValueConditions(expression).find((condition) => PHI_TABLE_COLUMN_CONDITION_REFUSED_SOURCES.has(condition.source))
+    : undefined;
+  return refused
+    ? reader.fail("visibleWhen", "a condition on the Table's own state, a Controller or the Page -- a column has no row", reader.record.visibleWhen)
+    : expression;
+}
+
+/**
+ * Every condition a Table's config holds, with where it stands, for the checks that need the whole config:
+ * whether a `filters.<key>` leaf names one of the Table's own filters (`readPhiTableConditionFilterProblem`).
+ */
+function listTableConditions(config: Omit<PhiTableWidgetConfig, "source" | "signalRoutes">) {
+  const entries: { path: string; expression: PhiRuntimeConditionExpression | undefined }[] = [];
+  config.presentation.columns.forEach((column, index) => {
+    entries.push({ path: `presentation.columns[${index}].visibleWhen`, expression: column.visibleWhen });
+    entries.push({ path: `presentation.columns[${index}].editor.disabledWhen`, expression: column.editor?.disabledWhen });
+  });
+  entries.push({ path: "presentation.row.mutedWhen", expression: config.presentation.row?.mutedWhen });
+  for (const group of ["toolbar", "row", "bulk"] as const) {
+    (config.features.actions?.[group] ?? []).forEach((action, index) => {
+      entries.push({ path: `features.actions.${group}[${index}].visibleWhen`, expression: action.visibleWhen });
+      entries.push({ path: `features.actions.${group}[${index}].disabledWhen`, expression: action.disabledWhen });
+    });
+  }
+  entries.push({ path: "features.rowSelection.disabledWhen", expression: config.features.rowSelection?.disabledWhen });
+  entries.push({ path: "features.editing.disabledWhen", expression: config.features.editing?.disabledWhen });
+  return entries;
+}
+
+/** Refuses a `filters.<key>` leaf whose key is none of the Table's own filters (`condition-state.ts`). */
+function checkTableConditionFilterKeys(config: Omit<PhiTableWidgetConfig, "source" | "signalRoutes">) {
+  const filterKeys = new Set(listPhiTableConditionFilterKeys(config.features.filters));
+  for (const { path, expression } of listTableConditions(config)) {
+    const problem = expression ? readPhiTableConditionFilterProblem(expression, filterKeys) : undefined;
+    if (problem) throw new PhiConfigError(path, problem, expression);
+  }
 }
 
 function readLength(reader: PhiConfigReader, key: string) {
@@ -310,12 +413,27 @@ function readTableSummary(reader: PhiConfigReader): PhiTableSummaryConfig {
   };
 }
 
-function readTableColumnSizing(reader: PhiConfigReader): PhiTableColumnSizing {
-  const mode = reader.oneOf("mode", ["content", "fixed", "fill"] as const) ?? "content";
-  if (mode === "fixed") {
-    return { mode, width: readLength(reader, "width") ?? reader.fail("width", "a CSS length for a fixed column") };
-  }
-  return { mode, minWidth: readLength(reader, "minWidth"), maxWidth: readLength(reader, "maxWidth") };
+/*
+ * A column's sizing, and a filter's: the same shape read the same way, a filter offering every mode but
+ * `fill` (`PhiTableFilterDefinition`). Absent, the mode is `content`.
+ */
+function readTableSizing<const TMode extends PhiTableColumnSizing["mode"]>(
+  reader: PhiConfigReader,
+  modes: readonly TMode[],
+): Extract<PhiTableColumnSizing, { mode: TMode }> {
+  const mode: PhiTableColumnSizing["mode"] = reader.oneOf("mode", modes) ?? "content";
+  const sizing: PhiTableColumnSizing = mode === "fixed"
+    ? { mode, width: readLength(reader, "width") ?? reader.fail("width", "a CSS length for a fixed width") }
+    : { mode, minWidth: readLength(reader, "minWidth"), maxWidth: readLength(reader, "maxWidth") };
+  return sizing as Extract<PhiTableColumnSizing, { mode: TMode }>;
+}
+
+function readTableColumnSizing(reader: PhiConfigReader) {
+  return readTableSizing(reader, ["content", "fixed", "fill"]);
+}
+
+function readTableFilterSizing(reader: PhiConfigReader) {
+  return readTableSizing(reader, ["content", "fixed"]);
 }
 
 /** What a stored value is called and which colour its Tag is: a column's, and its second value's. */
@@ -386,6 +504,9 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     tagVariant: reader.oneOf("tagVariant", PHI_TABLE_TAG_VARIANTS) as PhiTableTagVariant | undefined ?? "outlined",
     emptyText: reader.string("emptyText"),
     secondary: reader.object("secondary", readColumnSecondary),
+    // The row's own hint, read from another field of it (TABLES.md, "Columns").
+    info: reader.object("info", (infoReader) => ({ fieldKey: requireString(infoReader, "fieldKey") })),
+    visibleWhen: readColumnVisibleCondition(reader),
   };
 }
 
@@ -394,7 +515,19 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
   const label = requireString(reader, "label");
   const labelPlacement = reader.oneOf("labelPlacement", ["inline", "none"] as const);
   const description = reader.string("description");
-  const type = reader.oneOf("type", ["text", "select", "boolean", "dateRange"] as const) ?? "text";
+  const type = reader.oneOf("type", ["text", "date", "select", "boolean", "dateRange"] as const) ?? "text";
+  // A filter's width (TABLES.md, "Filter width"). A picker keeps its own and a switch has none, so a
+  // sizing that says anything but the default is refused there.
+  const sizing = reader.object("sizing", readTableFilterSizing);
+  const sizesControl = sizing !== undefined &&
+    (sizing.mode === "fixed" || sizing.minWidth !== undefined || sizing.maxWidth !== undefined);
+  if (sizesControl && (type === "date" || type === "dateRange")) {
+    reader.fail("sizing", "nothing: a date filter keeps its picker's own width");
+  }
+  if (type === "date") {
+    return { key, type, label, labelPlacement, description, placeholder: reader.string("placeholder"),
+      defaultValue: reader.string("defaultValue") };
+  }
   if (type === "select") {
     return {
       key,
@@ -403,6 +536,7 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
       labelPlacement,
       description,
       multiple: reader.boolean("multiple"),
+      ...(sizing ? { sizing } : {}),
       options: reader.list("options", (optionReader) => ({
         label: requireString(optionReader, "label"),
         value: requireString(optionReader, "value"),
@@ -423,14 +557,17 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
     };
   }
   if (type === "boolean") {
+    const control = reader.oneOf("control", ["switch"] as const);
+    if (sizesControl && control === "switch") reader.fail("sizing", "nothing: a switch has no width");
     return {
       key,
       type,
-      control: reader.oneOf("control", ["switch"] as const),
+      control,
       label,
       labelPlacement,
       description,
       defaultValue: reader.boolean("defaultValue"),
+      ...(sizing ? { sizing } : {}),
     };
   }
   if (type === "dateRange") {
@@ -458,6 +595,7 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
     description,
     placeholder: reader.string("placeholder"),
     defaultValue: reader.string("defaultValue"),
+    ...(sizing ? { sizing } : {}),
   };
 }
 
@@ -599,7 +737,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       }
     : { mode: "flat" as const };
 
-  return {
+  const parsed = {
     presentation: {
       controlSize: controlSize ?? (toolsMode === "self-contained" ? "small" : "medium"),
       title: presentation.string("title"),
@@ -692,7 +830,10 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
     ...(fixedFilters ? { fixedFilters } : {}),
     source: root.value("source", "a provider source", (value) => readPhiProviderResourceSource(value) ?? undefined) ?? null,
     signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
-  };
+  } satisfies PhiTableWidgetConfig;
+  // A `filters.<key>` condition is known to name a filter only once every filter is read.
+  checkTableConditionFilterKeys(parsed);
+  return parsed;
 }
 
 export const PHI_TABLE_WIDGET_DEFINITION = {
@@ -794,6 +935,8 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "secondary.fieldKey", type: "string", label: "Second Line Field" },
         { key: "secondary.renderer", type: "choice", label: "Second Line Renderer", options: PHI_TABLE_RENDERER_OPTIONS },
         { key: "secondary.emptyText", type: "string", label: "Second Line Empty Text", text: "label" },
+        // The row's own hint beside the value, its text from another field of the row (TABLES.md, "Columns").
+        { key: "info.fieldKey", type: "string", label: "Row Hint Field" },
         {
           key: "tagVariant",
           type: "choice",
@@ -883,6 +1026,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         },
         { ...buildPhiTableConditionGroupField("editor.disabledWhen", "Editor Disabled Conditions", "any", "No disabled conditions"), visibleWhen: { field: "editor.enabled", equals: true } },
         { key: "hidden", type: "boolean", label: "Hidden" },
+        PHI_TABLE_COLUMN_VISIBLE_CONDITION_FIELD,
         { key: "ellipsis", type: "boolean", label: "Ellipsis" },
       ],
     },
@@ -905,14 +1049,16 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
           label: "Type",
           options: [
             { value: "text", label: "Text" },
+            { value: "date", label: "Date" },
             { value: "select", label: "Select" },
             { value: "boolean", label: "Boolean" },
             { value: "dateRange", label: "Date Range" },
           ],
         },
         { key: "description", type: "string", label: "Description" },
-        { key: "placeholder", type: "string", label: "Placeholder", visibleWhen: { field: "type", equals: "text" } },
-        { key: "defaultValue", type: "string", label: "Default", visibleWhen: { field: "type", equals: "text" } },
+        // Text and Date filters: every rule holds, so these read "neither select, boolean nor date range".
+        { key: "placeholder", type: "string", label: "Placeholder", visibleWhen: PHI_TABLE_SINGLE_VALUE_FILTER },
+        { key: "defaultValue", type: "string", label: "Default", visibleWhen: PHI_TABLE_SINGLE_VALUE_FILTER },
         { key: "multiple", type: "boolean", label: "Multiple", visibleWhen: { field: "type", equals: "select" } },
         {
           key: "options",
@@ -940,6 +1086,39 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "endKey", type: "string", label: "End Key", required: true, visibleWhen: { field: "type", equals: "dateRange" } },
         { key: "startPlaceholder", type: "string", label: "Start Placeholder", visibleWhen: { field: "type", equals: "dateRange" } },
         { key: "endPlaceholder", type: "string", label: "End Placeholder", visibleWhen: { field: "type", equals: "dateRange" } },
+        // The Control's width, as a column's (TABLES.md, "Filter width"); without `fill`.
+        {
+          key: "sizing.mode",
+          type: "choice",
+          label: "Sizing",
+          options: [
+            { value: "content", label: "Content" },
+            { value: "fixed", label: "Fixed" },
+          ],
+          visibleWhen: PHI_TABLE_SIZED_FILTER,
+        },
+        {
+          key: "sizing.width",
+          type: "length",
+          label: "Width",
+          min: 0,
+          required: true,
+          visibleWhen: [...PHI_TABLE_SIZED_FILTER, { field: "sizing.mode", equals: "fixed" }],
+        },
+        {
+          key: "sizing.minWidth",
+          type: "length",
+          label: "Minimum Width",
+          min: 0,
+          visibleWhen: [...PHI_TABLE_SIZED_FILTER, { field: "sizing.mode", notEquals: "fixed" }],
+        },
+        {
+          key: "sizing.maxWidth",
+          type: "length",
+          label: "Maximum Width",
+          min: 0,
+          visibleWhen: [...PHI_TABLE_SIZED_FILTER, { field: "sizing.mode", notEquals: "fixed" }],
+        },
       ],
     },
     {

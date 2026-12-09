@@ -712,7 +712,11 @@ Field rows:
   reader accepts: the first condition brings `match: "all"`, the last one removed takes the key with it,
   and a group the reader refuses -- a Controller condition without its address -- is held in the dialog
   with a warning and not saved (closing the dialog drops it). Never a `match` field beside a
-  `conditions` collection: the two wrote half-groups the Widget's parser refused.
+  `conditions` collection: the two wrote half-groups the Widget's parser refused. A group whose
+  conditions read the edited Widget itself declares `ownAddress: "widget"`: every condition with source
+  `widget` gets the node's own `cms:<id>` (`widgetAddress`) on each write, and no field asks for it. The
+  Widget and Layout Inspectors provide that address (`PhiInspectorOwnAddressContext`); drawn anywhere
+  else, such a field throws.
 
 Control rules:
 

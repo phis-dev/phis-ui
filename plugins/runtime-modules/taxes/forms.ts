@@ -357,7 +357,7 @@ const PRESET_IMPORT_DESCRIPTOR: PhiFormDescriptor = {
   ],
 };
 
-/** How many days apart the rate sources are asked (`PUT /api/site/settings/taxes/sources/schedule`, Admin only). */
+/** How many days apart the rate sources are asked (`PUT /api/site/settings/taxes/sources/schedule`, a Manager of Accounting and the Admin). */
 const SCHEDULE_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
   key: PHI_TAXES_FORM_IDS.schedule,
@@ -365,8 +365,8 @@ const SCHEDULE_DESCRIPTOR: PhiFormDescriptor = {
   fields: [{
     key: "everyDays",
     fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
-    label: label("every_days", "Asked every"),
-    description: label("every_days_hint", "How many days apart the job asks the rate sources. Check now asks them at once."),
+    label: label("every_days", "Check every"),
+    description: label("every_days_hint", "How many days apart the job checks the rate sources. Check now checks them at once."),
     // The unit belongs to the value, not to the label.
     config: { step: 1, precision: 0, prefix: label("every_days_unit", "days") },
     validation: [

@@ -106,6 +106,7 @@ const PHI_ANTD_ICON_LOADERS = {
   PlusCircleOutlined: () => import("@ant-design/icons-svg/es/asn/PlusCircleOutlined"),
   OrderedListOutlined: () => import("@ant-design/icons-svg/es/asn/OrderedListOutlined"),
   PlusOutlined: () => import("@ant-design/icons-svg/es/asn/PlusOutlined"),
+  PrinterOutlined: () => import("@ant-design/icons-svg/es/asn/PrinterOutlined"),
   ProfileOutlined: () => import("@ant-design/icons-svg/es/asn/ProfileOutlined"),
   QuestionCircleOutlined: () => import("@ant-design/icons-svg/es/asn/QuestionCircleOutlined"),
   ReadOutlined: () => import("@ant-design/icons-svg/es/asn/ReadOutlined"),

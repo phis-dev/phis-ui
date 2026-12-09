@@ -20,12 +20,14 @@ import {
   buildPhiGroupKindColumn,
   buildPhiGroupLevelValueMap,
   buildPhiGroupMembersTable,
+  buildPhiGroupEditAction,
   buildPhiGroupRetireAction,
   buildPhiGroupSettingColumns,
   buildPhiGroupsFooter,
 } from "./group-tables";
 import {
   PHI_GROUPS_CREATE_FORM_DESCRIPTOR,
+  PHI_GROUPS_EDIT_FORM_DESCRIPTOR,
   PHI_GROUPS_FORM_IDS,
   PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
   PHI_GROUPS_MEMBERSHIP_FORM_DESCRIPTOR,
@@ -66,6 +68,8 @@ export async function buildPhiDefaultAdminGroupsPageTree({
   const createOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayCreate);
   const membershipOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayMembership);
   const inviteOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayInvite);
+  const editOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayEdit);
+  const editFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetEditForm);
   const inviteFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetInviteForm);
   const teamAccessTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable);
   const invitationsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable);
@@ -79,7 +83,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
 
   const nodes = createPhiCmsPresetNodes(page);
   const dialog = (
-    workflow: "create" | "membership" | "invite",
+    workflow: "create" | "membership" | "invite" | "edit",
     ids: Parameters<typeof buildPhiGroupFormDialog>[0]["ids"],
     text: { title: string; submit: string },
     formId: Parameters<typeof buildPhiGroupFormDialog>[0]["formId"],
@@ -142,6 +146,25 @@ export async function buildPhiDefaultAdminGroupsPageTree({
     { mode: "handler", valuesRequest: true },
   );
   // Inviting into the selected Team: the Team is the selection, which the Controller adds (`inviteValues`).
+  // Renaming the group of the row the action was on; the Controller keeps it (`editValues`).
+  const editDialog = dialog(
+    "edit",
+    {
+      overlay: PHI_GROUPS_PAGE_OVERLAY_IDS.overlayEdit,
+      body: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutEdit,
+      footer: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutEditFooter,
+      form: PHI_GROUPS_PAGE_WIDGET_IDS.widgetEditForm,
+      commands: PHI_GROUPS_PAGE_WIDGET_IDS.widgetEditCommands,
+    },
+    { title: labels.edit.title, submit: labels.edit.submit },
+    PHI_GROUPS_FORM_IDS.edit,
+    PHI_GROUPS_EDIT_FORM_DESCRIPTOR,
+    "edit",
+    editOverlayAddress,
+    editFormAddress,
+    3,
+    { mode: "signal", channel: "editValues", valuesRequest: { channel: "editValuesRequest" } },
+  );
   const inviteDialog = dialog(
     "invite",
     {
@@ -185,6 +208,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         createResourceKey: "groups",
         messages: {
           created: labels.messages.created,
+          renamed: labels.messages.renamed,
           invitationSent: labels.messages.invitationSent,
           errors: labels.grantWords.errors,
         },
@@ -278,10 +302,21 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
               receiver: membershipFormAddress,
             },
+            {
+              routeKey: "admin-groups-controller-edit-values",
+              capabilityId: "editValues",
+              scope: "page",
+              channel: "values",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+              receiver: editFormAddress,
+            },
             ...([
               ["create", createOverlayAddress],
               ["membership", membershipOverlayAddress],
               ["invite", inviteOverlayAddress],
+              ["edit", editOverlayAddress],
             ] as const).map(([workflow, receiver]) => ({
               routeKey: `admin-groups-controller-${workflow}-dialog-close`,
               capabilityId: "dialogClose",
@@ -295,9 +330,9 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         },
       },
     }],
-    overlays: [createDialog.overlay, membershipDialog.overlay, inviteDialog.overlay],
+    overlays: [createDialog.overlay, membershipDialog.overlay, inviteDialog.overlay, editDialog.overlay],
     regions: [scaffold.region],
-    layoutNodes: [scaffold.layoutNode, ...createDialog.layouts, ...membershipDialog.layouts, ...inviteDialog.layouts],
+    layoutNodes: [scaffold.layoutNode, ...createDialog.layouts, ...membershipDialog.layouts, ...inviteDialog.layouts, ...editDialog.layouts],
     contentWidgets: [
       nodes.widget({
         id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetGroupsTable,
@@ -321,7 +356,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               { key: "name", fieldKey: "name", title: labels.columns.name, sizing: { mode: "fill", minWidth: 200 } },
               { key: "key", fieldKey: "key", title: labels.columns.key, renderer: "code", sizing: { mode: "content" } },
               buildPhiGroupKindColumn(labels),
-              { key: "memberCount", fieldKey: "memberCount", title: labels.columns.members, sizing: { mode: "content" } },
+              { key: "memberCount", fieldKey: "memberCount", title: labels.columns.members, align: "right", sizing: { mode: "content" } },
               { key: "spaceUsedBytes", fieldKey: "spaceUsedBytes", title: labels.columns.spaceUsed, sizing: { mode: "content" } },
               { key: "spaceQuotaBytes", fieldKey: "spaceQuotaBytes", title: labels.columns.spaceQuota, sizing: { mode: "content" } },
               // Administration always manages every group, so the switch is always here.
@@ -359,6 +394,8 @@ export async function buildPhiDefaultAdminGroupsPageTree({
                 execution: "signal",
               }],
               row: [
+                // Administration is Site-wide, which is what Core asks to rename any group it owns.
+                buildPhiGroupEditAction(labels, [{ valuePath: "local", operator: "falsy" }]),
                 buildPhiGroupRetireAction(labels, [
                   { valuePath: "local", operator: "falsy" },
                   { valuePath: "retired", operator: "truthy" },
@@ -394,6 +431,25 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: createOverlayAddress,
+            }, {
+              // The edit action: its dialog opens (`openActionKey`), and the Controller notes which group.
+              routeKey: "admin-groups-edit-action",
+              capabilityId: "actionActivate",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: editOverlayAddress,
+            }, {
+              routeKey: "admin-groups-edit-action-controller",
+              capabilityId: "actionActivate",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: controllerAddress,
             }, {
               routeKey: "admin-groups-selection",
               capabilityId: "selectionChange",
@@ -635,6 +691,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         },
       }),
       ...createDialog.widgets,
+      ...editDialog.widgets,
       ...membershipDialog.widgets,
       ...inviteDialog.widgets,
     ],

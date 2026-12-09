@@ -181,6 +181,8 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         resourceKey: RESOURCES.sources,
         title: "Rate sources",
         rowIdentityPath: "key",
+        // Dragged into the order they are asked in; each move writes the whole order.
+        rowOrdering: "flat",
         fields: [
           { key: "key", title: "Key", type: "string", required: true },
           { key: "position", title: "Position", type: "number" },
@@ -216,20 +218,6 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "rowCount", title: "Rows", type: "number" },
         ],
         query: NO_QUERY,
-      },
-      {
-        resourceKey: RESOURCES.order,
-        title: "Order of the rate sources",
-        rowIdentityPath: "key",
-        fields: [
-          { key: "key", title: "Key", type: "string", required: true },
-          { key: "position", title: "Position", type: "number" },
-          { key: "providerKey", title: "Source", type: "string" },
-          { key: "providerAddonId", title: "Add-on", type: "string" },
-          { key: "countries", title: "Countries", type: "json" },
-        ],
-        query: NO_QUERY,
-        rowOrdering: "flat",
       },
       {
         /*

@@ -6,7 +6,13 @@ import { PhiConfigProvider } from "../../../root/phi-config-provider";
 import { resolvePhiRootThemeState } from "../../../root/phi-root-theme-resolver";
 import { PHI_CORE_THEME_PRESET_PLUGINS } from "../../../../theme/phi-theme-presets";
 import { resolvePhiPublishedThemeCustomColors } from "../../../../theme/phi-theme-palette";
-import { renderPhiValueContent, renderPhiValueWithLead, renderPhiValueWithSecondary, type PhiRenderedValueLabels } from "./phi-rendered-value";
+import {
+  renderPhiValueContent,
+  renderPhiValueWithInfo,
+  renderPhiValueWithLead,
+  renderPhiValueWithSecondary,
+  type PhiRenderedValueLabels,
+} from "./phi-rendered-value";
 
 const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded", bottomLeft: "rounded" };
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
@@ -117,5 +123,23 @@ describe("a value with a second line", () => {
     expect(renderPhiValueWithSecondary("Studio Pro", null)).toBe("Studio Pro");
     const html = render(renderPhiValueWithSecondary("Studio Pro", renderPhiValueContent(null, { renderer: "datetime", emptyText: "Never" }, labels)));
     expect(html).toContain("Never");
+  });
+});
+
+describe("a value with the row's own hint", () => {
+  it("draws the heading's information glyph after the value, its text spoken and reachable by keyboard", () => {
+    const html = render(renderPhiValueWithInfo("Accounting", "@phis/server/core:accounting"));
+    expect(html.indexOf("Accounting")).toBeLessThan(html.indexOf('aria-label="@phis/server/core:accounting"'));
+    expect(html).toContain('role="img"');
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain("cursor:help");
+  });
+
+  it("leaves the value as it was where the row holds no text", () => {
+    expect(renderPhiValueWithInfo("Accounting", undefined)).toBe("Accounting");
+    expect(renderPhiValueWithInfo("Accounting", null)).toBe("Accounting");
+    expect(renderPhiValueWithInfo("Accounting", "  ")).toBe("Accounting");
+    expect(renderPhiValueWithInfo("Accounting", 7)).toBe("Accounting");
+    expect(renderPhiValueWithInfo("Accounting", { key: "x" })).toBe("Accounting");
   });
 });

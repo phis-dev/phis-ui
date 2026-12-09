@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { PhiTableFilterDefinition } from "../../../../../types/table-widget";
+import { parsePhiTableWidgetConfig } from "./config";
 import { isTableQueryNarrowedByReader } from "./reader-query";
 
 const filters: PhiTableFilterDefinition[] = [
   { key: "status", label: "Status", type: "select", options: [{ label: "Open", value: "open" }] },
   { key: "tags", label: "Tags", type: "select", multiple: true },
   { key: "name", label: "Name", type: "text" },
+  { key: "on", label: "On", type: "date" },
   { key: "archived", label: "Archived", type: "boolean", control: "switch" },
   { key: "created", label: "Created", type: "dateRange", startKey: "createdFrom", endKey: "createdTo" },
 ];
@@ -28,6 +30,7 @@ describe("isTableQueryNarrowedByReader", () => {
     expect(isTableQueryNarrowedByReader(filters, { filters: { status: 7 } })).toBe(true);
     expect(isTableQueryNarrowedByReader(filters, { filters: { tags: ["a"] } })).toBe(true);
     expect(isTableQueryNarrowedByReader(filters, { filters: { name: "x" } })).toBe(true);
+    expect(isTableQueryNarrowedByReader(filters, { filters: { on: "2026-01-01" } })).toBe(true);
     expect(isTableQueryNarrowedByReader(filters, { filters: { archived: false } })).toBe(true);
     expect(isTableQueryNarrowedByReader(filters, { filters: { createdTo: "2026-01-01" } })).toBe(true);
   });
@@ -41,5 +44,16 @@ describe("isTableQueryNarrowedByReader", () => {
   it("does not count a key the Page pins", () => {
     expect(isTableQueryNarrowedByReader(filters, { filters: { status: "open" } }, { status: "open" })).toBe(false);
     expect(isTableQueryNarrowedByReader(filters, { filters: { status: "open", name: "x" } }, { status: "open" })).toBe(true);
+  });
+});
+
+describe("a date filter", () => {
+  it("is read like a text filter with one key and a placeholder", () => {
+    const read = parsePhiTableWidgetConfig({ features: { filters: [{ key: "on", type: "date", label: "On", placeholder: "Pick", defaultValue: "2026-01-01" }] } });
+    expect(read.features.filters).toMatchObject([{ key: "on", type: "date", label: "On", placeholder: "Pick", defaultValue: "2026-01-01" }]);
+  });
+
+  it("is refused with a placeholder of the wrong type", () => {
+    expect(() => parsePhiTableWidgetConfig({ features: { filters: [{ key: "on", type: "date", label: "On", placeholder: 3 }] } })).toThrow();
   });
 });

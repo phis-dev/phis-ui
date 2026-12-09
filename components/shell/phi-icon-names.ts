@@ -105,6 +105,8 @@ export const PHI_ANTD_ICON_NAMES: Readonly<Record<string, PhiAntdIconKey>> = {
   "picture-outlined": "PictureOutlined",
   plus: "PlusOutlined",
   "plus-outlined": "PlusOutlined",
+  printer: "PrinterOutlined",
+  "printer-outlined": "PrinterOutlined",
   profile: "ProfileOutlined",
   "profile-outlined": "ProfileOutlined",
   calendar: "CalendarOutlined",

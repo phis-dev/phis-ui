@@ -31,9 +31,10 @@ import {
   resolvePhiBuilderPluginDefaultConfig,
   resolvePhiBuilderWidgetDraftConfig,
 } from "../plugin-metas";
-import type {
-  PhiSignalPluginMeta,
-  PhiSignalRoute,
+import {
+  createPhiSignalAddress,
+  type PhiSignalPluginMeta,
+  type PhiSignalRoute,
 } from "../../../../types/signals";
 import {
   resolvePhiSignalEndpointCapabilities,
@@ -46,6 +47,7 @@ import {
 import {
   buildPhiInspectorConfigPathPatch,
   isPhiInspectorConfigFieldVisible,
+  PhiInspectorOwnAddressContext,
   readPhiInspectorConfigPathValue,
   renderPhiInspectorConfigField,
   renderPhiInspectorSwitchRow,
@@ -242,20 +244,23 @@ export function PhiDeveloperBuilderWidgetInspectorWidgetClient({
                     This widget does not declare configurable settings.
                   </PhiTypographyControl>
                 ) : (
-                  <div style={{ display: "grid", gap: PHI_GAP_SM, width: "100%" }}>
-                    {/* Where the translate switch stands: `resolvePhiInspectorTranslateSwitchIndex`. */}
-                    {settingsFields.slice(0, translateSwitchIndex).map(renderSettingsField)}
-                    {isPhiInspectorTranslateSwitchShown(selectedStructureWidgetMeta, currentDraft?.config as Record<string, unknown> | null | undefined)
-                      ? renderPhiInspectorSwitchRow({
-                        key: "translate-text",
-                        label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
-                        checked: !hasPhiFlag(currentDraft?.flags ?? 0, PhiCmsFlags.NoTranslate),
-                        disabled: isPreviewMode,
-                        ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
-                      })
-                      : null}
-                    {settingsFields.slice(translateSwitchIndex).map(renderSettingsField)}
-                  </div>
+                  // The Widget's own address, for a field that writes it itself (`ownAddress`).
+                  <PhiInspectorOwnAddressContext.Provider value={createPhiSignalAddress("cms", currentDraft.id)}>
+                    <div style={{ display: "grid", gap: PHI_GAP_SM, width: "100%" }}>
+                      {/* Where the translate switch stands: `resolvePhiInspectorTranslateSwitchIndex`. */}
+                      {settingsFields.slice(0, translateSwitchIndex).map(renderSettingsField)}
+                      {isPhiInspectorTranslateSwitchShown(selectedStructureWidgetMeta, currentDraft?.config as Record<string, unknown> | null | undefined)
+                        ? renderPhiInspectorSwitchRow({
+                          key: "translate-text",
+                          label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
+                          checked: !hasPhiFlag(currentDraft?.flags ?? 0, PhiCmsFlags.NoTranslate),
+                          disabled: isPreviewMode,
+                          ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
+                        })
+                        : null}
+                      {settingsFields.slice(translateSwitchIndex).map(renderSettingsField)}
+                    </div>
+                  </PhiInspectorOwnAddressContext.Provider>
                 ),
               },
               {

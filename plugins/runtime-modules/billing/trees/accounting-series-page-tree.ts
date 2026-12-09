@@ -20,7 +20,7 @@ import {
   PHI_BILLING_SERIES_RESOURCE_KEY,
 } from "../ids";
 import { PHI_BILLING_RUNTIME_MODULE_FORMS } from "../forms";
-import { PHI_BILLING_SETTINGS_ACCESS, PHI_BILLING_STAFF_ACCESS } from "../access";
+import { PHI_BILLING_SETTINGS_ACCESS } from "../access";
 import { getPhiBillingSeriesPageLabels } from "../labels";
 
 const SYNTHETIC_REGION_ID = -587;
@@ -90,7 +90,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
       value: labels.pageDescription,
     },
   };
-  if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_STAFF_ACCESS)) {
+  if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS)) {
     const nodes = createPhiCmsPresetNodes(page);
     const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_REGION_ID });
     return {
@@ -112,8 +112,6 @@ export async function buildPhiBillingAccountingSeriesPageTree({
     };
   }
 
-  // An Accountant reads the series; only the Site's administrator adds, changes and closes them.
-  const canEdit = canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS);
   const tableAddress = createPhiSignalAddress("cms", IDS.widgetSeriesTable);
   const source = { providerKey: PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS.series, resourceKey: PHI_BILLING_SERIES_RESOURCE_KEY };
   // The Table's reload listener takes no value, and a listener matches on the value type too.
@@ -208,7 +206,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
             pagination: { enabled: false },
             sorting: { mode: "none" },
             tools: { mode: "self-contained", reload: true },
-            actions: !canEdit ? undefined : {
+            actions: {
               toolbar: [
                 { key: "create", label: labels.actions.add, icon: "plus", display: "icon", mode: "primary", execution: "signal" },
               ],
@@ -248,7 +246,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
           },
           signalRoutes: {
             // One announcement, every dialog and Form listening; each decides by the action's key.
-            emits: !canEdit ? [] : [
+            emits: [
               tableActionRoute("billing-series-table-open-create", IDS.overlaySeriesCreate),
               tableActionRoute("billing-series-table-open-edit", IDS.overlaySeriesEdit),
               tableActionRoute("billing-series-table-record-edit", IDS.overlaySeriesEditForm),
@@ -268,7 +266,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
         },
       }],
     }],
-    overlays: !canEdit ? [] : [
+    overlays: [
       dialog("overlaySeriesCreate", labels.dialogs.create, "create", PHI_BILLING_FORM_IDS.seriesCreate, null),
       dialog("overlaySeriesEdit", labels.dialogs.edit, "edit", PHI_BILLING_FORM_IDS.seriesEdit, IDS.overlaySeriesEditForm),
       dialog("overlaySeriesReplace", labels.dialogs.replace, "replace", PHI_BILLING_FORM_IDS.seriesReplace, IDS.overlaySeriesReplaceForm),

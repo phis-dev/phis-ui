@@ -409,6 +409,16 @@ export type PhiCmsConfigField =
       conditionFields: PhiCmsConfigField[];
       /** What a condition starts as when one is added. */
       defaultCondition: Record<string, unknown>;
+      /**
+       * A condition source whose address is always the edited Widget's own: `"widget"` for a Widget
+       * whose conditions read its own state (the Table, TABLES.md "The Table's own state"). In every
+       * condition with that source the Inspector writes the address the grammar keeps for it
+       * (`widgetAddress`) as the edited node's `cms:<id>` -- when the source is chosen and on every edit
+       * of the group after -- and takes it out of a condition with another source. The author never
+       * types it, so `conditionFields` carry no field for it. Only the Inspector of a node knows that
+       * address; anywhere else the field refuses to draw. A Preset in code writes the address itself.
+       */
+      ownAddress?: "widget";
       addLabel?: string;
       emptyLabel?: string;
     })

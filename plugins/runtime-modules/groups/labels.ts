@@ -60,7 +60,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     mine_empty_hint: definePhiMessageLabel("A group is set up by an administrator; you will see it here once you are in one."),
     column_company: "Company",
     column_show_company: "Show company",
-    column_show_company_hint: definePhiMessageLabel("Show each member's company to the other members of this group."),
+    column_show_company_hint: definePhiMessageLabel("Show each member's company to the other members. Always on for Teams and Companies; a Project may switch it off."),
     column_threads: "Group threads",
     column_threads_hint: definePhiMessageLabel("Let the members of this group hold conversations here."),
     column_cross_group_threads: "With other groups",
@@ -95,14 +95,18 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     project_create_title: "Create project",
     project_create_description: definePhiMessageLabel("A project group you manage. Invite the people who work on it."),
     created_message: definePhiMessageLabel("Group created."),
-    // What a Team carries for its members: Core roles, and per Add-on a highest level and duties.
+    edit_title: "Edit group",
+    edit_action_label: "Edit",
+    edit_submit_label: "Save",
+    renamed_message: definePhiMessageLabel("Group saved."),
+    // What a Team carries for its members: Core roles, and per role (ladder) a highest level and duties.
     team_access_title: "Team access",
     team_access_description: definePhiMessageLabel(
       "What every member of the selected Team holds. A level is the lower of the Team's level here and the member's level in the Team; "
       + "a duty needs the Team level named beside it.",
     ),
     team_access_empty: definePhiMessageLabel("Select a Team. Only a Team carries access."),
-    team_access_column_ladder: "Add-on",
+    team_access_column_ladder: "Role",
     team_access_column_subject: "Grants",
     team_access_column_value: "Value",
     team_access_column_description: "Description",
@@ -125,6 +129,10 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     error_not_permitted: definePhiMessageLabel("You may not make this change."),
     error_level_too_high: definePhiMessageLabel("This level is above what you may grant."),
     error_manager_is_admins: definePhiMessageLabel("Only the Admin appoints or changes a Manager."),
+    // Core refuses a level on one of its own roles (Accounting) for a Team without the Area's role (Accountant).
+    error_role_required: definePhiMessageLabel("The Team does not carry the Area role this needs. Give the Team the role first."),
+    // Core refuses a level the role does not offer.
+    error_level_not_offered: definePhiMessageLabel("This role does not offer this level."),
     error_not_a_team: definePhiMessageLabel("Only a Team carries access."),
     error_group_not_found: definePhiMessageLabel("This group no longer exists."),
     error_group_retired: definePhiMessageLabel("This group is retired."),
@@ -269,6 +277,7 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       removeConfirmCancel: labels.remove_confirm_cancel,
       levelHint: labels.level_hint,
       create: labels.create_action_label,
+      edit: labels.edit_action_label,
       cancel: labels.cancel_label,
       refresh: labels.refresh_label,
       retire: labels.retire_label,
@@ -309,8 +318,13 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       title: labels.project_create_title,
       description: labels.project_create_description,
     },
+    edit: {
+      title: labels.edit_title,
+      submit: labels.edit_submit_label,
+    },
     messages: {
       created: labels.created_message,
+      renamed: labels.renamed_message,
       invitationSent: labels.invite_sent,
     },
     teamAccess: {
@@ -355,6 +369,8 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
         not_permitted: labels.error_not_permitted,
         level_too_high: labels.error_level_too_high,
         manager_is_admins: labels.error_manager_is_admins,
+        role_required: labels.error_role_required,
+        level_not_offered: labels.error_level_not_offered,
         not_a_team: labels.error_not_a_team,
         group_not_found: labels.error_group_not_found,
         group_retired: labels.error_group_retired,

@@ -1,11 +1,15 @@
 import { PHI_CORE_ROLE_PROVIDER_ID, PhiBaseRole } from "@phis/contracts/access";
-import { PHI_VIEWER_ACCESS_SITE_ADMIN, type PhiViewerAccessPolicy } from "../../../types/access";
+import type { PhiViewerAccessPolicy } from "../../../types/access";
+
+/** Core's ladder for what defines the Site's accounting (phis-server `PHI_CORE_ACCOUNTING_LADDER`). */
+const PHI_CORE_ACCOUNTING_LADDER = `${PHI_CORE_ROLE_PROVIDER_ID}:accounting` as const;
 
 /**
- * Who works with the Site's taxes in Accounting: the Site roles Admin and Accountant -- Admin through the
- * Site-superuser rule -- and not the broader Site access `accounting`, which also admits a Maintainer
- * (phis-server TAXES.md, "Admin routes": `requireSiteBillingApiContext`). Said for the entries and the
- * trees of the Accounting Pages, as Core's routes say it.
+ * Who works with the Site's taxes day to day in Accounting -- Journal, Report, Failed recordings: the Site
+ * roles Admin and Accountant -- Admin through the Site-superuser rule -- and not the broader Site access
+ * `accounting`, which also admits a Maintainer (phis-server TAXES.md, "Admin routes":
+ * `requireSiteBillingApiContext`). Said for the entries and the trees of those Accounting Pages, as Core's
+ * routes say it.
  */
 export const PHI_TAXES_STAFF_ACCESS = {
   access: "roles",
@@ -14,7 +18,14 @@ export const PHI_TAXES_STAFF_ACCESS = {
 } as const satisfies PhiViewerAccessPolicy;
 
 /**
- * Who changes the order the rate sources are asked in and the schedule: the Site's administrator alone
- * (`requireSiteAdminOnlyApiContext`, owner, 2026-12-06). An Accountant reads the order on the Sources page.
+ * Who defines the Site's taxes -- the Accounting Settings page `Taxes`: rates, registrations, changes, rate
+ * sources, their order and schedule. A Manager on Core's ladder `@phis/server/core:accounting`, and the Admin,
+ * who holds every ladder (phis-server `requireSiteAccountingSettingsApiContext`, AUTHORIZATION.md "Core
+ * ladders"; owner, 2026-12-09). Only an Accountant or the Admin enters Accounting at all, so the level is the
+ * whole of the Page's policy.
  */
-export const PHI_TAXES_SETTINGS_ACCESS = PHI_VIEWER_ACCESS_SITE_ADMIN;
+export const PHI_TAXES_DEFINITION_ACCESS = {
+  access: "levels",
+  ladder: PHI_CORE_ACCOUNTING_LADDER,
+  minLevel: 15,
+} as const satisfies PhiViewerAccessPolicy;

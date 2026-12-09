@@ -34,7 +34,7 @@ type PhiViewerGroupClaim = {
 };
 
 type PhiViewerLevelClaim = {
-  ladder: PhiLadderKey; // "@scope/name": an Add-on's ladder, later "@phis/server/core:<qualifier>"
+  ladder: PhiLadderKey; // "@scope/name": an Add-on's ladder, or Core's "@phis/server/core:<qualifier>" ("@phis/server/core:accounting")
   level: number; // PhiGroupMembershipFlags: Member 1, Author 3, Editor 7, Manager 15
   duties: number; // mask of duty bits 0..4 (`1 << bit`)
 };
@@ -349,7 +349,41 @@ held by `ladder-grants.test.ts`). A Maintainer reads the dialog and changes noth
 access is the same for an Add-on's Manager who never enters Admin: everybody on a chosen Add-on (only those
 the viewer may grant on are offered), a grant Form whose people are the staff Core offers that Manager, and
 the selected person's own grant in cells. Duty words are the Add-on's source text as Core answers them; Core
-is asked for them in the reader's language (`locale`). What a Team carries is edited on the Groups page.
+is asked for them in the reader's language (`locale`). A ladder is shown by the `label` Core answers with it
+in `GET /api/site/grants` (owner, 2026-12-09): a Core ladder by its name in the reader's language
+("Accounting" for `@phis/server/core:accounting`, translated by Core on the same `locale`), an Add-on's by its
+package name. The surfaces call a ladder a **role** (owner, 2026-12-09; "Area" means public/app/intra/accounting
+and was wrong): the ladder column of the access Tables, the person's and the Team's, is headed `Role`, reads the
+row's `ladderLabel` and gives the raw key (`ladder`, e.g. `@phis/server/core:accounting`) in the `(i)` hint
+beside it, the column's `info` (TABLES.md, "Columns"); the ladder filter, the grant Form's ladder field and the holders Table ("Who holds
+this role") say role as well. What a Team carries is edited on the Groups page.
+
+A Core ladder needs its Area's role of whoever is granted a level on it (phis-server AUTHORIZATION.md, "Core
+ladders": Accounting needs the Accountant). Core enforces it and the surfaces only follow: the grant Form's
+people are `GET /api/site/grants/candidates`, which for a Core ladder lists only who holds the role; a cell
+Core refuses -- a person without the role, or a Team that does not carry it -- shows Core's `409
+role_required` as the Page's `errors.role_required` sentence (the User Management and Groups label sets).
+The Team access table edits one Team and asks Core no Team list, so it carries no role filter of its own.
+Every ladder offers a set of levels (phis-server AUTHORIZATION.md, "Offered levels"; `GET /api/site/grants`
+answers them as `levels`, `PhisLadderLevels` flags; Accounting offers Member and Manager), and a ladder an
+Add-on declares none for does not exist: Core does not list it, and `readPhiGrantLadders` leaves out an entry
+without valid `levels`. Every level choice -- the person's level cell, the grant Form's level field
+(`ladderLevelOptions`), the Team's highest level -- offers only the ladder's levels up to what the viewer may
+grant (`listPhiGrantableLevelOptions`); a duty's minimum Team level is a level in the Team, so it offers all
+four. Core refuses the rest with `409 level_not_offered`, and a grant to somebody who is not staff with
+`409 not_staff` (customers hold no level), both said by the Page's `errors` sentences.
+
+A level that does not count as granted is marked by Core's `GET /api/site/grants/holders` with `inactive:
+true` and an `inactiveReason` (owner, 2026-12-09): `role` -- held without the role a Core ladder needs (taken
+away after the grant) -- and `staff` -- the person is not staff on the Site -- count for nothing; `level` -- a
+level the ladder no longer offers -- counts as the highest offered level below it, which is the row's `level`.
+The holders Table shows an `Inactive` tag (`role`, `staff`) or a `Reduced` tag (`level`) under the level (the
+column's `secondary`, from the row's `levelState`: `inactive` or `reduced`) with the hint of its reason beside
+the level (the column's `info`, from the row's `inactiveHint`). The Provider reads `inactive` and
+`inactiveReason` strictly -- absent is a level that counts, an `inactive` that is not true or false or one
+without a known reason refuses the answer -- and takes the hints' words from the Page (`params.inactiveHints`,
+`{ role, level, staff }`: User Management's `holders_inactive_hint`, `holders_inactive_level_hint`,
+`holders_inactive_staff_hint`).
 
 That split is the pattern for every case that used to reach for a route policy. Where a Module must go
 further than read-only and show nothing at all, it returns a different tree rather than a different

@@ -27,6 +27,10 @@ import {
   PHI_TEAM_INVITATION_FORM_ID,
 } from "./auth/team-invitation";
 import { createPhiDefaultAreaRuntimeModuleIds } from "./area-module-defaults";
+import { parsePhiTableWidgetConfig } from "./core/widgets/table/config";
+import { resolvePhiTableConditionWidgets } from "./core/widgets/table/condition-state";
+import { evaluatePhiRuntimeConditionExpression } from "../../types/runtime-condition";
+import { createPhiSignalAddress } from "../../types/signals";
 
 const page = (path: string, areaMask: number): PhiCmsPageNode => ({
   id: 41,
@@ -88,6 +92,33 @@ describe("the Users page's access dialog", () => {
       locale: "en",
       words: { none: "None", levels: { editor: "Editor" } },
     });
+  });
+
+  it("shows the account type with the Core roles, and the levels, both gone while the list shows customers", async () => {
+    refuseCore();
+    const tree = await route.loadTree({ page: page("/users", 8), runtime: RUNTIME } as never);
+    const [users] = tables(tree.contentWidgets as Widget[]);
+    const config = parsePhiTableWidgetConfig(users!.config);
+    const column = (key: string) => config.presentation.columns.find((entry) => entry.key === key)!;
+    expect(column("accountType")).toMatchObject({
+      fieldKey: "accountTags",
+      renderer: "tags",
+      valueMap: { staff: "Staff", customer: "Customer", accountant: "Accountant", admin: "Admin" },
+    });
+    expect(column("roleTags")).toMatchObject({ fieldKey: "levelTags", renderer: "tags" });
+    // The Level words travel with the Table, so the Provider writes "Accounting: Manager".
+    expect((users!.config.source as { params: Record<string, unknown> }).params).toMatchObject({
+      words: { levels: { manager: "Manager" } },
+    });
+    const sender = createPhiSignalAddress("cms", (users as unknown as { id: number }).id);
+    const visible = (accountType: string | undefined) => evaluatePhiRuntimeConditionExpression(column("accountType").visibleWhen!, {
+      widgets: resolvePhiTableConditionWidgets(sender, 3, accountType === undefined ? {} : { accountType }),
+    });
+    expect(column("roleTags").visibleWhen).toEqual(column("accountType").visibleWhen);
+    expect(visible("staff")).toBe("matched");
+    expect(visible("customer")).toBe("not-matched");
+    // Every account: the filter holds nothing, and both show.
+    expect(visible(undefined)).toBe("matched");
   });
 });
 

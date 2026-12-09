@@ -33,6 +33,8 @@ export type PhiGroupsControllerConfig = {
 
 export type PhiGroupsControllerMessages = {
   created: string;
+  /** Said after a group was renamed; empty where the Page places no edit Form. */
+  renamed: string;
   invitationSent: string;
   errors: Readonly<Record<string, string>>;
 };
@@ -41,7 +43,7 @@ function readMessages(value: unknown): PhiGroupsControllerMessages | null {
   if (!isPhiRecord(value) || !isPhiRecord(value.errors)) return null;
   const errors = Object.fromEntries(Object.entries(value.errors).filter(([, text]) => typeof text === "string")) as Record<string, string>;
   if (typeof value.created !== "string" || typeof value.invitationSent !== "string" || typeof errors.failed !== "string") return null;
-  return { created: value.created, invitationSent: value.invitationSent, errors };
+  return { created: value.created, renamed: typeof value.renamed === "string" ? value.renamed : "", invitationSent: value.invitationSent, errors };
 }
 
 /**
@@ -83,6 +85,13 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       { id: "membershipSubmit", action: "activate", valueType: "none" },
       // A dialog a Form was written from closes once the write took; the Page names which dialogs.
       { id: "dialogClose", action: "close", valueType: "none" },
+      // What the edit Form starts with when it asks: the name of the group whose row was acted on.
+      {
+        id: "editValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
       // What the membership Form starts with when it asks: the group selected in the table, if any.
       {
         id: "membershipValues",
@@ -111,6 +120,15 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       },
       { id: "formCommand", channel: "command", action: "activate", valueType: "string" },
       { id: "membershipValuesRequest", channel: "values", action: "reload", valueType: "none" },
+      { id: "editValuesRequest", channel: "editValuesRequest", action: "reload", valueType: "none" },
+      // The groups list says which row's edit action was activated; the Controller keeps the group.
+      {
+        id: "actionActivate",
+        channel: "action",
+        action: "activate",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+      },
       /*
        * The values of the Forms whose body Core reads as numbers: creating a group (its kind) and
        * inviting into a Team (the Team and the level). The Controller hands them to the Provider.
@@ -125,6 +143,13 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       {
         id: "inviteValues",
         channel: "inviteValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
+      {
+        id: "editValuesSubmit",
+        channel: "editValues",
         action: "change",
         valueType: "json",
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,

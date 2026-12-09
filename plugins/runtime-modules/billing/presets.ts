@@ -2,7 +2,7 @@ import type { PhiCmsRoutePresetDescriptor } from "../../../types/cms-module-desc
 import type { PhiViewerAccessPolicy } from "../../../types/access";
 import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
 import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID } from "./ids";
-import { PHI_BILLING_STAFF_ACCESS } from "./access";
+import { PHI_BILLING_SETTINGS_ACCESS, PHI_BILLING_STAFF_ACCESS } from "./access";
 
 function withNavigationAccess(descriptor: PhiCmsRoutePresetDescriptor, accessPolicy: PhiViewerAccessPolicy): PhiCmsRoutePresetDescriptor {
   return {
@@ -14,11 +14,11 @@ function withNavigationAccess(descriptor: PhiCmsRoutePresetDescriptor, accessPol
 /*
  * The App's entry is for every member, whom the Area admits anyway: Core answers each person their own
  * documents. In Accounting, Documents is an entry of the sidebar's body and Number series a page of the
- * Area's Settings container (`settings` anchor, SETTINGS.md); both are for Admin and Accountant, as Core's
- * routes are (owner, 2026-11-27). Dunning and To print stand beside Documents (owner, 2026-12-07: reminders
- * are shown in Accounting, documents on paper are printed there), Billing settings beside Number series, all
- * for Admin and Accountant as Core's routes. No path lies beneath another route of the Area, so no Page is
- * a folder.
+ * Area's Settings container (`settings` anchor, SETTINGS.md). Dunning and To print stand beside Documents
+ * (owner, 2026-12-07: reminders are shown in Accounting, documents on paper are printed there), all three for
+ * Admin and Accountant as Core's routes are (owner, 2026-11-27). Billing settings stand beside Number series,
+ * both for a Manager on Core's ladder `@phis/server/core:accounting` and the Admin (owner, 2026-12-09). No
+ * path lies beneath another route of the Area, so no Page is a folder.
  */
 export const PHI_BILLING_RUNTIME_MODULE_ROUTES = [
   buildPhiSidebarRoutePresetDescriptor({
@@ -68,7 +68,7 @@ export const PHI_BILLING_RUNTIME_MODULE_ROUTES = [
     title: "To print",
     path: "/to-print",
     itemKey: "@phis/ui/modules/billing/nav/accounting/to-print",
-    icon: "antd:inbox",
+    icon: "antd:printer",
     loadTree: ({ page, runtime }) =>
       import("./trees/accounting-to-print-page-tree")
         .then((module) => module.buildPhiBillingAccountingToPrintPageTree({ page, runtime })),
@@ -85,18 +85,18 @@ export const PHI_BILLING_RUNTIME_MODULE_ROUTES = [
     loadTree: ({ page, runtime }) =>
       import("./trees/accounting-series-page-tree")
         .then((module) => module.buildPhiBillingAccountingSeriesPageTree({ page, runtime })),
-  }), PHI_BILLING_STAFF_ACCESS),
+  }), PHI_BILLING_SETTINGS_ACCESS),
   withNavigationAccess(buildPhiSidebarRoutePresetDescriptor({
     area: "accounting",
     anchor: "settings",
     ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
     presetKey: PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings,
-    title: "Billing settings",
+    title: "Billing",
     path: "/settings/billing",
     itemKey: "@phis/ui/modules/billing/nav/accounting/settings/billing",
     icon: "antd:setting",
     loadTree: ({ page, runtime }) =>
       import("./trees/accounting-settings-page-tree")
         .then((module) => module.buildPhiBillingAccountingSettingsPageTree({ page, runtime })),
-  }), PHI_BILLING_STAFF_ACCESS),
+  }), PHI_BILLING_SETTINGS_ACCESS),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

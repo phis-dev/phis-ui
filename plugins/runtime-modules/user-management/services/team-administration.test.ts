@@ -23,7 +23,10 @@ const words: PhiGrantWords = {
     admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
     publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
   },
-  errors: { failed: "The change was not saved.", self: "Not on yourself.", not_a_team: "Only a Team." },
+  errors: {
+    failed: "The change was not saved.", self: "Not on yourself.", not_a_team: "Only a Team.",
+    role_required: "The Team needs the role first.",
+  },
 };
 
 const team = {
@@ -59,7 +62,7 @@ describe("the grants Provider's Groups administration resources", () => {
   const signal = new AbortController().signal;
 
   it("reads a group of another kind as carrying no access, and writes a Team's whole grants", async () => {
-    const ladders = { ladders: [{ ladder: "@phis/shop", sourceLocale: "en", duties: [], grantableLevelMax: 15 }] };
+    const ladders = { ladders: [{ ladder: "@phis/shop", label: "@phis/shop", sourceLocale: "en", duties: [], grantableLevelMax: 15 }] };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.startsWith("/api/site/grants/teams?groupId=8")) return json({ error: "not_a_team" }, 409);
       if (url.startsWith("/api/site/grants/teams") && init?.method === "PUT") return json({ team: JSON.parse(String(init.body)) });
@@ -95,6 +98,19 @@ describe("the grants Provider's Groups administration resources", () => {
       kind: "field", resourceKey: "teamAccess", rowIdentity: "7|role:supporter", fieldKey: "value",
       originalValue: "off", proposedValue: "on", params: { words }, signal,
     } as never)).rejects.toThrow("Not on yourself.");
+  });
+
+  it("surfaces Core's refusal of a Core ladder for a Team without its Area role", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/site/grants/teams") && init?.method === "PUT") {
+        return json({ error: "role_required", ladder: "@phis/server/core:accounting" }, 409);
+      }
+      return json({ team });
+    }));
+    await expect(mutatePhiTeamAdministration({
+      kind: "field", resourceKey: "teamAccess", rowIdentity: "7|level:@phis/server/core:accounting", fieldKey: "value",
+      originalValue: "0", proposedValue: "7", params: { words }, signal,
+    } as never)).rejects.toThrow("The Team needs the role first.");
   });
 
   it("decides a join request with its decision", async () => {

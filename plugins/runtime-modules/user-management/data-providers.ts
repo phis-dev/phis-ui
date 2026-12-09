@@ -53,6 +53,12 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "roleTags", title: "Roles", type: "json" },
           // What the person holds with their Teams; `roleTags` is their own, which the edit Form saves.
           { key: "effectiveRoleTags", title: "Effective roles", type: "json" },
+          // The account type, then the effective Core roles but Staff, which the type says (`accountType` first).
+          { key: "accountTags", title: "Account", type: "json" },
+          // Per ladder that counts here the effective level, `{ ladder, label, level }` (phis-server's users list).
+          { key: "levels", title: "Levels", type: "json" },
+          // The same as words, "Accounting: Manager", from the Table's `params.words` (`readPhiGrantWords`).
+          { key: "levelTags", title: "Levels", type: "json" },
           { key: "userFlagTags", title: "User flags", type: "json" },
           { key: "siteFlagTags", title: "Site flags", type: "json" },
           { key: "lastLoginAt", title: "Last login", type: "datetime" },
@@ -231,7 +237,8 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "key", title: "Row", type: "string", required: true },
           { key: "kind", title: "Kind", type: "string" },
           { key: "userId", title: "Person", type: "number" },
-          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "ladder", title: "Role key", type: "string" },
+          { key: "ladderLabel", title: "Role", type: "string" },
           { key: "subject", title: "What", type: "string" },
           { key: "description", title: "Description", type: "string" },
           {
@@ -261,13 +268,19 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         rowActivation: true,
         fields: [
           { key: "userId", title: "Person", type: "string", required: true },
-          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "ladder", title: "Role key", type: "string" },
           { key: "displayName", title: "Name", type: "string" },
           { key: "level", title: "Level", type: "string" },
           { key: "duties", title: "Duties", type: "json" },
           { key: "origins", title: "Origin", type: "string" },
           { key: "personal", title: "Own grant", type: "boolean" },
           { key: "removable", title: "Removable", type: "boolean" },
+          // A level that does not count as granted, and why: `staff` (not Staff) or `role` (without a Core
+          // ladder's Area role), counting for nothing; `level` (no longer offered), counting as a lower level.
+          { key: "inactive", title: "Inactive", type: "boolean" },
+          { key: "inactiveReason", title: "Inactive reason", type: "string" },
+          { key: "levelState", title: "Level state", type: "string" },
+          { key: "inactiveHint", title: "Inactive hint", type: "string" },
         ],
         query: { search: false, filterFields: ["ladder"], sorting: "none", pagination: "none" },
         actions: [
@@ -303,7 +316,8 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         fields: [
           { key: "rowKey", title: "Row", type: "string", required: true },
           { key: "kind", title: "Kind", type: "string" },
-          { key: "ladder", title: "Add-on", type: "string" },
+          { key: "ladder", title: "Role key", type: "string" },
+          { key: "ladderLabel", title: "Role", type: "string" },
           { key: "subject", title: "Grants", type: "string" },
           { key: "description", title: "Description", type: "string" },
           { key: "editable", title: "Editable", type: "boolean" },

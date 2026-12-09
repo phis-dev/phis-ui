@@ -148,7 +148,12 @@ async function readGroupRecord({ resourceKey, rowIdentity, signal }: PhiTablePro
   );
   const group = isPhiRecord(result?.group) ? result.group : null;
   const abilities = readPhiSelectedGroupAbilities(group);
-  return { id: String(groupId), kind: typeof group?.kind === "number" ? String(group.kind) : null, ...abilities };
+  return {
+    id: String(groupId),
+    kind: typeof group?.kind === "number" ? String(group.kind) : null,
+    name: typeof group?.name === "string" ? group.name : null,
+    ...abilities,
+  };
 }
 
 async function queryGroupsTable(request: PhiTableProviderQueryRequest) {
@@ -225,6 +230,26 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
           method: "POST",
           headers: { ...init.headers, "content-type": "application/json" },
           body: JSON.stringify(body),
+        }),
+        RESPONSE_OPTIONS,
+      );
+      PHI_GROUPS_OPTIONS_REVISION.bump();
+      return { status: "accepted" as const, invalidation: "view" as const };
+    }
+    // Renaming: the one thing about a group the edit Form changes; Core decides who may.
+    if (request.actionKey === "rename") {
+      const value = isPhiRecord(request.actionValue) ? request.actionValue : null;
+      const groupId = readPhiPositiveInteger(value?.groupId);
+      const name = typeof value?.name === "string" ? value.name.trim() : "";
+      if (!groupId || !name) {
+        throw new PhiTableProviderError("invalid-action-value", "Rename action requires a group and a name.");
+      }
+      await readPhiTableProviderResponse<ApiResponse>(
+        await fetch(`${API_PATH}?groupId=${groupId}`, {
+          ...init,
+          method: "PATCH",
+          headers: { ...init.headers, "content-type": "application/json" },
+          body: JSON.stringify({ name }),
         }),
         RESPONSE_OPTIONS,
       );

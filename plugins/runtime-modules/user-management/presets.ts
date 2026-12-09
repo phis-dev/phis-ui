@@ -39,7 +39,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES = [
     title: "Customer data",
     path: "/settings/customer-data",
     itemKey: "@phis/ui/modules/user-management/nav/admin/settings/people-data",
-    icon: "antd:safety-certificate",
+    icon: "antd:idcard",
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-admin-users-access-page-tree")
         .then((module) => module.buildPhiDefaultAdminUsersAccessPageTree({ page, runtime })),

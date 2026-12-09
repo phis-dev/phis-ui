@@ -47,6 +47,8 @@ type Suggestion = {
 };
 export type PhiBillingSettingsView = {
   delivery: Channel;
+  /** The Site's payment term for invoices in days, 0 to 90. */
+  dueDays: number;
   dunning: { series: string | null; interestRate: string | null; flags: number; levels: Level[] };
   missing: string[];
   suggestions: Suggestion[];
@@ -75,7 +77,7 @@ function isSuggestion(value: unknown): value is Suggestion {
 /** Core's answer as the Provider reads it, or an error naming the shape it is not. */
 export function readPhiBillingSettingsView(value: unknown): PhiBillingSettingsView {
   const dunning = isPhiRecord(value) ? value.dunning : null;
-  if (!isPhiRecord(value) || !CHANNELS.has(value.delivery) || !isPhiRecord(dunning) ||
+  if (!isPhiRecord(value) || !CHANNELS.has(value.delivery) || !Number.isInteger(value.dueDays) || !isPhiRecord(dunning) ||
     (dunning.series !== null && typeof dunning.series !== "string") ||
     (dunning.interestRate !== null && typeof dunning.interestRate !== "string") ||
     typeof dunning.flags !== "number" ||
@@ -171,6 +173,7 @@ export function toPhiBillingSettingsSiteRow(view: PhiBillingSettingsView, series
   return {
     id: "site",
     delivery: view.delivery,
+    dueDays: view.dueDays,
     series: view.dunning.series ?? "",
     seriesOptions,
     interestRate: view.dunning.interestRate ?? "",
@@ -259,6 +262,7 @@ export function toPhiBillingSettingsInput(view: PhiBillingSettingsView) {
   return {
     version: view.version,
     delivery: view.delivery,
+    dueDays: view.dueDays,
     dunning: {
       series: view.dunning.series,
       interestRate: view.dunning.interestRate,
@@ -293,6 +297,7 @@ export function applyPhiBillingSettingsChange(
   const invalid = { refused: `"${fieldKey}" cannot take this value.` };
   if (resourceKey === RESOURCES.site) {
     if (fieldKey === "delivery" && CHANNELS.has(value)) next.delivery = value as Channel;
+    else if (fieldKey === "dueDays" && typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 90) next.dueDays = value;
     else if (fieldKey === "series" && typeof value === "string") next.dunning.series = value.trim() || null;
     else if (fieldKey === "interestRate" && typeof value === "string") {
       const rate = value.trim().replace(",", ".");

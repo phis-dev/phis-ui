@@ -2,6 +2,7 @@ import type { PhiCmsAreaKey } from "../../../constants/cms-areas";
 import type { PhiRuntimeModuleDefinition } from "../contracts";
 import { buildPhiRuntimeModuleControllerDescriptor } from "../contracts";
 import { PHI_GROUPS_RUNTIME_MODULE_IDENTITY } from "./ids";
+import { PHI_GROUPS_RUNTIME_MODULE_ICONS } from "./icons";
 import { PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION } from "../../../plugins/runtime-modules/groups/controller/definition";
 import { PHI_GROUPS_CONTROLLER_TYPE } from "../../../plugins/runtime-modules/groups/controller/address";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./data-providers";
@@ -37,6 +38,7 @@ export const PHI_GROUPS_RUNTIME_MODULE_DEFINITION = {
   description: "Site groups, their membership levels, and the Media Space a group shares.",
   category: "identity",
   iconFamily: "groups",
+  icons: PHI_GROUPS_RUNTIME_MODULE_ICONS,
   /*
    * What a group works with: documents and media its members share. `binary` is deliberately absent --
    * a group Space is for working material, and distributing executables is a Site's decision made in

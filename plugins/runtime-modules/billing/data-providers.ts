@@ -399,6 +399,8 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "id", title: "ID", type: "string", required: true },
           // The Site's default way, which the buyer's wish and the issuer's choice beat.
           { key: "delivery", title: "Delivery", type: "enum", options: DELIVERY_OPTIONS, required: true, mutable: true },
+          // The Site's payment term for invoices in days (0 to 90).
+          { key: "dueDays", title: "Payment term (days)", type: "number", mutable: true, required: true, constraints: { min: 0, max: 90, step: 1, precision: 0 } },
           // The key of the open series that numbers reminders; "" for none (Core does not remind yet).
           { key: "series", title: "Number series", type: "string", mutable: true, rowOptionsPath: "seriesOptions" },
           // The open series that number reminders, and none, as `[{ value, label }]`.

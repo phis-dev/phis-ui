@@ -20,7 +20,7 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS = {
   rates: createPhiSharedRuntimeDataProviderKey("tables", "taxes-rates"),
   /** A rates profile's change log. */
   changes: createPhiSharedRuntimeDataProviderKey("tables", "taxes-changes"),
-  /** The rate sources, their presets, their order and the schedule they are asked on. */
+  /** The rate sources in their order, their presets and the schedule they are asked on. */
   sources: createPhiSharedRuntimeDataProviderKey("tables", "taxes-sources"),
   /** The tax ledger. */
   transactions: createPhiSharedRuntimeDataProviderKey("tables", "taxes-transactions"),
@@ -40,7 +40,6 @@ export const PHI_TAXES_RESOURCE_KEYS = {
   changes: "changes",
   sources: "sources",
   presets: "presets",
-  order: "order",
   schedule: "schedule",
   transactions: "transactions",
   report: "report",
@@ -72,9 +71,6 @@ export const PHI_TAXES_PARAM_KEYS = {
 
 /** The Pages the Module brings, by the keys their nodes' preset ids are derived from. */
 export const PHI_TAXES_PAGE_PRESET_KEYS = {
-  rates: "accounting-taxes-rates-page",
-  changes: "accounting-taxes-changes-page",
-  sources: "accounting-taxes-sources-page",
   journal: "accounting-taxes-journal-page",
   report: "accounting-taxes-report-page",
   recordings: "accounting-taxes-recordings-page",
@@ -93,12 +89,9 @@ export const PHI_TAXES_FORM_IDS = {
   schedule: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "taxes/schedule"),
 } as const;
 
-/** The sidebar entries: one container in the body, its six Pages, and the Settings page. */
+/** The sidebar entries: one container in the body, its three daily Pages, and the Settings page. */
 export const PHI_TAXES_NAV_ITEM_KEYS = {
   container: "@phis/ui/modules/taxes/nav/accounting/taxes",
-  rates: "@phis/ui/modules/taxes/nav/accounting/taxes/rates",
-  changes: "@phis/ui/modules/taxes/nav/accounting/taxes/changes",
-  sources: "@phis/ui/modules/taxes/nav/accounting/taxes/sources",
   journal: "@phis/ui/modules/taxes/nav/accounting/taxes/journal",
   report: "@phis/ui/modules/taxes/nav/accounting/taxes/report",
   recordings: "@phis/ui/modules/taxes/nav/accounting/taxes/failed-recordings",

@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+
+import type { PhiGrantWords } from "../../ladder-grants";
+import { projectPhiUserManagementUserRow, readPhiUserManagementUserWords } from "./users-rows";
+
+/* The Users Table's rows: the account type with the Core roles, and the levels as words. */
+
+const words: PhiGrantWords = {
+  levels: { member: "Member", author: "Author", editor: "Editor", manager: "Manager" },
+  none: "None",
+  granted: "Granted",
+  notGranted: "Not granted",
+  level: "Level",
+  personal: "Personal",
+  team: "Team %1 (%2)",
+  roles: { admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author", publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff" },
+  errors: { failed: "Not saved." },
+};
+
+describe("a row of the Users Table", () => {
+  it("puts the account type first, then the effective Core roles but Staff, which the type says", () => {
+    const row = projectPhiUserManagementUserRow({
+      id: 10, accountType: "staff", effectiveRoleTags: ["accountant", "staff"], levels: [],
+    }, words);
+    expect(row.accountTags).toEqual(["staff", "accountant"]);
+    expect(projectPhiUserManagementUserRow({ id: 11, accountType: "customer", effectiveRoleTags: [], levels: [] }, words).accountTags)
+      .toEqual(["customer"]);
+  });
+
+  it("writes each level as the ladder's label and the level's word, in the order Core answered", () => {
+    const row = projectPhiUserManagementUserRow({
+      id: 10,
+      accountType: "staff",
+      effectiveRoleTags: ["accountant"],
+      levels: [
+        { ladder: "@phis/server/core:accounting", label: "Accounting", level: 15 },
+        { ladder: "@phis/shop", label: "Shop", level: 7 },
+      ],
+    }, words);
+    expect(row.levelTags).toEqual(["Accounting: Manager", "Shop: Editor"]);
+    expect(row.levels).toHaveLength(2);
+  });
+
+  it("refuses an answer without levels or with a malformed one, and a Table without the words", () => {
+    expect(() => projectPhiUserManagementUserRow({ id: 10, accountType: "staff" }, words)).toThrow(/levels are invalid/u);
+    expect(() => projectPhiUserManagementUserRow({ id: 10, levels: [{ ladder: "@phis/shop", level: "7" }] }, words)).toThrow(/level entry/u);
+    expect(() => readPhiUserManagementUserWords({})).toThrow(/grant words/u);
+    expect(readPhiUserManagementUserWords({ words }).levels.manager).toBe("Manager");
+  });
+});

@@ -83,7 +83,9 @@ and loading are [MODULES.md](../../MODULES.md); signal capabilities, routes, and
   states none ([BUILDER.md](../../BUILDER.md), "Field rows"; `scripts/validate-inspector-collections.ts`).
 - A group of conditions stored under one key (`{ match, conditions }`) is a `condition-group` field with
   `conditionFields` and a `defaultCondition`, never a `match` choice beside a `conditions` collection;
-  the Inspector writes it only in a shape `readPhiRuntimeConditionExpression` accepts.
+  the Inspector writes it only in a shape `readPhiRuntimeConditionExpression` accepts. `ownAddress: "widget"`
+  makes the Inspector write the edited Widget's own address into every `widget` condition (a Table's
+  conditions on its own state); the condition fields then carry no address field.
 - `category` is one of `PHI_CMS_PLUGIN_CATEGORIES` and only groups Widgets in the Picker. Availability
   comes from ownership: the Widget appears where its owner Module is active.
 - `runtimeSignals` declares signal capabilities and `signalSubcontrols` declares dynamic subcontrol

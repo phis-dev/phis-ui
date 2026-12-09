@@ -37,11 +37,14 @@ function laddersFor(viewer: "admin" | "shopManager" | "maintainer"): PhiGrantLad
     ladders: [
       {
         ladder: SHOP,
+        label: SHOP,
+        levels: 15,
         sourceLocale: "en",
         duties: [{ bit: 0, label: "Invoicing", description: "Sell on account." }],
         grantableLevelMax: viewer === "admin" ? 15 : viewer === "shopManager" ? 7 : 0,
       },
-      { ladder: LICENSES, sourceLocale: "en", duties: [], grantableLevelMax: viewer === "admin" ? 15 : 0 },
+      // Member, Editor and Manager: no Author.
+      { ladder: LICENSES, label: LICENSES, levels: 1 | 4 | 8, sourceLocale: "en", duties: [], grantableLevelMax: viewer === "admin" ? 15 : 0 },
     ],
   });
 }
@@ -81,6 +84,29 @@ describe("one person's access", () => {
     expect(rows.some((row) => row.key === "7/role:admin")).toBe(false);
   });
 
+  it("reads each ladder with Core's label for it, and leaves out one without", () => {
+    const read = readPhiGrantLadders({ ladders: [
+      { ladder: "@phis/server/core:accounting", label: "Buchhaltung", levels: 1 | 8, sourceLocale: null, duties: [], grantableLevelMax: 15 },
+      { ladder: SHOP, levels: 15, sourceLocale: "en", duties: [], grantableLevelMax: 15 },
+    ] });
+    expect(read.map((ladder) => [ladder.ladder, ladder.label, ladder.levels])).toEqual([["@phis/server/core:accounting", "Buchhaltung", 9]]);
+  });
+
+  it("leaves out a ladder without the levels it offers, or with levels that are none", () => {
+    const read = readPhiGrantLadders({ ladders: [
+      { ladder: SHOP, label: "Shop", sourceLocale: "en", duties: [], grantableLevelMax: 15 },
+      { ladder: LICENSES, label: "Licenses", levels: 8, sourceLocale: "en", duties: [], grantableLevelMax: 15 },
+    ] });
+    expect(read).toEqual([]);
+  });
+
+  it("names each row's ladder by its label, a Core role by none", () => {
+    const rows = rowsFor("admin");
+    expect(byKey(rows, `7/level:${SHOP}`).ladderLabel).toBe(SHOP);
+    expect(byKey(rows, `7/duty:${SHOP}:0`).ladderLabel).toBe(SHOP);
+    expect(byKey(rows, "7/role:staff").ladderLabel).toBeNull();
+  });
+
   it("shows each ladder's level and duties with where they come from", () => {
     const rows = rowsFor("admin");
     expect(byKey(rows, `7/level:${SHOP}`)).toMatchObject({
@@ -97,6 +123,8 @@ describe("one person's access", () => {
     const rows = rowsFor("admin");
     expect(byKey(rows, `7/level:${LICENSES}`).editable).toBe(true);
     expect(byKey(rows, `7/level:${SHOP}`).personalOptions.map((option) => option.value)).toEqual(["0", "1", "3", "7", "15"]);
+    // Only the levels a ladder offers: Licenses has no Author.
+    expect(byKey(rows, `7/level:${LICENSES}`).personalOptions.map((option) => option.value)).toEqual(["0", "1", "7", "15"]);
   });
 
   it("lets an Add-on's Manager change their own ladder only, up to Editor", () => {
@@ -185,6 +213,9 @@ describe("a changed own grant", () => {
   });
 });
 
+const HINTS = { role: "The role this level needs is missing.", level: "No longer offered.", staff: "Not staff." };
+const HINT = HINTS.role;
+
 describe("everybody on one ladder", () => {
   const payload = {
     ladder: SHOP,
@@ -195,7 +226,7 @@ describe("everybody on one ladder", () => {
     ],
   };
   const holders = (viewer: "admin" | "shopManager" | "maintainer", viewerUserId: number | null = 1) =>
-    projectPhiLadderHolderRows({ payload, ladder: laddersFor(viewer)[0]!, words: WORDS, viewerUserId });
+    projectPhiLadderHolderRows({ payload, ladder: laddersFor(viewer)[0]!, words: WORDS, viewerUserId, inactiveHints: HINTS });
 
   it("names duties by the ladder's words and a Manager with all of them", () => {
     expect(holders("admin").map((row) => [row.displayName, row.level, row.duties])).toEqual([
@@ -209,6 +240,33 @@ describe("everybody on one ladder", () => {
     expect(holders("admin").map((row) => row.removable)).toEqual([true, false, true]);
     expect(holders("maintainer").map((row) => row.removable)).toEqual([false, false, false]);
   });
+
+  const holder = { userId: 7, displayName: "Ada", level: 7, duties: 0, origins: [{ origin: { kind: "personal" }, level: 7, duties: 0 }] };
+  const project = (entry: Record<string, unknown>) => projectPhiLadderHolderRows({
+    payload: { ladder: SHOP, holders: [entry] }, ladder: laddersFor("admin")[0]!, words: WORDS, viewerUserId: 1, inactiveHints: HINTS,
+  });
+
+  it("marks a level Core calls inactive, with its tag state and the hint of its reason, and a level that counts with neither", () => {
+    expect(project({ ...holder, inactive: true, inactiveReason: "role" })[0])
+      .toMatchObject({ inactive: true, inactiveReason: "role", levelState: "inactive", inactiveHint: HINT });
+    expect(project({ ...holder, inactive: true, inactiveReason: "staff" })[0])
+      .toMatchObject({ inactive: true, inactiveReason: "staff", levelState: "inactive", inactiveHint: HINTS.staff });
+    // A level no longer offered still counts, as the lower level Core answers: reduced, not inactive.
+    expect(project({ ...holder, level: 1, inactive: true, inactiveReason: "level" })[0])
+      .toMatchObject({ level: "1", inactive: true, inactiveReason: "level", levelState: "reduced", inactiveHint: HINTS.level });
+    expect(project({ ...holder, inactive: false, inactiveReason: null })[0]).toMatchObject({ inactiveReason: null, levelState: "" });
+    expect(project({ ...holder, inactive: false })[0]).toMatchObject({ inactive: false, levelState: "", inactiveHint: "" });
+    // Absent is a level that counts.
+    expect(project(holder)[0]).toMatchObject({ inactive: false, levelState: "", inactiveHint: "" });
+  });
+
+  it("refuses an inactive that is not true or false rather than showing the level as counting", () => {
+    expect(() => project({ ...holder, inactive: "yes" })).toThrow(/#7.*inactive/u);
+    expect(() => project({ ...holder, inactive: null })).toThrow(/inactive/u);
+    expect(() => project({ ...holder, inactive: 1 })).toThrow(/inactive/u);
+    expect(() => project({ ...holder, inactive: true })).toThrow(/#7.*inactiveReason/u);
+    expect(() => project({ ...holder, inactive: true, inactiveReason: "other" })).toThrow(/inactiveReason/u);
+  });
 });
 
 describe("what a Team carries", () => {
@@ -218,11 +276,14 @@ describe("what a Team carries", () => {
     ladders: [{ ladder: SHOP, maxLevel: 7, duties: [{ duty: 0, minTeamLevel: 7 }] }],
   };
 
-  it("offers Core roles to the Admin alone, never Admin or Maintainer", () => {
+  it("offers Core roles to the Admin alone, never Admin, Maintainer or Staff", () => {
     const admin = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });
     const roles = admin.filter((row) => row.kind === "role");
     expect(roles.map((row) => row.key)).not.toContain("role:admin");
     expect(roles.map((row) => row.key)).not.toContain("role:maintainer");
+    // Every member of a Team is Staff already: a Team carrying it would say nothing, and Core refuses it.
+    expect(roles.map((row) => row.key)).not.toContain("role:staff");
+    expect(applyPhiTeamAccessChange(team, "role:staff", "on")).toBeNull();
     expect(roles.every((row) => row.editable)).toBe(true);
     const manager = projectPhiTeamAccessRows({ team, ladders: laddersFor("shopManager"), words: WORDS });
     expect(manager.filter((row) => row.kind === "role" && row.editable)).toEqual([]);
@@ -236,6 +297,18 @@ describe("what a Team carries", () => {
     expect(byKey(manager, `level:${LICENSES}`).editable).toBe(false);
     const maintainer = projectPhiTeamAccessRows({ team, ladders: laddersFor("maintainer"), words: WORDS });
     expect(maintainer.filter((row) => row.editable)).toEqual([]);
+  });
+
+  it("offers a Team only the levels its ladder offers, and every Team level for a duty", () => {
+    const admin = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });
+    expect(byKey(admin, `level:${LICENSES}`).valueOptions.map((option) => option.value)).toEqual(["0", "1", "7"]);
+    const withDuty = readPhiGrantLadders({ ladders: [{
+      ladder: LICENSES, label: LICENSES, levels: 1 | 8, sourceLocale: "en", grantableLevelMax: 15,
+      duties: [{ bit: 0, label: "Block", description: "" }],
+    }] });
+    const rows = projectPhiTeamAccessRows({ team: { ...team, ladders: [{ ladder: LICENSES, maxLevel: 1, duties: [] }] }, ladders: withDuty, words: WORDS });
+    expect(byKey(rows, `level:${LICENSES}`).valueOptions.map((option) => option.value)).toEqual(["0", "1"]);
+    expect(byKey(rows, `duty:${LICENSES}:0`).valueOptions.map((option) => option.value)).toEqual(["0", "1", "3", "7", "15"]);
   });
 
   it("changes one cell of the whole object Core replaces", () => {

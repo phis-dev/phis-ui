@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PhiConfigProvider } from "../../components/root/phi-config-provider";
@@ -8,7 +8,13 @@ import { resolvePhiRootThemeState } from "../../components/root/phi-root-theme-r
 import { PHI_CORE_THEME_PRESET_PLUGINS } from "../../theme/phi-theme-presets";
 import { resolvePhiPublishedThemeCustomColors } from "../../theme/phi-theme-palette";
 import type { PhiCmsConfigField } from "../../types/cms-plugins";
-import { buildPhiInspectorConfigPathPatch, renderPhiInspectorConfigField } from "./builder/clients/inspector-config-field";
+import { createPhiDraftCmsInstanceId } from "../../types/cms-instance-id";
+import { createPhiSignalAddress, type PhiSignalAddress } from "../../types/signals";
+import {
+  buildPhiInspectorConfigPathPatch,
+  PhiInspectorOwnAddressContext,
+  renderPhiInspectorConfigField,
+} from "./builder/clients/inspector-config-field";
 import { resolvePhiInspectorConditionGroupWrite } from "./builder/clients/inspector-condition-group";
 import { PHI_TABLE_WIDGET_DEFINITION } from "./core/widgets/table/config";
 import { createPhiUserManagementControllerAddress } from "./user-management/controller/address";
@@ -34,7 +40,15 @@ const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
 const themeState = resolvePhiRootThemeState({ siteTheme, fonts: {}, presets: PHI_CORE_THEME_PRESET_PLUGINS });
 
-function renderField(value: unknown, onChange: (patch: Record<string, unknown>) => void) {
+/* The address of the Table the Inspector edits, as the Widget Inspector provides it. */
+const OWN = createPhiSignalAddress("cms", createPhiDraftCmsInstanceId({ domain: "page", draftRevisionId: 7, sequence: 3 }));
+const OTHER = createPhiSignalAddress("cms", createPhiDraftCmsInstanceId({ domain: "page", draftRevisionId: 7, sequence: 4 }));
+
+function renderField(
+  value: unknown,
+  onChange: (patch: Record<string, unknown>) => void,
+  ownAddress: PhiSignalAddress | null = OWN,
+) {
   return render(
     <PhiConfigProvider
       locale={undefined}
@@ -49,7 +63,9 @@ function renderField(value: unknown, onChange: (patch: Record<string, unknown>) 
       controlShape="rounded"
     >
       <PhiIntlLocaleProvider locale="en" timeZone="UTC" renderedAt={0}>
-        {renderPhiInspectorConfigField({ field, value, defaultValue: undefined, config: {}, disabled: false, onChange })}
+        <PhiInspectorOwnAddressContext.Provider value={ownAddress}>
+          {renderPhiInspectorConfigField({ field, value, defaultValue: undefined, config: {}, disabled: false, onChange })}
+        </PhiInspectorOwnAddressContext.Provider>
       </PhiIntlLocaleProvider>
     </PhiConfigProvider>,
   );
@@ -112,6 +128,60 @@ describe("a Table condition group written by the Inspector", () => {
     expect(complete.kind).toBe("write");
     if (complete.kind !== "write") return;
     expect(parseAfter({ [KEY]: complete.value }).features.editing?.disabledWhen).toMatchObject({ match: "any" });
+  });
+
+  it("writes the Table's own address when \"This Table\" is chosen, and shows no address to type", async () => {
+    const onChange = vi.fn();
+    renderField({ match: "any", conditions: [{ source: "row", valuePath: "totalRows", operator: "falsy" }] }, onChange);
+    const dialog = await openDialog();
+    expect(within(dialog).queryByText("Table Address")).toBeNull();
+    const source = within(dialog).getByText("Row", { selector: ".ant-select *" }).closest(".ant-select") as HTMLElement;
+    await act(async () => {
+      fireEvent.mouseDown(source.querySelector(".ant-select-content")!);
+    });
+    await waitFor(() => expect(document.querySelector(".ant-select-dropdown")?.textContent).toContain("This Table"));
+    await act(async () => {
+      fireEvent.click(screen.getByText("This Table", { selector: ".ant-select-item-option *" }));
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const patch = onChange.mock.calls[0]![0] as Record<string, unknown>;
+    expect(patch[KEY]).toEqual({
+      match: "any",
+      conditions: [{ source: "widget", widgetAddress: OWN, valuePath: "totalRows", operator: "falsy" }],
+    });
+    expect(parseAfter(patch).features.editing?.disabledWhen).toMatchObject({
+      conditions: [{ source: "widget", widgetAddress: OWN, valuePath: "totalRows" }],
+    });
+    expect(within(dialog).queryByText("Table Address")).toBeNull();
+  });
+
+  it("keeps the own address on every write: another one is replaced, another source loses it", () => {
+    const own = { source: "widget" as const, address: OWN };
+    const stale = { source: "widget", widgetAddress: OTHER, valuePath: "totalRows", operator: "falsy" };
+    const row = { source: "row", widgetAddress: OWN, valuePath: "locked", operator: "truthy" };
+    expect(resolvePhiInspectorConditionGroupWrite({ match: "any", conditions: [stale, row] }, own)).toEqual({
+      kind: "write",
+      value: {
+        match: "any",
+        conditions: [
+          { ...stale, widgetAddress: OWN },
+          { source: "row", valuePath: "locked", operator: "truthy" },
+        ],
+      },
+    });
+  });
+
+  it("holds a \"This Table\" condition without an address where no own address is given", () => {
+    const leaf = { source: "widget", valuePath: "totalRows", operator: "falsy" };
+    expect(resolvePhiInspectorConditionGroupWrite({ match: "any", conditions: [leaf] }).kind).toBe("hold");
+    expect(resolvePhiInspectorConditionGroupWrite({ match: "any", conditions: [leaf] }, { source: "widget", address: OWN }).kind)
+      .toBe("write");
+  });
+
+  it("refuses to draw outside a node's Inspector, where its own address is not known", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => renderField(undefined, () => {}, null)).toThrow(/ownAddress "widget"/u);
+    error.mockRestore();
   });
 
   it("writes nothing for a match chosen before any condition", () => {

@@ -8,6 +8,7 @@ import {
   readPhiTableRows,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { buildPhiUserManagementUsersQueryParams } from "./users-query";
+import { projectPhiUserManagementUserRow, readPhiUserManagementUserWords } from "./users-rows";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
@@ -39,14 +40,19 @@ const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "User M
 
 async function loadUsers({
   query,
+  params: tableParams,
+  locale,
   signal,
 }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const words = readPhiUserManagementUserWords(tableParams);
   const params = buildPhiUserManagementUsersQueryParams(query);
+  // Core names its own ladders in the reader's language.
+  params.set("locale", locale);
   const result = await readPhiTableProviderResponse<ApiResponse>(
     await fetch(`${API_PATH}?${params.toString()}`, createPhiTableProviderRequestInit(signal)),
     RESPONSE_OPTIONS,
   );
-  const rows = readPhiTableRows(result?.rows);
+  const rows = readPhiTableRows(result?.rows).map((row) => projectPhiUserManagementUserRow(row, words));
   if (typeof result?.siteTotal !== "number" || !Number.isFinite(result.siteTotal) || result.siteTotal < 0) {
     throw new PhiTableProviderError("invalid-response", "User Management site total is invalid.");
   }

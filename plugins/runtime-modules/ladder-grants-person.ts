@@ -29,6 +29,8 @@ export type PhiUserAccessRow = {
   kind: "role" | "level" | "duty";
   userId: number;
   ladder: string | null;
+  /** What the row's ladder is called (`PhiGrantLadder.label`); null for a Core role. */
+  ladderLabel: string | null;
   subject: string;
   description: string;
   personal: string;
@@ -76,6 +78,7 @@ export function projectPhiUserAccessRows({
         kind: "role",
         userId,
         ladder: null,
+        ladderLabel: null,
         subject: words.roles[option.value] ?? option.label,
         description: "",
         personal: givers.some((entry) => entry.origin.kind === "personal") ? PHI_GRANT_ON : PHI_GRANT_OFF,
@@ -99,7 +102,9 @@ export function projectPhiUserAccessRows({
     const effectiveDuties = admin || effectiveLevel === PhiGroupMembershipFlags.Manager ? 0b11111 : held?.duties ?? 0;
     const editable = ladder.grantableLevelMax > 0 && !self
       && (personal.level < PhiGroupMembershipFlags.Manager || ladder.grantableLevelMax === PhiGroupMembershipFlags.Manager);
-    const base = { userId, ladder: ladder.ladder, personalLevel: personal.level, personalDuties: personal.duties };
+    const base = {
+      userId, ladder: ladder.ladder, ladderLabel: ladder.label, personalLevel: personal.level, personalDuties: personal.duties,
+    };
     rows.push({
       ...base,
       key: `${userId}/level:${ladder.ladder}`,
@@ -107,7 +112,7 @@ export function projectPhiUserAccessRows({
       subject: words.level,
       description: "",
       personal: String(personal.level),
-      personalOptions: editable ? listPhiGrantableLevelOptions(ladder.grantableLevelMax, words, true) : [],
+      personalOptions: editable ? listPhiGrantableLevelOptions(ladder.grantableLevelMax, ladder.levels, words, true) : [],
       effective: String(effectiveLevel),
       origins: origins.filter((entry) => entry.level > 0)
         .map((entry) => `${describePhiGrantOrigin(entry.origin, words)}: ${describePhiLadderLevel(entry.level, words)}`)
@@ -193,7 +198,48 @@ export type PhiLadderHolderRow = {
   personal: boolean;
   /** Whether this viewer may take it back: their own account never, a Manager's grant only as the Admin. */
   removable: boolean;
+  /**
+   * Core's `inactive`: the person's grants do not count as granted -- not Staff (`staff`) or without the Area
+   * role a Core ladder needs (`role`, Accounting without Accountant), so they count for nothing; or a level the
+   * ladder no longer offers (`level`), counted as the highest offered one below it (`level` above).
+   */
+  inactive: boolean;
+  /** Core's `inactiveReason`, null where the grants count as granted. */
+  inactiveReason: PhiLadderHolderInactiveReason | null;
+  /**
+   * The level cell's tag: `"inactive"` where nothing counts (`staff`, `role`), `"reduced"` where it counts as a
+   * lower level (`level`), empty where it counts as granted.
+   */
+  levelState: "inactive" | "reduced" | "";
+  /** The hint beside such a level (the column's `info`), by its reason; empty where the level counts. */
+  inactiveHint: string;
 };
+
+/** Why a holder's grants do not count as granted (Core's `inactiveReason`). */
+export type PhiLadderHolderInactiveReason = "staff" | "role" | "level";
+
+const INACTIVE_REASONS: readonly PhiLadderHolderInactiveReason[] = ["staff", "role", "level"];
+
+/** The hints the holders Table shows beside such a level, one per reason, in the reader's language. */
+export type PhiLadderHolderInactiveHints = Readonly<Record<PhiLadderHolderInactiveReason, string>>;
+
+/**
+ * Core's `inactive` and `inactiveReason` of one holder, read strictly: absent is a level that counts; an
+ * `inactive` that is not true or false, or one without a known reason, is an answer this surface does not
+ * understand, said as one rather than shown as active.
+ */
+function readHolderInactive(entry: Record<string, unknown>, userId: number): PhiLadderHolderInactiveReason | null {
+  if (entry.inactive === undefined) return null;
+  if (typeof entry.inactive !== "boolean") {
+    throw new Error(`The holders answer gives person #${userId} an "inactive" that is not true or false.`);
+  }
+  if (!entry.inactive) return null;
+  const reason = entry.inactiveReason;
+  if (!INACTIVE_REASONS.includes(reason as PhiLadderHolderInactiveReason)) {
+    throw new Error(`The holders answer gives person #${userId} no known "inactiveReason".`);
+  }
+  return reason as PhiLadderHolderInactiveReason;
+}
 
 /** The answer of `GET /api/site/grants/holders` as rows, each duty by the ladder's name for it. */
 export function projectPhiLadderHolderRows({
@@ -201,11 +247,14 @@ export function projectPhiLadderHolderRows({
   ladder,
   words,
   viewerUserId,
+  inactiveHints,
 }: {
   payload: unknown;
   ladder: PhiGrantLadder;
   words: PhiGrantWords;
   viewerUserId: number | null;
+  /** What the hint beside such a level says, by reason, in the reader's language. */
+  inactiveHints: PhiLadderHolderInactiveHints;
 }): PhiLadderHolderRow[] {
   const holders = isPhiRecord(payload) && Array.isArray(payload.holders) ? payload.holders : [];
   return holders.flatMap((entry): PhiLadderHolderRow[] => {
@@ -218,6 +267,7 @@ export function projectPhiLadderHolderRows({
     const own = personalOf(origins);
     const level = readPhiGroupMembershipLevel(entry.level) ?? 0;
     const duties = typeof entry.duties === "number" ? entry.duties : 0;
+    const inactiveReason = readHolderInactive(entry, userId);
     return [{
       userId: String(userId),
       ladder: ladder.ladder,
@@ -230,6 +280,10 @@ export function projectPhiLadderHolderRows({
       personal: own.level > 0,
       removable: own.level > 0 && userId !== viewerUserId && ladder.grantableLevelMax > 0
         && (own.level < PhiGroupMembershipFlags.Manager || ladder.grantableLevelMax === PhiGroupMembershipFlags.Manager),
+      inactive: inactiveReason !== null,
+      inactiveReason,
+      levelState: inactiveReason === null ? "" : inactiveReason === "level" ? "reduced" : "inactive",
+      inactiveHint: inactiveReason === null ? "" : inactiveHints[inactiveReason],
     }];
   });
 }

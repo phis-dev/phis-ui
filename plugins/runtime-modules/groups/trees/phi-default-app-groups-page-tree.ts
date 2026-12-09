@@ -2,6 +2,7 @@ import { PHI_TEXT_SOURCE_PRESET } from "../../../../helpers/text-source";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PhiSiteGroupKind } from "../../../../constants/site-groups";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
@@ -24,6 +25,7 @@ import {
   buildPhiGroupKindColumn,
   buildPhiGroupLevelValueMap,
   buildPhiGroupMembersTable,
+  buildPhiGroupEditAction,
   buildPhiGroupRetireAction,
   buildPhiGroupSettingColumns,
   buildPhiGroupsFooter,
@@ -32,6 +34,7 @@ import { canPhiViewerManageSomeGroup } from "../page-visibility";
 import { canPhiViewerAccess, PHI_VIEWER_ACCESS_SITE_MAINTENANCE } from "../../../../types/access";
 import {
   PHI_GROUPS_CREATE_PROJECT_FORM_DESCRIPTOR,
+  PHI_GROUPS_EDIT_FORM_DESCRIPTOR,
   PHI_GROUPS_FORM_IDS,
   PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
 } from "../forms";
@@ -69,6 +72,8 @@ export async function buildPhiDefaultAppGroupsPageTree({
   const levelOptions = buildPhiGroupLevelValueMap(labels);
   const invitationsTableAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable);
   const createOverlayAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_OVERLAY_IDS.overlayCreateProject);
+  const editOverlayAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_OVERLAY_IDS.overlayEdit);
+  const editFormAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetEditForm);
   const inviteOverlayAddress = createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_OVERLAY_IDS.overlayInvite);
 
   const scaffold = buildPhiBasePageContentScaffold({
@@ -126,7 +131,28 @@ export async function buildPhiDefaultAppGroupsPageTree({
     sortOrder: 1,
     submit: { mode: "signal", channel: "inviteValues" },
   }) : null;
-  const dialogs = [createDialog, inviteDialog].filter((dialog) => dialog !== null);
+  const editDialog = managesSomeGroup ? buildPhiGroupFormDialog({
+    nodes,
+    labels,
+    controllerAddress,
+    workflow: "app-groups-edit",
+    ids: {
+      overlay: PHI_APP_GROUPS_PAGE_OVERLAY_IDS.overlayEdit,
+      body: PHI_APP_GROUPS_PAGE_LAYOUT_IDS.layoutEdit,
+      footer: PHI_APP_GROUPS_PAGE_LAYOUT_IDS.layoutEditFooter,
+      form: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetEditForm,
+      commands: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetEditCommands,
+    },
+    text: { title: labels.edit.title, submit: labels.edit.submit },
+    formId: PHI_GROUPS_FORM_IDS.edit,
+    descriptor: PHI_GROUPS_EDIT_FORM_DESCRIPTOR,
+    openActionKey: "edit",
+    overlayAddress: editOverlayAddress,
+    formAddress: editFormAddress,
+    sortOrder: 2,
+    submit: { mode: "signal", channel: "editValues", valuesRequest: { channel: "editValuesRequest" } },
+  }) : null;
+  const dialogs = [createDialog, inviteDialog, editDialog].filter((dialog) => dialog !== null);
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
@@ -148,6 +174,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
         createResourceKey: managesSomeGroup ? "myGroups" : null,
         messages: {
           created: labels.messages.created,
+          renamed: labels.messages.renamed,
           invitationSent: labels.messages.invitationSent,
           errors: labels.grantWords.errors,
         },
@@ -183,7 +210,17 @@ export async function buildPhiDefaultAppGroupsPageTree({
                 valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
                 receiver: invitationsTableAddress,
               },
-              ...([createOverlayAddress, inviteOverlayAddress] as const).map((receiver, index) => ({
+              {
+                routeKey: "app-groups-controller-edit-values",
+                capabilityId: "editValues",
+                scope: "page" as const,
+                channel: "values",
+                action: "change" as const,
+                valueType: "json" as const,
+                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+                receiver: editFormAddress,
+              },
+              ...([createOverlayAddress, inviteOverlayAddress, editOverlayAddress] as const).map((receiver, index) => ({
                 routeKey: `app-groups-controller-dialog-close-${index}`,
                 capabilityId: "dialogClose",
                 scope: "page" as const,
@@ -318,6 +355,12 @@ export async function buildPhiDefaultAppGroupsPageTree({
                     cancelText: labels.actions.removeConfirmCancel,
                   },
                 },
+                // Core renames a Team for the Site's administration only; a Company or a Project, for its Manager.
+                ...(managesSomeGroup ? [buildPhiGroupEditAction(labels, [
+                  { valuePath: "manages", operator: "falsy" },
+                  { valuePath: "local", operator: "falsy" },
+                  { valuePath: "kind", operator: "equals", value: String(PhiSiteGroupKind.Team) },
+                ])] : []),
                 ...(managesSomeGroup ? [buildPhiGroupRetireAction(labels, [
                   { valuePath: "manages", operator: "falsy" },
                   { valuePath: "local", operator: "falsy" },
@@ -336,6 +379,25 @@ export async function buildPhiDefaultAppGroupsPageTree({
               valueType: "json" as const,
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: createOverlayAddress,
+            }, {
+              // The edit action: its dialog opens (`openActionKey`), and the Controller notes which group.
+              routeKey: "app-groups-edit-action",
+              capabilityId: "actionActivate",
+              scope: "page" as const,
+              channel: "action",
+              action: "activate" as const,
+              valueType: "json" as const,
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: editOverlayAddress,
+            }, {
+              routeKey: "app-groups-edit-action-controller",
+              capabilityId: "actionActivate",
+              scope: "page" as const,
+              channel: "action",
+              action: "activate" as const,
+              valueType: "json" as const,
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: controllerAddress,
             }] : []), {
               routeKey: "app-groups-selection",
               capabilityId: "selectionChange",

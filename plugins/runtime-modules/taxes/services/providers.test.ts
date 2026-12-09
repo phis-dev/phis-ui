@@ -168,9 +168,9 @@ describe("the Taxes Providers", () => {
       : json({ sources: ["a", "b", "c"].map((key, position) => ({ key, providerKey: key, providerAddonId: key, position, probe: null, probedAt: null })),
         schedule: { everyDays: 7, lastRunAt: null, lastResult: null } }));
     vi.stubGlobal("fetch", fetch);
-    await PHI_TAXES_SOURCES_TABLE_PROVIDER_REGISTRATION.query({ resourceKey: "order", query: {}, locale: "en", timeZone: "UTC", signal });
+    await PHI_TAXES_SOURCES_TABLE_PROVIDER_REGISTRATION.query({ resourceKey: "sources", query: {}, locale: "en", timeZone: "UTC", signal });
     await PHI_TAXES_SOURCES_TABLE_PROVIDER_REGISTRATION.mutate({
-      kind: "row-move", resourceKey: "order", movedRowIdentity: "c", targetParentRowIdentity: null,
+      kind: "row-move", resourceKey: "sources", movedRowIdentity: "c", targetParentRowIdentity: null,
       beforeRowIdentity: "a", afterRowIdentity: null, signal,
     });
     expect(calls(fetch).at(-1)).toEqual(["/api/site/settings/taxes/sources/order", "PUT", { keys: ["c", "a", "b"] }]);

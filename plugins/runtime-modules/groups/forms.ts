@@ -21,6 +21,7 @@ export const PHI_GROUPS_FORM_IDS = {
   membership: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/membership"),
   myMembership: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/my-membership"),
   createProject: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/create-project"),
+  edit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/edit"),
   invitation: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/invitation"),
 } as const;
 
@@ -86,6 +87,21 @@ export const PHI_GROUPS_CREATE_FORM_DESCRIPTOR: PhiFormDescriptor = {
       validation: required("kindRequired", "Choose a kind."),
     },
   ],
+  layout: {
+    gap: { compact: "sm", medium: "base" },
+  },
+};
+
+/**
+ * What can be changed about a group after it was made: its name. The key is what Modules and Pages find
+ * the group by and the kind is fixed at creation, so neither is asked; the display switches are the
+ * list's own cells. The values go to the Groups Controller, which holds the group being edited.
+ */
+export const PHI_GROUPS_EDIT_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_GROUPS_FORM_IDS.edit,
+  labelSetKey: LABEL_SET_KEY,
+  fields: keyAndNameFields.filter((field) => field.key === "name"),
   layout: {
     gap: { compact: "sm", medium: "base" },
   },
@@ -276,6 +292,21 @@ export const PHI_GROUPS_RUNTIME_MODULE_FORMS = [
     category: "forms",
     tags: ["groups", "create"],
     descriptor: PHI_GROUPS_CREATE_PROJECT_FORM_DESCRIPTOR,
+    submitHandlerKey: null,
+    loadLabels,
+  }),
+  definePhiRuntimeModuleForm({
+    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
+    areas: ["admin", "app"],
+    formId: PHI_GROUPS_FORM_IDS.edit,
+    version: 1,
+    flags: 0,
+    title: "Edit group",
+    description: "Change what a group is called.",
+    category: "forms",
+    tags: ["groups", "edit"],
+    descriptor: PHI_GROUPS_EDIT_FORM_DESCRIPTOR,
+    // Handed to the Groups Controller, which renames through the Provider.
     submitHandlerKey: null,
     loadLabels,
   }),

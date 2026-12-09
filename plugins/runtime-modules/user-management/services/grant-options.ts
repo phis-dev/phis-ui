@@ -5,6 +5,7 @@ import {
   createPhiControlOptionsProviderClient,
   type PhiControlOptionsProviderContext,
 } from "../../../../components/controls/phi-options-provider";
+import { isPhisLadderLevelOffered } from "@phis/contracts/levels";
 import { fetchPhiGrantLadders, type PhiGrantLadder } from "../../ladder-grants";
 import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 
@@ -28,8 +29,9 @@ function chosenLadder(context: PhiControlOptionsProviderContext): PhiGrantLadder
 }
 
 /**
- * The Add-ons whose ladder counts here, by their package name. `params.grantable: true` keeps those the
- * viewer may grant on -- an Add-on's Manager sees their own, the Admin every one.
+ * The ladders that count here, each by Core's label for it (an Add-on's package name, a Core ladder's name in
+ * the reader's language). `params.grantable: true` keeps those the viewer may grant on -- a ladder's Manager
+ * sees their own, the Admin every one.
  */
 export const PhiUserManagementLadderOptionsProviderClient = createPhiControlOptionsProviderClient({
   key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderOptions,
@@ -40,14 +42,14 @@ export const PhiUserManagementLadderOptionsProviderClient = createPhiControlOpti
     return {
       options: laddersOf(context)
         .filter((ladder) => !grantable || ladder.grantableLevelMax > 0)
-        .map((ladder) => ({ value: ladder.ladder, label: ladder.ladder })),
+        .map((ladder) => ({ value: ladder.ladder, label: ladder.label })),
     };
   },
 });
 
 /**
  * The field's own level options -- translated with its Form -- kept to those the viewer may grant on the
- * Add-on chosen beside it: up to Editor for its Manager, Manager too for the Admin.
+ * Add-on chosen beside it: the levels it offers, up to Editor for its Manager, Manager too for the Admin.
  */
 export const PhiUserManagementLadderLevelOptionsProviderClient = createPhiControlOptionsProviderClient({
   key: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.ladderLevelOptions,
@@ -57,7 +59,8 @@ export const PhiUserManagementLadderLevelOptionsProviderClient = createPhiContro
     const ladder = chosenLadder(context);
     return {
       options: ladder
-        ? context.options.filter((option) => Number(option.value) <= ladder.grantableLevelMax)
+        ? context.options.filter((option) => Number(option.value) <= ladder.grantableLevelMax
+          && isPhisLadderLevelOffered(ladder.levels, Number(option.value)))
         : [],
     };
   },

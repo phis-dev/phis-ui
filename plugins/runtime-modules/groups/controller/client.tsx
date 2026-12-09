@@ -16,7 +16,7 @@ import type { PhiRuntimeControllerPlugin } from "../../../../types";
 import {
   type PhiSignalValue,
 } from "../../../../types/signals";
-import { readPhiTableSelectionSignalValue } from "../../../../types/table-signal-values";
+import { readPhiTableActionSignalValue, readPhiTableSelectionSignalValue } from "../../../../types/table-signal-values";
 import { createPhiRuntimeControllerClient } from "../../../../components/runtime/runtime-controller-client-factory";
 import { PHI_GROUPS_OPTIONS_REVISION } from "../services/options-revision";
 import { usePhiSignalDispatcher, usePhiSignalListener } from "../../../../components/runtime/runtime-signal-bus";
@@ -77,6 +77,8 @@ function PhiGroupsControllerView({
   const selectedGroupIdRef = useRef<number | null>(null);
   // A retired group takes no new members, so the membership table's `+` is off while one is selected.
   const selectedGroupRetiredRef = useRef(false);
+  // The group whose row had its edit action activated: what the edit Form starts with and writes to.
+  const editGroupIdRef = useRef<number | null>(null);
   /*
    * Whether the selected group is a Team and this viewer may invite into it, as Core says
    * (`group.kind`, `group.can.invite`): the invitation controls stand only where a write would be taken.
@@ -146,6 +148,44 @@ function PhiGroupsControllerView({
   }, [config.messages, emitCapability, provider, showMessage]);
 
   usePhiSignalListener((signal) => {
+    if (signal.channel === "action") {
+      const action = readPhiTableActionSignalValue(signal.value);
+      if (action?.actionKey === "edit") {
+        const groupId = Number.parseInt(String(action.rowIdentity ?? ""), 10);
+        editGroupIdRef.current = Number.isSafeInteger(groupId) && groupId > 0 ? groupId : null;
+      }
+      return;
+    }
+    if (signal.channel === "editValuesRequest") {
+      const groupId = editGroupIdRef.current;
+      if (groupId == null || !provider?.readRecord) return;
+      void provider.readRecord({
+        resourceKey: "group",
+        rowIdentity: groupId,
+        params: {},
+        locale,
+        timeZone,
+        signal: new AbortController().signal,
+      }).then((record) => {
+        if (editGroupIdRef.current === groupId && typeof record.name === "string") {
+          emitCapability("editValues", { values: { name: record.name } }, signal.correlationId);
+        }
+      }).catch(() => undefined);
+      return;
+    }
+    if (signal.channel === "editValues") {
+      const values = readFormValues(signal.value);
+      if (values && editGroupIdRef.current != null) {
+        void write(
+          config.createResourceKey ?? "groups",
+          "rename",
+          { groupId: editGroupIdRef.current, name: typeof values.name === "string" ? values.name : "" },
+          config.messages?.renamed ?? "",
+          signal.correlationId,
+        );
+      }
+      return;
+    }
     if (signal.channel === "command") {
       // The Forms are submitted from outside, so a toolbar asks and this carries it to the right one.
       if (signal.value === "save") {
@@ -220,7 +260,7 @@ function PhiGroupsControllerView({
     }
   }, {
     scopes: ["page"],
-    channels: ["selection", "condition", "submit", "command", "values", "createValues", "inviteValues"],
+    channels: ["selection", "condition", "submit", "command", "values", "createValues", "inviteValues", "action", "editValuesRequest", "editValues"],
     actions: ["change", "reload", "activate"],
     receiver: address,
   });
