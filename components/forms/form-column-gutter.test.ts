@@ -25,24 +25,26 @@ describe("the cell a column gap is laid on", () => {
     const left = PHI_FORM_SIDE_START_HALF;
     const right = PHI_FORM_SIDE_END_HALF;
 
-    expect(phiFormCellOpensColumn(right.label.medium, right.control.medium)).toBe(true);
-    expect(phiFormCellOpensColumn(right.control.medium, right.label.medium)).toBe(false);
-    expect(phiFormCellOpensColumn(left.label.medium, left.control.medium)).toBe(false);
-    expect(phiFormCellOpensColumn(left.control.medium, left.label.medium)).toBe(false);
+    expect(phiFormCellOpensColumn(right.label.wide, right.control.wide)).toBe(true);
+    expect(phiFormCellOpensColumn(right.control.wide, right.label.wide)).toBe(false);
+    expect(phiFormCellOpensColumn(left.label.wide, left.control.wide)).toBe(false);
+    expect(phiFormCellOpensColumn(left.control.wide, left.label.wide)).toBe(false);
   });
 
   it("moves both parts of a field stacked in the second column, because both begin there", () => {
     const stacked = PHI_FORM_STACKED_END_HALF;
 
-    expect(phiFormCellOpensColumn(stacked.label.medium, stacked.control.medium)).toBe(true);
-    expect(phiFormCellOpensColumn(stacked.control.medium, stacked.label.medium)).toBe(true);
+    expect(phiFormCellOpensColumn(stacked.label.wide, stacked.control.wide)).toBe(true);
+    expect(phiFormCellOpensColumn(stacked.control.wide, stacked.label.wide)).toBe(true);
   });
 
-  it("moves nothing at compact, where every field takes the whole width", () => {
-    const right = PHI_FORM_SIDE_END_HALF;
-
-    expect(phiFormCellOpensColumn(right.label.compact, right.control.compact)).toBe(false);
-    expect(phiFormCellOpensColumn(right.control.compact, right.label.compact)).toBe(false);
+  it("moves nothing at compact and medium, where a half is a field of the one column", () => {
+    for (const mode of ["compact", "medium"] as const) {
+      for (const half of [PHI_FORM_SIDE_END_HALF, PHI_FORM_STACKED_END_HALF]) {
+        expect(phiFormCellOpensColumn(half.label[mode], half.control[mode])).toBe(false);
+        expect(phiFormCellOpensColumn(half.control[mode], half.label[mode])).toBe(false);
+      }
+    }
   });
 
   it("moves nothing in a row that runs the full width", () => {
@@ -81,12 +83,12 @@ describe("how wide that gap is", () => {
 describe("a field that draws no label", () => {
   // Measured against the label slot the layout reserves: against its own control, which is what the
   // drawn `label` of such a field is, every control past the first line looked like it opened a column.
-  function opensColumn(placement?: typeof PHI_FORM_SIDE_END_HALF | typeof PHI_FORM_STACKED_END_HALF) {
+  function opensColumn(placement?: typeof PHI_FORM_SIDE_END_HALF | typeof PHI_FORM_STACKED_END_HALF, mode: "medium" | "wide" = "wide") {
     const layout = resolvePhiFormLayout(undefined);
     const placed = resolvePhiFormGridPlacement(layout, [
       { key: "email", inFlow: true, hasLabel: true },
       { key: "consent", inFlow: true, hasLabel: false, placement },
-    ], "medium").placements.get("consent")!;
+    ], mode).placements.get("consent")!;
     return phiFormCellOpensColumn(placed.control, placed.labelSlot);
   }
 
@@ -100,5 +102,11 @@ describe("a field that draws no label", () => {
 
   it("still opens the second column where its control begins it", () => {
     expect(opensColumn(PHI_FORM_STACKED_END_HALF)).toBe(true);
+  });
+
+  it("opens no column at medium, where the half takes the whole row", () => {
+    expect(opensColumn(undefined, "medium")).toBe(false);
+    expect(opensColumn(PHI_FORM_SIDE_END_HALF, "medium")).toBe(false);
+    expect(opensColumn(PHI_FORM_STACKED_END_HALF, "medium")).toBe(false);
   });
 });

@@ -20,9 +20,13 @@ describe("content entry Form placement", () => {
     }
   });
 
-  it("puts labels beside controls in one column at medium, the body stacked", () => {
+  it("puts labels beside controls in one column at medium, as the default layout does, the body stacked", () => {
     for (const key of ["slug", "title", "subtitle"]) {
-      expect(ranges(key, "medium")).toEqual({ label: [1, 5], control: [5, 25] });
+      expect(ranges(key, "medium")).toEqual({ label: [1, 11], control: [11, 25] });
+      expect(ranges(key, "medium")).toEqual({
+        label: [layout.label.medium.start, layout.label.medium.end],
+        control: [layout.control.medium.start, layout.control.medium.end],
+      });
     }
     expect(ranges("content", "medium")).toEqual({ label: [1, 25], control: [1, 25] });
   });

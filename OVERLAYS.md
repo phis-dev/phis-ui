@@ -596,8 +596,8 @@ leaves room for a second one beside it, and that is two columns (`isPhiFormSingl
 
 A Form of columns took `PHI_DIALOG_WIDTH` once, and the body's inset left it 568px (owner, 2026-11-26):
 one whose fields stand side by side only from `wide` -- 610px of Form, as the product Form of phis-products
-places them -- stood in one column there every time, and one whose halves stand from `medium` -- the
-`PHI_FORM_SIDE_*_HALF` pairs of the Shop's listing Form -- gave each label about 85px, where a label of
+places them -- stood in one column there every time, and one whose halves stood from `medium` -- the
+`PHI_FORM_SIDE_*_HALF` pairs of the Shop's listing Form, before contracts 0.13.1 -- gave each label about 85px, where a label of
 one long word broke inside it. Modules stated a dialog of their own around them. A dialog takes the room
 the columns need instead, at whichever width the Form has them:
 
@@ -615,8 +615,8 @@ as its narrowest field (`resolvePhiFormColumnCount`), so a field at 1-13 alone i
 cap grows with the same columns (FORMS.md, "Form Widget"). Where the window is narrower, the Modal
 narrows and so does the Form, and the Form lays itself out by its own width, never the viewport: under
 610px it is `medium` and its fields stand as its descriptor places them there -- one column for a Form
-whose columns stand only at `wide`, the halves for the `PHI_FORM_SIDE_*_HALF` pairs, which fall to one
-column only under 377px. Three columns fall back to two and to one where the descriptor says so per
+whose columns stand only at `wide`, which the `PHI_FORM_SIDE_*_HALF` pairs are since contracts 0.13.1
+(labels beside their controls to 377px, above them below). Three columns fall back to two and to one where the descriptor says so per
 step: three at `spacious` (from 987px of Form, which the 1220 dialog leaves it), two at `wide`, one below
 (FORMS.md, "Layout and placement").
 

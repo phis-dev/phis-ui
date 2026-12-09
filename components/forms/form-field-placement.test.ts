@@ -91,10 +91,21 @@ describe("a field's own placement", () => {
     const parsed = parsePhiFormDescriptor(descriptorWithPlacement(PHI_FORM_SIDE_START_HALF));
     expect(parsed.fields[0]?.placement).toEqual(PHI_FORM_SIDE_START_HALF);
 
-    expect(resolvePhiFormFieldRanges(layout, PHI_FORM_SIDE_START_HALF, "medium", "field")).toEqual({
+    expect(resolvePhiFormFieldRanges(layout, PHI_FORM_SIDE_START_HALF, "wide", "field")).toEqual({
       label: { start: 1, end: 5 },
       control: { start: 5, end: 13 },
       stacked: false,
+    });
+    // Below `wide` a half is a field of the one column: beside its label at medium, under it at compact.
+    expect(resolvePhiFormFieldRanges(layout, PHI_FORM_SIDE_START_HALF, "medium", "field")).toEqual({
+      label: layout.label.medium,
+      control: layout.control.medium,
+      stacked: false,
+    });
+    expect(resolvePhiFormFieldRanges(layout, PHI_FORM_SIDE_START_HALF, "compact", "field")).toEqual({
+      label: { start: 1, end: 25 },
+      control: { start: 1, end: 25 },
+      stacked: true,
     });
   });
 

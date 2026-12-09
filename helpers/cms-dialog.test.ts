@@ -50,17 +50,23 @@ const ONE_COLUMN = form([field("name"), field("email")]);
 const TWO_COLUMNS = form([field("first", PHI_FORM_SIDE_START_HALF), field("last", PHI_FORM_SIDE_END_HALF)]);
 
 /*
- * Columns only from `wide`: below it every field is one of the house's one column, as phis-products places
- * its product Form (owner, 2026-11-26). `wideOnly` keeps the template below `wide` and the given ranges there.
+ * Columns only from `wide`: below it every field is one of the house's one column (owner, 2026-11-26), as
+ * the half constants place them since contracts 0.13.1. `wideOnly` keeps the template below `wide` and the
+ * given ranges there, for the thirds no constant names.
  */
 const wideOnly = (label: { start: number; end: number }, control: { start: number; end: number }) => ({
   label: { compact: PHI_FORM_DEFAULT_LAYOUT.label.compact, medium: PHI_FORM_DEFAULT_LAYOUT.label.medium, wide: label },
   control: { compact: PHI_FORM_DEFAULT_LAYOUT.control.compact, medium: PHI_FORM_DEFAULT_LAYOUT.control.medium, wide: control },
 });
 const WIDE_TWO_COLUMNS = form([
-  field("language", wideOnly({ start: 1, end: 5 }, { start: 5, end: 13 })),
-  field("key", wideOnly({ start: 13, end: 17 }, { start: 17, end: 25 })),
+  field("language", PHI_FORM_SIDE_START_HALF),
+  field("key", PHI_FORM_SIDE_END_HALF),
   field("note", PHI_FORM_STACKED_FULL),
+]);
+/* Halves stated at `medium` already: what the side halves were before contracts 0.13.1. */
+const MEDIUM_TWO_COLUMNS = form([
+  field("a", { control: { compact: { start: 1, end: 25 }, medium: { start: 1, end: 13 } } }),
+  field("b", { control: { compact: { start: 1, end: 25 }, medium: { start: 13, end: 25 } } }),
 ]);
 const WIDE_THREE_COLUMNS = form([
   field("a", wideOnly({ start: 1, end: 9 }, { start: 1, end: 9 })),
@@ -124,7 +130,10 @@ describe("isPhiFormSingleColumn", () => {
 describe("resolvePhiFormColumnCount", () => {
   it("counts the fields of the fullest row, and the room a row leaves for more of the same width", () => {
     expect(resolvePhiFormColumnCount(ONE_COLUMN, "wide")).toBe(1);
-    expect(resolvePhiFormColumnCount(TWO_COLUMNS, "medium")).toBe(2);
+    expect(resolvePhiFormColumnCount(TWO_COLUMNS, "compact")).toBe(1);
+    expect(resolvePhiFormColumnCount(TWO_COLUMNS, "medium")).toBe(1);
+    expect(resolvePhiFormColumnCount(TWO_COLUMNS, "wide")).toBe(2);
+    expect(resolvePhiFormColumnCount(MEDIUM_TWO_COLUMNS, "medium")).toBe(2);
     expect(resolvePhiFormColumnCount(form([field("zip", PHI_FORM_SIDE_START_HALF)]), "wide")).toBe(2);
     expect(resolvePhiFormColumnCount(form([field("a", { control: { compact: { start: 1, end: 9 } } })]), "wide")).toBe(3);
     expect(resolvePhiFormColumnCount(WIDE_THREE_COLUMNS, "wide")).toBe(3);
@@ -146,7 +155,8 @@ describe("resolvePhiFormColumnCount", () => {
 describe("resolvePhiFormColumnStep", () => {
   it("names the smallest width at which a Form has the most columns it has", () => {
     expect(resolvePhiFormColumnStep(ONE_COLUMN)).toBeNull();
-    expect(resolvePhiFormColumnStep(TWO_COLUMNS)).toEqual({ mode: "medium", columns: 2 });
+    expect(resolvePhiFormColumnStep(TWO_COLUMNS)).toEqual({ mode: "wide", columns: 2 });
+    expect(resolvePhiFormColumnStep(MEDIUM_TWO_COLUMNS)).toEqual({ mode: "medium", columns: 2 });
     expect(resolvePhiFormColumnStep(WIDE_TWO_COLUMNS)).toEqual({ mode: "wide", columns: 2 });
     expect(resolvePhiFormColumnStep(WIDE_THREE_COLUMNS)).toEqual({ mode: "wide", columns: 3 });
     expect(resolvePhiFormColumnStep(LADDER)).toEqual({ mode: "wide", columns: 3 });
@@ -162,6 +172,8 @@ describe("resolvePhiFormColumnStep", () => {
 describe("a dialog for a Form of columns", () => {
   it("is wide enough for them, and no wider than the window allows", () => {
     expect(resolvePhiDialogFormGeometry(TWO_COLUMNS)).toEqual(resolvePhiDialogFormGeometry(WIDE_TWO_COLUMNS));
+    // Columns from `medium` or only from `wide`: the same two-column dialog.
+    expect(resolvePhiDialogFormGeometry(MEDIUM_TWO_COLUMNS)).toEqual(resolvePhiDialogFormGeometry(WIDE_TWO_COLUMNS));
     expect(resolvePhiDialogFormGeometry(WIDE_TWO_COLUMNS)).toEqual({
       size: { width: PHI_CONTAINER_BREAKPOINT_REGION },
       maxSize: { width: "90vw" },

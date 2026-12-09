@@ -78,7 +78,7 @@ export const PHI_DIALOG_WIDTH_SINGLE_COLUMN =
  * The reading measure was the width of a Form of two columns, and it was too narrow for either kind
  * (owner, 2026-11-26). Inside the body's inset it leaves the Form 568px: a Form that places its fields side
  * by side only from `wide` -- 610px of Form -- stood in one column there every time, and one whose halves
- * stand from `medium` (the `PHI_FORM_SIDE_*_HALF` pairs, the Shop's listing) gave each label about 85px,
+ * stood from `medium` (the `PHI_FORM_SIDE_*_HALF` pairs before contracts 0.13.1, the Shop's listing) gave each label about 85px,
  * where a label of one long word broke inside it. The Modules that met it stated a dialog of their own.
  * So the dialog takes the width the columns need, and the Form stands `wide` in it:
  * - two: 987, the step of the house sequence after the reading measure (`PHI_CONTAINER_BREAKPOINT_REGION`),

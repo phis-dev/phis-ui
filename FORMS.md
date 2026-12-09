@@ -451,11 +451,19 @@ type PhiFormFieldPlacementDescriptor = {
   is no `columns` or `labelPlacement` setting: a two-column Form is fields in 1-13 and 13-25, and a
   stacked Form uses full-width ranges. `components/forms/form-descriptor-contract.ts` exports named
   ranges for the common cases (`PHI_FORM_STACKED_LAYOUT`, `PHI_FORM_SIDE_START_HALF`, and others).
+  Every one of them follows the same rule per width (contracts 0.13.1):
+
+  | Width of the Form | Fields | Half constants (`PHI_FORM_SIDE_*_HALF`, `PHI_FORM_*_END_HALF`) |
+  | --- | --- | --- |
+  | `compact`, under 377px | one column, label above its control | label and control 1-25 |
+  | `medium`, 377-609px | one column, label beside its control | the whole row; side halves on the default ranges, label 1-11 / control 11-25 |
+  | `wide`, from 610px | two columns where a Form places halves | label 1-5 / control 5-13, label 13-17 / control 17-25; a stacked end half 13-25 |
+  | `spacious`, from 987px | three columns only where a Form asks for thirds | as `wide` (no constant names thirds) |
 - Fields are placed in declaration order; a field goes on the current row while its tracks are free.
 - How many columns a Form has at a width is read off the same rows (`resolvePhiFormColumnCount`): a row's
   fields and each free run of tracks as wide as its narrowest field, so a field at 1-13 alone is a Form of
-  two columns and one at 1-9 of three. How many columns a Form has at its widest -- from `medium` already
-  for the `PHI_FORM_SIDE_*_HALF` pairs, only at `wide` for a Form that keeps one column below 610px --
+  two columns and one at 1-9 of three. How many columns a Form has at its widest -- from `wide` for the
+  `PHI_FORM_SIDE_*_HALF` pairs, as for every Form that keeps one column below 610px --
   decides how wide a dialog is made for it (OVERLAYS.md, "Structured dialogs") and how far its own cap
   reaches ([Form Widget](#form-widget)).
 - Falling back is the descriptor's, step by step, and measured on the Form, never the viewport: a Form
