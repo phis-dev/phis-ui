@@ -148,7 +148,9 @@ longer among the resolved options, the generic binding adopts that canonical val
 new resource instance. A Provider may mark its canonical value as `authoritative` when the binding mirrors
 another owner such as the active Builder Area; the generic binding then adopts it even while its previous
 value remains a valid option. Presentation may disable one binding Control while another binding field equals a
-declared primitive value. The disabled Control continues to display the Provider's canonical mirrored
+declared primitive value (`disabledWhen: { fieldKey, equals }`) or any of several (`disabledWhen: { fieldKey, in: ["area", "modules"] }`,
+a non-empty list of texts). Exactly one of `equals` and `in` is stated; both, neither, an empty list or a wrong type is a config
+error. The disabled Control continues to display the Provider's canonical mirrored
 value; disabling it does not create a second state owner or prevent Controller-driven binding updates.
 
 An enum binding field may use the normal Options Provider contract. If it permits creation, the Provider

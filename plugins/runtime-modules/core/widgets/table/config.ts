@@ -12,6 +12,7 @@ import {
   type PhiTableTagColor,
   type PhiTableTagVariant,
   type PhiTableSort,
+  type PhiTableBindingToolDefinition,
   type PhiTableWidgetConfig,
   type PhiTableFilterDefinition,
   type PhiTableFooterConfig,
@@ -634,18 +635,32 @@ function readAction(reader: PhiConfigReader): PhiTableActionDefinition {
   };
 }
 
+/** `fieldKey` plus exactly one of `equals` (one value) and `in` (a non-empty list of texts). */
+function readBindingDisabledWhen(reader: PhiConfigReader): NonNullable<PhiTableBindingToolDefinition["disabledWhen"]> {
+  const fieldKey = requireString(reader, "fieldKey");
+  const hasEquals = reader.has("equals");
+  const hasIn = reader.has("in");
+  if (hasEquals === hasIn) {
+    return reader.fail(hasIn ? "in" : "equals", "exactly one of \"equals\" and \"in\"");
+  }
+  if (hasIn) {
+    const values = reader.stringList("in");
+    if (!values || values.length === 0) return reader.fail("in", "a non-empty list of texts");
+    return { fieldKey, in: values as [string, ...string[]] };
+  }
+  const equals = reader.value(
+    "equals",
+    "a text, a number or true/false",
+    (value) => typeof value === "string" || typeof value === "boolean" ||
+      (typeof value === "number" && Number.isFinite(value))
+      ? value
+      : undefined,
+  ) ?? reader.fail("equals", "a text, a number or true/false");
+  return { fieldKey, equals };
+}
+
 function readBindingField(reader: PhiConfigReader) {
-  const disabledWhen = reader.object("disabledWhen", (conditionReader) => ({
-    fieldKey: requireString(conditionReader, "fieldKey"),
-    equals: conditionReader.value(
-      "equals",
-      "a text, a number or true/false",
-      (value) => typeof value === "string" || typeof value === "boolean" ||
-        (typeof value === "number" && Number.isFinite(value))
-        ? value
-        : undefined,
-    ) ?? conditionReader.fail("equals", "a text, a number or true/false"),
-  }));
+  const disabledWhen = reader.object("disabledWhen", readBindingDisabledWhen);
   const optionLabels = reader.list("optionLabels", (optionReader) => ({
     value: optionReader.value(
       "value",

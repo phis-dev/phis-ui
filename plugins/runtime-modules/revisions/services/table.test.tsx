@@ -202,9 +202,39 @@ describe("the Builder's Revisions history Table", () => {
     // No ownerModuleId/presetKey: the Module selection belongs to no preset.
     expect(reads()).toEqual(["/api/site/cms/revisions?kind=modules&area=public"]);
     const [newest, published] = hook.result.current.table.rows as Array<Record<string, unknown>>;
-    // Without a Working Draft the newest Module revision is not taken for one.
+    // Without a Working Draft flag from the server, no row is taken for one: the newest is not guessed.
     expect(newest).toMatchObject({ isPublished: false, isWorkingDraft: false, deleteDisabled: false });
     expect(published).toMatchObject({ isPublished: true, isWorkingDraft: false, deleteDisabled: true });
     expect((newest.reviewHref as string)).toContain("reviewKind=area");
+  });
+  it("marks a Page's row as the Working Draft only when the server flags it, never by its place in the list", async () => {
+    const pageRow = (revisionId: number, isWorkingDraft: boolean) => ({
+      revisionId,
+      createdAt: "2026-11-24T10:00:00.000Z",
+      createdByUserId: null,
+      createdByLabel: null,
+      savedAt: null,
+      savedByLabel: null,
+      message: null,
+      sourceRevisionId: null,
+      kind: "page",
+      sourcePreset: null,
+      isPublished: false,
+      isWorkingDraft,
+    });
+    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({
+      kind: "page",
+      scope: { area: "public", path: "/a", navKey: null, themeKey: null },
+      current: { publishedRevisionId: null, workingDraftRevisionId: null },
+      rows: [pageRow(5, false), pageRow(3, false)],
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const hook = renderHook(useHistoryTable, { wrapper });
+    await flush();
+    act(() => {
+      hook.result.current.changeBindingParams({ area: "public", kind: "page", scopeKey: "/a" });
+    });
+    await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(2));
+    const rows = hook.result.current.table.rows as Array<Record<string, unknown>>;
+    expect(rows.map((row) => row.isWorkingDraft)).toEqual([false, false]);
   });
 });

@@ -1440,7 +1440,9 @@ function TableBindingTool({ field, tool, sourceConfig, value, size, onChange, on
   const createIcon = createConfig?.icon ? resolvePhiButtonIcon(createConfig.icon) : null;
   const createDisplay = createConfig?.display ?? "label";
   const disabled = Boolean(resolvedOptions.warning) || Boolean(
-    tool.disabledWhen && sourceConfig[tool.disabledWhen.fieldKey] === tool.disabledWhen.equals,
+    tool.disabledWhen && (tool.disabledWhen.in
+      ? tool.disabledWhen.in.some((value) => value === sourceConfig[tool.disabledWhen!.fieldKey])
+      : sourceConfig[tool.disabledWhen.fieldKey] === tool.disabledWhen.equals),
   );
   const optionValues = useMemo(
     () => new Set(resolvedOptions.options.map((option) => option.value)),

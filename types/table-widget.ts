@@ -449,10 +449,13 @@ export type PhiTableBindingToolDefinition = {
   label?: string;
   placeholder?: string;
   control?: "select" | "autocomplete" | "cascader";
+  /** Disabled while another binding field holds `equals`, or any of `in`: exactly one of the two. */
   disabledWhen?: {
     fieldKey: string;
-    equals: string | number | boolean;
-  };
+  } & (
+    | { equals: string | number | boolean; in?: never }
+    | { in: readonly [string, ...string[]]; equals?: never }
+  );
   optionLabels?: readonly {
     value: string | number;
     label: string;

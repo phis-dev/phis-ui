@@ -84,10 +84,7 @@ function resolveOptions(context: PhiControlOptionsProviderContext): PhiResolvedC
   const requestedScope = search.get(PHI_BUILDER_REVISIONS_SCOPE_SEARCH_PARAM);
   if (kind === "area" || kind === "modules") {
     return {
-      // The Area's Module selection is the open Area's alone; its scope select offers no other.
-      options: kind === "modules"
-        ? PHI_BUILDER_AREA_OPTIONS.filter((option) => option.value === area)
-        : [...PHI_BUILDER_AREA_OPTIONS],
+      options: [...PHI_BUILDER_AREA_OPTIONS],
       value: area,
       valueMode: "authoritative",
     };

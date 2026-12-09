@@ -153,3 +153,25 @@ describe("reading a column's visibleWhen", () => {
     expect(() => parseColumns({ source: "row", valuePath: "visible", operator: "truthy" })).toThrow(/visibleWhen.*a column has no row/u);
   });
 });
+
+describe("a binding field's disabledWhen", () => {
+  const parseBinding = (disabledWhen: unknown) => parsePhiTableWidgetConfig({
+    presentation: { columns: [{ key: "title", title: "Title", fieldKey: "title" }] },
+    features: { tools: { bindingFields: [{ key: "scopeKey", label: "Scope", disabledWhen }] } },
+  }).features.tools?.bindingFields?.[0]?.disabledWhen;
+
+  it("takes one value or a list of values", () => {
+    expect(parseBinding({ fieldKey: "kind", equals: "area" })).toEqual({ fieldKey: "kind", equals: "area" });
+    expect(parseBinding({ fieldKey: "kind", equals: false })).toEqual({ fieldKey: "kind", equals: false });
+    expect(parseBinding({ fieldKey: "kind", in: ["area", "modules"] })).toEqual({ fieldKey: "kind", in: ["area", "modules"] });
+  });
+
+  it("refuses both, neither, an empty list and a wrong type", () => {
+    expect(() => parseBinding({ fieldKey: "kind", equals: "area", in: ["area"] })).toThrow(/disabledWhen/u);
+    expect(() => parseBinding({ fieldKey: "kind" })).toThrow(/disabledWhen/u);
+    expect(() => parseBinding({ fieldKey: "kind", in: [] })).toThrow(/disabledWhen\.in/u);
+    expect(() => parseBinding({ fieldKey: "kind", in: "area" })).toThrow(/disabledWhen\.in/u);
+    expect(() => parseBinding({ fieldKey: "kind", in: ["area", 1] })).toThrow(/disabledWhen\.in/u);
+    expect(() => parseBinding({ fieldKey: "kind", equals: ["area"] })).toThrow(/disabledWhen\.equals/u);
+  });
+});

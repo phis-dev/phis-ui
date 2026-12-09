@@ -565,7 +565,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
                   key: "scopeKey",
                   label: revisionsLabels.scopeLabel,
                   control: "cascader",
-                  disabledWhen: { fieldKey: "kind", equals: "area" },
+                  disabledWhen: { fieldKey: "kind", in: ["area", "modules"] },
                   cascader: {
                     allowRoot: false,
                     separator: "/",

@@ -505,14 +505,11 @@ function buildTableData(
   params: RevisionsTableParams,
   result: PhiBuilderRevisionHistoryResponse,
 ): PhiTableProviderQueryResult {
-  const rows = result.rows.map((row, index) => {
-    // The server lists one kind at a time and marks each row against that kind's own pointers. Only
-    // a history without any Working Draft shows its newest row as the open one; a Module selection
-    // with no draft open has none.
+  const rows = result.rows.map((row) => {
+    // The server lists one kind at a time and marks each row against that kind's own pointers. A row is
+    // the Working Draft only when the server says so; none is guessed from its place in the list.
     const isPublished = row.isPublished;
-    const isWorkingDraft =
-      row.isWorkingDraft ||
-      (row.kind !== "modules" && result.current.workingDraftRevisionId == null && index === 0 && !isPublished);
+    const isWorkingDraft = row.isWorkingDraft;
     const revisionTags = [
       `#${row.revisionId}`,
       ...(isPublished ? [params.labels.publishedLabel] : []),
