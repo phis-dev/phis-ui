@@ -379,7 +379,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
         sortOrder: 0,
         label: "Builder effects header",
-        config: { anchor: { horizontal: "center", vertical: "middle" }, gap: 0, padding: 0 },
+        config: { anchor: { horizontal: "center", vertical: "bottom" }, gap: 0, padding: 0 },
       }),
       ...effectsDialog.layouts,
       ...signalWiringDialog.layouts,
@@ -441,6 +441,8 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
         label: "Builder effects tabs",
         config: {
           key: "builder-effects-tabs",
+          // The Tab bar fills the inline axis, which leaves the header's centre anchor nothing to centre; its content's width does.
+          size: { width: "fit-content" },
           value: "0",
           valueMode: "stack-slot-index",
           controlSize: "small",
