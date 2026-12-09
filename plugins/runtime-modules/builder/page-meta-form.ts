@@ -1,5 +1,8 @@
 import { PHI_MOTION_EASINGS, PHI_SEQUENCE_TRANSITION_STEP_MS } from "../../../helpers/motion";
 import {
+  PHI_FORM_GRID_LAST_LINE,
+  PHI_FORM_SIDE_END_HALF,
+  PHI_FORM_SIDE_START_HALF,
   PHI_FORM_STACKED_FULL,
   phiFormFlowHalfColumns,
 } from "../../../components/forms/form-descriptor-contract";
@@ -129,6 +132,32 @@ const formAny = (valuePath: string, values: readonly string[]) => ({
 
 const fullWidthPlacement = PHI_FORM_STACKED_FULL;
 
+/*
+ * The Effects Forms' two columns give each label five tracks from `wide` on, one more than the shared
+ * halves (owner, 2026-12-09): left label 1-6, control 6-13; right label 13-18, control 18-25. Only these
+ * three Forms; the shared halves and every other Form keep theirs.
+ */
+const EFFECTS_START_LABEL_WIDE = { start: 1, end: 6 } as const;
+const EFFECTS_START_CONTROL_WIDE = { start: 6, end: 13 } as const;
+const EFFECTS_END_LABEL_WIDE = { start: 13, end: 18 } as const;
+const EFFECTS_END_CONTROL_WIDE = { start: 18, end: PHI_FORM_GRID_LAST_LINE } as const;
+const EFFECTS_START_HALF = {
+  label: { ...PHI_FORM_SIDE_START_HALF.label, wide: EFFECTS_START_LABEL_WIDE, spacious: EFFECTS_START_LABEL_WIDE },
+  control: { ...PHI_FORM_SIDE_START_HALF.control, wide: EFFECTS_START_CONTROL_WIDE, spacious: EFFECTS_START_CONTROL_WIDE },
+} as const;
+const EFFECTS_END_HALF = {
+  label: { ...PHI_FORM_SIDE_END_HALF.label, wide: EFFECTS_END_LABEL_WIDE, spacious: EFFECTS_END_LABEL_WIDE },
+  control: { ...PHI_FORM_SIDE_END_HALF.control, wide: EFFECTS_END_CONTROL_WIDE, spacious: EFFECTS_END_CONTROL_WIDE },
+} as const;
+
+/** `phiFormFlowHalfColumns`, with the Effects halves in place of the shared ones. */
+function effectsFlowHalfColumns(fields: readonly PhiFormDescriptor["fields"][number][]) {
+  return phiFormFlowHalfColumns(fields).map((field) =>
+    field.placement === PHI_FORM_SIDE_START_HALF ? { ...field, placement: EFFECTS_START_HALF }
+      : field.placement === PHI_FORM_SIDE_END_HALF ? { ...field, placement: EFFECTS_END_HALF }
+        : field);
+}
+
 const compoundEditor = (
   type: "number" | "boolean" | "enum",
   options?: readonly { value: string; label: ReturnType<typeof literal> | ReturnType<typeof label> }[],
@@ -140,22 +169,23 @@ const compoundEditor = (
   ...(constraints ? { constraints } : {}),
 });
 
+// Auto layout: each column as wide as what it holds, the first one takes the rest (owner, 2026-12-09).
 const transitionColumns = [
-  { key: "type", title: "Type", sizing: { mode: "fixed", width: 112 } },
-  { key: "mode", title: "Mode", sizing: { mode: "fixed", width: 88 } },
-  { key: "durationMs", title: "Duration", editor: compoundEditor("number", undefined, { min: 0 }), sizing: { mode: "fixed", width: 112 } },
-  { key: "delayMs", title: "Delay", editor: compoundEditor("number", undefined, { min: 0 }), sizing: { mode: "fixed", width: 104 } },
-  { key: "easing", title: "Easing", editor: compoundEditor("enum", easingOptions), sizing: { mode: "fixed", width: 132 } },
+  { key: "type", title: "Type", sizing: { mode: "fill" } },
+  { key: "mode", title: "Mode", sizing: { mode: "content" } },
+  { key: "durationMs", title: "Duration", editor: compoundEditor("number", undefined, { min: 0 }), sizing: { mode: "content" } },
+  { key: "delayMs", title: "Delay", editor: compoundEditor("number", undefined, { min: 0 }), sizing: { mode: "content" } },
+  { key: "easing", title: "Easing", editor: compoundEditor("enum", easingOptions), sizing: { mode: "content" } },
 ] as const;
 
 const viewportColumns = [
-  { key: "property", title: "Property", sizing: { mode: "fixed", width: 128 } },
-  { key: "axis", title: "Axis", sizing: { mode: "fixed", width: 80 } },
-  { key: "from", title: "From", editor: compoundEditor("number"), sizing: { mode: "fixed", width: 104 } },
-  { key: "to", title: "To", editor: compoundEditor("number"), sizing: { mode: "fixed", width: 104 } },
-  { key: "unit", title: "Unit", sizing: { mode: "fixed", width: 72 } },
-  { key: "easing", title: "Easing", editor: compoundEditor("enum", easingOptions), sizing: { mode: "fixed", width: 132 } },
-  { key: "clamp", title: "Clamp", editor: compoundEditor("boolean"), sizing: { mode: "fixed", width: 88 } },
+  { key: "property", title: "Property", sizing: { mode: "fill" } },
+  { key: "axis", title: "Axis", sizing: { mode: "content" } },
+  { key: "from", title: "From", editor: compoundEditor("number"), sizing: { mode: "content" } },
+  { key: "to", title: "To", editor: compoundEditor("number"), sizing: { mode: "content" } },
+  { key: "unit", title: "Unit", sizing: { mode: "content" } },
+  { key: "easing", title: "Easing", editor: compoundEditor("enum", easingOptions), sizing: { mode: "content" } },
+  { key: "clamp", title: "Clamp", editor: compoundEditor("boolean"), sizing: { mode: "content" } },
 ] as const;
 
 const effectsDescriptors = {
@@ -163,7 +193,7 @@ const effectsDescriptors = {
     schemaVersion: 1,
     key: PHI_BUILDER_EFFECTS_FORM_IDS.appearance,
     labelSetKey: PHI_BUILDER_EFFECTS_FORM_LABEL_SET_KEY,
-    fields: phiFormFlowHalfColumns([{
+    fields: effectsFlowHalfColumns([{
       key: "transparency",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.slider,
       label: label("fields.amount", "Amount"),
@@ -176,7 +206,7 @@ const effectsDescriptors = {
     schemaVersion: 1,
     key: PHI_BUILDER_EFFECTS_FORM_IDS.transitions,
     labelSetKey: PHI_BUILDER_EFFECTS_FORM_LABEL_SET_KEY,
-    fields: phiFormFlowHalfColumns([
+    fields: effectsFlowHalfColumns([
       {
         key: "transitionTrigger",
         fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
@@ -288,6 +318,8 @@ const effectsDescriptors = {
         initialValue: [],
         placement: fullWidthPlacement,
         config: {
+          // The table runs to the Form's edge like the rows above it, not to a table's default cap.
+          sizing: { mode: "fixed", width: "100%" },
           rowIdentityPath: "__rowKey",
           columns: transitionColumns,
           add: {
@@ -350,7 +382,7 @@ const effectsDescriptors = {
     schemaVersion: 1,
     key: PHI_BUILDER_EFFECTS_FORM_IDS.viewport,
     labelSetKey: PHI_BUILDER_EFFECTS_FORM_LABEL_SET_KEY,
-    fields: phiFormFlowHalfColumns([
+    fields: effectsFlowHalfColumns([
       {
         key: "viewportProperty",
         fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
@@ -427,6 +459,8 @@ const effectsDescriptors = {
         initialValue: [],
         placement: fullWidthPlacement,
         config: {
+          // The table runs to the Form's edge like the rows above it, not to a table's default cap.
+          sizing: { mode: "fixed", width: "100%" },
           rowIdentityPath: "__rowKey",
           columns: viewportColumns,
           add: {
