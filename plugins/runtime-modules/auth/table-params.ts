@@ -14,6 +14,8 @@ export const PHI_AUTH_TABLE_PARAM_KEYS = {
   lastSignInMethodText: "lastSignInMethodText",
   /** Passkeys: any other refusal of a removal. */
   removeFailedText: "removeFailedText",
+  /** Recovery codes: "Code %1", the code's position in its set. */
+  codeTemplate: "codeTemplate",
 } as const;
 
 export function readPhiAuthTableParamText(

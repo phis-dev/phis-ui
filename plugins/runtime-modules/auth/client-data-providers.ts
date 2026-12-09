@@ -14,7 +14,7 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderClientDefinition[];
 
-/** The account's own sessions, linked providers and passkeys are read where the account is: the App, not the Admin. */
+/** The account's own sessions, linked providers, passkeys and recovery codes are read where the account is: the App, not the Admin. */
 export const PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
   {
     key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
@@ -36,5 +36,12 @@ export const PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
     loadLive: async () =>
       (await import("./services/passkeys-table"))
         .PhiAuthPasskeysTableProviderClient,
+  },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    loadLive: async () =>
+      (await import("./services/recovery-codes-table"))
+        .PhiAuthRecoveryCodesTableProviderClient,
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderClientDefinition[];

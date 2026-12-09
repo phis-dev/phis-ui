@@ -13,6 +13,7 @@ import type { PhiAuthWorkflowBodyLabels } from "../../../../../components/widget
 import type { PhiAuthSecondFactorMethodKey } from "../../../../../types/auth-manifest";
 import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
 import { usePhiWebAuthnSupported } from "../../webauthn-support";
+import { PhiAuthRecoveryCodeList } from "../../recovery-code-list";
 import {
   createPhiPasskeyCredential,
   getPhiPasskeyCredential,
@@ -200,11 +201,7 @@ export function PhiAuthWorkflowBody({
           title={recovery.title}
           description={labels.recovery.description}
         />
-        <PhiFlexControl vertical gap="small">
-          {recovery.codes.map((recoveryCode) => (
-            <PhiTypographyControl key={recoveryCode} copyable code>{recoveryCode}</PhiTypographyControl>
-          ))}
-        </PhiFlexControl>
+        <PhiAuthRecoveryCodeList codes={recovery.codes} />
         <PhiButtonControl
           type="primary"
           onClick={() => void onComplete({ area: recovery.area, next: recovery.next })}

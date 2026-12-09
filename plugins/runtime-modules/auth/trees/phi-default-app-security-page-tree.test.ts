@@ -32,6 +32,23 @@ vi.mock("./security-label-set", () => ({
       removeFailed: "failed",
     },
     passkeyForm: { name: "Name", namePlaceholder: "MacBook", save: "Save" },
+    recoveryCodes: "Recovery codes",
+    recoveryCodesDescription: "One-time codes.",
+    recoveryCodesTable: {
+      label: "Recovery codes",
+      columns: { code: "Code", used: "Used on" },
+      codeTemplate: "Code %1",
+      unused: "Not used",
+      empty: "Recovery codes come with a second factor.",
+      footer: "%1 of %2 left",
+      footerFew: "Only %1 of %2 left.",
+      regenerate: "Generate new codes",
+      regenerateTitle: "Generate new recovery codes",
+      regenerateDescription: "Your current codes stop working.",
+      regeneratedTitle: "New recovery codes",
+      secondFactorRequired: "Add a second factor first.",
+      tooManyAttempts: "Too many attempts.",
+    },
     providers: "Linked login providers",
     providersDescription: "External accounts linked to this account.",
     providersTable: {
@@ -93,6 +110,7 @@ import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { PHI_AUTH_RUNTIME_MODULE_FORMS } from "../forms";
 import { PHI_AUTH_TOTP_CONFIRM_FORM_ID } from "../totp-confirm-form";
 import { PHI_AUTH_PASSKEY_REGISTER_FORM_ID, PHI_AUTH_PASSKEY_RENAME_FORM_ID } from "../passkey-forms";
+import { PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID } from "../recovery-codes-form";
 import { checkPhiPresetTreeContract } from "../../../../helpers/preset-tree-contract-check";
 import { PHI_DIALOG_BODY_CONFIG, PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiDefaultAppSecurityPageTree } from "./phi-default-app-security-page-tree";
@@ -128,16 +146,18 @@ describe("the App security page", () => {
       slotTitles: string[];
       slotDescriptions: string[];
     };
-    expect(config.slotTitles).toEqual(["Password", "Email", "Authenticator app", "Passkeys", "Linked login providers", "Sessions"]);
+    expect(config.slotTitles).toEqual(["Password", "Email", "Authenticator app", "Passkeys", "Recovery codes", "Linked login providers", "Sessions"]);
     expect(config.slotDescriptions[2]).toBe("Manage authenticator apps.");
     expect(config.slotDescriptions[3]).toBe("Sign in with a passkey.");
-    expect(config.slotDescriptions[4]).toBe("External accounts linked to this account.");
-    expect(config.slotDescriptions[5]).toBe("Devices and browsers signed in to your account.");
+    expect(config.slotDescriptions[4]).toBe("One-time codes.");
+    expect(config.slotDescriptions[5]).toBe("External accounts linked to this account.");
+    expect(config.slotDescriptions[6]).toBe("Devices and browsers signed in to your account.");
     const sources = tree.contentWidgets
       .map((widget) => (widget.config as { source?: { providerKey: string } } | null)?.source?.providerKey)
       .filter(Boolean);
     expect(sources).toEqual([
       PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys,
+      PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
       PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.identities,
       PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
       PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys,
@@ -171,7 +191,15 @@ describe("the App security page", () => {
     });
     expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
     expect(tree.overlays.map((overlay) => (overlay.config as { title?: string }).title))
-      .toEqual(["Set up an authenticator app", "Authenticator configured", "Add a passkey", "Passkey added", "Rename passkey"]);
+      .toEqual([
+        "Set up an authenticator app",
+        "Authenticator configured",
+        "Add a passkey",
+        "Passkey added",
+        "Rename passkey",
+        "Generate new recovery codes",
+        "New recovery codes",
+      ]);
     const [totp, recovery] = tree.overlays;
     // The body is the dialog's: the Theme's wash and inset, and the Form's one-column width.
     const body = tree.layoutNodes.find((node) => node.id === totp!.bodyLayoutNodeId)!;
@@ -257,5 +285,90 @@ describe("the App security page", () => {
       ["reload", "activate", address(table.id)],
       ["dialog", "close", address(add!.id)],
     ]);
+  });
+
+  it("shows the recovery codes as a Table and makes a new set through a confirming dialog, then shows it once", async () => {
+    const tree = await buildPhiDefaultAppSecurityPageTree({
+      page: PAGE,
+      runtime: { locale: { current: "en" }, viewer: { userEmail: null } } as never,
+    });
+    expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
+    const [, , , , , regenerate, regenerated] = tree.overlays;
+    expect((regenerate!.config as { openActionKey?: string }).openActionKey).toBe("regenerate");
+    expect((regenerated!.config as { openActionKey?: string }).openActionKey).toBeUndefined();
+
+    type Route = { capabilityId: string; channel: string; action: string; receiver: string };
+    type Column = { key: string; renderer?: string; emptyText?: string; sizing: { mode: string }; ellipsis?: unknown };
+    const widgets = tree.contentWidgets as unknown as Array<{
+      id: string;
+      widgetType: string;
+      parentLayoutNodeId: string | null;
+      label: string;
+      config: {
+        signalRoutes?: { emits?: Route[]; listens?: Route[] };
+        formId?: string;
+        view?: string;
+        text?: string;
+        source?: { providerKey?: string; resourceKey?: string; params?: Record<string, string> } | null;
+        presentation?: {
+          layout?: { mode?: string };
+          columns?: Column[];
+          footer?: { template: string; variants?: Array<{ when: { value: { fieldKey: string }; operator: string }; template: string }> };
+        };
+        features?: { actions?: { toolbar?: Array<{ key: string; execution: string; visibleWhen?: { source: string; widgetAddress: string; valuePath: string; operator: string } }> } };
+      };
+    }>;
+    const address = (id: unknown) => `cms:${String(id)}`;
+    const table = widgets.find((widget) => widget.config.source?.providerKey === PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes)!;
+    expect(table.widgetType.endsWith("/table")).toBe(true);
+    expect(table.config.source).toEqual({
+      providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
+      resourceKey: "recoveryCodes",
+      params: { codeTemplate: "Code %1" },
+    });
+    // Automatic sizing, one column that fills, nothing cut short; an unused code says so in its date column.
+    const presentation = table.config.presentation!;
+    expect(presentation.layout?.mode).toBe("auto");
+    expect(presentation.columns!.map((column) => column.key)).toEqual(["code", "usedAt"]);
+    expect(presentation.columns!.filter((column) => column.sizing.mode === "fill")).toHaveLength(1);
+    expect(presentation.columns!.every((column) => column.ellipsis === undefined)).toBe(true);
+    expect(presentation.columns![1]).toMatchObject({ renderer: "datetime", emptyText: "Not used" });
+    // "7 of 10 left", the warning at three or fewer, and nothing to count without a set.
+    expect(presentation.footer!.template).toBe("%1 of %2 left");
+    expect(presentation.footer!.variants!.map((variant) => [variant.when.value.fieldKey, variant.when.operator, variant.template])).toEqual([
+      ["total", "falsy", ""],
+      ["fewLeft", "truthy", "Only %1 of %2 left."],
+    ]);
+    // "Generate new codes" stands only beside a set and opens the confirming dialog.
+    expect(table.config.features!.actions!.toolbar).toEqual([expect.objectContaining({
+      key: "regenerate",
+      execution: "signal",
+      visibleWhen: { source: "widget", widgetAddress: address(table.id), valuePath: "totalRows", operator: "truthy" },
+    })]);
+    expect(table.config.signalRoutes?.emits?.map((route) => [route.capabilityId, route.channel, route.receiver])).toEqual([
+      ["actionActivate", "action", address(regenerate!.id)],
+    ]);
+
+    // The confirming dialog: what happens to the old codes, and the Form its button submits.
+    const text = widgets.find((widget) => widget.parentLayoutNodeId === regenerate!.bodyLayoutNodeId && widget.widgetType.endsWith("/simple-text"))!;
+    expect(text.config.text).toBe("Your current codes stop working.");
+    const form = widgets.find((widget) => widget.config.formId === PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID)!;
+    expect(form.parentLayoutNodeId).toBe(regenerate!.bodyLayoutNodeId);
+    const codes = widgets.find((widget) => widget.config.view === "recovery-codes" && widget.parentLayoutNodeId === regenerated!.bodyLayoutNodeId)!;
+    expect(codes).toBeDefined();
+    // Core's new codes go to the view, its dialog opens, the Table reads again, and the question closes.
+    const success = (form.config.signalRoutes?.emits ?? []).filter((route) => route.capabilityId === "submitSuccess");
+    expect(success.map((route) => [route.channel, route.action, route.receiver])).toEqual([
+      ["submit", "activate", address(codes.id)],
+      ["dialog", "activate", address(regenerated!.id)],
+      ["reload", "activate", address(table.id)],
+      ["dialog", "close", address(regenerate!.id)],
+    ]);
+    expect(codes.config.signalRoutes?.listens).toEqual([expect.objectContaining({ capabilityId: "confirmed", channel: "submit" })]);
+    // The codes dialog closes with the same words as after an authenticator app.
+    const closer = tree.contentWidgets.find((widget) =>
+      (widget.config as { key?: string } | null)?.key === "security-recovery-regenerated-commands")!;
+    expect((closer.config as { buttons: Array<{ label?: string }> }).buttons.map((button) => button.label))
+      .toEqual(["I saved the recovery codes"]);
   });
 });

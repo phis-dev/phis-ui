@@ -15,6 +15,7 @@ import {
 } from "../../../../../components/runtime/runtime-signal-identity";
 import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
 import { isPhiRecord } from "../../../../../helpers/is-record";
+import { PhiAuthRecoveryCodeList } from "../../recovery-code-list";
 import type { PhiAuthTotpEnrolmentWidgetConfig } from "./config";
 
 type Enrollment = { factorId: string; manualKey: string; otpauthUri: string };
@@ -127,9 +128,7 @@ export function PhiAuthTotpEnrolmentWidgetClient({
         <PhiAlertControl level="success" showIcon title={labels.recoveryDescription} />
         {recoveryCodes === null
           ? <PhiSkeletonControl lines={4} />
-          : recoveryCodes.map((code) => (
-            <PhiTypographyControl key={code} copyable code>{code}</PhiTypographyControl>
-          ))}
+          : <PhiAuthRecoveryCodeList codes={recoveryCodes} />}
       </PhiFlexControl>
     );
   }

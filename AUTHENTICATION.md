@@ -314,6 +314,20 @@ change that would leave the user below current Site policy. The page is Settings
   account/passkeys/{id}`). Remove is the Provider's row action through the account's factor route; Core's
   `409 last_required_factor` and `last_sign_in_method` are said in the reader's words, handed to the
   Provider as binding params (`table-params.ts`).
+- **Recovery codes** is a Core Table over the own-recovery-codes Table Provider (`tables/auth-recovery-codes`),
+  read from Core's `recoveryCodes` in `GET account/security`: the set by position ("Code 3", the number the
+  codes were shown with) and when each used one was used, "7 of 10 left" in its footer and, with three or
+  fewer left, a warning in its place. The Provider lists the set only while the account has a confirmed
+  authenticator app or a passkey; without one the Table says where codes come from. Its toolbar's "Generate
+  new codes" stands only beside a set (`visibleWhen` on the Table's own `totalRows`) and is a `signal` action
+  that opens a dialog of the Page: it says that every current code stops working, and its button submits
+  the `auth/recovery-codes-regenerate` Form (no fields) through `auth.recovery-codes.regenerate` to Core's
+  `POST account/recovery-codes/regenerate`. The Form's `submitSuccess` hands Core's answer to a second
+  dialog, the `auth-totp-enrolment` Widget in `view: "recovery-codes"`, reloads the Table and closes the
+  question. A Table Provider action could not be the request: a value its act answers is shown only in the
+  Table's own reveal Dialog and never sent on, and these codes are shown in the same view, with the same
+  "I saved the recovery codes", as after an authenticator app. Every view of recovery codes -- this one,
+  the authenticator's and the sign-in step's -- numbers them in Core's order (`recovery-code-list.tsx`).
 - **Linked login providers** is a Core Table over the Module's own-identities Table Provider
   (`tables/auth-identities`), read only.
 - **Sessions** is a Core Table over the own-sessions Table Provider, whose row action ends a session

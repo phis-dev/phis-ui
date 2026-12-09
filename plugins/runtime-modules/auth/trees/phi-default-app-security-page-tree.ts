@@ -19,6 +19,10 @@ import {
   PHI_AUTH_PASSKEY_RENAME_FORM_ID,
 } from "../passkey-forms";
 import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
+import {
+  PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_DESCRIPTOR,
+  PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID,
+} from "../recovery-codes-form";
 
 const REGION_CONTENT_ID = -484;
 const PRESET_KEY = "app-auth-security-page";
@@ -43,6 +47,12 @@ const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "passkeyRecoveryCommands",
   "passkeyRenameForm",
   "passkeyRenameCommands",
+  "widgetRecoveryCodes",
+  "regenerateText",
+  "regenerateForm",
+  "regenerateCommands",
+  "regeneratedCodes",
+  "regeneratedCommands",
 ]);
 const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "totpBody",
@@ -55,6 +65,10 @@ const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "passkeyRecoveryFooter",
   "passkeyRenameBody",
   "passkeyRenameFooter",
+  "regenerateBody",
+  "regenerateFooter",
+  "regeneratedBody",
+  "regeneratedFooter",
 ]);
 const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "dialogTotp",
@@ -62,10 +76,15 @@ const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "dialogPasskey",
   "dialogPasskeyRecovery",
   "dialogPasskeyRename",
+  "dialogRegenerate",
+  "dialogRegenerated",
 ]);
 
 /** The passkeys Table's two actions that open a dialog: adding one, and renaming a row. */
 const PASSKEY_ACTIONS = { add: "add", rename: "rename" } as const;
+
+/** The recovery codes Table's action that opens the dialog asking for a new set. */
+const RECOVERY_CODE_ACTIONS = { regenerate: "regenerate" } as const;
 
 /**
  * How somebody proves who they are, as Settings panels beside the profile they belong to.
@@ -85,6 +104,13 @@ const PASSKEY_ACTIONS = { add: "add", rename: "rename" } as const;
  * hands it to the `auth/passkey-register` Form, whose Save registers it under its name -- and, with the
  * account's first passkey, the recovery codes Core answered; Rename opens the `auth/passkey-rename` Form
  * on the row. Removing one is the Table's own row action, its refusals in the reader's words.
+ *
+ * Recovery codes are a Table too (`tables/auth-recovery-codes`): the set by number, which are used and
+ * when, how many are left, and a warning in its footer when three or fewer are. It lists them only while
+ * the account has a second factor, and its "Generate new codes" stands only beside a set. That opens a
+ * dialog which says the current codes stop working and whose button is the `auth/recovery-codes-regenerate`
+ * Form; Core's answer goes to the recovery-codes view in a second dialog, numbered and shown once, closed
+ * with the same "I saved the recovery codes" as after an authenticator app.
  */
 export async function buildPhiDefaultAppSecurityPageTree({
   page,
@@ -198,7 +224,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
     receiver: passkeysAddress,
   } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">;
   // A Table's announcement of an action, to a dialog or a Form that decides by the action's key.
-  const passkeyActionRoute = (routeKey: string, receiver: typeof passkeysAddress) => ({
+  const tableActionRoute = (routeKey: string, receiver: typeof passkeysAddress) => ({
     routeKey,
     capabilityId: "actionActivate",
     scope: "page",
@@ -346,6 +372,78 @@ export async function buildPhiDefaultAppSecurityPageTree({
         view: "recovery-codes",
         signalRoutes: {
           listens: [{ ...confirmedRoute("security-recovery-codes", codesAddress), capabilityId: "confirmed", scope: "page" }],
+        },
+      },
+    }],
+    closeLabel: workflowLabels.recovery.acknowledge,
+  });
+  const recoveryTable = labels.recoveryCodesTable;
+  const recoveryCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetRecoveryCodes);
+  const regeneratedCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.regeneratedCodes);
+  const regenerateDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-recovery-regenerate",
+    ids: {
+      overlay: OVERLAY_IDS.dialogRegenerate,
+      body: LAYOUT_IDS.regenerateBody,
+      footer: LAYOUT_IDS.regenerateFooter,
+      commands: WIDGET_IDS.regenerateCommands,
+      form: WIDGET_IDS.regenerateForm,
+    },
+    sortOrder: 5,
+    title: recoveryTable.regenerateTitle,
+    openActionKey: RECOVERY_CODE_ACTIONS.regenerate,
+    // What pressing the button does, before it is pressed: the dialog is the confirmation.
+    bodyWidgets: [{
+      id: WIDGET_IDS.regenerateText,
+      typeKey: "simple-text",
+      label: recoveryTable.regenerateTitle,
+      config: { text: recoveryTable.regenerateDescription, tone: "secondary" },
+    }],
+    form: {
+      formId: PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID,
+      descriptor: PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_DESCRIPTOR,
+      label: recoveryTable.regenerateTitle,
+      submitLabel: recoveryTable.regenerate,
+      successRoutes: [
+        // Core's new codes into the view that shows them, then its dialog, then the list read again.
+        confirmedRoute("security-recovery-regenerate-codes", regeneratedCodesAddress),
+        {
+          routeKey: "security-recovery-regenerate-show",
+          channel: "dialog",
+          action: "activate",
+          valueType: "none",
+          receiver: createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerated),
+        },
+        {
+          routeKey: "security-recovery-regenerate-reload",
+          channel: "reload",
+          action: "activate",
+          valueType: "none",
+          receiver: recoveryCodesAddress,
+        },
+      ],
+    },
+  });
+  const regeneratedDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-recovery-regenerated",
+    ids: {
+      overlay: OVERLAY_IDS.dialogRegenerated,
+      body: LAYOUT_IDS.regeneratedBody,
+      footer: LAYOUT_IDS.regeneratedFooter,
+      commands: WIDGET_IDS.regeneratedCommands,
+    },
+    sortOrder: 6,
+    title: recoveryTable.regeneratedTitle,
+    bodyWidgets: [{
+      id: WIDGET_IDS.regeneratedCodes,
+      typeKey: "auth-totp-enrolment",
+      label: recoveryTable.regeneratedTitle,
+      config: {
+        view: "recovery-codes",
+        signalRoutes: {
+          listens: [{ ...confirmedRoute("security-recovery-regenerated-codes", regeneratedCodesAddress), capabilityId: "confirmed", scope: "page" }],
         },
       },
     }],
@@ -513,9 +611,9 @@ export async function buildPhiDefaultAppSecurityPageTree({
             signalRoutes: {
               // One announcement, each dialog and the rename Form listening; each decides by the action's key.
               emits: [
-                passkeyActionRoute("security-passkeys-open-add", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskey)),
-                passkeyActionRoute("security-passkeys-open-rename", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRename)),
-                passkeyActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
+                tableActionRoute("security-passkeys-open-add", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskey)),
+                tableActionRoute("security-passkeys-open-rename", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRename)),
+                tableActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
               ],
               listens: [{
                 routeKey: "security-passkeys-reload",
@@ -525,6 +623,96 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 action: "activate",
                 valueType: "none",
                 receiver: passkeysAddress,
+              }],
+            },
+          },
+        }],
+      },
+      {
+        nodeKey: "panelRecoveryCodes",
+        title: labels.recoveryCodes,
+        description: labels.recoveryCodesDescription,
+        sections: [{
+          nodeKey: "widgetRecoveryCodes",
+          typeKey: "table",
+          label: recoveryTable.label,
+          config: {
+            source: {
+              providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
+              resourceKey: "recoveryCodes",
+              params: { [PHI_AUTH_TABLE_PARAM_KEYS.codeTemplate]: recoveryTable.codeTemplate },
+            },
+            presentation: {
+              controlSize: "small",
+              borders: true,
+              layout: { mode: "auto", overflowX: "auto" },
+              columns: [
+                { key: "code", fieldKey: "code", title: recoveryTable.columns.code, sizing: { mode: "fill", minWidth: 120 } },
+                {
+                  key: "usedAt",
+                  fieldKey: "usedAt",
+                  title: recoveryTable.columns.used,
+                  renderer: "datetime",
+                  emptyText: recoveryTable.unused,
+                  sizing: { mode: "content" },
+                },
+              ],
+              // Without a second factor there is no set to list, and this says where one comes from.
+              emptyState: { title: recoveryTable.empty },
+              footer: {
+                template: recoveryTable.footer,
+                values: [
+                  { key: "remaining", value: { source: "provider", fieldKey: "remaining" } },
+                  { key: "total", value: { source: "provider", fieldKey: "total" } },
+                ],
+                align: "start",
+                variants: [
+                  // No set, nothing to count: the empty state above says why.
+                  { when: { value: { source: "provider", fieldKey: "total" }, operator: "falsy" }, template: "" },
+                  {
+                    when: { value: { source: "provider", fieldKey: "fewLeft" }, operator: "truthy" },
+                    template: recoveryTable.footerFew,
+                    values: [
+                      { key: "remaining", value: { source: "provider", fieldKey: "remaining" } },
+                      { key: "total", value: { source: "provider", fieldKey: "total" } },
+                    ],
+                  },
+                ],
+              },
+            },
+            features: {
+              pagination: { enabled: false },
+              sorting: { mode: "none" },
+              tools: { mode: "self-contained", reset: false, reload: true },
+              actions: {
+                toolbar: [{
+                  key: RECOVERY_CODE_ACTIONS.regenerate,
+                  label: recoveryTable.regenerate,
+                  icon: "reload",
+                  display: "icon-label",
+                  mode: "primary",
+                  execution: "signal",
+                  // Only beside a set: the Provider lists one only while the account has a second factor.
+                  visibleWhen: {
+                    source: "widget",
+                    widgetAddress: recoveryCodesAddress,
+                    valuePath: "totalRows",
+                    operator: "truthy",
+                  },
+                }],
+                row: [],
+              },
+            },
+            signalRoutes: {
+              emits: [tableActionRoute("security-recovery-codes-open-regenerate", createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerate))],
+              listens: [{
+                routeKey: "security-recovery-codes-reload",
+                capabilityId: "reload",
+                scope: "page",
+                channel: "reload",
+                action: "activate",
+                valueType: "none",
+                receiver: recoveryCodesAddress,
               }],
             },
           },
@@ -681,6 +869,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
       passkeyDialog.overlay,
       passkeyRecoveryDialog.overlay,
       passkeyRenameDialog.overlay,
+      regenerateDialog.overlay,
+      regeneratedDialog.overlay,
     ],
     layoutNodes: [
       ...tree.layoutNodes,
@@ -689,6 +879,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
       ...passkeyDialog.layouts,
       ...passkeyRecoveryDialog.layouts,
       ...passkeyRenameDialog.layouts,
+      ...regenerateDialog.layouts,
+      ...regeneratedDialog.layouts,
     ],
     contentWidgets: [
       ...tree.contentWidgets,
@@ -697,6 +889,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
       ...passkeyDialog.widgets,
       ...passkeyRecoveryDialog.widgets,
       ...passkeyRenameDialog.widgets,
+      ...regenerateDialog.widgets,
+      ...regeneratedDialog.widgets,
     ],
     pageMeta: {
       title: { msgId: 0, source: "Security", value: labels.page },

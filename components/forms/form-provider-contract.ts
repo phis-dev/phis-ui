@@ -154,6 +154,7 @@ export const PHI_FORM_HANDLER_PROVIDER_KEYS = {
   authTotpConfirm: createPhiSharedFormProviderKey("handler", "auth-totp-confirm"),
   authPasskeyRegister: createPhiSharedFormProviderKey("handler", "auth-passkey-register"),
   authPasskeyRename: createPhiSharedFormProviderKey("handler", "auth-passkey-rename"),
+  authRecoveryCodesRegenerate: createPhiSharedFormProviderKey("handler", "auth-recovery-codes-regenerate"),
   contact: createPhiSharedFormProviderKey("handler", "contact"),
   unsubscribe: createPhiSharedFormProviderKey("handler", "unsubscribe"),
 } as const;

@@ -199,4 +199,41 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       },
     ],
   },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Own recovery codes",
+    description: "The signed-in account's set of recovery codes on this Site by position, which are used and when (GET /api/auth/account/security); never the codes. Listed only while the account has a second factor.",
+    resources: [
+      {
+        resourceKey: "recoveryCodes",
+        title: "Recovery codes",
+        rowIdentityPath: "position",
+        summaryFields: [
+          { key: "remaining", title: "Left", type: "number" },
+          { key: "total", title: "In the set", type: "number" },
+          // Three or fewer left: time for a new set.
+          { key: "fewLeft", title: "Few left", type: "boolean" },
+        ],
+        fields: [
+          { key: "position", title: "Position", type: "number", required: true },
+          // "Code 3" in the reader's words (`codeTemplate`).
+          { key: "code", title: "Code", type: "string" },
+          { key: "usedAt", title: "Used", type: "datetime" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+        ],
+      },
+    ],
+  },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];
