@@ -114,6 +114,11 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     // What the Role column says for a Core role, which belongs to no Add-on ladder.
     team_access_core: "Core",
     team_access_column_subject: "Grants",
+    // What kind of grant a row is; a duty stands out in colour, being an Add-on's own extra right beside its level.
+    team_access_column_kind: "Type",
+    team_access_kind_role: "Role",
+    team_access_kind_level: "Level",
+    team_access_kind_duty: "Duty",
     team_access_column_value: "Value",
     team_access_column_description: "Description",
     grant_none: "None",
@@ -344,6 +349,8 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       ladder: labels.team_access_column_ladder,
       core: labels.team_access_core,
       subject: labels.team_access_column_subject,
+      kind: labels.team_access_column_kind,
+      kinds: { role: labels.team_access_kind_role, level: labels.team_access_kind_level, duty: labels.team_access_kind_duty },
       value: labels.team_access_column_value,
       details: labels.team_access_column_description,
     },

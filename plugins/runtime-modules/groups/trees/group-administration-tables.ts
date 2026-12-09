@@ -57,6 +57,15 @@ export function buildPhiGroupTeamAccessTable({
         },
         { key: "subject", fieldKey: "subject", title: labels.teamAccess.subject, sizing: { mode: "content", minWidth: 160 } },
         {
+          key: "kind",
+          fieldKey: "kind",
+          title: labels.teamAccess.kind,
+          renderer: "badge",
+          valueMap: labels.teamAccess.kinds,
+          tagColorMap: { duty: "processing" },
+          sizing: { mode: "content" },
+        },
+        {
           key: "value",
           fieldKey: "value",
           title: labels.teamAccess.value,
