@@ -69,6 +69,8 @@ export type PhiGrantWords = {
   personal: string;
   team: string;
   roles: Readonly<Record<string, string>>;
+  /** One short sentence per Core role, by the same keys as `roles`. */
+  roleDescriptions: Readonly<Record<string, string>>;
   errors: Readonly<Record<string, string>>;
 };
 
@@ -104,6 +106,7 @@ export function readPhiGrantWords(value: unknown): PhiGrantWords {
     team: words.team!,
     levels: readStringRecord(record.levels, "levels", ["member", "author", "editor", "manager"]) as Record<PhiLadderLevelName, string>,
     roles: readStringRecord(record.roles, "roles", PHI_BASE_ROLE_OPTIONS.map((option) => option.value)),
+    roleDescriptions: readStringRecord(record.roleDescriptions, "roleDescriptions", PHI_BASE_ROLE_OPTIONS.map((option) => option.value)),
     errors: readStringRecord(record.errors, "errors", ["failed"]),
   };
 }

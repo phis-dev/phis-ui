@@ -25,6 +25,7 @@ const WORDS: PhiGrantWords = readPhiGrantWords({
     admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
     publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
   },
+  roleDescriptions: { admin: "a", maintainer: "m", builder: "b", author: "u", publisher: "p", supporter: "s", accountant: "Books and billing.", staff: "t" },
   errors: { failed: "Not saved.", self: "Not yourself." },
 });
 
@@ -290,6 +291,11 @@ describe("what a Team carries", () => {
     coreRoleFlags: PhiBaseRole.Supporter,
     ladders: [{ ladder: SHOP, maxLevel: 7, duties: [{ duty: 0, minTeamLevel: 7 }] }],
   };
+
+  it("gives a role row its description", () => {
+    const rows = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });
+    expect(rows.find((row) => row.key === "role:accountant")?.description).toBe("Books and billing.");
+  });
 
   it("offers Core roles to the Admin alone, never Admin, Maintainer or Staff", () => {
     const admin = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });

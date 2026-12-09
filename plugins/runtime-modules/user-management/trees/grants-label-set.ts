@@ -28,6 +28,14 @@ const PHI_USER_MANAGEMENT_GRANTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_
     // %1 the Team, %2 the person's level in it.
     team: "Team %1 (%2)",
     ...Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [`role_${option.value}`, option.label])),
+    role_description_admin: "Runs the whole Site; passes every check.",
+    role_description_maintainer: "Keeps the Site running: structure, content, publishing, media and support.",
+    role_description_builder: "Builds pages, layouts and navigation; uploads media.",
+    role_description_author: "Writes and edits content and submits it for publishing; uploads media.",
+    role_description_publisher: "Edits and publishes content, and writes the Site's translations.",
+    role_description_supporter: "Works the support tickets and their conversations.",
+    role_description_accountant: "Accounting and billing: invoices, payments and the product directory. Settings need Manager on Accounting.",
+    role_description_staff: "Works for the Site and reaches the intra area.",
     error_failed: definePhiMessageLabel("The change was not saved."),
     error_self: definePhiMessageLabel("You cannot change your own access."),
     error_not_permitted: definePhiMessageLabel("You may not change this access."),
@@ -134,6 +142,10 @@ export async function getPhiUserManagementGrantLabels(options: PhiGlobalTranslat
     roles: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
       option.value,
       (labels as Record<string, string>)[`role_${option.value}`] ?? option.label,
+    ])),
+    roleDescriptions: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
+      option.value,
+      (labels as Record<string, string>)[`role_description_${option.value}`] ?? "",
     ])),
     errors: {
       failed: labels.error_failed,

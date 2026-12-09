@@ -54,7 +54,7 @@ export function projectPhiTeamAccessRows({
       ladder: null,
       ladderLabel: null,
       subject: words.roles[option.value] ?? option.label,
-      description: "",
+      description: words.roleDescriptions[option.value] ?? "",
       value: (team.coreRoleFlags & option.flag) !== 0 ? PHI_GRANT_ON : PHI_GRANT_OFF,
       valueOptions: admin ? switchOptions : [],
       editable: admin,

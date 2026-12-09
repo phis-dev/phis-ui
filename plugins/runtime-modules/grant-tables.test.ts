@@ -23,6 +23,7 @@ const words: PhiGrantWords = {
   personal: "Personal",
   team: "Team %1 (%2)",
   roles: {},
+  roleDescriptions: {},
   errors: { failed: "Not saved." },
 };
 

@@ -93,7 +93,7 @@ export function projectPhiUserAccessRows({
         ladder: null,
         ladderLabel: null,
         subject: words.roles[option.value] ?? option.label,
-        description: "",
+        description: words.roleDescriptions[option.value] ?? "",
         personal: givers.some((entry) => entry.origin.kind === "personal") ? PHI_GRANT_ON : PHI_GRANT_OFF,
         personalOptions: [],
         effective: PHI_GRANT_ON,

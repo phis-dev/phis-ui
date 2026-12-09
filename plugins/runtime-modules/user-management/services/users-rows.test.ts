@@ -14,6 +14,7 @@ const words: PhiGrantWords = {
   personal: "Personal",
   team: "Team %1 (%2)",
   roles: { admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author", publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff" },
+  roleDescriptions: { admin: "a", maintainer: "m", builder: "b", author: "u", publisher: "p", supporter: "s", accountant: "Books and billing.", staff: "t" },
   errors: { failed: "Not saved." },
 };
 

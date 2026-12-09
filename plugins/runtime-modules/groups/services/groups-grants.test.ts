@@ -26,6 +26,7 @@ const words: PhiGrantWords = {
     admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
     publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
   },
+  roleDescriptions: { admin: "a", maintainer: "m", builder: "b", author: "u", publisher: "p", supporter: "s", accountant: "c", staff: "t" },
   errors: { failed: "The change was not saved.", self: "Not on yourself.", not_a_team: "Only a Team." },
 };
 
