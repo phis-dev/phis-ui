@@ -83,6 +83,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
       [PHI_CDN_TABLE_PARAM_KEYS.noCdnText]: labels.noCdn,
       [PHI_CDN_TABLE_PARAM_KEYS.copiedText]: labels.copied,
       [PHI_CDN_TABLE_PARAM_KEYS.copyFailedText]: labels.copyFailed,
+      [PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText]: labels.deleteSelected.failed,
     },
   };
 
@@ -281,6 +282,11 @@ export async function buildPhiDefaultAdminCdnPageTree({
             controlSize: "small",
           },
           features: {
+            rowSelection: {
+              mode: "multiple",
+              preserveSelectedRowIdentities: false,
+              disabledWhen: { source: "row", valuePath: "deleteDisabled", operator: "truthy" },
+            },
             search: { enabled: true, placeholder: labels.searchPlaceholder, debounceMs: 250 },
             filters: [{
               key: "state",
@@ -302,6 +308,20 @@ export async function buildPhiDefaultAdminCdnPageTree({
                 { key: "upload", label: labels.actions.upload, icon: "upload", display: "icon", mode: "primary", execution: "signal" },
                 { key: "check", label: labels.actions.check, icon: "safety-certificate", display: "icon", execution: "signal" },
               ],
+              bulk: [{
+                key: "deleteSelected",
+                label: labels.actions.deleteSelected,
+                icon: "delete",
+                display: "icon",
+                mode: "danger",
+                execution: "provider",
+                confirm: {
+                  title: labels.deleteSelected.title,
+                  description: labels.deleteSelected.text,
+                  okText: labels.delete.ok,
+                  cancelText: labels.confirmCancel,
+                },
+              }],
               row: [
                 { key: "view", label: labels.actions.view, icon: "eye", display: "icon", execution: "signal" },
                 { key: "copy-url", label: labels.actions.copy, icon: "copy", display: "icon", execution: "provider" },

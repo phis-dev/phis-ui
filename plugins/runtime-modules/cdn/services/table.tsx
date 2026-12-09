@@ -25,6 +25,7 @@ import {
 import { PHI_TABLE_PROVIDER_REFUSED_CODE } from "../../../../components/widgets/client/shared/phi-table-provider-refusal";
 import {
   PhiTableProviderError,
+  type PhiTableProviderActionMutationRequest,
   type PhiTableProviderMutationRequest,
   type PhiTableProviderMutationResult,
   type PhiTableProviderQueryRequest,
@@ -282,9 +283,42 @@ async function copyAddress(key: string, params: Record<string, unknown> | undefi
   };
 }
 
+/** One file after the other, each on its own: one the Core refuses does not hold back the rest. */
+async function deleteSelected(request: PhiTableProviderActionMutationRequest): Promise<PhiTableProviderMutationResult> {
+  const keys = (request.selectedRowIdentities ?? []).filter((identity): identity is string => typeof identity === "string" && identity !== "");
+  if (keys.length === 0) {
+    throw new PhiTableProviderError("invalid-action-value", "\"deleteSelected\" acts on at least one file.");
+  }
+  let failed = 0;
+  for (const key of keys) {
+    try {
+      const reply = await requestPhiJson<PhisCdnAdminWithdrawResultV1>(buildFilePath(key), { method: "DELETE", signal: request.signal });
+      if (!reply.ok) throw readRefusal(reply, "Deleting");
+      lastRows.delete(readMutatedFile(reply.payload).key);
+    } catch (error) {
+      if (request.signal.aborted) throw error;
+      failed += 1;
+    }
+  }
+  if (failed === 0) {
+    return { status: "accepted", invalidation: "view" };
+  }
+  const template = readParamText(request.params, PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText, "%1 of %2 files could not be deleted.");
+  return {
+    status: "rejected",
+    // What was deleted is gone from the view whatever else failed.
+    invalidation: "view",
+    errorCode: "delete-failed",
+    message: template.replace("%1", String(failed)).replace("%2", String(keys.length)),
+  };
+}
+
 async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTableProviderMutationResult> {
   if (request.kind !== "action") {
     throw new PhiTableProviderError("mutation-not-supported", "The CDN table changes nothing in place.");
+  }
+  if (request.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.files && request.actionKey === "deleteSelected") {
+    return await deleteSelected(request);
   }
   const key = typeof request.rowIdentity === "string" ? request.rowIdentity : "";
   if (!key) {

@@ -84,6 +84,7 @@ export const PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             confirmation: "required",
             disabledWhen: { source: "row", valuePath: "deleteDisabled", operator: "truthy" },
           },
+          { key: "deleteSelected", title: "Delete selected", scope: "selection", intent: "destructive", confirmation: "required" },
         ],
       },
       {

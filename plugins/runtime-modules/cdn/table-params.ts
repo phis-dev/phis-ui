@@ -7,4 +7,6 @@ export const PHI_CDN_TABLE_PARAM_KEYS = {
   noCdnText: "noCdnText",
   copiedText: "copiedText",
   copyFailedText: "copyFailedText",
+  /** `%1` of `%2` files could not be deleted: the answer to a bulk delete that did not go through whole. */
+  deleteFailedText: "deleteFailedText",
 } as const;

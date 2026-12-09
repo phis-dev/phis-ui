@@ -59,6 +59,7 @@ const params = {
   [PHI_CDN_TABLE_PARAM_KEYS.noCdnText]: "No CDN here: phis cdn attach.",
   [PHI_CDN_TABLE_PARAM_KEYS.copiedText]: "Copied.",
   [PHI_CDN_TABLE_PARAM_KEYS.copyFailedText]: "Could not copy.",
+  [PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText]: "%1 of %2 files could not be deleted.",
 };
 
 beforeEach(() => {
@@ -148,6 +149,28 @@ describe("the CDN files table", () => {
     await provider.mutate!({ kind: "action", resourceKey: "files", actionKey: "delete", rowIdentity: "a/1/c", query: {}, signal });
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/site/admin/cdn/files/a/1/c");
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("DELETE");
+  });
+
+  it("deletes every selected file on its own, and says how many failed", async () => {
+    const provider = await readRegistration();
+    const selectedRowIdentities = ["a/1/x", "a/1/y", "a/1/z"];
+    fetchMock.mockImplementation(async () => reply(200, { file: file({ state: "deleted" }) }));
+    await expect(provider.mutate!({ kind: "action", resourceKey: "files", actionKey: "deleteSelected", selectedRowIdentities, query: {}, params, signal }))
+      .resolves.toEqual({ status: "accepted", invalidation: "view" });
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1]?.method])).toEqual([
+      ["/api/site/admin/cdn/files/a/1/x", "DELETE"],
+      ["/api/site/admin/cdn/files/a/1/y", "DELETE"],
+      ["/api/site/admin/cdn/files/a/1/z", "DELETE"],
+    ]);
+
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(reply(200, { file: file({ state: "deleted" }) }))
+      .mockResolvedValueOnce(reply(403, { error: "forbidden" }))
+      .mockRejectedValueOnce(new TypeError("offline"));
+    await expect(provider.mutate!({ kind: "action", resourceKey: "files", actionKey: "deleteSelected", selectedRowIdentities, query: {}, params, signal }))
+      .resolves.toMatchObject({ status: "rejected", invalidation: "view", errorCode: "delete-failed", message: "2 of 3 files could not be deleted." });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("copies the address of a row it answered", async () => {
