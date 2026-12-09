@@ -716,7 +716,7 @@ function EditableTableCell({ value, editor, onCommit }: {
     /*
      * Several lines in a cell: the area is as tall as its text, so a long value wraps instead of
      * running out of the column. Enter still commits, as in every other cell; Shift+Enter is the line
-     * break. No clear glyph -- it would stand over the first line's end.
+     * break. The clear glyph empties the text and sits centred on the first line (styles/controls.css).
      */
     return <PhiTextControl presentation="textarea" autoSize={{ minRows: 1 }}
       value={typeof draft === "string" ? draft : ""} variant={variant}
