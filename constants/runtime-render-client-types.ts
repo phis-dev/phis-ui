@@ -4,6 +4,7 @@ import { PhiCmsWidgetType } from "./cms-widget-types";
 export const PhiRuntimeRenderClientType = {
   AuthLogout: "@phis/ui/modules/auth/controller/default#logout",
   AuthMethods: "@phis/ui/modules/auth/controller/default#methods",
+  AuthPasskeyEnrolment: "@phis/ui/modules/auth/controller/default#passkey-enrolment",
   AuthSecurity: "@phis/ui/modules/auth/controller/default#security",
   AuthTotpEnrolment: "@phis/ui/modules/auth/controller/default#totp-enrolment",
   AuthWorkflow: "@phis/ui/modules/auth/controller/default#workflow",

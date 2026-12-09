@@ -55,6 +55,17 @@ const PHI_LOGIN_MODAL_LABEL_SET = definePhiLabelSet({
     provider_link_submit_label: "Link account and sign in",
     error_method_failed: definePhiMessageLabel("Authentication could not be started."),
     error_method_unavailable: definePhiMessageLabel("Could not initialize the sign-in session."),
+    methods_passkey: "Sign in with a passkey",
+    error_passkey_disabled: definePhiMessageLabel("Passkey sign-in is not available on this site."),
+    error_too_many_attempts: definePhiMessageLabel("Too many attempts. Wait a minute and try again."),
+    // The passkey's own refusals, worded as the second-factor step words them.
+    passkey_error_unsupported: definePhiMessageLabel("This browser cannot use passkeys."),
+    passkey_error_cancelled: definePhiMessageLabel("The passkey prompt was closed. Try again."),
+    passkey_error_exists: definePhiMessageLabel("This device already holds a passkey for this account."),
+    passkey_error_unknown: definePhiMessageLabel("This passkey is not registered for this account."),
+    passkey_error_other_address: definePhiMessageLabel("This passkey was registered for another address of this site."),
+    passkey_error_expired: definePhiMessageLabel("The request expired. Try again."),
+    passkey_error_failed: definePhiMessageLabel("The passkey could not be used."),
   },
 });
 
@@ -136,5 +147,20 @@ export async function getPhiAuthMethodsLabels(options: PhiGlobalTranslatorOption
     separator: labels.methods_separator,
     failed: labels.error_method_failed,
     unavailable: labels.error_method_unavailable,
+    passkey: {
+      signIn: labels.methods_passkey,
+      disabled: labels.error_passkey_disabled,
+      tooManyAttempts: labels.error_too_many_attempts,
+      accountDisabled: labels.error_account_disabled,
+      errors: {
+        unsupported: labels.passkey_error_unsupported,
+        cancelled: labels.passkey_error_cancelled,
+        exists: labels.passkey_error_exists,
+        unknown: labels.passkey_error_unknown,
+        otherAddress: labels.passkey_error_other_address,
+        expired: labels.passkey_error_expired,
+        failed: labels.passkey_error_failed,
+      },
+    },
   };
 }

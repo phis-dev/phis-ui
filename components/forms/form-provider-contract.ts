@@ -139,7 +139,8 @@ export const PHI_FORM_HANDLER_PROVIDER_KEYS = {
   authAdminInstallationUpdate: createPhiSharedFormProviderKey("handler", "auth-admin-installation-update"),
   authAdminPolicy: createPhiSharedFormProviderKey("handler", "auth-admin-policy"),
   authAdminPasswordMethod: createPhiSharedFormProviderKey("handler", "auth-admin-password-method"),
-  authAdminTotpPolicy: createPhiSharedFormProviderKey("handler", "auth-admin-totp-policy"),
+  authAdminFactorPolicy: createPhiSharedFormProviderKey("handler", "auth-admin-factor-policy"),
+  authAdminPasskeyMethod: createPhiSharedFormProviderKey("handler", "auth-admin-passkey-method"),
   authLogin: createPhiSharedFormProviderKey("handler", "auth-login"),
   authRegistration: createPhiSharedFormProviderKey("handler", "auth-registration"),
   authRegistrationConfirm: createPhiSharedFormProviderKey("handler", "auth-registration-confirm"),
@@ -151,6 +152,8 @@ export const PHI_FORM_HANDLER_PROVIDER_KEYS = {
   authProfilePassword: createPhiSharedFormProviderKey("handler", "auth-profile-password"),
   authProfileEmail: createPhiSharedFormProviderKey("handler", "auth-profile-email"),
   authTotpConfirm: createPhiSharedFormProviderKey("handler", "auth-totp-confirm"),
+  authPasskeyRegister: createPhiSharedFormProviderKey("handler", "auth-passkey-register"),
+  authPasskeyRename: createPhiSharedFormProviderKey("handler", "auth-passkey-rename"),
   contact: createPhiSharedFormProviderKey("handler", "contact"),
   unsubscribe: createPhiSharedFormProviderKey("handler", "unsubscribe"),
 } as const;

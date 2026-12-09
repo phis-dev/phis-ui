@@ -38,6 +38,23 @@ const PHI_AUTH_WORKFLOW_BODY_LABEL_SET = definePhiLabelSet({
     challenge_use_recovery: "Use a recovery code",
     challenge_use_authenticator: "Use authenticator code",
     verify: "Verify and continue",
+    passkey_use: "Use a passkey",
+    passkey_set_up: "Set up a passkey",
+    passkey_choose_title: definePhiMessageLabel("Set up a second factor"),
+    passkey_choose_intro: definePhiMessageLabel(
+      "This site confirms every sign-in with a second step. Choose how you want to confirm yours.",
+    ),
+    passkey_waiting: definePhiMessageLabel("Confirm with your device or password manager."),
+    passkey_created: definePhiMessageLabel("Passkey created. Give it a name you will recognise, then save it."),
+    passkey_added: definePhiMessageLabel("Passkey added"),
+    passkey_retry: "Try again",
+    passkey_error_unsupported: definePhiMessageLabel("This browser cannot use passkeys."),
+    passkey_error_cancelled: definePhiMessageLabel("The passkey prompt was closed. Try again."),
+    passkey_error_exists: definePhiMessageLabel("This device already holds a passkey for this account."),
+    passkey_error_unknown: definePhiMessageLabel("This passkey is not registered for this account."),
+    passkey_error_other_address: definePhiMessageLabel("This passkey was registered for another address of this site."),
+    passkey_error_expired: definePhiMessageLabel("The request expired. Try again."),
+    passkey_error_failed: definePhiMessageLabel("The passkey could not be used."),
   },
 });
 
@@ -69,5 +86,24 @@ export async function getPhiAuthWorkflowBodyLabels(
       useAuthenticator: labels.challenge_use_authenticator,
     },
     verify: labels.verify,
+    passkey: {
+      use: labels.passkey_use,
+      setUp: labels.passkey_set_up,
+      chooseTitle: labels.passkey_choose_title,
+      chooseIntro: labels.passkey_choose_intro,
+      waiting: labels.passkey_waiting,
+      created: labels.passkey_created,
+      added: labels.passkey_added,
+      retry: labels.passkey_retry,
+      errors: {
+        unsupported: labels.passkey_error_unsupported,
+        cancelled: labels.passkey_error_cancelled,
+        exists: labels.passkey_error_exists,
+        unknown: labels.passkey_error_unknown,
+        otherAddress: labels.passkey_error_other_address,
+        expired: labels.passkey_error_expired,
+        failed: labels.passkey_error_failed,
+      },
+    },
   };
 }

@@ -35,4 +35,35 @@ export type PhiAuthWorkflowBodyLabels = {
     useAuthenticator: string;
   };
   verify: string;
+  /** A passkey as the second factor: asked for, or set up while a sign-in waits for one. */
+  passkey: {
+    use: string;
+    setUp: string;
+    /** The enrolment's first view where both an authenticator app and a passkey may be set up. */
+    chooseTitle: string;
+    chooseIntro: string;
+    /** Shown while the browser's own prompt is open. */
+    waiting: string;
+    /** Shown once the browser made one and the name Form waits beside it. */
+    created: string;
+    /** The recovery codes' title after the account's first passkey. */
+    added: string;
+    retry: string;
+    errors: PhiAuthPasskeyMessages;
+  };
+};
+
+/**
+ * Why a passkey did not go through, in words: the browser's side (`unsupported`, `cancelled`, `exists`)
+ * and Core's refusals by their `code` (`unknown` is `credential_unknown`, `otherAddress`
+ * `relying_party_changed`, `expired` `challenge_invalid`); `failed` for everything else.
+ */
+export type PhiAuthPasskeyMessages = {
+  unsupported: string;
+  cancelled: string;
+  exists: string;
+  unknown: string;
+  otherAddress: string;
+  expired: string;
+  failed: string;
 };

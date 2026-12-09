@@ -37,7 +37,7 @@ export const PHI_AUTH_CONTROLLER_SERVER_DEFINITION = {
      * finished -- somebody part-way through a second factor -- which is rare and worth one request.
      */
     if (runtime.viewer.access === "authenticated") {
-      return { workflow: { state: "complete", methodKey: null, next: "" }, unavailable: false };
+      return { workflow: { state: "complete", methodKeys: [], next: "" }, unavailable: false };
     }
 
     const credentials = readPhiServerApiCredentials();

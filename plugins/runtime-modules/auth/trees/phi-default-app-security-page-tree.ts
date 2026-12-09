@@ -12,6 +12,13 @@ import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-
 import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress, type PhiSignalRoute } from "../../../../types/signals";
 import { PHI_AUTH_TOTP_CONFIRM_FORM_DESCRIPTOR, PHI_AUTH_TOTP_CONFIRM_FORM_ID } from "../totp-confirm-form";
 import { buildPhiSecurityDialog } from "./security-dialogs";
+import {
+  PHI_AUTH_PASSKEY_REGISTER_FORM_DESCRIPTOR,
+  PHI_AUTH_PASSKEY_REGISTER_FORM_ID,
+  PHI_AUTH_PASSKEY_RENAME_FORM_DESCRIPTOR,
+  PHI_AUTH_PASSKEY_RENAME_FORM_ID,
+} from "../passkey-forms";
+import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
 
 const REGION_CONTENT_ID = -484;
 const PRESET_KEY = "app-auth-security-page";
@@ -28,9 +35,37 @@ const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "totpCommands",
   "recoveryCodes",
   "recoveryCommands",
+  "widgetPasskeys",
+  "passkeySetup",
+  "passkeyForm",
+  "passkeyCommands",
+  "passkeyCodes",
+  "passkeyRecoveryCommands",
+  "passkeyRenameForm",
+  "passkeyRenameCommands",
 ]);
-const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, ["totpBody", "totpFooter", "recoveryBody", "recoveryFooter"]);
-const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, ["dialogTotp", "dialogRecovery"]);
+const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
+  "totpBody",
+  "totpFooter",
+  "recoveryBody",
+  "recoveryFooter",
+  "passkeyBody",
+  "passkeyFooter",
+  "passkeyRecoveryBody",
+  "passkeyRecoveryFooter",
+  "passkeyRenameBody",
+  "passkeyRenameFooter",
+]);
+const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
+  "dialogTotp",
+  "dialogRecovery",
+  "dialogPasskey",
+  "dialogPasskeyRecovery",
+  "dialogPasskeyRename",
+]);
+
+/** The passkeys Table's two actions that open a dialog: adding one, and renaming a row. */
+const PASSKEY_ACTIONS = { add: "add", rename: "rename" } as const;
 
 /**
  * How somebody proves who they are, as Settings panels beside the profile they belong to.
@@ -44,6 +79,12 @@ const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, ["dialogTotp", "di
  * Page (`buildPhiSecurityDialog`): the enrolment -- its QR code and key, and the confirm Form with the code
  * -- and, once Core confirmed it, the recovery codes it answered with. The linked login providers and the
  * sessions are Tables over the Module's own Providers, like any other list in Settings.
+ *
+ * Passkeys are a Table as well (`tables/auth-passkeys`), whose actions open dialogs built the same way:
+ * Add opens the enrolment -- the `auth-passkey-enrolment` Widget has the browser create the passkey and
+ * hands it to the `auth/passkey-register` Form, whose Save registers it under its name -- and, with the
+ * account's first passkey, the recovery codes Core answered; Rename opens the `auth/passkey-rename` Form
+ * on the row. Removing one is the Table's own row action, its refusals in the reader's words.
  */
 export async function buildPhiDefaultAppSecurityPageTree({
   page,
@@ -143,6 +184,149 @@ export async function buildPhiDefaultAppSecurityPageTree({
       ],
     },
   });
+  const passkeysAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetPasskeys);
+  const passkeySetupAddress = createPhiSignalAddress("cms", WIDGET_IDS.passkeySetup);
+  const passkeyFormAddress = createPhiSignalAddress("cms", WIDGET_IDS.passkeyForm);
+  const passkeyCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.passkeyCodes);
+  const passkeyRecoveryAddress = createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRecovery);
+  const passkeyTable = labels.passkeysTable;
+  const reloadPasskeys = {
+    routeKey: "security-passkey-success-reload",
+    channel: "reload",
+    action: "activate",
+    valueType: "none",
+    receiver: passkeysAddress,
+  } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">;
+  // A Table's announcement of an action, to a dialog or a Form that decides by the action's key.
+  const passkeyActionRoute = (routeKey: string, receiver: typeof passkeysAddress) => ({
+    routeKey,
+    capabilityId: "actionActivate",
+    scope: "page",
+    channel: "action",
+    action: "activate",
+    valueType: "json",
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+    receiver,
+  } satisfies PhiSignalRoute);
+
+  const passkeyDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-passkey",
+    ids: {
+      overlay: OVERLAY_IDS.dialogPasskey,
+      body: LAYOUT_IDS.passkeyBody,
+      footer: LAYOUT_IDS.passkeyFooter,
+      commands: WIDGET_IDS.passkeyCommands,
+      form: WIDGET_IDS.passkeyForm,
+    },
+    sortOrder: 2,
+    title: passkeyTable.addTitle,
+    openActionKey: PASSKEY_ACTIONS.add,
+    bodyWidgets: [{
+      id: WIDGET_IDS.passkeySetup,
+      typeKey: "auth-passkey-enrolment",
+      label: passkeyTable.addTitle,
+      config: {
+        signalRoutes: {
+          emits: [
+            // What the browser made, into the registration Form below.
+            {
+              routeKey: "security-passkey-credential",
+              capabilityId: "credential",
+              scope: "page",
+              channel: "values",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+              receiver: passkeyFormAddress,
+            },
+            // With the account's first passkey: its recovery codes, and the dialog that shows them.
+            { ...confirmedRoute("security-passkey-codes", passkeyCodesAddress), capabilityId: "recoveryCodes", scope: "page" },
+            {
+              routeKey: "security-passkey-recovery",
+              capabilityId: "recovery",
+              scope: "page",
+              channel: "dialog",
+              action: "activate",
+              valueType: "none",
+              receiver: passkeyRecoveryAddress,
+            },
+          ],
+          listens: [{ ...confirmedRoute("security-passkey-registered", passkeySetupAddress), capabilityId: "registered", scope: "page" }],
+        },
+      },
+    }],
+    form: {
+      formId: PHI_AUTH_PASSKEY_REGISTER_FORM_ID,
+      descriptor: PHI_AUTH_PASSKEY_REGISTER_FORM_DESCRIPTOR,
+      label: passkeyTable.addTitle,
+      submitLabel: labels.passkeyForm.save,
+      listens: [{
+        routeKey: "security-passkey-values",
+        capabilityId: "valuesSet",
+        scope: "page",
+        channel: "values",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+        receiver: passkeyFormAddress,
+      }],
+      successRoutes: [
+        // The enrolment hears the answer first: it opens the recovery codes where Core answered some.
+        confirmedRoute("security-passkey-success-registered", passkeySetupAddress),
+        reloadPasskeys,
+      ],
+    },
+  });
+  const passkeyRecoveryDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-passkey-recovery",
+    ids: {
+      overlay: OVERLAY_IDS.dialogPasskeyRecovery,
+      body: LAYOUT_IDS.passkeyRecoveryBody,
+      footer: LAYOUT_IDS.passkeyRecoveryFooter,
+      commands: WIDGET_IDS.passkeyRecoveryCommands,
+    },
+    sortOrder: 3,
+    title: workflowLabels.passkey.added,
+    bodyWidgets: [{
+      id: WIDGET_IDS.passkeyCodes,
+      typeKey: "auth-totp-enrolment",
+      label: workflowLabels.passkey.added,
+      config: {
+        view: "recovery-codes",
+        signalRoutes: {
+          listens: [{ ...confirmedRoute("security-passkey-recovery-codes", passkeyCodesAddress), capabilityId: "confirmed", scope: "page" }],
+        },
+      },
+    }],
+    closeLabel: workflowLabels.recovery.acknowledge,
+  });
+  const passkeyRenameDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-passkey-rename",
+    ids: {
+      overlay: OVERLAY_IDS.dialogPasskeyRename,
+      body: LAYOUT_IDS.passkeyRenameBody,
+      footer: LAYOUT_IDS.passkeyRenameFooter,
+      commands: WIDGET_IDS.passkeyRenameCommands,
+      form: WIDGET_IDS.passkeyRenameForm,
+    },
+    sortOrder: 4,
+    title: passkeyTable.renameTitle,
+    openActionKey: PASSKEY_ACTIONS.rename,
+    bodyWidgets: [],
+    form: {
+      formId: PHI_AUTH_PASSKEY_RENAME_FORM_ID,
+      descriptor: PHI_AUTH_PASSKEY_RENAME_FORM_DESCRIPTOR,
+      label: passkeyTable.renameTitle,
+      submitLabel: labels.passkeyForm.save,
+      record: { source: { providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys, resourceKey: "passkeys" } },
+      successRoutes: [{ ...reloadPasskeys, routeKey: "security-passkey-rename-reload" }],
+    },
+  });
+  const sessionMethods = labels.sessionsTable.methods;
+
   const recoveryDialog = buildPhiSecurityDialog({
     nodes,
     workflow: "security-recovery",
@@ -239,6 +423,114 @@ export async function buildPhiDefaultAppSecurityPageTree({
         }],
       },
       {
+        nodeKey: "panelPasskeys",
+        title: labels.passkeys,
+        description: labels.passkeysDescription,
+        sections: [{
+          nodeKey: "widgetPasskeys",
+          typeKey: "table",
+          label: passkeyTable.label,
+          config: {
+            source: {
+              providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys,
+              resourceKey: "passkeys",
+              // Core's refusals of a removal, in the reader's words: the Provider has no Label Set.
+              params: {
+                [PHI_AUTH_TABLE_PARAM_KEYS.lastRequiredFactorText]: passkeyTable.lastRequiredFactor,
+                [PHI_AUTH_TABLE_PARAM_KEYS.lastSignInMethodText]: passkeyTable.lastSignInMethod,
+                [PHI_AUTH_TABLE_PARAM_KEYS.removeFailedText]: passkeyTable.removeFailed,
+              },
+            },
+            presentation: {
+              controlSize: "small",
+              borders: true,
+              layout: { mode: "auto", overflowX: "auto" },
+              columns: [
+                {
+                  key: "label",
+                  fieldKey: "label",
+                  title: passkeyTable.columns.name,
+                  sizing: { mode: "fill", minWidth: 160 },
+                  // A passkey of a host the Site has left says so under its name: it can no longer sign in.
+                  secondary: {
+                    fieldKey: "usability",
+                    renderer: "badge",
+                    valueMap: { "other-domain": passkeyTable.otherDomain },
+                    tagColorMap: { "other-domain": "warning" },
+                  },
+                },
+                {
+                  key: "storage",
+                  fieldKey: "storage",
+                  title: passkeyTable.columns.stored,
+                  renderer: "badge",
+                  valueMap: { synced: passkeyTable.synced, device: passkeyTable.singleDevice },
+                  tagColorMap: { synced: "processing", device: "default" },
+                  sizing: { mode: "content" },
+                },
+                { key: "createdAt", fieldKey: "createdAt", title: passkeyTable.columns.added, renderer: "datetime", sizing: { mode: "content" } },
+                { key: "lastUsedAt", fieldKey: "lastUsedAt", title: passkeyTable.columns.lastUsed, renderer: "datetime", sizing: { mode: "content" } },
+              ],
+              emptyState: { title: passkeyTable.empty },
+              footer: {
+                template: passkeyTable.footer,
+                values: [{ key: "passkeys", value: { source: "core", fieldKey: "totalRows" } }],
+                align: "start",
+              },
+            },
+            features: {
+              pagination: { enabled: false },
+              sorting: { mode: "none" },
+              tools: { mode: "self-contained", reset: false, reload: true },
+              actions: {
+                toolbar: [{
+                  key: PASSKEY_ACTIONS.add,
+                  label: passkeyTable.add,
+                  icon: "plus",
+                  display: "icon-label",
+                  mode: "primary",
+                  execution: "signal",
+                }],
+                row: [
+                  { key: PASSKEY_ACTIONS.rename, label: passkeyTable.rename, icon: "edit", display: "icon", execution: "signal" },
+                  {
+                    key: "delete",
+                    label: passkeyTable.remove,
+                    icon: "antd:delete",
+                    display: "icon",
+                    mode: "danger",
+                    execution: "provider",
+                    confirm: {
+                      title: passkeyTable.removeTitle,
+                      description: passkeyTable.removeDescription,
+                      okText: passkeyTable.remove,
+                      cancelText: labels.sessionsTable.cancel,
+                    },
+                  },
+                ],
+              },
+            },
+            signalRoutes: {
+              // One announcement, each dialog and the rename Form listening; each decides by the action's key.
+              emits: [
+                passkeyActionRoute("security-passkeys-open-add", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskey)),
+                passkeyActionRoute("security-passkeys-open-rename", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRename)),
+                passkeyActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
+              ],
+              listens: [{
+                routeKey: "security-passkeys-reload",
+                capabilityId: "reload",
+                scope: "page",
+                channel: "reload",
+                action: "activate",
+                valueType: "none",
+                receiver: passkeysAddress,
+              }],
+            },
+          },
+        }],
+      },
+      {
         nodeKey: "panelProviders",
         title: labels.providers,
         description: labels.providersDescription,
@@ -289,13 +581,34 @@ export async function buildPhiDefaultAppSecurityPageTree({
             source: {
               providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
               resourceKey: "sessions",
+              params: {
+                [PHI_AUTH_TABLE_PARAM_KEYS.deviceTemplate]: labels.sessionsTable.deviceTemplate,
+                [PHI_AUTH_TABLE_PARAM_KEYS.revokedOthersText]: labels.sessionsTable.revokedOthers,
+              },
             },
             presentation: {
               controlSize: "small",
               borders: true,
               layout: { mode: "auto", overflowX: "auto" },
               columns: [
-                { key: "userAgent", fieldKey: "userAgent", title: labels.sessionsTable.columns.device, sizing: { mode: "fill", minWidth: 200 } },
+                { key: "device", fieldKey: "device", title: labels.sessionsTable.columns.device, sizing: { mode: "fill", minWidth: 160 } },
+                {
+                  key: "authMethods",
+                  fieldKey: "authMethods",
+                  title: labels.sessionsTable.columns.method,
+                  renderer: "tags",
+                  valueMap: {
+                    password: sessionMethods.password,
+                    passkey: sessionMethods.passkey,
+                    totp: sessionMethods.totp,
+                    "recovery-code": sessionMethods.recoveryCode,
+                    google: "Google",
+                    apple: "Apple",
+                    github: "GitHub",
+                    microsoft: "Microsoft",
+                  },
+                  sizing: { mode: "content" },
+                },
                 { key: "ipAddress", fieldKey: "ipAddress", title: labels.sessionsTable.columns.ip, sizing: { mode: "content" } },
                 { key: "createdAt", fieldKey: "createdAt", title: labels.sessionsTable.columns.signedIn, renderer: "datetime", sizing: { mode: "content" } },
                 { key: "lastSeenAt", fieldKey: "lastSeenAt", title: labels.sessionsTable.columns.lastActive, renderer: "datetime", sizing: { mode: "content" } },
@@ -321,7 +634,20 @@ export async function buildPhiDefaultAppSecurityPageTree({
               sorting: { mode: "none" },
               tools: { mode: "self-contained", reset: false, reload: true },
               actions: {
-                toolbar: [],
+                toolbar: [{
+                  key: "revokeOthers",
+                  label: labels.sessionsTable.revokeOthers,
+                  icon: "antd:logout",
+                  display: "icon-label",
+                  mode: "danger",
+                  execution: "provider",
+                  confirm: {
+                    title: labels.sessionsTable.revokeOthersTitle,
+                    description: labels.sessionsTable.revokeOthersDescription,
+                    okText: labels.sessionsTable.revokeOthers,
+                    cancelText: labels.sessionsTable.cancel,
+                  },
+                }],
                 row: [{
                   key: "revoke",
                   label: labels.sessionsTable.end,
@@ -348,9 +674,30 @@ export async function buildPhiDefaultAppSecurityPageTree({
 
   return {
     ...tree,
-    overlays: [...tree.overlays, totpDialog.overlay, recoveryDialog.overlay],
-    layoutNodes: [...tree.layoutNodes, ...totpDialog.layouts, ...recoveryDialog.layouts],
-    contentWidgets: [...tree.contentWidgets, ...totpDialog.widgets, ...recoveryDialog.widgets],
+    overlays: [
+      ...tree.overlays,
+      totpDialog.overlay,
+      recoveryDialog.overlay,
+      passkeyDialog.overlay,
+      passkeyRecoveryDialog.overlay,
+      passkeyRenameDialog.overlay,
+    ],
+    layoutNodes: [
+      ...tree.layoutNodes,
+      ...totpDialog.layouts,
+      ...recoveryDialog.layouts,
+      ...passkeyDialog.layouts,
+      ...passkeyRecoveryDialog.layouts,
+      ...passkeyRenameDialog.layouts,
+    ],
+    contentWidgets: [
+      ...tree.contentWidgets,
+      ...totpDialog.widgets,
+      ...recoveryDialog.widgets,
+      ...passkeyDialog.widgets,
+      ...passkeyRecoveryDialog.widgets,
+      ...passkeyRenameDialog.widgets,
+    ],
     pageMeta: {
       title: { msgId: 0, source: "Security", value: labels.page },
       description: null,

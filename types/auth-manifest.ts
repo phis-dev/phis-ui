@@ -27,6 +27,13 @@ export type PhiPublicAuthManifest = {
  */
 export type PhiAuthWorkflow = {
   state: "factor-enrollment-required" | "factor-challenge-required" | "complete";
-  methodKey: "totp" | null;
+  /**
+   * The second-factor methods this state may be answered with, as Core lists them: every enabled one
+   * while a factor is to be enrolled, the ones the person has while one is asked for, none once complete.
+   */
+  methodKeys: readonly PhiAuthSecondFactorMethodKey[];
   next: string;
 };
+
+/** What answers a second-factor step: an authenticator app's code, or a passkey. */
+export type PhiAuthSecondFactorMethodKey = "totp" | "passkey";

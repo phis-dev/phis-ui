@@ -45,7 +45,8 @@ export const PHI_LOGIN_FORM_DESCRIPTOR = {
       key: "email",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.email,
       label: label("fields.email.label", "Email"),
-      autoComplete: "email",
+      // `webauthn` lets the browser offer the Site's passkeys here while the page waits for one (Conditional UI).
+      autoComplete: "username webauthn",
       validation: [
         required("fields.email.required", "Please enter your email."),
         {

@@ -21,6 +21,7 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS = {
   installations: createPhiSharedRuntimeDataProviderKey("tables", "auth-installations"),
   sessions: createPhiSharedRuntimeDataProviderKey("tables", "auth-sessions"),
   identities: createPhiSharedRuntimeDataProviderKey("tables", "auth-identities"),
+  passkeys: createPhiSharedRuntimeDataProviderKey("tables", "auth-passkeys"),
 } as const;
 
 /**

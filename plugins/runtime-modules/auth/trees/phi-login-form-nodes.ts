@@ -213,6 +213,19 @@ export function buildPhiLoginNodes({
           signalRoutes: {
             emits: [
               ...reportResultRoute("login-result").emits,
+              /*
+               * While the password goes in, the passkey waiting in the email field's suggestions is given
+               * up: one credential request at a time, and the one the person chose is this one.
+               */
+              {
+                routeKey: "login-submitting-methods",
+                capabilityId: "submitting",
+                scope: "area" as const,
+                channel: "busy",
+                action: "change" as const,
+                valueType: "boolean" as const,
+                receiver: createPhiSignalAddress("cms", ids.widgetMethods),
+              },
             ],
           },
         },
@@ -226,7 +239,23 @@ export function buildPhiLoginNodes({
         config: {
           visibleWhen: {
             match: "all",
-            conditions: [feature("external"), awaitingCredentials(stepAddress)],
+            conditions: [
+              { match: "any", conditions: [feature("external"), feature("passkey")] },
+              awaitingCredentials(stepAddress),
+            ],
+          },
+          signalRoutes: {
+            // A passkey sign-in reports to the Controller as the Form does.
+            emits: reportResultRoute("login-methods-result").emits,
+            listens: [{
+              routeKey: "login-methods-busy",
+              capabilityId: "busy",
+              scope: "area" as const,
+              channel: "busy",
+              action: "change" as const,
+              valueType: "boolean" as const,
+              receiver: createPhiSignalAddress("cms", ids.widgetMethods),
+            }],
           },
         },
       }),

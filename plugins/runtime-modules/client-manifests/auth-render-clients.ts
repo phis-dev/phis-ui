@@ -40,3 +40,11 @@ export const PHI_AUTH_TOTP_ENROLMENT_RENDER_CLIENT_LOADER = [
         dynamic(() => import("../auth/widgets/totp-enrolment/client").then((module) => module.PhiAuthTotpEnrolmentWidgetClient)),
       ),
 ] as const satisfies readonly [string, PhiRuntimeModuleRenderClient];
+
+/** The Security Page's passkey dialog; loaded when it opens, never with the Page itself. */
+export const PHI_AUTH_PASSKEY_ENROLMENT_RENDER_CLIENT_LOADER = [
+  PhiRuntimeRenderClientType.AuthPasskeyEnrolment,
+  definePhiRuntimeModuleRenderClient(
+        dynamic(() => import("../auth/widgets/passkey-enrolment/client").then((module) => module.PhiAuthPasskeyEnrolmentWidgetClient)),
+      ),
+] as const satisfies readonly [string, PhiRuntimeModuleRenderClient];

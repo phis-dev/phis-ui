@@ -2,6 +2,18 @@ import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 
+/** The method keys Core records on a session (`authMethodKeys`): the primary methods and the second factors. */
+const PHI_AUTH_SESSION_METHOD_KEYS = [
+  "password",
+  "passkey",
+  "google",
+  "apple",
+  "github",
+  "microsoft",
+  "totp",
+  "recovery-code",
+] as const;
+
 export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
   {
     key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.installations,
@@ -70,7 +82,15 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         rowIdentityPath: "id",
         fields: [
           { key: "id", title: "Session", type: "string", required: true },
-          { key: "userAgent", title: "Device", type: "string" },
+          // "Firefox on macOS" in the reader's words (`deviceTemplate`), the raw User-Agent where Core named neither.
+          { key: "device", title: "Device", type: "string" },
+          {
+            key: "authMethods",
+            title: "Sign-in method",
+            type: "enum[]",
+            // Core's method keys a session records; the Page names them in the reader's language.
+            options: PHI_AUTH_SESSION_METHOD_KEYS.map((value) => ({ value, label: value })),
+          },
           { key: "ipAddress", title: "IP address", type: "string" },
           { key: "createdAt", title: "Signed in", type: "datetime" },
           { key: "lastSeenAt", title: "Last active", type: "datetime" },
@@ -89,6 +109,13 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             key: "revoke",
             title: "End session",
             scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+          },
+          {
+            key: "revokeOthers",
+            title: "Sign out all other sessions",
+            scope: "resource",
             intent: "destructive",
             confirmation: "required",
           },
@@ -124,6 +151,50 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         },
         actions: [
           { key: "refresh", title: "Refresh", scope: "resource" },
+        ],
+      },
+    ],
+  },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Own passkeys",
+    description: "The signed-in account's passkeys on this Site (GET /api/auth/account/passkeys); each can be renamed and removed.",
+    resources: [
+      {
+        resourceKey: "passkeys",
+        title: "Passkeys",
+        rowIdentityPath: "id",
+        // The rename dialog's Form reads its row here.
+        recordRead: true,
+        fields: [
+          { key: "id", title: "Passkey", type: "string", required: true },
+          { key: "label", title: "Name", type: "string" },
+          // `synced` where the authenticator backs it up (Core's flag 2), `device` where it stays on one.
+          { key: "storage", title: "Stored", type: "string" },
+          // `other-domain` for a passkey of a host the Site no longer answers on (flag 4): it cannot sign in.
+          { key: "usability", title: "Usable", type: "string" },
+          { key: "createdAt", title: "Added", type: "datetime" },
+          { key: "lastUsedAt", title: "Last used", type: "datetime" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          {
+            key: "delete",
+            title: "Remove",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+          },
         ],
       },
     ],

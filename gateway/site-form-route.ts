@@ -12,7 +12,11 @@ import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
 import { isPhiRecord } from "../helpers/is-record";
 import { shapePhiFormHandlerRequest } from "./form-handler-request";
 import { getResolvedSiteConfig } from "./site-config";
-import { shapePhiAuthTotpPolicyBody } from "../helpers/auth-grace-day";
+import { shapePhiAuthFactorPolicyBody } from "../helpers/auth-grace-day";
+import {
+  PHI_AUTH_PASSKEY_REGISTER_HANDLER_KEY,
+  shapePhiAuthPasskeyRegistrationBody,
+} from "../helpers/auth-passkey-registration";
 
 /**
  * How the catalog of the Area a Form was submitted from is reached.
@@ -406,14 +410,22 @@ export function buildPhiSiteFormRouteHandlers({
         return toJsonResponse({ ok: false, error: shaped.error }, 400);
       }
       let upstreamBody = shaped.body;
-      if (descriptor.submitHandlerKey === "auth.admin.totp-policy") {
+      if (descriptor.submitHandlerKey === "auth.admin.factor-policy") {
         // The grace deadline is a day in the form and an instant in Core: the Site's time zone turns one into the other.
         const site = await getResolvedSiteConfig({
           apiBaseUrl: upstreamBaseUrl,
           internalToken: readBearerToken(relayHeaders),
           siteKey: relayHeaders.get(PHIS_SITE_KEY_HEADER)?.trim() ?? "",
         });
-        upstreamBody = shapePhiAuthTotpPolicyBody(upstreamBody, site.timeZone);
+        upstreamBody = shapePhiAuthFactorPolicyBody(upstreamBody, site.timeZone);
+      }
+      if (descriptor.submitHandlerKey === PHI_AUTH_PASSKEY_REGISTER_HANDLER_KEY) {
+        // The browser's credential is an object in Core and JSON text in the Form's hidden field.
+        const registration = shapePhiAuthPasskeyRegistrationBody(upstreamBody);
+        if ("error" in registration) {
+          return toJsonResponse({ ok: false, error: registration.error }, 400);
+        }
+        upstreamBody = registration.body;
       }
       const upstreamResponse = await fetch(`${upstreamBaseUrl}${shaped.path}`, {
         method: descriptor.method,

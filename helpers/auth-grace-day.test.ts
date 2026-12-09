@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPhiAuthGraceUntil, readPhiAuthGraceDay, shapePhiAuthTotpPolicyBody } from "./auth-grace-day";
+import { buildPhiAuthGraceUntil, readPhiAuthGraceDay, shapePhiAuthFactorPolicyBody } from "./auth-grace-day";
 
 const ZURICH = "Europe/Zurich";
 
@@ -43,9 +43,9 @@ describe("the grace deadline day", () => {
   });
 
   it("turns only graceUntil in the submitted body", () => {
-    expect(shapePhiAuthTotpPolicyBody({ required: true, graceUntil: "2026-12-09", roles: [] }, ZURICH))
+    expect(shapePhiAuthFactorPolicyBody({ required: true, graceUntil: "2026-12-09", roles: [] }, ZURICH))
       .toEqual({ required: true, graceUntil: "2026-12-09T23:00:00.000Z", roles: [] });
-    expect(shapePhiAuthTotpPolicyBody({ graceUntil: "" }, ZURICH)).toEqual({ graceUntil: null });
-    expect(shapePhiAuthTotpPolicyBody({ required: true }, ZURICH)).toEqual({ required: true });
+    expect(shapePhiAuthFactorPolicyBody({ graceUntil: "" }, ZURICH)).toEqual({ graceUntil: null });
+    expect(shapePhiAuthFactorPolicyBody({ required: true }, ZURICH)).toEqual({ required: true });
   });
 });

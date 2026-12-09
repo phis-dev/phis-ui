@@ -91,6 +91,14 @@ export function phiPublicAuthManifestOffersRegistration(manifest: PhiPublicAuthM
 }
 
 /**
+ * Whether a primary method leaves the Site to sign in: every one but the two Core answers itself, the
+ * password Form and a passkey, which the browser proves on this page.
+ */
+export function isPhiAuthExternalMethodKey(methodKey: string): boolean {
+  return methodKey !== "password" && methodKey !== "passkey";
+}
+
+/**
  * Where this request's viewer stands in signing in, or null when the request carries no Session.
  *
  * Needs the viewer's cookies, because an unfinished authentication is held in their Session. A visitor

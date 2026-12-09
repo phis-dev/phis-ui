@@ -5,9 +5,11 @@ import type { PhiCmsPresetPageNodes } from "../../../../helpers/cms-preset-nodes
 import type { PhiCmsContentWidgetNode } from "../../../../types/cms";
 import type { PhiFormDescriptor } from "../../../../types";
 import type { PhiFormId } from "../../../../types/form-id";
+import type { PhiProviderResourceSource } from "../../../../types/runtime-data-provider";
 import {
   createPhiSignalAddress,
   createPhiSignalSubcontrolAddress,
+  PHI_SIGNAL_VALUE_SCHEMAS,
   type PhiSignalRoute,
 } from "../../../../types/signals";
 
@@ -19,6 +21,9 @@ import {
  * - **Opened by a panel's Widget.** The Widget emits a capability of its own (`addAuthenticator`); the
  *   caller routes it to `open` here (`dialog/activate`, no value). A dialog opened by another dialog's
  *   Form (the recovery codes after a confirmation) is opened the same way, from that Form's `submitSuccess`.
+ *   A panel that is a Table opens it by an action instead (`openActionKey`): the Table announces every
+ *   action on its `actionActivate`, and the dialog -- and a Form that edits the row (`form.record`) --
+ *   decides by the action's key whether it was meant (OVERLAYS.md).
  * - **Its body is the caller's Widgets, then at most one Form.** Display Widgets stand above the Form and
  *   hand it what nobody types (`valuesSet`, the enrolment's `factorId`); the Form is a registered one,
  *   submitted through its handler by the Form relay.
@@ -55,6 +60,11 @@ export type PhiSecurityDialogInput = {
   sortOrder: number;
   /** Already in the reader's language. */
   title: string;
+  /**
+   * The Table action that opens it, where a Table is the panel: the dialog listens to the Table's action
+   * announcements and opens for this key only. Without it, `open` takes no value.
+   */
+  openActionKey?: string;
   /** What stands in the body above the Form. */
   bodyWidgets: readonly PhiSecurityDialogBodyWidget[];
   form?: {
@@ -67,6 +77,11 @@ export type PhiSecurityDialogInput = {
     successRoutes?: readonly Omit<PhiSignalRoute, "capabilityId" | "scope">[];
     /** What the Form hears besides its footer's submit: `valuesSet` from a Widget above it. */
     listens?: readonly PhiSignalRoute[];
+    /**
+     * The row it edits, read through the Table's Provider when the dialog opens on the dialog's
+     * `openActionKey` (the Table routes its `actionActivate` to the Form as well).
+     */
+    record?: { source: PhiProviderResourceSource };
   };
   /** The single footer button of a dialog without a Form, which closes it. */
   closeLabel?: string;
@@ -76,6 +91,9 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
   const { nodes, workflow, ids, form } = input;
   const overlayAddress = createPhiSignalAddress("cms", ids.overlay);
   if (form && !ids.form) throw new Error(`Security dialog "${workflow}" holds a Form but names no id for it.`);
+  if (form?.record && !input.openActionKey) {
+    throw new Error(`Security dialog "${workflow}" edits a row but names no Table action that opens it.`);
+  }
   const formAddress = ids.form ? createPhiSignalAddress("cms", ids.form) : null;
   const closeRoute = {
     routeKey: `${workflow}-cancel`,
@@ -100,9 +118,13 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
       closeMode: "immediate",
       // A click beside it would throw away what it shows; the close button and Escape still close it.
       flags: PhiCmsFlags.MaskKeepsOpen,
+      ...(input.openActionKey ? { openActionKey: input.openActionKey } : {}),
       signalRoutes: {
         listens: [
-          { routeKey: `${workflow}-open`, capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress },
+          input.openActionKey
+            // The Table's own action channel, filtered by `openActionKey`: without it the dialog would open for every action.
+            ? { routeKey: `${workflow}-open`, capabilityId: "open", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: overlayAddress }
+            : { routeKey: `${workflow}-open`, capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress },
           { routeKey: `${workflow}-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
           ...(form ? [{ routeKey: `${workflow}-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress } satisfies PhiSignalRoute] : []),
         ],
@@ -169,7 +191,9 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
       formConfig: {},
       // No button of its own: the footer presses it, and a second one in the body would be the same press twice.
       execution: { mode: "handler" },
-      source: null,
+      ...(form.record && input.openActionKey
+        ? { source: form.record.source, openActionKey: input.openActionKey }
+        : { source: null }),
       signalRoutes: {
         emits: [
           // The caller's first: a Widget in this body that has to hear the answer hears it before the close.
@@ -188,6 +212,16 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
         ],
         listens: [
           { routeKey: `${workflow}-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+          ...(form.record ? [{
+            routeKey: `${workflow}-record`,
+            capabilityId: "recordOpen",
+            scope: "page",
+            channel: "action",
+            action: "activate",
+            valueType: "json",
+            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+            receiver: formAddress,
+          } satisfies PhiSignalRoute] : []),
           ...(form.listens ?? []),
         ],
       },

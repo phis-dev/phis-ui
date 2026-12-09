@@ -37,6 +37,7 @@ const PHI_CMS_WIDGET_MODULE_BY_TYPE_KEY: Readonly<Record<string, keyof typeof PH
   "asset-focal-rect": "asset",
   "auth-logout": "auth",
   "auth-methods": "auth",
+  "auth-passkey-enrolment": "auth",
   "auth-security": "auth",
   "auth-totp-enrolment": "auth",
   "auth-workflow": "auth",

@@ -121,12 +121,24 @@ presentation only when its active Area projection explicitly declares `primary-l
 A sign-in is not one component. The password Form, the row of configured identity providers, the second
 factor and the confirmation for an account that already exists are four placements that happen to share a
 surface, and each says for itself when it belongs on screen: the Form and the providers appear on the
-`auth.password` and `auth.external` features this Site publishes, the second factor when it reports that
+`auth.password`, `auth.passkey` and `auth.external` features this Site publishes (`external` is every
+primary method but the password and the passkey, which Core answers on this page), the second factor when it reports that
 it is under way, the provider-link confirmation when the address carries `?auth=link_required`. Both
 Logins -- the `/login` Page and the modal the Shell opens -- are built from one description of that
 composition, so they cannot drift; modal mode is a container choice, not a second login implementation.
 The localized `/<locale>/login` endpoint is always a real Public Page backed by the active Public Auth
 Module's canonical `/login` route preset. It is never merely a URL that opens a modal.
+
+A passkey is no redirect. Where the manifest lists `passkey` at `primary`, the `auth-methods` Widget draws
+"Sign in with a passkey" above the provider buttons and, while the page waits, offers the Site's passkeys
+in the email field's suggestions (Conditional UI: the field's `autocomplete` is `username webauthn`, the
+request `mediation: "conditional"`). The options (`POST passkey/login/options`) are asked for as the
+button shows -- a browser may insist that the prompt opens from the click itself -- and the waiting request
+is given up for the button and while the password Form submits (its `submitting` reaches the Widget's
+`busy`). `POST passkey/login/verify` answers as `password/login` does, and the Widget reports it to the
+Auth Controller as the Form reports its own. The WebAuthn conversion is the Module's own
+(`webauthn.ts`, loaded when a ceremony starts; `webauthn-support.ts` hides every passkey button where the
+browser has none).
 
 No part of it navigates. The Form reports its result, the second factor reports its own the same way, and
 the Auth Controller is the single place that decides where a completed sign-in goes -- then asks the
@@ -255,10 +267,14 @@ short-lived Auth transaction or a restricted pre-session, but that state permits
 workflow, recovery/support escape paths, and Core logout. It must not authorize App, Admin, Builder,
 Editor, Accounting, their data APIs, or any other protected Site resource.
 
-When current Site policy requires TOTP and the user has no acceptable active factor, Core returns the
-mandatory TOTP-enrollment workflow. Its Public presentation shows the server-created QR/manual setup
-material, verifies the first six-digit response through Core, and activates the factor only after that
-verification. A user who already owns an acceptable factor receives the required challenge instead.
+When current Site policy requires a second factor (`factorPolicy.requirement: "second-factor"`, met by an
+authenticator app or a passkey) and the user has none, Core returns the mandatory enrollment workflow with
+the methods it accepts (`workflow.methodKeys`). Its Public presentation offers each the browser can use:
+the authenticator app -- the server-created QR/manual setup material, the first six-digit response
+verified through Core, the factor active only after that -- and a passkey, registered through
+`account/passkeys/register/*`, which completes the sign-in. A user who already owns an acceptable factor
+receives the challenge instead, with the methods they have: "Use a passkey" (`workflow/passkey/*`), the
+authenticator's code, and a recovery code either way.
 After Core reaches `complete`, it issues or upgrades the Site session and resolves the preserved,
 server-validated `next` destination; an unavailable destination falls back to the resolved Area root.
 
@@ -285,18 +301,29 @@ change that would leave the user below current Site policy. The page is Settings
   answer (the same Widget in `view: "recovery-codes"`), reloads the authenticator list and closes the
   enrolment. Closed any other way, the enrolment Widget deletes its pending factor again through the
   account's factor route. Both dialogs are `remount`, so each opening starts afresh.
+- **Passkeys** is a Core Table over the own-passkeys Table Provider (`tables/auth-passkeys`): name (with
+  "No longer usable on this domain" under it for Core's flag 4), synced or single device (flag 2), added,
+  last used. Its toolbar's Add and its row's Rename are `signal` actions that open dialogs of the Page by
+  `openActionKey` (`buildPhiSecurityDialog` takes the key, and `form.record` for a Form that edits the
+  row). Add holds the `auth-passkey-enrolment` Widget -- Core's creation options, the browser's prompt, and
+  the credential handed to the `auth/passkey-register` Form as JSON text in its hidden `response` (the
+  relay reads it back into the object Core takes, `helpers/auth-passkey-registration.ts`) -- and the Form's
+  name field; Save registers it through `auth.passkey.register`. The enrolment hears the answer and, only
+  where Core answered recovery codes (the account's first passkey), opens a recovery dialog with them.
+  Rename is the `auth/passkey-rename` Form on the row (`auth.passkey.rename`, `PATCH
+  account/passkeys/{id}`). Remove is the Provider's row action through the account's factor route; Core's
+  `409 last_required_factor` and `last_sign_in_method` are said in the reader's words, handed to the
+  Provider as binding params (`table-params.ts`).
 - **Linked login providers** is a Core Table over the Module's own-identities Table Provider
   (`tables/auth-identities`), read only.
 - **Sessions** is a Core Table over the own-sessions Table Provider, whose row action ends a session
-  through Core's revoke route (not the one the request is made from, which only logout ends).
-
-A next credential on this page (a passkey) follows the same shape: a panel Widget emits an add
-capability, `buildPhiSecurityDialog` builds its dialog with the display Widget it needs above a registered
-Form, and the Form's success routes reload the panel.
+  through Core's revoke route (not the one the request is made from, which only logout ends). It shows each device as "browser on OS" from Core's `browser`/`os` (the raw User-Agent only
+  where Core named neither) and the sign-in method from `authMethodKeys`; its toolbar's "Sign out all other
+  sessions" is a Provider action, confirmed, through `POST account/sessions/revoke-others`.
 
 External IdP assurance may satisfy a Site policy only when Core validates an explicit provider assurance
-claim under a configured trust mapping. A policy requiring a local Site TOTP enrollment is not satisfied
-merely because an external provider reports generic MFA.
+claim under a configured trust mapping. A policy requiring a second factor enrolled on the Site (TOTP or
+passkey) is not satisfied merely because an external provider reports generic MFA.
 
 ## 8. Admin settings
 
@@ -307,7 +334,9 @@ current Site:
 - Google, Apple, GitHub, Microsoft identity platform, and other provider installation status and
   non-secret identifiers;
 - registration and existing-account linking modes;
-- password, passkey, TOTP/MFA, recovery, and session policy;
+- password, passkey, TOTP/MFA, recovery, and session policy -- the Settings page has a Passkeys panel
+  (`auth/admin-passkey-method`: sign in with a passkey, passkey as second factor, Core's
+  `admin/passkey-method`) beside the second-factor policy (`auth/admin-factor-policy`, `admin/factor-policy`);
 - callback origins and provider restrictions such as hosted domains or organizations.
 
 The settings surface separates a configured provider installation from an enabled login method. Its

@@ -8,7 +8,8 @@ vi.mock("../../gateway/site-auth-settings", () => ({
   getResolvedSiteAuthAdminSettings: async () => ({
     policy: { registrationMode: "automatic", existingAccountLinking: "verified-email-confirm", allowPrivilegedAutoLink: false },
     passwordMethod: { enabled: true, sortOrder: 10 },
-    totpPolicy: { required: false, enforcement: "next-login", graceUntil: null, roles: [] },
+    passkeyMethod: { signIn: true, secondFactor: true },
+    factorPolicy: { required: false, enforcement: "next-login", graceUntil: null, roles: [] },
   }),
 }));
 

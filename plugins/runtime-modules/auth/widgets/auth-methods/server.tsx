@@ -1,13 +1,15 @@
 import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
-import { fetchPhiPublicAuthManifest } from "../../../../../gateway/auth-public-manifest";
+import { fetchPhiPublicAuthManifest, isPhiAuthExternalMethodKey } from "../../../../../gateway/auth-public-manifest";
 import { getPhiAuthMethodsLabels } from "../../../../../components/widgets/label-sets/account";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-render-client-types";
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
 import type { PhiBlockRuntime } from "../../../../../types";
+import type { PhiCmsAuthMethodsWidgetConfig } from "./config";
 
 export type PhiAuthMethodsWidgetProps = {
   runtime: Pick<PhiBlockRuntime, "site" | "locale">;
+  config?: PhiCmsAuthMethodsWidgetConfig;
 };
 
 /**
@@ -18,7 +20,7 @@ export type PhiAuthMethodsWidgetProps = {
  * failure is said out loud instead of leaving an empty space: a Site whose only sign-in is an external
  * provider would otherwise offer a page with nothing on it and no explanation.
  */
-export async function PhiAuthMethodsWidget({ runtime }: PhiAuthMethodsWidgetProps) {
+export async function PhiAuthMethodsWidget({ runtime, config }: PhiAuthMethodsWidgetProps) {
   const rt = phiRuntime(runtime);
   const labels = await getPhiAuthMethodsLabels({
     apiBaseUrl: rt.apiBaseUrl,
@@ -38,9 +40,11 @@ export async function PhiAuthMethodsWidget({ runtime }: PhiAuthMethodsWidgetProp
   }
 
   const primary = manifest.methods.filter((method) => method.stage === "primary");
-  const external = primary.filter((method) => method.methodKey !== "password");
+  const external = primary.filter((method) => isPhiAuthExternalMethodKey(method.methodKey));
+  // Passwordless sign-in, where the Site offers it: a button of its own, and the email field's suggestion.
+  const passkey = primary.find((method) => method.methodKey === "passkey") ?? null;
 
-  if (external.length === 0) {
+  if (external.length === 0 && !passkey) {
     return null;
   }
 
@@ -49,8 +53,10 @@ export async function PhiAuthMethodsWidget({ runtime }: PhiAuthMethodsWidgetProp
       type={PhiRuntimeRenderClientType.AuthMethods}
       componentProps={{
         methods: external,
+        passkey,
         withSeparator: primary.some((method) => method.methodKey === "password"),
         labels,
+        signalRoutes: config?.signalRoutes ?? null,
       }}
     />
   );

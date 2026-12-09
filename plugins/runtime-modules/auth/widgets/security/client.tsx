@@ -26,7 +26,8 @@ import {
 import type { PhiAuthSecurityWidgetConfig } from "./config";
 
 type SecurityPayload = {
-  policy: { factor: { requiredMethod?: "totp" | null } | null };
+  /** `requirement: "second-factor"`: the Site asks this account for one, met by an authenticator app or a passkey. */
+  policy: { factor: { requirement?: "second-factor" | null } | null };
   factors: Array<{
     id: string;
     type: number;
@@ -170,7 +171,7 @@ export function PhiAuthSecurityWidgetClient({
                     dateFormat.format(new Date(factor.lastUsedAt)),
                   )
                 : labels.authenticators.neverUsed,
-              status: payload.policy.factor?.requiredMethod === "totp"
+              status: payload.policy.factor?.requirement === "second-factor"
                 ? <PhiTagControl color="blue">{labels.authenticators.required}</PhiTagControl>
                 : null,
               action: (

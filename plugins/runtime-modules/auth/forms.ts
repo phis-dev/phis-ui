@@ -18,6 +18,7 @@ import { createPhiFormLabelSetLoader, loadPhiFormLocale } from "../../../compone
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 import { PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM } from "./team-invitation";
 import { PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM } from "./totp-confirm-form";
+import { PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS } from "./passkey-forms";
 
 /** The Forms the Auth Module registers: signing in, registering, confirming, the account credentials. */
 export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinition[] = [
@@ -155,6 +156,8 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
   }),
   // Confirming an authenticator app from the Security Page's dialog.
   PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM,
+  // Registering and renaming a passkey from the Security Page's dialogs.
+  ...PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS,
   // Accepting a Team invitation from the link in its mail (0.12): a Public Page, as a password reset is.
   PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM,
 ];

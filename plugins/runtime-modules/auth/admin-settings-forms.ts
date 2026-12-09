@@ -15,7 +15,8 @@ import { phiFormLabel as label } from "../../../components/forms/form-descriptor
 export const PHI_AUTH_ADMIN_SETTINGS_FORM_IDS = {
   policy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-policy"),
   passwordMethod: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-password-method"),
-  totpPolicy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-totp-policy"),
+  passkeyMethod: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-passkey-method"),
+  factorPolicy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-factor-policy"),
   installationCreate: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-installation-create"),
   installationEdit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-installation-edit"),
 } as const;
@@ -23,7 +24,8 @@ export const PHI_AUTH_ADMIN_SETTINGS_FORM_IDS = {
 const PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS = {
   policy: "auth.admin.policy",
   passwordMethod: "auth.admin.password-method",
-  totpPolicy: "auth.admin.totp-policy",
+  passkeyMethod: "auth.admin.passkey-method",
+  factorPolicy: "auth.admin.factor-policy",
   installationCreate: "auth.admin.installation-create",
   installationUpdate: "auth.admin.installation-update",
 } as const;
@@ -96,39 +98,67 @@ const PASSWORD_METHOD_FORM_DESCRIPTOR: PhiFormDescriptor = {
   layout: FORM_LAYOUT,
 };
 
-const TOTP_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
+/*
+ * Passkeys, as Core's section takes them: two switches, sign-in without a password and the answer to the
+ * second-factor challenge. People may register passkeys in their profile while either is on.
+ */
+const PASSKEY_METHOD_FORM_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
-  key: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.totpPolicy,
+  key: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.passkeyMethod,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    {
+      key: "signIn",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
+      label: label("passkeySignIn", "Sign in with a passkey"),
+      description: label("passkeySignInHint", "Offers passwordless sign-in on the login page and in the browser's address suggestions."),
+      initialValue: false,
+    },
+    {
+      key: "secondFactor",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
+      label: label("passkeySecondFactor", "Passkey as second factor"),
+      description: label("passkeySecondFactorHint", "Lets a passkey answer the second-factor step after a password or provider sign-in."),
+      initialValue: false,
+    },
+  ],
+  layout: FORM_LAYOUT,
+};
+
+const FACTOR_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.factorPolicy,
   labelSetKey: LABEL_SET_KEY,
   fields: [
     {
       key: "required",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
-      label: label("totpRequired", "Require an authenticator app"),
+      label: label("factorRequired", "Require a second factor"),
+      description: label("factorRequiredHint", "An authenticator app or a passkey meets it. Requiring it switches the authenticator app on as a second factor."),
       initialValue: false,
     },
     {
       key: "enforcement",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
-      label: label("totpEnforcement", "Enforcement"),
+      label: label("factorEnforcement", "Enforcement"),
       options: [
-        { value: "next-login", label: label("totpEnforcementNextLogin", "At the next login") },
-        { value: "immediate", label: label("totpEnforcementImmediate", "Immediately for existing sessions") },
-        { value: "grace", label: label("totpEnforcementGrace", "After a grace deadline") },
+        { value: "next-login", label: label("factorEnforcementNextLogin", "At the next login") },
+        { value: "immediate", label: label("factorEnforcementImmediate", "Immediately for existing sessions") },
+        { value: "grace", label: label("factorEnforcementGrace", "After a grace deadline") },
       ],
       initialValue: "next-login",
     },
     {
       key: "graceUntil",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
-      label: label("totpGraceUntil", "Grace deadline"),
-      description: label("totpGraceUntilHint", "Applies only with grace enforcement. Members can still sign in without a second factor until the end of this day (site time zone)."),
+      label: label("factorGraceUntil", "Grace deadline"),
+      description: label("factorGraceUntilHint", "Applies only with grace enforcement. Members can still sign in without a second factor until the end of this day (site time zone)."),
     },
     {
       key: "roles",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
-      label: label("totpRoles", "Required for roles"),
-      description: label("totpRolesHint", "Leave empty to require two-factor authentication for every site member."),
+      label: label("factorRoles", "Required for roles"),
+      description: label("factorRolesHint", "Leave empty to require two-factor authentication for every site member."),
       options: PHI_BASE_ROLE_OPTIONS.map((option) => ({
         value: option.value,
         label: label(`role_${option.value}`, option.label),
@@ -362,15 +392,20 @@ async function loadLabels(
     privilegedAutoLink: labels.policy.privilegedAutoLink,
     methodEnabled: labels.method.enabled,
     methodSortOrder: labels.method.sortOrder,
-    totpRequired: labels.totp.required,
-    totpEnforcement: labels.totp.enforcement,
-    totpEnforcementNextLogin: labels.totp.enforcementNextLogin,
-    totpEnforcementImmediate: labels.totp.enforcementImmediate,
-    totpEnforcementGrace: labels.totp.enforcementGrace,
-    totpGraceUntil: labels.totp.graceUntil,
-    totpGraceUntilHint: labels.totp.graceUntilHint,
-    totpRoles: labels.totp.roles,
-    totpRolesHint: labels.totp.rolesHint,
+    factorRequired: labels.factor.required,
+    factorRequiredHint: labels.factor.requiredHint,
+    passkeySignIn: labels.passkey.signIn,
+    passkeySignInHint: labels.passkey.signInHint,
+    passkeySecondFactor: labels.passkey.secondFactor,
+    passkeySecondFactorHint: labels.passkey.secondFactorHint,
+    factorEnforcement: labels.factor.enforcement,
+    factorEnforcementNextLogin: labels.factor.enforcementNextLogin,
+    factorEnforcementImmediate: labels.factor.enforcementImmediate,
+    factorEnforcementGrace: labels.factor.enforcementGrace,
+    factorGraceUntil: labels.factor.graceUntil,
+    factorGraceUntilHint: labels.factor.graceUntilHint,
+    factorRoles: labels.factor.roles,
+    factorRolesHint: labels.factor.rolesHint,
     role_admin: labels.roles.admin,
     role_maintainer: labels.roles.maintainer,
     role_builder: labels.roles.builder,
@@ -453,11 +488,18 @@ export const PHI_AUTH_ADMIN_SETTINGS_RUNTIME_MODULE_FORMS = [
     descriptor: PASSWORD_METHOD_FORM_DESCRIPTOR,
   }),
   defineAuthAdminSettingsForm({
-    formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.totpPolicy,
-    handlerKey: PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS.totpPolicy,
-    title: "Two-factor policy",
-    description: "Authenticator-app requirement, enforcement, and covered roles.",
-    descriptor: TOTP_POLICY_FORM_DESCRIPTOR,
+    formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.passkeyMethod,
+    handlerKey: PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS.passkeyMethod,
+    title: "Passkey method",
+    description: "Passwordless sign-in with a passkey and passkeys as a second factor.",
+    descriptor: PASSKEY_METHOD_FORM_DESCRIPTOR,
+  }),
+  defineAuthAdminSettingsForm({
+    formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.factorPolicy,
+    handlerKey: PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS.factorPolicy,
+    title: "Second-factor policy",
+    description: "Second-factor requirement, enforcement, and covered roles.",
+    descriptor: FACTOR_POLICY_FORM_DESCRIPTOR,
   }),
   defineAuthAdminSettingsForm({
     formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.installationCreate,

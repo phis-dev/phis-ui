@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PhiButtonControl } from "../../../../../components/controls/phi-button-control";
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
@@ -13,32 +13,167 @@ import { PHI_SPACE } from "../../../../../theme/antd-css-var-contract";
 import { PHI_LAYOUT } from "../../../../../theme/phi-tokens";
 import { PhiIcon } from "../../../../../components/shell/phi-icon";
 import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
+import type { PhiAuthPasskeyMessages } from "../../../../../components/widgets/label-types/auth-workflow";
+import { createPhiSignalCorrelationId, usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
+import {
+  emitPhiSignalCapability,
+  usePhiSignalEmitter,
+  usePhiSignalIdentity,
+} from "../../../../../components/runtime/runtime-signal-identity";
+import type { PhiSignalRouteSet } from "../../../../../types/signals";
+import { usePhiWebAuthnSupported } from "../../webauthn-support";
+import {
+  getPhiPasskeyCredential,
+  PhiPasskeyCeremonyError,
+  preparePhiPasskeyOptions,
+  readFreshPhiPasskeyOptions,
+  requestPhiPasskeyOptions,
+  verifyPhiPasskeyCredential,
+  type PhiPreparedPasskeyOptions,
+} from "../../passkey-ceremony";
+
+type PhiAuthMethod = PhiPublicAuthManifest["methods"][number];
 
 export type PhiAuthMethodsWidgetClientProps = {
-  methods: PhiPublicAuthManifest["methods"];
+  /** The external providers: each a round trip to another site's login. */
+  methods: PhiAuthMethod[];
+  /** Passwordless sign-in with a passkey, where the Site offers it; its `startPath` asks Core for options. */
+  passkey: PhiAuthMethod | null;
   /** Whether a password form stands above this, which is the only reason to draw a separator. */
   withSeparator: boolean;
+  signalRoutes?: PhiSignalRouteSet | null;
   labels: {
     separator: string;
     failed: string;
     unavailable: string;
+    passkey: {
+      signIn: string;
+      disabled: string;
+      tooManyAttempts: string;
+      accountDisabled: string;
+      errors: PhiAuthPasskeyMessages;
+    };
   };
 };
 
+const PASSKEY_VERIFY_PATH = "/api/auth/passkey/login/verify";
+
 export function PhiAuthMethodsWidgetClient({
   methods,
+  passkey,
   withSeparator,
+  signalRoutes,
   labels,
 }: PhiAuthMethodsWidgetClientProps) {
   const page = usePhiRuntimePageConditionState();
   const [startingMethod, setStartingMethod] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const identity = usePhiSignalIdentity();
+  const emitSignal = usePhiSignalEmitter(identity.sender);
+  const emitRoutes = useMemo(() => signalRoutes?.emits ?? [], [signalRoutes?.emits]);
+  const listenRoutes = useMemo(() => signalRoutes?.listens ?? [], [signalRoutes?.listens]);
+  const webAuthn = usePhiWebAuthnSupported();
+  const passkeyOffered = passkey !== null && webAuthn;
+  const next = normalizeLoginRedirectTarget(page.query.next) ?? page.path;
 
-  async function startMethod(method: PhiPublicAuthManifest["methods"][number]) {
+  /*
+   * Core's door for a passkey refuses in its own words when it is closed or busy; the passkey's own
+   * refusals are the ceremony's (`readPhiPasskeyRefusal`).
+   */
+  const passkeyLabels = labels.passkey;
+  const refusal = useCallback((payload: unknown, status: number) => {
+    const code = payload && typeof payload === "object" ? (payload as { code?: unknown }).code : null;
+    if (status === 429 || code === "too_many_attempts") return passkeyLabels.tooManyAttempts;
+    if (code === "method_disabled") return passkeyLabels.disabled;
+    if (code === "account_disabled") return passkeyLabels.accountDisabled;
+    return null;
+  }, [passkeyLabels]);
+
+  /*
+   * A passkey sign-in reports what Core answered the way the password Form reports its own, to the Auth
+   * Controller, which decides where a finished sign-in goes. Nothing here navigates.
+   */
+  const finishPasskey = useCallback(async (response: Record<string, unknown>) => {
+    const payload = await verifyPhiPasskeyCredential(PASSKEY_VERIFY_PATH, { response }, passkeyLabels.errors, refusal);
+    emitPhiSignalCapability(emitSignal, emitRoutes, "submitSuccess", { ok: true, status: 200, payload }, createPhiSignalCorrelationId());
+  }, [emitRoutes, emitSignal, passkeyLabels.errors, refusal]);
+
+  /*
+   * The options of the sign-in this page offers, asked for once it shows the button, and the passkey
+   * waiting in the email field's suggestions (Conditional UI) with them. Core spends a challenge only
+   * when an answer arrives, so the button's click uses the same options after giving the suggestion up.
+   * `round` starts it again: after a try from the button, and after a password that did not go in.
+   */
+  const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
+  const waitingRef = useRef<AbortController | null>(null);
+  const [round, setRound] = useState(0);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const passkeyStartPath = passkey?.startPath ?? null;
+  useEffect(() => {
+    if (!passkeyOffered || !passkeyStartPath || passwordBusy) return undefined;
+    const waiting = new AbortController();
+    waitingRef.current = waiting;
+    void (async () => {
+      const prepared = await preparePhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
+      if (waiting.signal.aborted) return;
+      preparedRef.current = prepared;
+      const { isPhiPasskeyAutofillAvailable } = await import("../../webauthn");
+      if (waiting.signal.aborted || !(await isPhiPasskeyAutofillAvailable())) return;
+      const response = await getPhiPasskeyCredential(prepared.options, passkeyLabels.errors, {
+        signal: waiting.signal,
+        conditional: true,
+      });
+      preparedRef.current = null;
+      setStartingMethod("passkey");
+      await finishPasskey(response);
+    })().catch((caught: unknown) => {
+      // Given up on purpose -- for the button, the password Form or a page that left -- says nothing.
+      if (waiting.signal.aborted || (caught instanceof PhiPasskeyCeremonyError && caught.quiet)) return;
+      setStartingMethod(null);
+      setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
+    });
+    return () => {
+      waiting.abort();
+      if (waitingRef.current === waiting) waitingRef.current = null;
+    };
+  }, [finishPasskey, next, passkeyLabels.errors, passkeyOffered, passkeyStartPath, passwordBusy, refusal, round]);
+
+  // The password Form is submitting: its `submitting` arrives as `busy`, and the waiting suggestion goes.
+  usePhiSignalListener(useCallback((signal) => {
+    if (signal.receiver !== identity.receiver) return;
+    const route = listenRoutes.find((candidate) =>
+      candidate.capabilityId === "busy" &&
+      candidate.channel === signal.channel &&
+      candidate.action === signal.action);
+    if (route) setPasswordBusy(signal.value === true);
+  }, [identity.receiver, listenRoutes]), useMemo(() => listenRoutes.length === 0 ? null : {
+    scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
+    channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
+  }, [listenRoutes]), identity.receiver);
+
+  async function signInWithPasskey() {
+    if (!passkeyStartPath) return;
+    // One request at a time: the suggestion waiting in the email field is given up for the prompt.
+    waitingRef.current?.abort();
+    setStartingMethod("passkey");
+    setError(null);
+    try {
+      const options = readFreshPhiPasskeyOptions(preparedRef.current) ??
+        await requestPhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
+      preparedRef.current = null;
+      await finishPasskey(await getPhiPasskeyCredential(options, passkeyLabels.errors));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
+      setStartingMethod(null);
+      setRound((current) => current + 1);
+    }
+  }
+
+  async function startMethod(method: PhiAuthMethod) {
+    waitingRef.current?.abort();
     setStartingMethod(method.methodKey);
     setError(null);
     try {
-      const next = normalizeLoginRedirectTarget(page.query.next) ?? page.path;
       /*
        * A button, not a Form: there is nothing to fill in, and the answer is an address off this Site
        * that only this click may follow (see below).
@@ -62,12 +197,16 @@ export function PhiAuthMethodsWidgetClient({
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : labels.failed);
       setStartingMethod(null);
+      setRound((current) => current + 1);
     }
   }
 
-  if (methods.length === 0) {
+  if (methods.length === 0 && !passkeyOffered) {
     return null;
   }
+
+  // One width for every button, centred under the rule (see below).
+  const buttonStyle = { maxWidth: PHI_LAYOUT.contentMaxNarrow, marginInline: "auto" } as const;
 
   /*
    * One slot, several things in it, so this Widget says how they stack.
@@ -81,6 +220,18 @@ export function PhiAuthMethodsWidgetClient({
     <PhiFlexControl vertical gap={PHI_SPACE.sm} style={{ width: "100%", minWidth: 0 }}>
       {error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
       {withSeparator ? <PhiDividerControl plain>{labels.separator}</PhiDividerControl> : null}
+      {passkeyOffered && passkey ? (
+        <PhiButtonControl
+          key={passkey.methodKey}
+          block
+          icon={<PhiIcon name="antd:lock" />}
+          loading={startingMethod === passkey.methodKey}
+          disabled={startingMethod !== null && startingMethod !== passkey.methodKey}
+          onClick={() => void signInWithPasskey()}
+          label={labels.passkey.signIn}
+          style={buttonStyle}
+        />
+      ) : null}
       {methods.map((method) => (
         <PhiButtonControl
           key={method.methodKey}
@@ -96,7 +247,7 @@ export function PhiAuthMethodsWidgetClient({
            * centres rather than the stack does, because the rule and the error above want the column's
            * full width and would shrink to their own content if the stack centred everything.
            */
-          style={{ maxWidth: PHI_LAYOUT.contentMaxNarrow, marginInline: "auto" }}
+          style={buttonStyle}
         />
       ))}
     </PhiFlexControl>

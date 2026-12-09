@@ -1,0 +1,137 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
+import { PhiButtonControl } from "../../../../../components/controls/phi-button-control";
+import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
+import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
+import { createPhiSignalCorrelationId, usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
+import {
+  emitPhiSignalCapability,
+  usePhiSignalEmitter,
+  usePhiSignalIdentity,
+} from "../../../../../components/runtime/runtime-signal-identity";
+import type { PhiAuthPasskeyMessages } from "../../../../../components/widgets/label-types/auth-workflow";
+import { isPhiRecord } from "../../../../../helpers/is-record";
+import { isPhiWebAuthnSupported } from "../../webauthn-support";
+import {
+  createPhiPasskeyCredential,
+  readFreshPhiPasskeyOptions,
+  requestPhiPasskeyOptions,
+  type PhiPreparedPasskeyOptions,
+} from "../../passkey-ceremony";
+import type { PhiAuthPasskeyEnrolmentWidgetConfig } from "./config";
+
+export type PhiAuthPasskeyEnrolmentWidgetLabels = {
+  waiting: string;
+  created: string;
+  retry: string;
+  errors: PhiAuthPasskeyMessages;
+};
+
+const OPTIONS_PATH = "/api/auth/account/passkeys/register/options";
+
+/** Whether the registration Form's result (`{ ok, status, payload: { recoveryCodes } }`) carries codes. */
+function carriesRecoveryCodes(value: unknown): boolean {
+  if (!isPhiRecord(value) || !isPhiRecord(value.payload)) return false;
+  const codes = value.payload.recoveryCodes;
+  return Array.isArray(codes) && codes.length > 0;
+}
+
+type Phase =
+  | { kind: "waiting" }
+  | { kind: "created" }
+  | { kind: "failed"; message: string; retry: boolean };
+
+export function PhiAuthPasskeyEnrolmentWidgetClient({
+  config,
+  labels,
+}: {
+  config: PhiAuthPasskeyEnrolmentWidgetConfig;
+  labels: PhiAuthPasskeyEnrolmentWidgetLabels;
+}) {
+  const identity = usePhiSignalIdentity();
+  const emitSignal = usePhiSignalEmitter(identity.sender);
+  const listenRoutes = useMemo(() => config.signalRoutes?.listens ?? [], [config.signalRoutes?.listens]);
+  const emitRoutes = useMemo(() => config.signalRoutes?.emits ?? [], [config.signalRoutes?.emits]);
+  const [phase, setPhase] = useState<Phase>({ kind: "waiting" });
+  const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
+  const runningRef = useRef(false);
+
+  /*
+   * One ceremony at a time: Core's options, the browser's prompt, and what it made handed to the Form.
+   * The options are kept until a passkey was made, so a "Try again" opens the prompt from its own click
+   * without a round trip in between (a browser may insist on that, `preparePhiPasskeyOptions`).
+   */
+  const run = useCallback(async () => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    setPhase({ kind: "waiting" });
+    try {
+      let options = readFreshPhiPasskeyOptions(preparedRef.current);
+      if (!options) {
+        options = await requestPhiPasskeyOptions(OPTIONS_PATH, labels.errors);
+        preparedRef.current = { options, preparedAt: Date.now() };
+      }
+      const response = await createPhiPasskeyCredential(options, labels.errors);
+      preparedRef.current = null;
+      emitPhiSignalCapability(
+        emitSignal,
+        emitRoutes,
+        "credential",
+        { values: { response: JSON.stringify(response) } },
+        createPhiSignalCorrelationId(),
+      );
+      setPhase({ kind: "created" });
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : labels.errors.failed;
+      setPhase({ kind: "failed", message, retry: message !== labels.errors.unsupported });
+    } finally {
+      runningRef.current = false;
+    }
+  }, [emitRoutes, emitSignal, labels.errors]);
+
+  // Started as the dialog opens; the ref keeps a development double mount from asking twice.
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    queueMicrotask(() => {
+      if (!isPhiWebAuthnSupported()) {
+        setPhase({ kind: "failed", message: labels.errors.unsupported, retry: false });
+        return;
+      }
+      void run();
+    });
+  }, [labels.errors.unsupported, run]);
+
+  // The Form's answer: recovery codes come with the account's first passkey only, and only then is there a dialog to open.
+  usePhiSignalListener(useCallback((signal) => {
+    if (signal.receiver !== identity.receiver) return;
+    const route = listenRoutes.find((candidate) =>
+      candidate.capabilityId === "registered" &&
+      candidate.channel === signal.channel &&
+      candidate.action === signal.action &&
+      candidate.valueSchema === signal.valueSchema);
+    if (!route || !carriesRecoveryCodes(signal.value)) return;
+    emitPhiSignalCapability(emitSignal, emitRoutes, "recoveryCodes", signal.value, signal.correlationId);
+    emitPhiSignalCapability(emitSignal, emitRoutes, "recovery", null, signal.correlationId);
+  }, [emitRoutes, emitSignal, identity.receiver, listenRoutes]), useMemo(() => listenRoutes.length === 0 ? null : {
+    scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
+    channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
+  }, [listenRoutes]), identity.receiver);
+
+  if (phase.kind === "created") {
+    return <PhiAlertControl level="success" showIcon title={labels.created} />;
+  }
+  if (phase.kind === "failed") {
+    return (
+      <PhiFlexControl vertical gap="small" align="start">
+        <PhiAlertControl level="error" showIcon title={phase.message} />
+        {phase.retry ? <PhiButtonControl onClick={() => void run()} label={labels.retry} /> : null}
+      </PhiFlexControl>
+    );
+  }
+  return <PhiTypographyControl presentation="paragraph" type="secondary">{labels.waiting}</PhiTypographyControl>;
+}

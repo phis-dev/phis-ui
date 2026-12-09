@@ -13,7 +13,13 @@ type PhiSiteAuthAdminSettings = {
     enabled: boolean;
     sortOrder: number;
   };
-  totpPolicy: {
+  /** Which passkey uses the Site offers: passwordless sign-in and the second-factor challenge. */
+  passkeyMethod: {
+    signIn: boolean;
+    secondFactor: boolean;
+  };
+  /** Whether a second factor is required -- met by an authenticator app or a passkey -- and of whom. */
+  factorPolicy: {
     required: boolean;
     enforcement: string;
     graceUntil: string | null;

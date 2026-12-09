@@ -54,7 +54,7 @@ export function buildPhiAuthGraceUntil(day: unknown, timeZone: string): string |
 }
 
 /** The Form's submitted values with `graceUntil` turned from a day to the instant Core takes. */
-export function shapePhiAuthTotpPolicyBody(body: Record<string, unknown>, timeZone: string): Record<string, unknown> {
+export function shapePhiAuthFactorPolicyBody(body: Record<string, unknown>, timeZone: string): Record<string, unknown> {
   if (!("graceUntil" in body)) return body;
   return { ...body, graceUntil: buildPhiAuthGraceUntil(body.graceUntil, timeZone) };
 }

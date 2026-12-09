@@ -2,7 +2,7 @@
 
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PhiAuthWorkflowBody } from "../../../../../components/widgets/client/auth-workflow-body";
+import { PhiAuthWorkflowBody } from "./body";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import {
   usePhiSignalEmitter,
@@ -113,6 +113,7 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWor
   return (
     <PhiAuthWorkflowBody
       mode={workflow.state === "factor-enrollment-required" ? "enroll" : "challenge"}
+      methodKeys={workflow.methodKeys}
       next={workflow.next}
       labels={labels}
       onComplete={({ area, next }) => {
