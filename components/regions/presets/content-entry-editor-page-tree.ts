@@ -500,18 +500,21 @@ export async function buildPhiContentEntryEditorPageTree({
                 key: "title",
                 fieldKey: "title",
                 title: widgetLabels.columns.title,
+                sortable: true,
                 sizing: { mode: "fill" },
               },
               {
                 key: "author",
                 fieldKey: "author",
                 title: widgetLabels.columns.author,
+                sortable: true,
                 sizing: { mode: "content" },
               },
               {
                 key: "category",
                 fieldKey: "category",
                 title: widgetLabels.columns.category,
+                sortable: true,
                 sizing: { mode: "content" },
               },
               {
@@ -555,6 +558,7 @@ export async function buildPhiContentEntryEditorPageTree({
                 key: "publishedAt",
                 fieldKey: "publishedAt",
                 title: widgetLabels.columns.published,
+                sortable: true,
                 renderer: "datetime",
                 sizing: { mode: "content" },
               },
@@ -562,6 +566,7 @@ export async function buildPhiContentEntryEditorPageTree({
                 key: "expiresAt",
                 fieldKey: "expiresAt",
                 title: widgetLabels.columns.expires,
+                sortable: true,
                 renderer: "datetime",
                 sizing: { mode: "content" },
               },
@@ -599,7 +604,7 @@ export async function buildPhiContentEntryEditorPageTree({
               },
             ],
             pagination: { enabled: true, pageSize: 25, pageSizes: [25, 50, 100] },
-            sorting: { mode: "none" },
+            sorting: { mode: "single" },
             tools: { mode: "self-contained", reset: false, reload: true },
             actions: {
               /*

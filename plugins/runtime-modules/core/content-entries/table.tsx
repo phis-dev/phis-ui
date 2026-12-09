@@ -64,6 +64,12 @@ function buildQueryParams(query: PhiTableQuery) {
   const status = readPhiTableStringFilter(query, "status");
   // "all" is the Table's way of saying no filter, and the endpoint reads anything it does not know as none.
   if (status && status !== "all") params.set("status", status);
+  // The route's own parameters, as the translation lists' (`sortKey`, `sortOrder=ascend|descend`).
+  const sort = query.sorts?.[0];
+  if (sort) {
+    params.set("sortKey", sort.key);
+    params.set("sortOrder", sort.direction === "descending" ? "descend" : "ascend");
+  }
   return params;
 }
 

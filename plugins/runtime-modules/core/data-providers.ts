@@ -129,7 +129,7 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         query: {
           search: true,
           filterFields: ["status"],
-          sorting: "none",
+          sorting: "single",
           pagination: "offset",
           total: true,
           facets: ["tags"],
