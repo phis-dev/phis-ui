@@ -124,7 +124,12 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
   const signalWiringForm = createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_WIDGET_IDS.signalWiringForm);
   const effectsDialog = nodes.dialog({
     id: PHI_BUILDER_INSPECTOR_OVERLAY_IDS.effectsEditor,
-    headerLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
+    headerTabs: {
+      layoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
+      widgetId: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsTabs,
+      label: effectsLabels.modalTitle,
+      scope: "area",
+    },
     bodyLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody,
     sortOrder: 10,
     label: "Builder effects",
@@ -371,16 +376,6 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
           },
         },
       })),
-      nodes.layout({
-        creationPreset: { layoutKind: "flex", preset: "panel" },
-        typeKey: "flex",
-        id: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
-        parentLayoutNodeId: null,
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: "Builder effects header",
-        config: { anchor: { horizontal: "center", vertical: "bottom" }, gap: 0, padding: 0 },
-      }),
       ...effectsDialog.layouts,
       ...signalWiringDialog.layouts,
     ],
@@ -433,30 +428,6 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
           },
         },
       }))),
-      nodes.widget({
-        typeKey: "tab-bar",
-        id: PHI_BUILDER_INSPECTOR_WIDGET_IDS.effectsTabs,
-        parentLayoutNodeId: PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsHeader,
-        slotIndex: 0,
-        label: "Builder effects tabs",
-        config: {
-          key: "builder-effects-tabs",
-          // The Tab bar fills the inline axis, which leaves the header's centre anchor nothing to centre; its content's width does.
-          size: { width: "fit-content" },
-          value: "0",
-          valueMode: "stack-slot-index",
-          controlSize: "small",
-          signalRoutes: {
-            emits: [
-              { routeKey: "builder-effects-stack-meta-request", capabilityId: "stackMeta", scope: "area", channel: "stackMeta", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody) },
-              { routeKey: "builder-effects-stack-slot-change", capabilityId: "activeSlotIndex", scope: "area", channel: "activeSlotIndex", action: "change", valueType: "number", receiver: createPhiSignalAddress("cms", PHI_BUILDER_INSPECTOR_LAYOUT_IDS.effectsBody) },
-            ],
-            listens: [
-              { routeKey: "builder-effects-stack-meta-response", capabilityId: "stackMeta", scope: "area", channel: "stackMeta", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.stackMeta, receiver: "broadcast" },
-            ],
-          },
-        },
-      }),
       ...PHI_BUILDER_EFFECTS_SECTIONS.map((section, slotIndex) => {
         const id = PHI_BUILDER_EFFECTS_FORM_WIDGET_IDS[section];
         return nodes.widget({

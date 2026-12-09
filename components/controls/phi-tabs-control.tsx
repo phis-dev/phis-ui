@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Tabs } from "antd";
+import { usePhiDialogHeaderNavigationLabel } from "./phi-dialog-header-navigation-context";
 import type { PhiControlSize } from "../../types/control";
 
 export type PhiTabsControlItem = {
@@ -39,8 +40,10 @@ export function PhiTabsControl({
   onChange,
   onEdit,
 }: PhiTabsControlProps) {
+  const navigationLabel = usePhiDialogHeaderNavigationLabel();
   return (
     <Tabs
+      aria-label={navigationLabel ?? undefined}
       className={className}
       items={items.map((item) => ({
         key: item.key,

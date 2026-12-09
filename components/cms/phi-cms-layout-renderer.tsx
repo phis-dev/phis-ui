@@ -1,3 +1,4 @@
+import { checkDialogHeaderTabs } from "../../helpers/dialog-header-tabs";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { resolvePhiRenderFailureCode } from "../widgets/config/strict-config-reader";
 
@@ -528,6 +529,8 @@ export function renderPhiCmsOverlayZones(
   overlay: PhiCmsOverlayNode,
 ): PhiCmsOverlayZones | null {
   const { tree, runtime, registry, signalScope, createNode, signalParticipants, signalRuntime } = context;
+  // A stored tabbed Header that breaks its binding shows as invalid settings in the header zone, never as a thrown render.
+  const headerFindings = checkDialogHeaderTabs(tree, overlay, signalScope);
   const layoutPluginsByType = registry.layoutPluginsByType;
   const renderRoot = (layoutId: PhiCmsInstanceId | null, zone: "header" | "body" | "footer") => {
     if (layoutId == null) return null;
@@ -569,7 +572,15 @@ export function renderPhiCmsOverlayZones(
         layoutPluginsByType.get(resolveLayoutRegistryType(root.widgetType))?.runtimeSignals != null,
     });
   };
-  const header = renderRoot(overlay.headerLayoutNodeId, "header");
+  const header = headerFindings.length
+    ? renderCmsDiagnostic({
+      code: "invalid-config",
+      kind: "layout",
+      type: `overlay:${overlay.overlayType}`,
+      blockId: overlay.id,
+      detail: headerFindings.join(" "),
+    }, readPhiRuntimeTreeRenderMode(overlay.config))
+    : renderRoot(overlay.headerLayoutNodeId, "header");
   const body = renderRoot(overlay.bodyLayoutNodeId, "body");
   const footer = renderRoot(overlay.footerLayoutNodeId, "footer");
   if (!body ||

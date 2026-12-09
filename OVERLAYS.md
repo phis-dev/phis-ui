@@ -129,6 +129,23 @@ width. Core defines only the Header minimum block size and does not add collisio
 authored Header content, title, and close button; the owning preset is responsible for a valid
 composition. The static `title` may be null when the Header Layout itself supplies the complete visible
 heading.
+For a dialog whose Body is a Stack, `nodes.dialog({ headerTabs: { layoutNodeId, widgetId,
+label, scope }, body: { typeKey: "stack", ... }, ... })` owns the Header composition. `headerTabs`
+and `headerLayoutNodeId` are mutually exclusive. Its ordinary Flex Header and Tab-bar Widget use
+`stackMeta` and `activeSlotIndex` signals; captions and order come from the Body's slot metadata.
+The UI-owned Overlay config carries `headerTabs: { tabsWidgetId, stackLayoutNodeId, label }`, parsed
+as null when absent. Invalid bindings, topology and routes are refused rather than repaired: the preset
+check reports them, and a stored tree that breaks them draws its header zone as invalid settings.
+
+This canonical Header centers the actual navigation against the complete Header width, with the title
+left and close button right. Intrinsic title, navigation and close widths determine whether the tabs
+need a second row; there is no authored breakpoint. Measurements are independent of the selected row.
+The navigation ends on the Header/Body boundary, without bottom padding. Ant Tabs owns overflow.
+Custom Headers without `headerTabs` retain the authored composition described above. A Drawer built
+with `nodes.overlay` may declare the same `config.headerTabs` binding and explicit normal Header/Stack
+nodes and routes; it uses the same canonical Header. Its close button stands at inline-end and the top
+`xs` inset, and no Drawer Header border doubles the navigation boundary. `nodes.dialog` remains Modal-only.
+
 At least one of static title or Header title content must provide an accessible name. The required Body
 Layout is the only viewport-constrained scrolling zone. A declared Footer Layout owns all authored
 footer content, including action Buttons or Command Toolbars. Ant Design default action buttons and

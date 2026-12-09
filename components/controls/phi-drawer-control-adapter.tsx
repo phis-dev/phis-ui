@@ -15,6 +15,8 @@ import {
   resolvePhiOverlayMaskPresentation,
 } from "./phi-overlay-control-contract";
 import type { PhiDrawerControlProps } from "./phi-drawer-control";
+import { usePhiDialogHeaderTabs } from "../overlays/phi-dialog-header-tabs-context";
+import { PhiDialogHeaderControl } from "./phi-dialog-header-control";
 import { usePhiHydrated } from "../state/use-phi-hydrated";
 
 const PHI_DRAWER_HEADER_MIN_BLOCK_SIZE = `calc(var(--phi-control-height) + ${PHI_SPACE.xs} + ${PHI_SPACE.xs})`;
@@ -46,12 +48,15 @@ export function PhiDrawerControlAdapter({
   const hydrated = usePhiHydrated();
   const resolvedMask = resolvePhiOverlayMaskPresentation(mask);
   const geometry = resolvePhiDrawerGeometry({ size, minSize, maxSize, placement });
-  const closeAtInlineStart = placement === "right";
+  const headerTabs = usePhiDialogHeaderTabs();
+  const closeAtInlineStart = !headerTabs && placement === "right";
   // A drawer with nothing to say in its header draws none: no title, no header content, no close button.
   const hasHeaderContent = header != null || title != null;
   const hasHeader = hasHeaderContent || closable;
   const titleInset = closable && closeAtInlineStart ? PHI_DRAWER_TITLE_AFTER_CLOSE : PHI_SPACE.lg;
-  const renderedTitle = hasHeaderContent ? (
+  const renderedTitle = headerTabs && header != null
+    ? <PhiDialogHeaderControl title={title} header={header} />
+    : hasHeaderContent ? (
     <div style={{ display: "grid", minBlockSize: PHI_DRAWER_HEADER_MIN_BLOCK_SIZE, minWidth: 0, position: "relative", width: "100%" }}>
       {header}
       {title == null ? null : (
@@ -109,16 +114,17 @@ export function PhiDrawerControlAdapter({
           position: "relative",
           padding: 0,
           background: "transparent",
+          ...(headerTabs ? { borderBlockEnd: 0 } : {}),
         },
         // The title in the body's size, as a Modal's is (theme/phi-theme.ts); Ant Design sets a Drawer's at `lg`.
         title: { width: "100%", minWidth: 0, fontSize: PHI_FONT_SIZE.base, lineHeight: "var(--phi-line-height)" },
         close: {
           position: "absolute",
-          top: "50%",
+          top: headerTabs ? PHI_SPACE.xs : "50%",
           insetInlineStart: closeAtInlineStart ? PHI_SPACE.sm : undefined,
-          insetInlineEnd: closeAtInlineStart ? undefined : PHI_SPACE.sm,
+          insetInlineEnd: closeAtInlineStart ? undefined : headerTabs ? PHI_SPACE.xs : PHI_SPACE.sm,
           marginInline: 0,
-          transform: "translateY(-50%)",
+          transform: headerTabs ? undefined : "translateY(-50%)",
           zIndex: 1,
         },
         body: {

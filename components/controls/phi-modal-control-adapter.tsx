@@ -19,6 +19,8 @@ import {
   resolvePhiOverlayMaskPresentation,
 } from "./phi-overlay-control-contract";
 import type { PhiModalControlProps } from "./phi-modal-control";
+import { usePhiDialogHeaderTabs } from "../overlays/phi-dialog-header-tabs-context";
+import { PhiDialogHeaderControl } from "./phi-dialog-header-control";
 import { usePhiHydrated } from "../state/use-phi-hydrated";
 
 /** What a dialog opens on: the first thing to type into or choose from, never a button or a hint. */
@@ -149,7 +151,10 @@ export function PhiModalControlAdapter({
     };
   }, [open]);
   const resolvedMask = resolvePhiOverlayMaskPresentation(mask);
-  const renderedTitle = header == null ? title : (
+  const headerTabs = usePhiDialogHeaderTabs();
+  const renderedTitle = headerTabs && header != null
+    ? <PhiDialogHeaderControl title={title} header={header} />
+    : header == null ? title : (
     <div
       style={{
         display: "grid",

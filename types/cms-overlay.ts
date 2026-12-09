@@ -1,3 +1,5 @@
+import type { PhiCmsInstanceId } from "./cms-instance-id";
+import { readPhiDialogHeaderTabsBinding } from "../helpers/read-dialog-header-tabs";
 import { isPhiRecord } from "../helpers/is-record";
 import type { PhiCmsContainerChromeConfig } from "./cms-container";
 import { readPhiSurface } from "./surface";
@@ -52,8 +54,21 @@ type PhiOverlayChromeConfig = Omit<
   "padding" | "paddingTop" | "paddingRight" | "paddingBottom" | "paddingLeft"
 >;
 
+/** The canonical dialog Header's navigation and the Body Stack it controls. */
+export type PhiDialogHeaderTabsBinding = {
+  tabsWidgetId: PhiCmsInstanceId;
+  stackLayoutNodeId: PhiCmsInstanceId;
+  label: string;
+};
+
+/** An invalid binding draws no tabbed Header; the renderer's header check reports it as invalid settings. */
+function readPhiDialogHeaderTabsBindingOrNull(value: unknown): PhiDialogHeaderTabsBinding | null {
+  try { return readPhiDialogHeaderTabsBinding(value); } catch { return null; }
+}
+
 export type PhiCmsOverlayConfig = PhiOverlayChromeConfig & {
   title: string | null;
+  headerTabs: PhiDialogHeaderTabsBinding | null;
   controlSize?: PhiControlSize;
   /**
    * The Overlay's yes-or-no answers as `PhiCmsFlags` bits: `NoCloseButton`, `NoEscapeClose`, `Centered`,
@@ -159,6 +174,7 @@ export function parsePhiCmsOverlayConfig(
 ): PhiCmsOverlayConfig {
   const placement = rawConfig.placement;
   return {
+    headerTabs: readPhiDialogHeaderTabsBindingOrNull(rawConfig.headerTabs),
     title: typeof rawConfig.title === "string" && rawConfig.title.trim() ? rawConfig.title.trim() : null,
     // The Modal's width step; a Drawer is sized by `size` alone.
     controlSize: overlayType === "modal" ? readPhiControlSize(rawConfig.controlSize) : undefined,

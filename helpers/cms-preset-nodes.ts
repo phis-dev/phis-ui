@@ -22,6 +22,7 @@ import type {
   PhiCmsPageNode,
   PhiCmsRegionNode,
 } from "../types/cms";
+import { createPhiSignalAddress, isPhiSignalScope, PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalScope } from "../types/signals";
 import type { PhiCmsInstanceId } from "../types/cms-instance-id";
 import type { PhiCmsOverlayType, PhiOverlayFooterPresentation } from "../types/cms-overlay";
 
@@ -114,9 +115,9 @@ export type PhiCmsPresetOverlayInput = {
  * its own measure (the focal rectangle, the Builder's effects and wiring).
  *
  * The body is a vertical Flex unless it says otherwise (`body.typeKey`), and inset unless its content
- * runs to the edges (`body.variant`). A header is the caller's own Layout, named by `headerLayoutNodeId`.
+ * runs to the edges (`body.variant`). A custom Header names `headerLayoutNodeId`; canonical Stack tabs use `headerTabs`.
  */
-export type PhiCmsPresetDialogInput = {
+type PhiCmsPresetDialogBase = {
   id: PhiCmsInstanceId;
   bodyLayoutNodeId: PhiCmsInstanceId;
   sortOrder: number;
@@ -126,28 +127,6 @@ export type PhiCmsPresetDialogInput = {
    * `body.form`; `size: null` states none.
    */
   config: Record<string, unknown>;
-  headerLayoutNodeId?: PhiCmsInstanceId | null;
-  /**
-   * The body Layout: its label, the config it carries besides the dialog's own (anything but its gap,
-   * padding and ground), and the Form the Preset places in it, which the dialog takes its width from.
-   */
-  body?: {
-    label?: string;
-    /**
-     * The body Layout's kind. A vertical Flex (the default, under the `panel` creation preset) stacks what
-     * the dialog holds; a Content Layout holds one thing -- an image to crop, a Form that is the whole
-     * dialog -- and a Stack switches between views. A Stack has no margin, so it takes the dialog's ground
-     * and inset without one.
-     */
-    typeKey?: PhiCmsPresetDialogBodyTypeKey;
-    /**
-     * `bleed` for a body whose content runs to its edges: the dialog's ground without the inset
-     * (`PHI_DIALOG_BLEED_BODY_CONFIG`). `standard`, the default, is `PHI_DIALOG_BODY_CONFIG`.
-     */
-    variant?: "standard" | "bleed";
-    config?: Record<string, unknown>;
-    form?: { descriptor: PhiFormDescriptor };
-  };
   /** The actions, where the dialog has any. */
   commands?: {
     footerLayoutNodeId: PhiCmsInstanceId;
@@ -159,6 +138,37 @@ export type PhiCmsPresetDialogInput = {
     config: Omit<PhiCommandToolbarWidgetPlacement, "compact" | "showLabels" | "controlSize">;
   };
 };
+
+/** The Body Layout and the Form whose geometry the dialog adopts. */
+type PhiCmsPresetDialogBody = {
+  label?: string;
+  /**
+   * The body Layout's kind. A vertical Flex (the default, under the `panel` creation preset) stacks what
+   * the dialog holds; a Content Layout holds one thing -- an image to crop, a Form that is the whole
+   * dialog -- and a Stack switches between views. A Stack has no margin, so it takes the dialog's ground
+   * and inset without one.
+   */
+  typeKey?: PhiCmsPresetDialogBodyTypeKey;
+  /**
+   * `bleed` for a body whose content runs to its edges: the dialog's ground without the inset
+   * (`PHI_DIALOG_BLEED_BODY_CONFIG`). `standard`, the default, is `PHI_DIALOG_BODY_CONFIG`.
+   */
+  variant?: "standard" | "bleed";
+  config?: Record<string, unknown>;
+  form?: { descriptor: PhiFormDescriptor };
+};
+
+export type PhiCmsPresetDialogHeaderTabs = {
+  layoutNodeId: PhiCmsInstanceId;
+  widgetId: PhiCmsInstanceId;
+  label: string;
+  scope: PhiSignalScope;
+};
+
+export type PhiCmsPresetDialogInput = PhiCmsPresetDialogBase & (
+  | { headerTabs?: never; headerLayoutNodeId?: PhiCmsInstanceId | null; body?: PhiCmsPresetDialogBody }
+  | { headerTabs: PhiCmsPresetDialogHeaderTabs; headerLayoutNodeId?: never; body: PhiCmsPresetDialogBody & { typeKey: "stack" } }
+);
 
 /** The Layouts a dialog's body may be (`PhiCmsPresetDialogInput["body"]["typeKey"]`). */
 type PhiCmsPresetDialogBodyTypeKey = "flex-vertical" | "content" | "stack";
@@ -286,6 +296,37 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
      * in `bodyLayoutNodeId` from slot 0.
      */
     dialog(input: PhiCmsPresetDialogInput) {
+      const tabs = input.headerTabs ? { ...input.headerTabs, label: input.headerTabs.label.trim() } : undefined;
+      if (tabs && (!tabs.label || !isPhiSignalScope(tabs.scope) || Object.keys(tabs).some((key) => !["layoutNodeId", "widgetId", "label", "scope"].includes(key)))) {
+        throw new TypeError("Dialog headerTabs requires layoutNodeId, widgetId, a navigation label and a signal scope.");
+      }
+      if (tabs && (input.headerLayoutNodeId != null || input.body?.typeKey !== "stack")) {
+        throw new TypeError("Dialog headerTabs requires a Stack Body and excludes a custom Header.");
+      }
+      if (Object.hasOwn(input.config, "headerTabs")) {
+        throw new TypeError("Dialog headerTabs is declared through the helper option, not config.");
+      }
+      const headerLayoutNodeId = tabs?.layoutNodeId ?? input.headerLayoutNodeId ?? null;
+      const headerLayouts = tabs ? [this.layout({
+        typeKey: "flex", id: tabs.layoutNodeId, parentLayoutNodeId: null, slotIndex: 0,
+        label: tabs.label, config: { gap: 0, padding: 0 },
+      })] : [];
+      const stackAddress = createPhiSignalAddress("cms", input.bodyLayoutNodeId);
+      const headerWidgets = tabs ? [this.widget({
+        typeKey: "tab-bar", id: tabs.widgetId, parentLayoutNodeId: tabs.layoutNodeId, slotIndex: 0,
+        label: tabs.label,
+        config: {
+          key: `dialog-tabs-${tabs.widgetId}`, valueMode: "stack-slot-index",
+          placement: "top", controlSize: "small",
+          signalRoutes: {
+            emits: [
+              { routeKey: "dialog-tabs-meta-request", capabilityId: "stackMeta", scope: tabs.scope, channel: "stackMeta", action: "activate", valueType: "none", receiver: stackAddress },
+              { routeKey: "dialog-tabs-slot-change", capabilityId: "activeSlotIndex", scope: tabs.scope, channel: "activeSlotIndex", action: "change", valueType: "number", receiver: stackAddress },
+            ],
+            listens: [{ routeKey: "dialog-tabs-meta-response", capabilityId: "stackMeta", scope: tabs.scope, channel: "stackMeta", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.stackMeta, receiver: "broadcast" }],
+          },
+        },
+      })] : [];
       const bodyTypeKey = input.body?.typeKey ?? "flex-vertical";
       const body = this.layout({
         typeKey: bodyTypeKey,
@@ -308,27 +349,30 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
         ...(size === undefined ? {} : { size }),
         ...stated,
       };
+      if (tabs) config.headerTabs = {
+        tabsWidgetId: tabs.widgetId, stackLayoutNodeId: input.bodyLayoutNodeId, label: tabs.label,
+      };
       const commands = input.commands;
       if (!commands) {
         return {
           overlay: this.overlay({
             id: input.id,
             overlayType: "modal",
-            headerLayoutNodeId: input.headerLayoutNodeId ?? null,
+            headerLayoutNodeId,
             bodyLayoutNodeId: input.bodyLayoutNodeId,
             sortOrder: input.sortOrder,
             label: input.label,
             config,
           }),
-          layouts: [body],
-          widgets: [] as PhiCmsContentWidgetNode[],
+          layouts: [...headerLayouts, body],
+          widgets: headerWidgets,
         };
       }
       return {
         overlay: this.overlay({
           id: input.id,
           overlayType: "modal",
-          headerLayoutNodeId: input.headerLayoutNodeId ?? null,
+          headerLayoutNodeId,
           bodyLayoutNodeId: input.bodyLayoutNodeId,
           footerPresentation: "actions",
           footerLayoutNodeId: commands.footerLayoutNodeId,
@@ -337,6 +381,7 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
           config,
         }),
         layouts: [
+          ...headerLayouts,
           body,
           this.layout({
             typeKey: "flex",
@@ -348,7 +393,7 @@ function createPhiCmsPresetNodeSet(defaults: PhiCmsPresetNodeDefaults) {
             config: {},
           }),
         ],
-        widgets: [this.widget({
+        widgets: [...headerWidgets, this.widget({
           typeKey: "command-toolbar",
           id: commands.widgetId,
           parentLayoutNodeId: commands.footerLayoutNodeId,

@@ -34,6 +34,7 @@ import { PhiModalControl } from "../controls/phi-modal-control";
 import { PhiDrawerControl } from "../controls/phi-drawer-control";
 import { PhiAlertControl } from "../controls/phi-alert-control";
 import { usePhiOverlayZonesLoaderIfAny } from "./phi-overlay-zones-loader";
+import { PhiDialogHeaderTabsProvider } from "./phi-dialog-header-tabs-context";
 import { PhiDialogBodyProvider } from "./phi-dialog-body-context";
 import { usePhiOverlayTitle } from "./phi-overlay-title";
 import type {
@@ -363,6 +364,7 @@ export function PhiOverlayContainerClient({
     return (
       <>
       {zoneControllers}
+      <PhiDialogHeaderTabsProvider binding={config.headerTabs}>
       <PhiDrawerControl
         open={open}
         title={runtimeTitle}
@@ -383,6 +385,7 @@ export function PhiOverlayContainerClient({
         onDismiss={requestClose}
         panelRef={panelRef}
       />
+      </PhiDialogHeaderTabsProvider>
       </>
     );
   }
@@ -390,6 +393,7 @@ export function PhiOverlayContainerClient({
   return (
     <>
     {zoneControllers}
+    <PhiDialogHeaderTabsProvider binding={config.headerTabs}>
     <PhiModalControl
       open={open}
       title={runtimeTitle}
@@ -410,6 +414,7 @@ export function PhiOverlayContainerClient({
       onDismiss={requestClose}
       panelRef={panelRef}
     />
+    </PhiDialogHeaderTabsProvider>
     </>
   );
 }

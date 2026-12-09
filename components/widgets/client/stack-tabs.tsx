@@ -5,6 +5,10 @@ import { useMemo } from "react";
 import type { PhiClientBlockBaseProps, PhiNoLabels } from "../../../types";
 import type { PhiCmsTabBarWidgetConfig } from "../config/stack-tabs";
 import { usePhiStackChoiceController } from "./shared/phi-choice-controller";
+import { usePhiSignalIdentity } from "../../runtime/runtime-signal-identity";
+import { usePhiDialogHeaderTabs } from "../../overlays/phi-dialog-header-tabs-context";
+import { createPhiSignalAddress } from "../../../types/signals";
+import { PhiDialogHeaderNavigationProvider } from "../../controls/phi-dialog-header-navigation-context";
 import { PhiTabsControl } from "../../controls/phi-tabs-control";
 
 export type PhiTabBarWidgetClientProps = PhiClientBlockBaseProps<
@@ -28,6 +32,9 @@ export function PhiTabBarWidgetClient({
 }: PhiTabBarWidgetClientProps & {
   signalsEnabled?: boolean;
 }) {
+  const binding = usePhiDialogHeaderTabs();
+  const identity = usePhiSignalIdentity();
+  const headerTabs = binding && identity.receiver === createPhiSignalAddress("cms", binding.tabsWidgetId) ? binding : null;
   const choice = usePhiStackChoiceController({
     config,
     signalsEnabled,
@@ -54,14 +61,17 @@ export function PhiTabBarWidgetClient({
   }
 
   return (
+    <PhiDialogHeaderNavigationProvider label={headerTabs?.label ?? null}>
     <PhiTabsControl
       className="phi-tab-bar"
       items={items}
       value={choice.value || undefined}
+      centered={headerTabs ? true : undefined}
       size={config?.controlSize}
       placement={resolveTabPlacement(config?.placement)}
       tabBarStyle={tabBarStyle}
       onChange={choice.publish}
     />
+    </PhiDialogHeaderNavigationProvider>
   );
 }

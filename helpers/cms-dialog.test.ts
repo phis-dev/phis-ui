@@ -1,3 +1,6 @@
+import { parsePhiCmsOverlayConfig } from "../types/cms-overlay";
+import { readPhiDialogHeaderTabsBinding } from "./read-dialog-header-tabs";
+import { createPhiSignalAddress } from "../types/signals";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -260,7 +263,7 @@ const ids = createPhiPresetCmsInstanceIdMap({
   domain: "page",
   ownerModuleId: "@phis/ui/modules/dialog-width-test",
   presetKey: "dialog-width-test",
-}, ["overlay", "body", "footer", "commands", "form", "secondForm", "wrapper"]);
+}, ["overlay", "body", "footer", "commands", "form", "secondForm", "wrapper", "header", "tabs"]);
 
 const FORM_ID = "@phis/ui/modules/dialog-width-test/forms/one";
 
@@ -319,7 +322,7 @@ describe("dialog on createPhiCmsPresetNodes", () => {
  * no width at all. Each is built to pass the descriptor compiler's dialog checks as it is built.
  */
 describe("dialog's body, footer and stated width", () => {
-  const build = (input: Partial<PhiCmsPresetDialogInput>) => {
+  const build = (input: Partial<Omit<PhiCmsPresetDialogInput, "headerTabs">>) => {
     const nodes = createPhiCmsPresetNodes(page);
     const dialog = nodes.dialog({
       id: ids.overlay,
@@ -581,5 +584,83 @@ describe("the descriptor compiler's dialog Form placement", () => {
       ...drawer,
       overlays: drawer.overlays.map((overlay) => ({ ...overlay, overlayType: "drawer" as const })),
     }, { page })).toEqual([]);
+  });
+});
+
+
+describe("canonical dialog Header tabs", () => {
+  const common = { id: ids.overlay, bodyLayoutNodeId: ids.body, sortOrder: 0, label: "Example", config: { title: "Example" } };
+  const headerTabs = { layoutNodeId: ids.header, widgetId: ids.tabs, label: "Example sections", scope: "page" as const };
+  function build() {
+    const dialog = createPhiCmsPresetNodes(page).dialog({ ...common, headerTabs, body: { typeKey: "stack", config: { defaultActiveSlotKey: "slot_1", mountPolicy: "eager" } } });
+    const tree = { ...dialogTree({}), overlays: [dialog.overlay], layoutNodes: dialog.layouts, contentWidgets: dialog.widgets };
+    return { dialog, tree, tabs: dialog.widgets[0]! };
+  }
+  it("generates normal Header/Stack/Tab nodes with Stack-owned captions and selection", () => {
+    const { dialog, tree, tabs } = build();
+    expect(checkPhiPresetTreeContract(tree)).toEqual([]);
+    expect(dialog.overlay.headerLayoutNodeId).toBe(ids.header);
+    expect(parsePhiCmsOverlayConfig(dialog.overlay.config).headerTabs).toEqual({ tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: headerTabs.label });
+    expect(tabs.parentLayoutNodeId).toBe(ids.header);
+    expect(tabs.config).not.toHaveProperty("value");
+    expect(tabs.config).not.toHaveProperty("options");
+    expect(tabs.config).not.toHaveProperty("size");
+    expect(dialog.layouts.find((node) => node.id === ids.body)?.config).toMatchObject({ defaultActiveSlotKey: "slot_1", mountPolicy: "eager" });
+    expect(tabs.config.signalRoutes).toMatchObject({
+      emits: [
+        { capabilityId: "stackMeta", channel: "stackMeta", action: "activate", receiver: createPhiSignalAddress("cms", ids.body) },
+        { capabilityId: "activeSlotIndex", channel: "activeSlotIndex", action: "change", receiver: createPhiSignalAddress("cms", ids.body) },
+      ],
+      listens: [{ capabilityId: "stackMeta", channel: "stackMeta", action: "change", receiver: "broadcast" }],
+    });
+  });
+  it("accepts the same explicit normal Header/Stack binding in a Drawer", () => {
+    const { tree, dialog } = build();
+    const nodes = createPhiCmsPresetNodes(page);
+    tree.overlays = [nodes.overlay({
+      id: ids.overlay, overlayType: "drawer", headerLayoutNodeId: ids.header, bodyLayoutNodeId: ids.body,
+      sortOrder: 0, label: "Drawer sections", config: dialog.overlay.config,
+    })];
+    expect(checkPhiPresetTreeContract(tree)).toEqual([]);
+  });
+  it("defaults absent bindings to null, rejects malformed bindings and parses them as no tabbed Header", () => {
+    expect(parsePhiCmsOverlayConfig({}).headerTabs).toBeNull();
+    for (const headerTabs of [false, {}, { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: "Sections", centered: false }, { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: " " }, { tabsWidgetId: "bad", stackLayoutNodeId: ids.body, label: "Sections" }]) {
+      expect(() => readPhiDialogHeaderTabsBinding(headerTabs)).toThrow(/headerTabs/);
+      expect(parsePhiCmsOverlayConfig({ headerTabs }).headerTabs).toBeNull();
+    }
+  });
+  it("rejects custom Header plus canonical tabs and a non-Stack Body in types and at runtime", () => {
+    const nodes = createPhiCmsPresetNodes(page);
+    // @ts-expect-error A custom Header and canonical Header tabs are mutually exclusive.
+    const both: PhiCmsPresetDialogInput = { ...common, headerTabs, headerLayoutNodeId: ids.header, body: { typeKey: "stack" } };
+    // @ts-expect-error Canonical Header tabs require a Stack Body.
+    const nonStack: PhiCmsPresetDialogInput = { ...common, headerTabs, body: { typeKey: "content" } };
+    // @ts-expect-error Canonical Header tabs require an explicit Body.
+    const noBody: PhiCmsPresetDialogInput = { ...common, headerTabs };
+    for (const input of [both, nonStack, noBody]) expect(() => nodes.dialog(input)).toThrow(/headerTabs/);
+    expect(() => nodes.dialog({ ...common, config: { headerTabs: {} } })).toThrow(/helper option/);
+  });
+  it.each(["header", "tabs", "stack", "outside", "routes", "scope", "label", "options", "stacked", "extra-route", "header-size", "header-body-alias"])("refuses an invalid %s binding or topology", (failure) => {
+    const { tree, tabs, dialog } = build();
+    if (failure === "extra-route") {
+      const routes = tabs.config.signalRoutes as { emits: unknown[] };
+      routes.emits.push(routes.emits[0]);
+    }
+    if (failure === "header-size") dialog.layouts.find((node) => node.id === ids.header)!.config.size = { width: "fit-content" };
+    if (failure === "header-body-alias") dialog.overlay.headerLayoutNodeId = ids.body;
+    if (failure === "header") dialog.overlay.headerLayoutNodeId = ids.wrapper;
+    if (failure === "tabs") dialog.overlay.config.headerTabs = { tabsWidgetId: ids.form, stackLayoutNodeId: ids.body, label: "Sections" };
+    if (failure === "stack") dialog.overlay.config.headerTabs = { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.header, label: "Sections" };
+    if (failure === "outside") tabs.parentLayoutNodeId = ids.body;
+    if (failure === "routes") tabs.config.signalRoutes = {};
+    if (failure === "scope") {
+      const routes = tabs.config.signalRoutes as { listens: Array<{ scope: string }> };
+      routes.listens[0]!.scope = "area";
+    }
+    if (failure === "label") dialog.overlay.config.headerTabs = { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: "" };
+    if (failure === "options") tabs.config.options = [{ value: "0", label: "Invented" }];
+    if (failure === "stacked") dialog.layouts.find((node) => node.id === ids.body)!.config.slotDisplay = "stacked";
+    expect(checkPhiPresetTreeContract(tree).some((finding) => finding.message.includes("headerTabs"))).toBe(true);
   });
 });

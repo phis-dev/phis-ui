@@ -1698,7 +1698,22 @@ dialogs is said in its input, never by assembling the nodes yourself:
   `body.config`).
 - `body.variant: "bleed"` -- a body whose content runs to its edges, an image to crop or a canvas: the same
   ground, no inset, and its content draws no corner.
-- `headerLayoutNodeId` -- a Header Layout of your own, built beside the dialog.
+- `headerTabs: { layoutNodeId, widgetId, label, scope }` -- the canonical tab Header for a
+  `body.typeKey: "stack"`. `label` is the translated accessible navigation name. The helper supplies
+  the Header Layout, Tab-bar Widget and Stack signal routes; place the returned Layouts and Widgets
+  as usual. Slot metadata supplies tab captions and order. The title stays left; tabs are centered
+  across the Header and move to a second row when they would overlap the title or close button.
+- `headerLayoutNodeId` -- a Header Layout of your own, built beside the dialog; mutually exclusive
+  with `headerTabs`.
+
+```ts
+const dialog = nodes.dialog({
+  id: ids.dialog, bodyLayoutNodeId: ids.body, sortOrder: 0, label: labels.dialog,
+  config: { title: labels.dialog },
+  headerTabs: { layoutNodeId: ids.header, widgetId: ids.tabs, label: labels.tabs, scope: "page" },
+  body: { typeKey: "stack", config: { defaultActiveSlotKey: "slot_0" } },
+});
+```
 - `commands.footerLabel` -- the footer Layout's label, `<label> footer` where it is not given; `commands.flags`
   the toolbar's.
 - `config.size: null` -- no width of its own, for an editor whose Modal's `controlSize` decides it.

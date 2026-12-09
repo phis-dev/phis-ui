@@ -1,3 +1,4 @@
+import { checkDialogHeaderTabs } from "./dialog-header-tabs";
 import type { PhiFormDescriptor } from "@phis/contracts/forms";
 
 import { buildPhiBasePageLayoutNode, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../components/regions/presets/phi-base-page-layout";
@@ -128,6 +129,7 @@ export function checkPhiPresetTreeContract(
   const layoutsById = new Map(tree.layoutNodes.map((node) => [node.id, node]));
   checkBasePageLayoutNode(tree, layoutsById, report);
   for (const overlay of tree.overlays) {
+    for (const message of checkDialogHeaderTabs(tree, overlay)) report(overlay.id, message);
     if (!layoutIds.has(overlay.bodyLayoutNodeId)) {
       report(overlay.id, `Preset Overlay "${overlay.id}" has unresolved Body root "${overlay.bodyLayoutNodeId}".`);
     }
