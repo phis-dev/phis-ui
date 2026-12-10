@@ -54,6 +54,8 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     pricePeriod: readString(value.pricePeriod),
     priceYearly: readString(value.priceYearly),
     pricePeriodYearly: readString(value.pricePeriodYearly),
+    priceDescription: readString(value.priceDescription),
+    priceDescriptionYearly: readString(value.priceDescriptionYearly),
     features: readString(value.features),
     billingPeriod: readPhiCardBillingPeriod(value.billingPeriod),
   };

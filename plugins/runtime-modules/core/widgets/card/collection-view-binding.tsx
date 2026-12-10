@@ -109,6 +109,8 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
     pricePeriod: readPath(item, card?.pricePeriod),
     priceYearly: readPath(item, card?.priceYearly),
     pricePeriodYearly: readPath(item, card?.pricePeriodYearly),
+    priceDescription: readPath(item, card?.priceDescription),
+    priceDescriptionYearly: readPath(item, card?.priceDescriptionYearly),
   };
   /*
    * Two pictures with two jobs, and the fallbacks say which is which. A cover opens the card and takes

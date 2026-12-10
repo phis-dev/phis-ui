@@ -470,6 +470,9 @@ export type PhiCmsCollectionCardPresentation = {
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** The small line under the price, monthly and yearly; the yearly one falls back to the monthly one. */
+  priceDescription?: string;
+  priceDescriptionYearly?: string;
   /** A field holding the plan's features, each `{ text, state? }` (`PhiBulletListEntry`). */
   features?: string;
   /** Which price every plan card of the View shows. Not a path: the View's own choice. */

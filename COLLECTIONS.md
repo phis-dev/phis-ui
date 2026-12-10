@@ -122,6 +122,8 @@ highlight                           path to a field whose truth highlights the c
 badge                               path to the words on the card's band
 price, pricePeriod                  paths to a `plan` card's monthly price and its period
 priceYearly, pricePeriodYearly      paths to its yearly price and period
+priceDescription                    path to the small line under the price
+priceDescriptionYearly              path to that line for the yearly price; falls back to priceDescription
 features                            path to a list of `{ text, state? }` entries (`PhiBulletListEntry`)
 billingPeriod                       monthly | yearly, which price every plan card shows (not a path)
 variant                             default | compact | featured
