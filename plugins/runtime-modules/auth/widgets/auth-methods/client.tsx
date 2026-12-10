@@ -74,6 +74,22 @@ export function PhiAuthMethodsWidgetClient({
   const listenRoutes = useMemo(() => signalRoutes?.listens ?? [], [signalRoutes?.listens]);
   const webAuthn = usePhiWebAuthnSupported();
   const passkeyOffered = passkey !== null && webAuthn;
+  /*
+   * Whether the browser suggests passkeys in the email field itself (Conditional UI). Where it does, the
+   * suggestion is the way in and a button beside it only confused (owner, 2026-12-10); the button stands
+   * where the browser cannot suggest -- and until that is known, nothing, so it does not flash.
+   */
+  const [passkeyAutofill, setPasskeyAutofill] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!passkeyOffered) return undefined;
+    let current = true;
+    void import("../../webauthn")
+      .then(({ isPhiPasskeyAutofillAvailable }) => isPhiPasskeyAutofillAvailable())
+      .catch(() => false)
+      .then((available) => { if (current) setPasskeyAutofill(available); });
+    return () => { current = false; };
+  }, [passkeyOffered]);
+  const passkeyButton = passkeyOffered && passkeyAutofill === false;
   const next = normalizeLoginRedirectTarget(page.query.next) ?? page.path;
 
   /*
@@ -219,8 +235,8 @@ export function PhiAuthMethodsWidgetClient({
   return (
     <PhiFlexControl vertical gap={PHI_SPACE.sm} style={{ width: "100%", minWidth: 0 }}>
       {error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
-      {withSeparator ? <PhiDividerControl plain>{labels.separator}</PhiDividerControl> : null}
-      {passkeyOffered && passkey ? (
+      {withSeparator && (passkeyButton || methods.length > 0) ? <PhiDividerControl plain>{labels.separator}</PhiDividerControl> : null}
+      {passkeyButton && passkey ? (
         <PhiButtonControl
           key={passkey.methodKey}
           block
