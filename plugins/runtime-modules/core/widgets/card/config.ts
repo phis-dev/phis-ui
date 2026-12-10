@@ -83,6 +83,9 @@ export type PhiCmsCardWidgetConfig = PhiCmsWidgetConfigBase & PhiCardImageSource
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** A small line under a `plan`'s price, a sentence and so translated; the yearly one falls back to it. */
+  priceDescription?: string;
+  priceDescriptionYearly?: string;
   /** Which of the two prices a `plan` shows until the page sends another. Absent is `monthly`. */
   billingPeriod?: PhiCardBillingPeriod;
   /** What a `plan` includes and what it does not, each entry with its state. */
@@ -171,6 +174,8 @@ function parsePhiCmsCardWidgetConfig(config: Record<string, unknown>): PhiCmsCar
     pricePeriod: readString(config.pricePeriod),
     priceYearly: readString(config.priceYearly),
     pricePeriodYearly: readString(config.pricePeriodYearly),
+    priceDescription: readString(config.priceDescription),
+    priceDescriptionYearly: readString(config.priceDescriptionYearly),
     billingPeriod: readPhiCardBillingPeriod(config.billingPeriod),
     features: config.features === undefined ? undefined : readPhiBulletListEntries(config.features),
     featureList: readPhiBulletListStyle(config.featureList),
@@ -242,6 +247,8 @@ export const PHI_CARD_WIDGET_DEFINITION = {
     { key: "badge", register: "label" },
     { key: "pricePeriod", register: "label" },
     { key: "pricePeriodYearly", register: "label" },
+    { key: "priceDescription", register: "message" },
+    { key: "priceDescriptionYearly", register: "message" },
     { key: "alt", register: "label" },
     { key: "features", item: "text", values: "values", register: "message" },
   ],

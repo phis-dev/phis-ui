@@ -42,7 +42,7 @@ export const PHI_CARD_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsCardWidgetCo
       config.actionEnabled ? config.actionLabel : undefined,
       ...(plan ? (config.features ?? []).map((entry) => entry.text) : []),
       config.value,
-      ...(plan ? [config.price, config.priceYearly] : []),
+      ...(plan ? [config.price, config.priceYearly, config.priceDescription, config.priceDescriptionYearly] : []),
     ].filter((text): text is string => typeof text === "string" && text.trim().length > 0);
   },
   /*

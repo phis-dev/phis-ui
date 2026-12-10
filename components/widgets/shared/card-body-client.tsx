@@ -79,6 +79,9 @@ export type PhiCardWidgetClientLabels = {
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** The small line under the price, in words: other currencies, `plus VAT`, `billed annually`. */
+  priceDescription?: string;
+  priceDescriptionYearly?: string;
 };
 
 /**
@@ -537,6 +540,12 @@ export function PhiCardWidgetClient({
   const showsYearly = yearly && (renderText != null || Boolean(labels.priceYearly));
   const priceText = body === "plan" ? textOf(showsYearly ? "priceYearly" : "price") : null;
   const periodText = body === "plan" ? textOf(showsYearly ? "pricePeriodYearly" : "pricePeriod") : null;
+  /* The yearly line where it states one, the monthly one where it does not; an editor is asked for the shown period's own. */
+  const descriptionText = body === "plan"
+    ? showsYearly
+      ? renderText != null ? textOf("priceDescriptionYearly") : labels.priceDescriptionYearly || labels.priceDescription || null
+      : textOf("priceDescription")
+    : null;
   const plan = body === "plan" ? (
     <div style={{ display: "grid", gap, justifySelf: "stretch", justifyItems, minWidth: 0 }}>
       {priceText != null || periodText != null ? (
@@ -559,6 +568,14 @@ export function PhiCardWidgetClient({
           {periodText != null ? (
             <span style={{ color: PHI_COLOR.textSecondary, ...slotWidth }}>{periodText}</span>
           ) : null}
+        </div>
+      ) : null}
+      {descriptionText != null ? (
+        <div
+          className="phi-card__price-description"
+          style={{ fontSize: token.fontSizeSM, lineHeight: token.lineHeightSM, color: PHI_COLOR.textSecondary, ...slotWidth }}
+        >
+          {descriptionText}
         </div>
       ) : null}
       {list != null ? <div style={{ justifySelf: "stretch", minWidth: 0, textAlign: "start" }}>{list}</div> : null}

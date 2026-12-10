@@ -38,3 +38,19 @@ describe("card icon", () => {
     expect(parse({ iconFramed: "no" }).iconFramed).toBeUndefined();
   });
 });
+
+describe("card plan price description", () => {
+  it("reads the line under the price and its yearly twin, and states nothing otherwise", () => {
+    const parsed = parse({ body: "plan", priceDescription: "plus VAT", priceDescriptionYearly: "billed annually" });
+    expect(parsed.priceDescription).toBe("plus VAT");
+    expect(parsed.priceDescriptionYearly).toBe("billed annually");
+    expect(parse({}).priceDescription).toBeUndefined();
+    expect(parse({ priceDescription: 5 }).priceDescription).toBeUndefined();
+  });
+
+  it("names both lines for translation as messages", () => {
+    const keys = PHI_CARD_WIDGET_DEFINITION.configTexts?.map((entry) => `${entry.key}:${entry.register}`) ?? [];
+    expect(keys).toContain("priceDescription:message");
+    expect(keys).toContain("priceDescriptionYearly:message");
+  });
+});

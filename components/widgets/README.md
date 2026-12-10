@@ -483,7 +483,10 @@ record's source text instead of its localized version.
   `sourceUrl`, shown plainly with a placeholder.
 - A `plan` body is an offer: a price and its period (`price`, `pricePeriod`) and a yearly pair
   (`priceYearly`, `pricePeriodYearly`) over the plan's `features`, a list whose entries carry a state, set
-  by `featureList`. `billingPeriod` (`monthly` default, `yearly`) picks the price shown; a card without a
+  by `featureList`. An optional small line under the price (`priceDescription`, `priceDescriptionYearly`;
+  `sm`, secondary colour) carries what belongs to the price: other currencies, `plus VAT`, `billed annually`.
+  It is a sentence and is translated; without a value there is no line and no gap, and the yearly line
+  falls back to the monthly one. `billingPeriod` (`monthly` default, `yearly`) picks the price shown; a card without a
   yearly price keeps the monthly one. Its button stands at the foot like every card's; the recommended plan is the `highlight`ed card. Prices are never
   translated, periods and features are. The card listens on `price`, `pricePeriod`, `priceYearly`,
   `pricePeriodYearly` and `billingPeriod`, so a Controller can set a price by the reader's country and a

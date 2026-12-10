@@ -30,6 +30,8 @@ export type PhiCardWidgetLabels = {
   badge?: string;
   pricePeriod?: string;
   pricePeriodYearly?: string;
+  priceDescription?: string;
+  priceDescriptionYearly?: string;
 };
 
 export type PhiCardWidgetProps = PhiServerBlockBaseProps<
@@ -84,6 +86,8 @@ export async function PhiCardWidget({
     ["badge", labels.badge ?? config?.badge],
     ["pricePeriod", plan ? labels.pricePeriod ?? config?.pricePeriod : undefined],
     ["pricePeriodYearly", plan ? labels.pricePeriodYearly ?? config?.pricePeriodYearly : undefined],
+    ["priceDescription", plan ? labels.priceDescription ?? config?.priceDescription : undefined],
+    ["priceDescriptionYearly", plan ? labels.priceDescriptionYearly ?? config?.priceDescriptionYearly : undefined],
     ["alt", alt],
   ]);
   const translatedFeatures = plan ? (config?.features ?? []).filter((entry) => Boolean(entry.text)) : [];
@@ -193,6 +197,8 @@ export async function PhiCardWidget({
           pricePeriod: translatedByKey.get("pricePeriod"),
           priceYearly: plan ? config?.priceYearly : undefined,
           pricePeriodYearly: translatedByKey.get("pricePeriodYearly"),
+          priceDescription: translatedByKey.get("priceDescription"),
+          priceDescriptionYearly: translatedByKey.get("priceDescriptionYearly"),
         },
         config: clientConfig,
         ...(featureList ? { listContent: featureList } : {}),
