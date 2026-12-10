@@ -67,10 +67,12 @@ export function PhiSliderControl(props: PhiSliderControlProps) {
     readOnly,
     style,
   } = props;
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  // A handle takes the Form field's name and messages; `aria-required` is not a slider's.
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const shared = {
     "aria-label": ariaLabel,
     ariaLabelledByForHandle: labelledBy,
+    ariaDescribedByForHandle: fieldAria["aria-describedby"],
     min,
     max,
     step,

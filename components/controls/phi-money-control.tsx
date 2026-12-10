@@ -71,7 +71,12 @@ export function PhiMoneyControl({
   onChange,
   onBlur,
 }: PhiMoneyControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label);
+  /*
+   * The words beside it win over `ariaLabel`, as they always have here; a money input with neither stands
+   * in a Form field and is named by its label.
+   */
+  const { labelId, labelledBy: namedBy, fieldAria } = usePhiControlLabel(label);
+  const labelledBy = labelId ?? (ariaLabel ? undefined : namedBy);
   const exponent = readPhiCurrencyExponent(currency);
   if (exponent === undefined) {
     throw new Error(`PhiMoneyControl: "${currency}" is not an ISO 4217 currency a payment accepts.`);
@@ -83,6 +88,7 @@ export function PhiMoneyControl({
       id={id}
       aria-label={labelledBy ? undefined : ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       stringMode
       value={value == null ? null : phisMinorToMajorAmount(value, exponent)}
       min={phisMinorToMajorAmount(min ?? "0", exponent)}

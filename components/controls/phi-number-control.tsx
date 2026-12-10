@@ -59,12 +59,13 @@ export function PhiNumberControl({
   onBlur,
   onKeyDown,
 }: PhiNumberControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const control = (
     <InputNumber
       id={id}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       value={value}
       prefix={prefix}
       placeholder={placeholder}

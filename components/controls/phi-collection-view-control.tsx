@@ -6,6 +6,7 @@ import type { PhiControlSize } from "../../types/control";
 import { PHI_VISUAL_ANCHOR_PART_ATTRIBUTE } from "../../types/visual-anchors";
 import { usePhiConfig } from "../root/phi-config-provider";
 import { PhiCollectionHeaderControl } from "./phi-collection-header-control";
+import { PhiFormFieldAriaProvider, usePhiFormFieldGroupAria } from "./phi-labeled-control";
 import { PhiCollectionLayoutControl } from "./phi-collection-layout-control";
 import { PhiPaginationControl } from "./phi-pagination-control";
 import { PhiSkeletonControl } from "./phi-skeleton-control";
@@ -54,6 +55,8 @@ export function PhiCollectionViewControl({
   pagination,
 }: PhiCollectionViewControlProps) {
   const { token } = usePhiConfig();
+  // A Collection that is a Form field's value -- a list of pictures -- is that field's group, named by its label.
+  const fieldGroup = usePhiFormFieldGroupAria();
   const resolvedGap = gap ?? token.paddingSM;
   /*
    * Reordering offered around this Collection (`PhiCollectionReorderContext`, the `collection-view`
@@ -73,7 +76,8 @@ export function PhiCollectionViewControl({
     />
   );
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: token.paddingSM, width: "100%", minWidth: 0 }}>
+    <div {...fieldGroup} style={{ display: "flex", flexDirection: "column", gap: token.paddingSM, width: "100%", minWidth: 0 }}>
+      <PhiFormFieldAriaProvider value={null}>
       <PhiCollectionHeaderControl title={title} description={description} filters={filters} toolbar={toolbar} />
       {panel}
       {diagnostics}
@@ -107,6 +111,7 @@ export function PhiCollectionViewControl({
           />
         </div>
       ) : null}
+      </PhiFormFieldAriaProvider>
     </div>
   );
 }

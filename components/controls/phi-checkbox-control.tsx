@@ -5,6 +5,7 @@ import { Checkbox } from "antd";
 
 import type { PhiControlSize } from "../../types/control";
 import { usePhiConfig } from "../root/phi-config-provider";
+import { phiFormFieldAriaAttributes, usePhiFormFieldAria } from "./phi-labeled-control";
 
 export type PhiCheckboxControlProps = {
   checked?: boolean;
@@ -34,8 +35,13 @@ export function PhiCheckboxControl({
   onChange,
 }: PhiCheckboxControlProps) {
   const { token } = usePhiConfig();
+  // In a Form field: named by the field's label where the box has no sentence of its own.
+  const field = usePhiFormFieldAria();
+  const labelledBy = label == null || label === "" ? field?.labelledBy : undefined;
   return (
     <Checkbox
+      aria-labelledby={labelledBy}
+      {...phiFormFieldAriaAttributes(field)}
       checked={checked}
       disabled={disabled || readOnly || !onChange}
       indeterminate={indeterminate}

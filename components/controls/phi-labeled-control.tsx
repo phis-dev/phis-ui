@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 
 import { usePhiConfig } from "../root/phi-config-provider";
 import { PhiDescriptionHint } from "./phi-description-tooltip-icon";
@@ -27,10 +27,84 @@ import { PhiHoverText } from "./phi-hover-text";
  */
 export function usePhiControlLabel(label: ReactNode, ariaLabel?: string) {
   const id = useId();
+  const field = useContext(PhiFormFieldAriaContext);
   const hasLabel = label != null && label !== "";
   return {
     labelId: hasLabel ? id : undefined,
-    labelledBy: hasLabel && !ariaLabel ? id : undefined,
+    /*
+     * A Control with no words of its own that stands in a Form field is named by the field's label, which
+     * the Form draws in its own grid cell (`PhiFormFieldAriaProvider`).
+     */
+    labelledBy: ariaLabel ? undefined : hasLabel ? id : field?.labelledBy,
+    /** What the Form says about the field this Control stands in; empty outside a Form field. */
+    fieldAria: phiFormFieldAriaAttributes(field),
+  };
+}
+
+/**
+ * What a Form says about one field, for the Controls that draw it (FORMS.md, "Accessibility").
+ *
+ * Ant Design's `Form.Item` hands its child `aria-describedby`, `aria-invalid` and `aria-required`, and
+ * the Form draws the field's label in a grid cell of its own. The child is the Form's field wrapper,
+ * not the input: a field Provider draws Phi Controls, and the element that takes focus is several
+ * components further down. So the wrapper provides them here, and the Controls a field draws put them
+ * on the element a screen reader lands on -- the input, the radio group, the switch. A Control with a
+ * label or `ariaLabel` of its own keeps its name and still carries the rest.
+ */
+export type PhiFormFieldAria = {
+  /** The id of the field's label text, where the Form draws one (hidden where the field draws its own heading). */
+  labelledBy?: string;
+  /** The ids of the field's description and of its messages, space separated. */
+  describedBy?: string;
+  invalid: boolean;
+  required: boolean;
+};
+
+export type PhiFormFieldAriaAttributes = {
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  "aria-required"?: true;
+};
+
+const PhiFormFieldAriaContext = createContext<PhiFormFieldAria | null>(null);
+
+/**
+ * Hands a field's ARIA state to the Controls below it. `value={null}` ends it, for what a field draws
+ * besides its own input -- the rows of a list, a picker's dialog, the parts of an address that are named
+ * and checked one by one -- so none of them is named or marked as the field.
+ */
+export function PhiFormFieldAriaProvider({ value, children }: { value: PhiFormFieldAria | null; children: ReactNode }) {
+  return <PhiFormFieldAriaContext.Provider value={value}>{children}</PhiFormFieldAriaContext.Provider>;
+}
+
+export function usePhiFormFieldAria() {
+  return useContext(PhiFormFieldAriaContext);
+}
+
+/** The attributes of the field's input; `required: false` for a role that cannot carry `aria-required`. */
+export function phiFormFieldAriaAttributes(
+  field: PhiFormFieldAria | null,
+  { required = true }: { required?: boolean } = {},
+): PhiFormFieldAriaAttributes {
+  if (!field) return {};
+  return {
+    ...(field.describedBy ? { "aria-describedby": field.describedBy } : {}),
+    ...(field.invalid ? { "aria-invalid": true as const } : {}),
+    ...(required && field.required ? { "aria-required": true as const } : {}),
+  };
+}
+
+/**
+ * A field whose value is a group of things -- rows, files, pictures -- rather than one input: the group
+ * is named by the field's label and carries its messages. Empty outside a Form field.
+ */
+export function usePhiFormFieldGroupAria(): { role?: "group"; "aria-labelledby"?: string } & PhiFormFieldAriaAttributes {
+  const field = useContext(PhiFormFieldAriaContext);
+  if (!field) return {};
+  return {
+    role: "group",
+    ...(field.labelledBy ? { "aria-labelledby": field.labelledBy } : {}),
+    ...phiFormFieldAriaAttributes(field, { required: false }),
   };
 }
 

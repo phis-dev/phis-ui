@@ -6,6 +6,7 @@ import type { PhiControlSize } from "../../types/control";
 import { readPhiLengthValue, type PhiCssLength } from "../../types/length";
 import type { PhiRenderableBlockSize } from "../../types/renderable-block";
 import { PhiLengthControl } from "./phi-length-control";
+import { PhiFormFieldAriaProvider, phiFormFieldAriaAttributes, usePhiFormFieldAria } from "./phi-labeled-control";
 import { PHI_SPACE } from "../../theme/antd-css-var-contract";
 
 export type PhiDimensionControlProps = {
@@ -52,10 +53,17 @@ export function PhiDimensionControl({
   getPopupContainer,
 }: PhiDimensionControlProps) {
   const currentSize = value ?? null;
+  /*
+   * In a Form field the pair is the field: the group is named by its label and carries its messages, and
+   * the two halves below keep the names their placeholders give them rather than the field's.
+   */
+  const field = usePhiFormFieldAria();
   return (
     <div
       role="group"
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : field?.labelledBy}
+      {...phiFormFieldAriaAttributes(field, { required: false })}
       style={{
         display: "grid",
         gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -70,6 +78,7 @@ export function PhiDimensionControl({
         ...style,
       }}
     >
+      <PhiFormFieldAriaProvider value={null}>
       <PhiLengthControl
         value={readPhiLengthValue(currentSize?.width)}
         min={0}
@@ -90,6 +99,7 @@ export function PhiDimensionControl({
         getPopupContainer={getPopupContainer}
         onChange={onChange ? (nextValue) => onChange(resolveNextSize(currentSize ?? undefined, "height", nextValue)) : undefined}
       />
+      </PhiFormFieldAriaProvider>
     </div>
   );
 }

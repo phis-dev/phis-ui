@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from "r
 
 import { PhiButtonControl } from "../../../components/controls/phi-button-control";
 import { PhiFlexControl } from "../../../components/controls/phi-flex-control";
+import { PhiFormFieldAriaProvider, usePhiFormFieldGroupAria } from "../../../components/controls/phi-labeled-control";
 import { PhiMediaAssetTileControl } from "../../../components/controls/phi-media-asset-tile-control";
 import { PHI_FORM_UPLOAD_LABEL_KEYS } from "../../../components/forms/upload-field-keys";
 import { PhiMediaPickerControl } from "../../../components/controls/phi-media-picker-control";
@@ -89,6 +90,8 @@ export const PhiMediaAssetFormControl: ComponentType<PhiFormFieldProviderProps> 
   size,
   getPopupContainer,
 }) => {
+  // The picture and its buttons are one group, named by the field's label; the picker's dialog is not the field.
+  const group = usePhiFormFieldGroupAria();
   const config = useMemo(() => readPhiMediaAssetFieldConfig(field.config), [field.config]);
   const assetId = readPhiMediaAssetFieldValue(value);
   const asset = usePhiAuthoringAssetDetails(assetId);
@@ -190,7 +193,8 @@ export const PhiMediaAssetFormControl: ComponentType<PhiFormFieldProviderProps> 
   const locked = disabled || readOnly;
 
   return (
-    <PhiFlexControl vertical gap="small">
+    <PhiFlexControl vertical gap="small" {...group}>
+      <PhiFormFieldAriaProvider value={null}>
       {assetId == null ? null : (
         <PhiFlexControl align="center" gap="small">
           {asset ? (
@@ -224,6 +228,7 @@ export const PhiMediaAssetFormControl: ComponentType<PhiFormFieldProviderProps> 
           )}
         </PhiFlexControl>
       )}
+      </PhiFormFieldAriaProvider>
     </PhiFlexControl>
   );
 };

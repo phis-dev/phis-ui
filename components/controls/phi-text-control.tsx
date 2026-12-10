@@ -16,7 +16,7 @@ import {
   type PhiTextControlTextAreaRef,
   type PhiTextInputType,
 } from "./phi-text-types";
-import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
+import { PhiLabeledControl, usePhiControlLabel, type PhiFormFieldAriaAttributes } from "./phi-labeled-control";
 import { PhiTextControlAdapter } from "./phi-text-control-lazy";
 
 export type PhiTextControlPresentation = "input" | "password" | "textarea" | "hidden";
@@ -89,6 +89,7 @@ function PhiTextControlPlaceholder({
   placeholder,
   ariaLabel,
   labelledBy,
+  fieldAria,
   rows,
   size,
   variant = "outlined",
@@ -96,6 +97,7 @@ function PhiTextControlPlaceholder({
   style,
 }: Pick<PhiTextControlProps, "id" | "name" | "value" | "inputType" | "presentation" | "placeholder" | "ariaLabel" | "rows" | "size" | "variant" | "disabled" | "style"> & {
   labelledBy?: string;
+  fieldAria?: PhiFormFieldAriaAttributes;
 }) {
   if (presentation === "hidden") {
     return <input type="hidden" id={id} name={name} value={value ?? ""} readOnly />;
@@ -109,6 +111,7 @@ function PhiTextControlPlaceholder({
     placeholder,
     "aria-label": ariaLabel,
     "aria-labelledby": labelledBy,
+    ...fieldAria,
     "aria-busy": true,
     disabled,
     readOnly: true,
@@ -120,7 +123,7 @@ function PhiTextControlPlaceholder({
 }
 
 export function PhiTextControl({ label, description, ...field }: PhiTextControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, field.ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, field.ariaLabel);
   if (field.presentation === "hidden") {
     return (
       <Suspense fallback={<PhiTextControlPlaceholder {...field} />}>
@@ -130,8 +133,8 @@ export function PhiTextControl({ label, description, ...field }: PhiTextControlP
   }
   return (
     <PhiLabeledControl label={label} labelId={labelId} description={description} fill={field.style?.width === "100%"}>
-      <Suspense fallback={<PhiTextControlPlaceholder {...field} labelledBy={labelledBy} />}>
-        <PhiTextControlAdapter {...field} labelledBy={labelledBy} />
+      <Suspense fallback={<PhiTextControlPlaceholder {...field} labelledBy={labelledBy} fieldAria={fieldAria} />}>
+        <PhiTextControlAdapter {...field} labelledBy={labelledBy} fieldAria={fieldAria} />
       </Suspense>
     </PhiLabeledControl>
   );

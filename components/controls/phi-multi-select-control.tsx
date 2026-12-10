@@ -61,7 +61,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
   onBlur,
   onChange,
 }: PhiMultiSelectControlProps<TValue>) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   // Options that name a group are listed under its heading, as the Select lists them.
   const selectOptions = useMemo(
     () => groupPhiSelectOptions(options.map((option) => ({
@@ -79,6 +79,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
       id={id}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       mode={allowCustom ? "tags" : "multiple"}
       allowClear={allowClear}
       value={[...(value ?? [])]}

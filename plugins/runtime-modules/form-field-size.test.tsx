@@ -14,6 +14,7 @@ import { createPhiPageReference } from "../../types/references";
 import { PhiButtonControl } from "../../components/controls/phi-button-control";
 import { PhiTextControl } from "../../components/controls/phi-text-control";
 import { PhiFormControl } from "../../components/controls/phi-form-control";
+import { PhiFormFieldAriaProvider } from "../../components/controls/phi-labeled-control";
 import { PHI_FORM_FIELD_PROVIDER_KEYS } from "../../components/forms/form-provider-contract";
 import type { PhiFormFieldProviderProps, PhiFormProviderRegistry, PhiFormSize } from "../../components/forms/form-provider-registry";
 import { PHI_AUTH_FORM_PROVIDER_REGISTRY } from "./auth/form-provider-registry";
@@ -414,5 +415,68 @@ describe("every field mounts its floating layers in the Form's popup container",
     const list = await openFormSelect();
     expect(list.closest(".phi-form-descriptor")).toBeNull();
     expect(document.body.contains(list)).toBe(true);
+  });
+});
+
+/*
+ * What a Form says about a field reaches the element a screen reader lands on (FORMS.md, "Accessibility").
+ * The Form draws the label in a cell of its own and Ant Design's Form Item hands the field its messages'
+ * id, `aria-invalid` and `aria-required`; the field Provider draws Phi Controls, and those put them on the
+ * input, the radio group, the switch (`PhiFormFieldAriaProvider`). So every field of every registered field
+ * type is rendered inside one, and its markup is held to two things:
+ *
+ * 1. something in it is named by the field's label (`aria-labelledby`), unless it is listed in
+ *    `NAMED_OTHERWISE` with what names it;
+ * 2. something in it is described by the field's description and messages (`aria-describedby`), unless it
+ *    is listed in `NOT_DESCRIBED` with the reason.
+ *
+ * A slider, a segmented choice, a flag list and a date were the fields without a name (audit 2026-12-09).
+ */
+const NAMED_OTHERWISE: Readonly<Record<string, string>> = {
+  [PHI_FORM_FIELD_PROVIDER_KEYS.checkbox]: "its own sentence, the controlLabel",
+  [PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.termsConsent]: "its own sentence",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.otp]: "aria-label, the field's label on the cells' group",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.dimension]: "aria-label, the field's label on the pair's group",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "aria-label, the field's label on the swatch",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part's own label (PhiFormFieldPart)",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "nothing: it shows a value and takes no input",
+};
+
+const NOT_DESCRIBED: Readonly<Record<string, string>> = {
+  [PHI_FORM_FIELD_PROVIDER_KEYS.date]: "the calendar adapter contract has no field for it (PhiCalendarAdapterDatePickerProps)",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.datetime]: "the calendar adapter contract has no field for it (PhiCalendarAdapterDatePickerProps)",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the swatch is the colour picker's own trigger",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part says what is wrong with it under itself",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "it shows a value and takes no input",
+};
+
+describe("every field is named and described by its Form field", () => {
+  const aria = { labelledBy: "field-label", describedBy: "field-help", invalid: true, required: true };
+
+  it("knows every field it lists", () => {
+    const keys = new Set(FIELDS.map((provider) => provider.key as string));
+    for (const key of [...Object.keys(NAMED_OTHERWISE), ...Object.keys(NOT_DESCRIBED)]) expect(keys.has(key)).toBe(true);
+  });
+
+  it.each(FIELDS.map((provider) => [provider.key, provider] as const))("%s", async (key, provider) => {
+    const fixture = FIXTURES[provider.key] ?? {};
+    const html = await render(
+      <PhiFormFieldAriaProvider value={aria}>
+        {createElement(provider.Control, {
+          options: OPTIONS,
+          value: "value",
+          onChange: () => undefined,
+          formContext: { getValues: () => ({}), setValues: () => undefined, holdSubmit: () => undefined },
+          ...fixture,
+          field: { key: "field", fieldProviderKey: provider.key, ...(fixture.field ?? {}) } as PhiFormFieldProviderProps["field"],
+          label: "Field",
+          size: "medium",
+        })}
+      </PhiFormFieldAriaProvider>,
+    );
+    expect(html.includes('aria-labelledby="field-label"'), `named by the field's label (or listed in NAMED_OTHERWISE)`)
+      .toBe(!(key in NAMED_OTHERWISE));
+    expect(html.includes('aria-describedby="field-help"'), `described by the field (or listed in NOT_DESCRIBED)`)
+      .toBe(!(key in NOT_DESCRIBED));
   });
 });

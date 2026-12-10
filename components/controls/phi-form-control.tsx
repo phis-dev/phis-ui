@@ -11,10 +11,13 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactElement,
+  type ReactNode,
 } from "react";
 import {
   Form,
   theme as antdTheme,
+  type FormItemProps,
   type FormProps,
   type FormInstance,
 } from "antd";
@@ -42,6 +45,7 @@ import {
 } from "../forms/form-provider-registry";
 import { PhiAlertControl } from "./phi-alert-control";
 import { PhiDescriptionHint } from "./phi-description-tooltip-icon";
+import { PhiFormFieldAriaProvider } from "./phi-labeled-control";
 import {
   PHI_FORM_FIELD_PROVIDER_KEYS,
   PHI_FORM_FIELD_UNAVAILABLE_DEFAULT_LABEL,
@@ -141,6 +145,99 @@ function resolvePhiFormFieldDomId(formDomName: string, fieldKey: string) {
   return `${formDomName}_${fieldKey}`;
 }
 
+/*
+ * The fields whose Control puts the id the Form hands it on an element a `<label for>` can point at -- an
+ * input, a select's search box, a switch's button. Every other field is named through `aria-labelledby`
+ * alone (`PhiFormFieldAriaProvider`): a `for` aimed at a radio group, a slider handle, a date picker
+ * whose adapter takes no id, or at nothing at all names nothing, and clicking such a label did nothing
+ * either. A field type of another Module is named the same way, since the Form cannot know where its
+ * Control puts the id.
+ */
+const PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
+  PHI_FORM_FIELD_PROVIDER_KEYS.text,
+  PHI_FORM_FIELD_PROVIDER_KEYS.email,
+  PHI_FORM_FIELD_PROVIDER_KEYS.password,
+  PHI_FORM_FIELD_PROVIDER_KEYS.textarea,
+  PHI_FORM_FIELD_PROVIDER_KEYS.url,
+  PHI_FORM_FIELD_PROVIDER_KEYS.tel,
+  PHI_FORM_FIELD_PROVIDER_KEYS.number,
+  PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
+  PHI_FORM_FIELD_PROVIDER_KEYS.money,
+  PHI_FORM_FIELD_PROVIDER_KEYS.select,
+  PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
+  PHI_FORM_FIELD_PROVIDER_KEYS.country,
+  PHI_FORM_FIELD_PROVIDER_KEYS.switch,
+  PHI_FORM_FIELD_PROVIDER_KEYS.time,
+  PHI_FORM_FIELD_PROVIDER_KEYS.address,
+]);
+
+/** What a field's messages are drawn as: one alert, so a sentence that appears is read out where it appears. */
+function PhiFormFieldErrors({ errors }: { errors: readonly ReactNode[] }) {
+  return (
+    <div role="alert">
+      {errors.map((error, index) => <div key={index}>{error}</div>)}
+    </div>
+  );
+}
+
+function samePhiFormFieldErrors(left: readonly ReactNode[], right: readonly ReactNode[]) {
+  return left.length === right.length && left.every((error, index) => Object.is(error, right[index]));
+}
+
+/*
+ * A Form Item whose messages are an alert.
+ *
+ * Ant Design draws a field's messages without a role, so a sentence that appeared after a blur or a
+ * refused submit was only found by somebody who went looking for it. They are drawn here instead, as the
+ * Item's `help`, which keeps Ant Design's place, look and ids (`<id>_help`, the `aria-describedby` it
+ * hands the field). The field inside reports them, because only it is told what they are
+ * (`Form.Item.useStatus`) -- whether a rule refused the value or a held submit wrote them (`setFields`).
+ */
+function PhiFormFieldItem({
+  children,
+  ...itemProps
+}: Omit<FormItemProps, "children" | "help"> & {
+  children: (reportErrors: (errors: readonly ReactNode[]) => void) => ReactElement;
+}) {
+  const [errors, setErrors] = useState<readonly ReactNode[]>([]);
+  const reportErrors = useCallback((next: readonly ReactNode[]) => {
+    setErrors((current) => samePhiFormFieldErrors(current, next) ? current : next);
+  }, []);
+  return (
+    <Form.Item {...itemProps} help={errors.length > 0 ? <PhiFormFieldErrors errors={errors} /> : undefined}>
+      {children(reportErrors)}
+    </Form.Item>
+  );
+}
+
+/** Every element in a field's cell that can take focus, in the order the cell draws them. */
+const PHI_FORM_FOCUSABLE_SELECTOR = [
+  "input:not([type=hidden]):not([disabled])",
+  "textarea:not([disabled])",
+  "select:not([disabled])",
+  "button:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ");
+
+/**
+ * Moves focus to the first field that failed, in the order the Form draws them: the element that holds
+ * the field's id where it can take focus, else the first one in its cell that can.
+ */
+function focusFirstPhiFormError(root: HTMLElement | null, formDomName: string, fieldKeys: readonly string[]) {
+  if (!root) return;
+  for (const fieldKey of fieldKeys) {
+    const cell = root.querySelector<HTMLElement>(`[data-phi-form-field="${CSS.escape(fieldKey)}"]`);
+    if (!cell) continue;
+    const byId = root.ownerDocument.getElementById(resolvePhiFormFieldDomId(formDomName, fieldKey));
+    const target = byId && cell.contains(byId) && byId.matches(PHI_FORM_FOCUSABLE_SELECTOR)
+      ? byId
+      : cell.querySelector<HTMLElement>(PHI_FORM_FOCUSABLE_SELECTOR);
+    if (!target) continue;
+    target.focus();
+    return;
+  }
+}
+
 export type PhiFormControlFormInstance = FormInstance<Record<string, unknown>>;
 
 export type PhiFormControlHandle = {
@@ -166,20 +263,27 @@ function resolveFieldRules(field: PhiFormFieldDescriptor) {
   return [...(field.validation ?? [])];
 }
 
+/*
+ * The label's words carry an id of their own, and that id names the field (`aria-labelledby`), so its name
+ * is the words and nothing else: the description's glyph inside the label is a graphic named by the
+ * description, which a name read off the whole label would have spoken as part of it. The description
+ * reaches the field as its description instead (`descriptionId`).
+ */
 function renderLabel(
   field: PhiFormFieldDescriptor,
   label: string,
+  labelTextId: string,
   labels?: Readonly<Record<string, string>>,
   formConfig?: Readonly<Record<string, unknown>>,
 ) {
   if (!field.description) {
-    return label;
+    return <span id={labelTextId}>{label}</span>;
   }
 
   const description = resolvePhiFormText(field.description, labels, formConfig);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35em" }}>
-      <span>{label}</span>
+      <span id={labelTextId}>{label}</span>
       <PhiDescriptionHint description={description} />
     </span>
   );
@@ -257,6 +361,12 @@ const PHI_FORM_COLUMN_GUTTER_PROPERTY = "--phi-form-column-gutter";
 
 function PhiResolvedFormFieldControl({
   id,
+  "aria-describedby": itemDescribedBy,
+  "aria-invalid": itemInvalid,
+  "aria-required": itemRequired,
+  labelledBy,
+  descriptionId,
+  onErrors,
   provider,
   field,
   label,
@@ -284,6 +394,18 @@ function PhiResolvedFormFieldControl({
   onResolvedOptions?: (options: readonly PhiControlOption<string | number>[]) => void;
   /** Set by the Form Item this sits in, from the form's name and the field's key. */
   id?: string;
+  /** Set by the Form Item: its messages' id, where it has any. */
+  "aria-describedby"?: string;
+  /** Set by the Form Item while a rule refuses the value. */
+  "aria-invalid"?: "true";
+  /** Set by the Form Item for a field a rule requires. */
+  "aria-required"?: "true";
+  /** The id of the field's label text, where the Form draws one. */
+  labelledBy?: string;
+  /** The id of the field's description, kept out of sight for the field to be described by. */
+  descriptionId?: string;
+  /** Told the field's messages whenever they change (`PhiFormFieldItem`). */
+  onErrors: (errors: readonly ReactNode[]) => void;
   /**
    * Told the flags of the option this field holds, for a field whose options come from a Provider and
    * that an `optionFlag` condition reads; `undefined` while nobody knows them, and when it unmounts.
@@ -404,6 +526,17 @@ function PhiResolvedFormFieldControl({
   useEffect(() => {
     onResolvedOptions?.(resolvedOptions.options);
   }, [onResolvedOptions, resolvedOptions.options]);
+  const { errors } = Form.Item.useStatus();
+  useEffect(() => {
+    onErrors(errors);
+  }, [errors, onErrors]);
+  const describedBy = [descriptionId, itemDescribedBy].filter(Boolean).join(" ") || undefined;
+  const invalid = itemInvalid === "true";
+  const required = itemRequired === "true";
+  const fieldAria = useMemo(
+    () => ({ labelledBy, describedBy, invalid, required }),
+    [describedBy, invalid, labelledBy, required],
+  );
   const Control = provider.Control;
   const controlLabel = field.controlLabel
     ? resolvePhiFormText(field.controlLabel, labels, formConfig)
@@ -444,7 +577,7 @@ function PhiResolvedFormFieldControl({
   );
 
   return (
-    <>
+    <PhiFormFieldAriaProvider value={fieldAria}>
       {width ? (
         <div
           className="phi-form-control-width"
@@ -460,7 +593,7 @@ function PhiResolvedFormFieldControl({
       {resolvedOptions.warning ? (
         <PhiAlertControl level="warning" showIcon title={resolvedOptions.warning} />
       ) : null}
-    </>
+    </PhiFormFieldAriaProvider>
   );
 }
 
@@ -616,6 +749,30 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
    * A ref and not state: it is read at the moment of a submit, and holding one must not render the form.
    */
   const submitHoldsRef = useRef(new Map<string, { reason: string; onRefused?: () => void }>());
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  // Whether the submit under way was asked for by Enter in one of this Form's fields.
+  const submittedByEnterRef = useRef(false);
+
+  /*
+   * A submit that fails takes the person to the first field that failed (WCAG 3.3.1): the sentence is
+   * under that field, and the field is described by it, so landing there reads both. Only where the
+   * submit was asked for -- a button outside the fields, a dialog's footer, Enter in a field -- and not
+   * while somebody is in a field of this Form: a placement that submits on every change (a Settings
+   * panel) would otherwise pull the cursor out of the field being typed in and into another one.
+   */
+  function focusFailedField(failedKeys: ReadonlySet<string>) {
+    const byEnter = submittedByEnterRef.current;
+    submittedByEnterRef.current = false;
+    const root = rootRef.current;
+    if (!root || failedKeys.size === 0) return;
+    const active = root.ownerDocument.activeElement;
+    if (!byEnter && active && active !== root.ownerDocument.body && root.contains(active)) return;
+    focusFirstPhiFormError(
+      root,
+      formDomName,
+      renderedFieldsRef.current.flatMap((field) => failedKeys.has(field.key) ? [field.key] : []),
+    );
+  }
 
   async function submit(values: Record<string, unknown>) {
     const holds = [...submitHoldsRef.current];
@@ -623,8 +780,10 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
       form.setFields(holds.flatMap(([name, { reason, onRefused }]) => onRefused ? [] : [{ name, errors: [reason] }]));
       for (const [, { onRefused }] of holds) onRefused?.();
       onValidationFailed?.({ valid: false, errors: Object.fromEntries(holds.map(([name, { reason }]) => [name, [reason]])) });
+      focusFailedField(new Set(holds.map(([name]) => name)));
       return;
     }
+    submittedByEnterRef.current = false;
     setSubmitting(true);
     onSubmittingChange?.(true);
     try {
@@ -665,6 +824,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
      * was submitted again, two hundred times a second.
      */
     onValidationFailed?.({ valid: false, errors });
+    focusFailedField(new Set(Object.keys(errors)));
   };
 
   /*
@@ -780,6 +940,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
       controllers: conditionControllerStates,
     }) === "matched"),
   [activeRegistry, conditionControllerStates, descriptor.fields, formOptionFlags, formValues]);
+  // The fields drawn at the moment a submit fails, which is after the render that drew them.
+  const renderedFieldsRef = useRef(renderedFields);
+  useEffect(() => {
+    renderedFieldsRef.current = renderedFields;
+  }, [renderedFields]);
 
   /*
    * Where every part of every field lies, at each of the three widths, worked out before anything is
@@ -814,7 +979,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   }, [activeRegistry, layout, renderedFields, unavailableKeys]);
 
   return (
-    <div style={{ width: "100%", minWidth: 0 }}>
+    <div ref={rootRef} style={{ width: "100%", minWidth: 0 }}>
       <Form
       className="phi-form-descriptor"
       name={formDomName}
@@ -885,6 +1050,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
           return;
         }
         event.preventDefault();
+        submittedByEnterRef.current = true;
         form.submit();
       }}
       onFinish={submit}
@@ -966,8 +1132,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         const providerDescription = field.description
           ? resolvePhiFormText(field.description, labels, formConfig)
           : undefined;
+        const fieldDomId = resolvePhiFormFieldDomId(formDomName, field.key);
+        const labelTextId = `${fieldDomId}_label`;
+        const descriptionId = providerDescription ? `${fieldDomId}_description` : undefined;
         const renderedFieldLabel = labelText
-          ? renderLabel(field, labelText, labels, formConfig)
+          ? renderLabel(field, labelText, labelTextId, labels, formConfig)
           : null;
         const dependencies = rules.flatMap((rule) => {
           const dependency =
@@ -1019,17 +1188,17 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
          * contract. What is lost with it -- the required marker and the link to the control -- is drawn
          * here instead.
          */
-        const showLabel = !hidden && !honeypot && !field.controlLabel &&
-          field.fieldProviderKey !== PHI_FORM_FIELD_PROVIDER_KEYS.table &&
-          field.fieldProviderKey !== PHI_FORM_FIELD_PROVIDER_KEYS.tree &&
-          field.fieldProviderKey !== PHI_FORM_FIELD_PROVIDER_KEYS.list &&
-          renderedFieldLabel != null;
+        const drawsOwnHeading = field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.table ||
+          field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.tree ||
+          field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.list;
+        const named = !hidden && !honeypot && !field.controlLabel && labelText != null;
+        const showLabel = named && !drawsOwnHeading;
 
         return (
           <Fragment key={field.key}>
             {showLabel ? (
               <label
-                htmlFor={resolvePhiFormFieldDomId(formDomName, field.key)}
+                htmlFor={PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey) ? fieldDomId : undefined}
                 className="phi-form-cell phi-form-cell--label"
                 style={{
                   ...cellProperties("label"),
@@ -1043,13 +1212,20 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
             ) : null}
             <div
               className="phi-form-cell phi-form-cell--control"
+              data-phi-form-field={field.key}
               aria-hidden={honeypot || undefined}
               style={{
                 ...cellProperties("control"),
                 ...resolveHoneypotStyle(provider.presentation),
               }}
             >
-              <Form.Item
+              {/*
+                A table, a tree or a list draws its label as its own heading, so the Form draws none; the
+                words are still here, out of sight, for the field's group to be named by.
+              */}
+              {named && drawsOwnHeading ? <span id={labelTextId} hidden>{labelText}</span> : null}
+              {named && descriptionId ? <span id={descriptionId} hidden>{providerDescription}</span> : null}
+              <PhiFormFieldItem
                 name={field.key}
                 messageVariables={{ label: labelText ?? field.key }}
                 hidden={hidden}
@@ -1059,7 +1235,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                 rules={resolvedRules.length === 0 ? undefined : resolvedRules}
                 style={{ marginBottom: 0 }}
               >
+                {(reportErrors) => (
                 <PhiResolvedFormFieldControl
+                  labelledBy={named ? labelTextId : undefined}
+                  descriptionId={named ? descriptionId : undefined}
+                  onErrors={reportErrors}
                   provider={provider}
                   field={field}
                   label={providerLabel}
@@ -1081,7 +1261,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                   onChosenOptionFlags={field.optionsProvider ? optionFlagReporters.get(field.key) : undefined}
                   onResolvedOptions={field.optionsProvider ? derivedOptionReporters.get(field.key) : undefined}
                 />
-              </Form.Item>
+                )}
+              </PhiFormFieldItem>
             </div>
           </Fragment>
         );

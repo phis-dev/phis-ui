@@ -15,6 +15,7 @@ import type { PhiTableLayoutConfig } from "../../types/table-widget";
 import type { PhiTreeNodeIdentity, PhiTreeWidgetPresentation } from "../../types/tree-widget";
 import { PhiButtonControl } from "../controls/phi-button-control";
 import { PhiCollectionHeaderControl } from "../controls/phi-collection-header-control";
+import { PhiFormFieldAriaProvider, usePhiFormFieldGroupAria } from "../controls/phi-labeled-control";
 import { PhiToolbarControl } from "../controls/phi-toolbar-control";
 import type { PhiControlOption } from "../controls/phi-control-options";
 import { readPhiDotPath as readPath } from "../../helpers/dot-path";
@@ -151,6 +152,8 @@ export function PhiCompoundTableFormControl({
   formContext,
   labels,
 }: PhiFormFieldProviderProps) {
+  // The field's rows are a group named by its label: the Collection header draws the words, the Form keeps them.
+  const group = usePhiFormFieldGroupAria();
   const rows = useMemo(() => readRecords(value), [value]);
   const nextRowSequenceRef = useRef(0);
   const config = field.config ?? {};
@@ -239,7 +242,8 @@ export function PhiCompoundTableFormControl({
     if (addResetFields) formContext?.setValues(addResetFields);
   };
   return (
-    <div data-phi-form-keyboard-scope style={{ display: "grid", gap: "var(--phi-padding-sm)", minWidth: 0, width: "100%" }}>
+    <div data-phi-form-keyboard-scope {...group} style={{ display: "grid", gap: "var(--phi-padding-sm)", minWidth: 0, width: "100%" }}>
+      <PhiFormFieldAriaProvider value={null}>
       <PhiCollectionHeaderControl
         title={label}
         description={description}
@@ -280,11 +284,13 @@ export function PhiCompoundTableFormControl({
           onMove: (move) => onChange?.(applyMove(rows, identityPath, typeof config.parentRowIdentityPath === "string" ? config.parentRowIdentityPath : null, move)),
         } : undefined}
       />
+      </PhiFormFieldAriaProvider>
     </div>
   );
 }
 
 export function PhiCompoundTreeFormControl({ field, label, description, value, onChange, disabled, readOnly }: PhiFormFieldProviderProps) {
+  const group = usePhiFormFieldGroupAria();
   const nodes = readRecords(value);
   const config = field.config ?? {};
   const identityPath = typeof config.nodeIdentityPath === "string" ? config.nodeIdentityPath : "id";
@@ -297,7 +303,8 @@ export function PhiCompoundTreeFormControl({ field, label, description, value, o
     node: { titleFieldKey: typeof config.titleFieldKey === "string" ? config.titleFieldKey : "title" },
   }) as PhiTreeWidgetPresentation;
   return (
-    <div data-phi-form-keyboard-scope style={{ display: "grid", gap: "var(--phi-padding-sm)", minWidth: 0, width: "100%" }}>
+    <div data-phi-form-keyboard-scope {...group} style={{ display: "grid", gap: "var(--phi-padding-sm)", minWidth: 0, width: "100%" }}>
+      <PhiFormFieldAriaProvider value={null}>
       <PhiCollectionHeaderControl title={label} description={description} />
       <PhiTreeControl
         nodes={nodes}
@@ -318,6 +325,7 @@ export function PhiCompoundTreeFormControl({ field, label, description, value, o
         onCommitField={(identity, fieldKey, proposed) => onChange?.(nodes.map((node) => String(readPath(node, identityPath)) === String(identity) ? setPath(node, fieldKey, proposed) : node))}
         onDrop={(move) => onChange?.(applyMove(nodes, identityPath, parentPath, move))}
       />
+      </PhiFormFieldAriaProvider>
     </div>
   );
 }

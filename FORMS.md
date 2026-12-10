@@ -602,6 +602,38 @@ lists, the colour panel, the Media picker, a slider's tooltip -- are mounted whe
   not, fails too. `table`, `tree` and `list` stand out of it as they stand out of the size: the lists their cell
   editors open are the Table and Tree Controls' own and are not handed the container.
 
+### Accessibility
+
+What the Form knows about a field reaches the element a screen reader lands on -- the input, the radio
+group, the switch, a slider's handle (WCAG 2.2 AA; audit 2026-12-09, findings 1 and 2).
+
+- **Name.** The Form draws the label in a grid cell of its own, so the label's words carry an id
+  (`<field id>_label`) and every field is named by them through `aria-labelledby`. The description's
+  glyph inside the label stays out of the name. A `<label for>` is drawn only for the Core field types
+  whose Control puts the Form's id on an element it can point at (`PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS`
+  in `phi-form-control.tsx`); for a radio group, a slider, a flag list, a date or a field type of another
+  Module it named nothing. A `table`, `tree` or `list` draws its label as its own heading; the Form keeps
+  the words out of sight for the field's group to be named by. `upload` and the Media fields are named
+  groups as well.
+- **Description, messages, required.** Ant Design's `Form.Item` hands its child `aria-describedby` (the
+  messages' id), `aria-invalid` and `aria-required`. `PhiFormControl` adds the field's description (an
+  element out of sight, `<field id>_description`) and provides all of it to the Controls the field draws
+  (`PhiFormFieldAriaProvider`, `components/controls/phi-labeled-control.tsx`); a Control without words of
+  its own is named by the field and puts the rest on its focusable element. No field Provider has
+  anything to forward: `PhiFormFieldProviderProps` is unchanged. What a field draws besides its input --
+  a list's rows, a picker's dialog, the parts of an address, the colour popover -- ends the context
+  (`value={null}`), so none of it is named or marked as the field. The drawn `*` stays `aria-hidden`.
+- **Messages are an alert.** A field's messages are drawn as Ant Design's `help` in one `role="alert"`, at
+  Ant Design's place and with its id, whether a rule refused the value or a held submit wrote them.
+- **A refused submit takes focus to the first field that failed**, in the order the Form draws them --
+  the element with the field's id where it can take focus, else the first one in its cell. Not while
+  somebody is in one of the Form's fields, unless they pressed Enter there: a placement that submits on
+  every change (a Settings panel) would pull the cursor into another field.
+- The date and datetime fields are named; their messages and required state do not reach the picker's
+  input, because `PhiCalendarAdapterDatePickerProps` has no field for them.
+- Held by `components/forms/form-field-accessibility.test.tsx` and, over every registered field type,
+  `plugins/runtime-modules/form-field-size.test.tsx` ("every field is named and described").
+
 ### Compound Table and Tree values
 
 A field provider may render `PhiTableControl` or `PhiTreeControl` when the whole collection is one value

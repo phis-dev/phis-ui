@@ -7,6 +7,7 @@ import type { PhiMediaKindValue } from "../../types/media";
 import { PhiButtonControl } from "../controls/phi-button-control";
 import { PhiFileDropControl } from "../controls/phi-file-drop-control";
 import { PhiFlexControl } from "../controls/phi-flex-control";
+import { PhiFormFieldAriaProvider, usePhiFormFieldGroupAria } from "../controls/phi-labeled-control";
 import { PhiProgressControl } from "../controls/phi-progress-control";
 import { PhiTagControl } from "../controls/phi-tag-control";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
@@ -117,6 +118,8 @@ export function PhiUploadFormControl({
   formContext,
   size,
 }: PhiFormFieldProviderProps) {
+  // The files and the drop area are one group, named by the field's label.
+  const group = usePhiFormFieldGroupAria();
   const settings = useMemo(() => readUploadSettings(field.config), [field.config]);
   const uploadLabels = useMemo(() => readPhiFormUploadRefusalLabels(labels), [labels]);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -172,7 +175,8 @@ export function PhiUploadFormControl({
   const full = settings.maxFiles != null && assetIds.length >= settings.maxFiles;
 
   return (
-    <PhiFlexControl vertical gap="small">
+    <PhiFlexControl vertical gap="small" {...group}>
+      <PhiFormFieldAriaProvider value={null}>
       {assetIds.length === 0 ? null : (
         <PhiFlexControl wrap gap="small">
           {assetIds.map((assetId) => (
@@ -224,6 +228,7 @@ export function PhiUploadFormControl({
         </PhiFileDropControl>
       )}
       {refusal ? <PhiTypographyControl type="danger">{refusal}</PhiTypographyControl> : null}
+      </PhiFormFieldAriaProvider>
     </PhiFlexControl>
   );
 }

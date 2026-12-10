@@ -59,7 +59,7 @@ export type PhiOtpControlProps = {
 
 
 export function PhiOtpControl({ label, description, ...cells }: PhiOtpControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, cells.ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, cells.ariaLabel);
   const { token } = usePhiConfig();
   const height = cells.size === "small"
     ? token.controlHeightSM
@@ -68,7 +68,7 @@ export function PhiOtpControl({ label, description, ...cells }: PhiOtpControlPro
   return (
     <PhiLabeledControl label={label} labelId={labelId} description={description}>
       <Suspense fallback={<div style={{ minHeight: height }} />}>
-        <PhiOtpControlAdapter {...cells} labelledBy={labelledBy} />
+        <PhiOtpControlAdapter {...cells} labelledBy={labelledBy} fieldAria={fieldAria} />
       </Suspense>
     </PhiLabeledControl>
   );

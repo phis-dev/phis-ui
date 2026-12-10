@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 
 import { PhiColorFieldControl } from "../controls/phi-color-field-control";
+import { PhiFormFieldAriaProvider } from "../controls/phi-labeled-control";
 import { readPhiColorFieldValue } from "./color-field";
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 
@@ -15,6 +16,8 @@ import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 export const PhiColorFormControl: ComponentType<PhiFormFieldProviderProps> = ({
   field, value, onChange, label, disabled, readOnly, size, getPopupContainer,
 }) => (
+  // Named by `ariaLabel`; the lists in its popover are its own and are not the field (`PhiFormFieldAriaProvider`).
+  <PhiFormFieldAriaProvider value={null}>
   <PhiColorFieldControl
     size={size}
     ariaLabel={label}
@@ -25,4 +28,5 @@ export const PhiColorFormControl: ComponentType<PhiFormFieldProviderProps> = ({
     getPopupContainer={getPopupContainer}
     onValueChange={(next) => onChange?.(next ?? null)}
   />
+  </PhiFormFieldAriaProvider>
 );

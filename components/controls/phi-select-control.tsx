@@ -170,7 +170,7 @@ export function PhiSelectControl<TValue extends string | number = string>({
   filterOptionsLocally = true,
   onChange,
 }: PhiSelectControlProps<TValue>) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const fittedWidth = usePhiSelectContentWidth({
     enabled: fitOptions && ownStyle?.width === undefined,
     options,
@@ -202,6 +202,7 @@ export function PhiSelectControl<TValue extends string | number = string>({
         id={id}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
+        {...fieldAria}
         value={value}
         placeholder={placeholder}
         disabled={controlDisabled}
@@ -245,6 +246,7 @@ export function PhiSelectControl<TValue extends string | number = string>({
       id={id}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       value={value ?? undefined}
       placeholder={placeholder}
       disabled={controlDisabled}

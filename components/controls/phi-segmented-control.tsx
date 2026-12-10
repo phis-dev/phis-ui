@@ -55,12 +55,13 @@ export function PhiSegmentedControl<TValue extends string | number = string>({
   onBlur,
   onChange,
 }: PhiSegmentedControlProps<TValue>) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const gradientVars = gradient ? PHI_THEME_GRADIENT_CSS_VARS[gradient] : null;
   const control = (
     <Segmented
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       block={block}
       value={value as TValue | undefined}
       disabled={disabled || readOnly || !onChange}

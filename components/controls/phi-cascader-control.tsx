@@ -297,7 +297,7 @@ export function PhiCascaderControl({
   getPopupContainer?: CascaderProps["getPopupContainer"];
   style?: CSSProperties;
 }) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const { token } = usePhiConfig();
   const resolvedSeparator = separator.trim() || "/";
   const resolvedRootValue = rootValue.trim() || "/";
@@ -357,6 +357,7 @@ export function PhiCascaderControl({
     <Cascader
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       allowClear={allowClear}
       changeOnSelect
       expandTrigger={expandTrigger}
@@ -465,7 +466,7 @@ export function PhiTreeCascaderControl({
   getPopupContainer?: CascaderProps["getPopupContainer"];
   style?: CSSProperties;
 }) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const { token } = usePhiConfig();
   const { cascaderOptions, pathByValue } = useMemo(() => {
     const paths = new Map<string, string[]>();
@@ -492,6 +493,7 @@ export function PhiTreeCascaderControl({
     <Cascader
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      {...fieldAria}
       multiple
       showCheckedStrategy={Cascader.SHOW_PARENT}
       rootClassName="phi-cascader-control"

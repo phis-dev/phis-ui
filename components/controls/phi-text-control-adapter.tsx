@@ -8,6 +8,7 @@ import type { PhiOtpControlProps } from "./phi-otp-control";
 import type { PhiTextControlProps } from "./phi-text-control";
 import { resolvePhiTextInputKind } from "./phi-text-types";
 import { PhiIcon } from "../shell/phi-icon";
+import type { PhiFormFieldAriaAttributes } from "./phi-labeled-control";
 
 /**
  * Ant Design's Input, TextArea and Password, for `PhiTextControl`, behind the one lazy boundary every
@@ -25,6 +26,8 @@ import { PhiIcon } from "../shell/phi-icon";
 export type PhiTextControlAdapterProps = Omit<PhiTextControlProps, "label" | "description"> & {
   /** The label the field is named by, where the Control draws one and no `ariaLabel` names it. */
   labelledBy?: string;
+  /** What the Form says about the field the input stands in (`usePhiControlLabel`). */
+  fieldAria?: PhiFormFieldAriaAttributes;
 };
 
 /*
@@ -79,6 +82,7 @@ function resolveTextAreaClearStyle(
 export function PhiTextControlAdapter({
   id,
   labelledBy,
+  fieldAria,
   name,
   value,
   inputType = "text",
@@ -125,6 +129,7 @@ export function PhiTextControlAdapter({
     name,
     "aria-label": ariaLabel,
     "aria-labelledby": labelledBy,
+    ...fieldAria,
     autoFocus,
     autoComplete,
     minLength,
@@ -195,6 +200,8 @@ export function PhiTextControlAdapter({
 
 export type PhiOtpControlAdapterProps = Omit<PhiOtpControlProps, "label" | "description"> & {
   labelledBy?: string;
+  /** What the Form says about the field; Ant Design moves `aria-invalid` from the group onto each cell. */
+  fieldAria?: PhiFormFieldAriaAttributes;
 };
 
 const DIGITS_ONLY = /\D/gu;
@@ -204,6 +211,7 @@ export function PhiOtpControlAdapter({
   value,
   ariaLabel,
   labelledBy,
+  fieldAria,
   length = 6,
   characters = "digits",
   mask,
@@ -235,6 +243,8 @@ export function PhiOtpControlAdapter({
       ref={otpRef}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
+      aria-describedby={fieldAria?.["aria-describedby"]}
+      aria-invalid={fieldAria?.["aria-invalid"]}
       length={length}
       mask={mask}
       size={size}

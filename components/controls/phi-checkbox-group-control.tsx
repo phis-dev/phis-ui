@@ -6,6 +6,7 @@ import type { PhiControlSize } from "../../types/control";
 import { usePhiConfig } from "../root/phi-config-provider";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiControlOptionContent } from "./phi-control-option-content";
+import { phiFormFieldAriaAttributes, usePhiFormFieldAria } from "./phi-labeled-control";
 
 export type PhiCheckboxGroupControlProps<TValue extends string | number = string> = {
   value?: readonly TValue[];
@@ -31,10 +32,14 @@ export function PhiCheckboxGroupControl<TValue extends string | number = string>
   onChange,
 }: PhiCheckboxGroupControlProps<TValue>) {
   const { token } = usePhiConfig();
+  // In a Form field the group is named by the field's label and carries its messages; a group takes no `aria-required`.
+  const field = usePhiFormFieldAria();
   return (
     <Checkbox.Group
       role="group"
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : field?.labelledBy}
+      {...phiFormFieldAriaAttributes(field, { required: false })}
       value={[...(value ?? [])]}
       disabled={disabled || readOnly || !onChange}
       onChange={(nextValue) => onChange?.(nextValue as TValue[])}

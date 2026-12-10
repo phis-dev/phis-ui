@@ -58,7 +58,7 @@ export function PhiTimePickerControl({
   getPopupContainer,
   onChange,
 }: PhiTimePickerControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   const format = seconds ? "HH:mm:ss" : "HH:mm";
   return (
     <PhiLabeledControl label={label} labelId={labelId} fill>
@@ -77,6 +77,7 @@ export function PhiTimePickerControl({
         variant={variant}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
+        {...fieldAria}
         getPopupContainer={getPopupContainer}
         style={{ width: "100%" }}
         onChange={(next) => onChange?.(next ? writeTime(next, seconds) : null)}

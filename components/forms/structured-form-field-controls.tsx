@@ -6,6 +6,7 @@ import { PhiAddressControl } from "../controls/phi-address-control";
 import { PhiCheckboxGroupControl } from "../controls/phi-checkbox-group-control";
 import { PhiCountrySelectControl } from "../controls/phi-country-select-control";
 import { PhiPhoneControl } from "../controls/phi-phone-control";
+import { PhiFormFieldAriaProvider } from "../controls/phi-labeled-control";
 import { usePhiIntlLocale } from "../root/phi-intl-locale";
 import { readPhiCountryCode } from "../../constants/countries";
 import { readPhiLocaleCountry } from "../../helpers/phone-number";
@@ -116,7 +117,9 @@ export const PhiAddressFormControl: ComponentType<PhiFormFieldProviderProps> = (
     if (left.has(problem.part) && !errors[problem.part]) errors[problem.part] = describeProblem(problem, words);
   }
 
+  // Each part is named, required and refused on its own (`PhiFormFieldPart`); none of them is the whole field.
   return (
+    <PhiFormFieldAriaProvider value={null}>
     <PhiAddressControl
       id={id}
       size={size}
@@ -129,6 +132,7 @@ export const PhiAddressFormControl: ComponentType<PhiFormFieldProviderProps> = (
       onChange={(next) => onChange?.(next)}
       onPartBlur={(part) => setLeft((current) => (current.has(part) ? current : new Set([...current, part])))}
     />
+    </PhiFormFieldAriaProvider>
   );
 };
 

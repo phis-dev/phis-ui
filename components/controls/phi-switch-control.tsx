@@ -41,13 +41,14 @@ export function PhiSwitchControl({
   gradient,
   onChange,
 }: PhiSwitchControlProps) {
-  const { labelId, labelledBy } = usePhiControlLabel(label, ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, ariaLabel);
   return (
     <PhiLabeledControl label={label} labelId={labelId}>
       <Switch
         id={id}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
+        {...fieldAria}
         checked={checked}
         disabled={disabled || readOnly || !onChange}
         loading={loading}

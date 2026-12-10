@@ -33,6 +33,7 @@ import {
   readPhiFormListFieldConfig,
 } from "./list-field";
 import { PHI_FORM_LIST_DEFAULT_LABELS, PHI_FORM_LIST_LABEL_KEYS } from "./list-field-labels";
+import { PhiFormFieldAriaProvider, usePhiFormFieldGroupAria } from "../controls/phi-labeled-control";
 
 type Entry = Record<string, unknown>;
 
@@ -92,6 +93,8 @@ export function PhiListFormControl({
   size,
   mediaLimits,
 }: PhiFormFieldProviderProps) {
+  // The list is a group named by the field's label, which its card heading draws.
+  const group = usePhiFormFieldGroupAria();
   const config = useMemo(() => readPhiFormListFieldConfig(field), [field]);
   const entryDescriptor = useMemo(() => buildPhiFormListEntryDescriptor(field, config), [config, field]);
   const geometry = useMemo(() => resolvePhiDialogFormGeometry(entryDescriptor), [entryDescriptor]);
@@ -208,7 +211,8 @@ export function PhiListFormControl({
     })();
 
   return (
-    <div data-phi-form-keyboard-scope onKeyDown={stopKeyDown} style={{ minWidth: 0, width: "100%" }}>
+    <div data-phi-form-keyboard-scope onKeyDown={stopKeyDown} {...group} style={{ minWidth: 0, width: "100%" }}>
+      <PhiFormFieldAriaProvider value={null}>
       <PhiCardControl
         size="small"
         title={label ? (
@@ -274,6 +278,7 @@ export function PhiListFormControl({
           />
         )}
       </PhiDialogControl>
+      </PhiFormFieldAriaProvider>
     </div>
   );
 }
