@@ -114,11 +114,12 @@ Which item field fills which part of the card is Widget presentation, `presentat
 
 ```text
 eyebrow, title, description, meta   dot paths into one item
+subtitle                            path to a smaller line under the title (data of the row; a placed card has none)
 imageUrl                            path to a servable Media delivery path or URL (the cover)
 icon                                path to an icon name, or to a Site path drawn as an `asset:` icon
 value                               path to the figure of a `stat` card
-href                                path to where the whole card leads (an address)
-actionLabel, actionHref             paths to the button's words and where it leads
+href                                path to where the whole card leads: an address or a `PhiLinkTarget`
+actionLabel, actionHref             paths to the button's words and where it leads (as `href`)
 highlight                           path to a field whose truth highlights the card
 badge                               path to the words on the card's band
 price, pricePeriod                  paths to a `plan` card's monthly price and its period
@@ -143,9 +144,44 @@ and `hoverEffect` answers only on a card whose row names an `href`.
 
 A row's `href` makes the whole card one link, named by its title (or its other words in turn), whose
 reach covers the box; the button (`actionHref` with `actionLabel`) stands above that reach as a link of
-its own, never a link inside a link, and a row without button words draws none. Both are addresses the
-row already holds: a Page reference does not reach the browser (REFERENCES.md), so a Provider that links
-to a Page has it resolved on the server and hands the address on.
+its own, never a link inside a link, and a row without button words draws none. A button whose address is
+the page it is drawn on -- the same path, its query and fragment aside -- is not drawn either: "Details"
+on the details page would only reload it.
+
+#### Links in rows
+
+A link field of a row (`href`, `actionHref`) holds either an address the row already resolved or a
+`PhiLinkTarget` (`@phis/contracts/references`): a Page by its reference, `{ kind: "page", reference,
+area?, params?, fragment? }`, or an address elsewhere, `{ kind: "external", href, newTab? }`. A Provider
+hands the target on as it stores it and resolves nothing; the binding does, for every source alike
+(`usePhiRecordLinks`, `components/widgets/client/shared/phi-record-links.ts`, on the shared
+`helpers/record-links.ts`):
+
+- An address is drawn as it stands, an external target as its `href` says, opening in a new tab where it
+  says so.
+- A Page is resolved by the Site for the page the rows are drawn on. Rows are read in the browser, so the
+  binding asks `POST /api/site/link-targets` (`gateway/link-targets-route.ts`, answered by the Site and
+  never forwarded to Core) once per load, for every Page of the rows on screen it has not asked about yet,
+  and keeps each answer for the page while it runs:
+
+  ```text
+  POST /api/site/link-targets
+  { "path": "/en/webhosting", "targets": [{ "kind": "page", "reference": "v1p..." }, ...] }   at most 200
+  -> 200 { "links": [{ "href": "/en/shop/products/x", "newTab": false, "external": false } | null, ...] }
+  -> 400 { "error": "bad_request" }   no path on this Site, no list, or more than 200
+  ```
+
+  One answer per target, in its order. The route resolves as the page's own render does: the Area and the
+  language come from `path`, never from a parameter (REFERENCES.md), a viewer who may not enter that Area
+  gets `null` for every Page, a Site Page resolves only published, a Module Page on the Area's active route
+  table, with the render's `resolvePhiLinkTargetReferences` and `resolvePhiLinkHref`.
+- On the server, where a render already holds its Pages resolved (`links`), the same reading applies:
+  `resolvePhiRecordLink(value, (target) => resolvePhiLinkHref(target, links))`.
+
+A target that does not resolve -- a deleted or unpublished Page, a Module switched off, a route parameter
+nobody filled, a Site that could not be asked -- is no link: the card is not one, the button is not drawn,
+and nothing reports an error. Until the Site has answered, the Page links of a fresh load are not drawn
+either; they appear with the answer.
 
 A provider that knows the reader's country answers each row with that country's price; the card draws
 what the row says and decides nothing about currency.

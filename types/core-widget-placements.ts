@@ -449,6 +449,8 @@ export type PhiCmsCollectionToolbarActionPresentation = {
 export type PhiCmsCollectionCardPresentation = {
   eyebrow?: string;
   title?: string;
+  /** A line under the title, smaller: data of the row, as a card placed by hand has none. */
+  subtitle?: string;
   description?: string;
   meta?: string;
   /** A path to something already servable: a Media delivery path or a URL. */
@@ -461,9 +463,15 @@ export type PhiCmsCollectionCardPresentation = {
   icon?: string;
   /** The figure of a `stat` card. */
   value?: string;
-  /** Where the whole card leads: a path to an address. A card whose row has none is no link. */
+  /**
+   * Where the whole card leads: a path to an address, or to a `PhiLinkTarget` the Site resolves for the page
+   * (COLLECTIONS.md, "Links in rows"). A card whose row has none, or whose Page does not resolve, is no link.
+   */
   href?: string;
-  /** The button's words and where it leads; a row without words for it draws no button. */
+  /**
+   * The button's words and where it leads, an address or a `PhiLinkTarget` as `href`; a row without words for
+   * it draws no button, and neither does one whose button would lead to the page it is drawn on.
+   */
   actionLabel?: string;
   actionHref?: string;
   variant?: PhiCardVariant;

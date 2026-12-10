@@ -48,6 +48,7 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
   return {
     eyebrow: readString(value.eyebrow),
     title: readString(value.title),
+    subtitle: readString(value.subtitle),
     description: readString(value.description),
     meta: readString(value.meta),
     imageUrl: readString(value.imageUrl),

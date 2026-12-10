@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render as renderBare } from "@testing-library/react";
+import { cleanup, render as renderBare, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,8 @@ import { PHI_CORE_THEME_PRESET_PLUGINS } from "../../../../../theme/phi-theme-pr
 import { resolvePhiPublishedThemeCustomColors } from "../../../../../theme/phi-theme-palette";
 import { PhiCardCollectionViewBinding } from "./collection-view-binding";
 import { PHI_COLLECTION_VIEW_WIDGET_DEFINITION } from "../collection-view/config";
+import { clearPhiRecordPageLinks } from "../../../../../components/widgets/client/shared/phi-record-links";
+import { createPhiPageReference } from "../../../../../types/references";
 
 const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded", bottomLeft: "rounded" };
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
@@ -45,7 +47,16 @@ vi.mock("../../../../../components/widgets/client/shared/phi-control-signals", (
   usePhiControlSignalController: () => ({ sendSignal: vi.fn(), disabled: false, readOnly: false }),
 }));
 
-afterEach(cleanup);
+/* The page the cards stand on, as the browser opened it. */
+const page = vi.hoisted(() => ({ pathname: "/en/webhosting" }));
+vi.mock("../../../../../components/runtime/use-phi-pathname", () => ({ usePhiPathname: () => page.pathname }));
+
+afterEach(() => {
+  cleanup();
+  clearPhiRecordPageLinks();
+  vi.unstubAllGlobals();
+  page.pathname = "/en/webhosting";
+});
 
 function bindingOf(items: Record<string, unknown>[]) {
   return {
@@ -174,5 +185,94 @@ describe("plan cards from rows, set as a placed plan card is", () => {
     expect(card.querySelector(".phi-card__link")).toBeNull();
     expect(card.className).not.toContain("phi-card--hover");
     expect(card.classList.contains("phi-card--highlight")).toBe(false);
+  });
+});
+
+describe("links in rows, resolved for the page (COLLECTIONS.md, \"Links in rows\")", () => {
+  const DOCS = createPhiPageReference({ kind: "site", pageScopeId: 7 });
+  const GONE = createPhiPageReference({ kind: "site", pageScopeId: 8 });
+  const config = PHI_COLLECTION_VIEW_WIDGET_DEFINITION.parseConfig({
+    presentation: {
+      mode: "grid",
+      card: { body: "plan", title: "title", subtitle: "subtitle", price: "price", href: "href", actionHref: "link", actionLabel: "linkLabel" },
+    },
+    features: { tools: { mode: "self-contained" } },
+  });
+
+  /* The Site's door, answering each Page it knows by the order it was asked in. */
+  function stubSite(known: Record<string, string>) {
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const { targets } = JSON.parse(String(init.body)) as { targets: { reference: string }[] };
+      return Response.json({
+        links: targets.map((target) => (known[target.reference] ? { href: known[target.reference], newTab: false, external: false } : null)),
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  it("asks the Site once for the Pages of the rows loaded in the browser, and draws the button with its answer", async () => {
+    const fetch = stubSite({ [DOCS]: "/en/docs" });
+    const rows = [
+      { id: "a", title: "WebHosting Private", price: "CHF 6", href: "/en/shop/products/a?plan=monthly", link: { kind: "page", reference: DOCS }, linkLabel: "Details" },
+      { id: "b", title: "WebHosting Premium", price: "CHF 9", href: "/en/shop/products/b?plan=monthly", link: { kind: "page", reference: DOCS }, linkLabel: "Details" },
+    ];
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf(rows)} />);
+    // Not answered yet: the whole card leads where its row says, the button waits.
+    expect(view.container.querySelector(".phi-card__action")).toBeNull();
+    expect(view.container.querySelector("a.phi-card__link")?.getAttribute("href")).toBe("/en/shop/products/a?plan=monthly");
+    await waitFor(() => expect(view.container.querySelectorAll(".phi-card__action a")).toHaveLength(2));
+    expect(view.container.querySelector(".phi-card__action a")?.getAttribute("href")).toBe("/en/docs");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("/api/site/link-targets");
+    expect(JSON.parse(String(init.body))).toEqual({ path: "/en/webhosting", targets: [{ kind: "page", reference: DOCS }] });
+
+    // A second load of the same rows asks nothing again.
+    cleanup();
+    const again = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf(rows)} />);
+    expect(again.container.querySelectorAll(".phi-card__action a")).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws an address elsewhere without asking, and no button where the Page does not resolve -- and no error", async () => {
+    const fetch = stubSite({});
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf([
+      { id: "a", title: "A", price: "1", link: { kind: "external", href: "https://example.org/a", newTab: true }, linkLabel: "Docs" },
+      { id: "b", title: "B", price: "2", link: { kind: "page", reference: GONE }, linkLabel: "Details" },
+    ])} />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [first, second] = [...view.container.querySelectorAll(".phi-card")];
+    expect(first!.querySelector(".phi-card__action a")?.getAttribute("href")).toBe("https://example.org/a");
+    await waitFor(() => expect(second!.querySelector(".phi-card__action")).toBeNull());
+    expect(view.container.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("draws no button that leads to the page it stands on, query and fragment aside", async () => {
+    const OTHER = createPhiPageReference({ kind: "site", pageScopeId: 9 });
+    stubSite({ [DOCS]: "/en/webhosting", [OTHER]: "/en/other" });
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf([
+      { id: "a", title: "A", price: "1", link: "/en/webhosting?plan=pro#details", linkLabel: "Details" },
+      { id: "b", title: "B", price: "2", link: { kind: "page", reference: DOCS }, linkLabel: "Details" },
+      { id: "c", title: "C", price: "3", link: "/en/docs", linkLabel: "Details" },
+      { id: "d", title: "D", price: "4", link: { kind: "page", reference: OTHER }, linkLabel: "Details" },
+    ])} />);
+    const card = (index: number) => view.container.querySelectorAll(".phi-card")[index]!;
+    // The Site has answered once the other Page's button is there.
+    await waitFor(() => expect(card(3).querySelector(".phi-card__action a")?.getAttribute("href")).toBe("/en/other"));
+    expect(card(0).querySelector(".phi-card__action")).toBeNull();
+    // The Page answered with this page's address: no button either.
+    expect(card(1).querySelector(".phi-card__action")).toBeNull();
+    expect(card(2).querySelector(".phi-card__action a")?.getAttribute("href")).toBe("/en/docs");
+  });
+
+  it("draws a row's subtitle under its title", () => {
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf([
+      { id: "a", title: "PhiVision AI Looks", subtitle: "Yearly", price: "1" },
+      { id: "b", title: "Nextcloud Private", price: "2" },
+    ])} />);
+    const [first, second] = [...view.container.querySelectorAll(".phi-card")];
+    expect(first!.textContent).toContain("PhiVision AI LooksYearly");
+    expect(second!.textContent).not.toContain("Yearly");
   });
 });

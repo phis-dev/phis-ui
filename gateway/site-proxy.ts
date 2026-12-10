@@ -25,9 +25,10 @@ export type BuildPhiSiteProxyHandlersOptions = {
  * `module-diagnostics` compares what this Site's Modules require against what its server offers;
  * `navigation-target` resolves where a forwarding Area root would send this viewer; and
  * `dashboard-cards` fans the Area's active Modules in to one list of cards, then answers each card's
- * payload; `page-references` lists the Pages of an Area a link may point at; and `signet` delivers the
- * Theme's Signet as a picture, the address the document head and `/favicon.ico` lead to
- * (`gateway/signet-route.ts`). All six read the Site's own Module catalogs, which phi-server
+ * payload; `page-references` lists the Pages of an Area a link may point at; `link-targets` resolves the
+ * link targets of rows a browser loaded for the page it stands on (`gateway/link-targets-route.ts`); and
+ * `signet` delivers the Theme's Signet as a picture, the address the document head and `/favicon.ico` lead
+ * to (`gateway/signet-route.ts`). All seven read the Site's own Module catalogs, which phi-server
  * deliberately knows nothing about.
  *
  * They are one segment each and matched exactly, so nothing deeper is captured by accident: an Asset
@@ -40,6 +41,7 @@ const LOCALLY_ANSWERED = [
   "navigation-target",
   "dashboard-cards",
   "page-references",
+  "link-targets",
   "signet",
 ] as const;
 
@@ -84,6 +86,10 @@ async function buildLocallyAnsweredHandlers(
   if (answered === "page-references") {
     const { buildPhiPageReferencesRouteHandler } = await import("./page-references-route");
     return { GET: buildPhiPageReferencesRouteHandler({ loadAreaBridge }) };
+  }
+  if (answered === "link-targets") {
+    const { buildPhiLinkTargetsRouteHandler } = await import("./link-targets-route");
+    return { POST: buildPhiLinkTargetsRouteHandler({ loadAreaBridge }) };
   }
   if (answered === "signet") {
     const { buildPhiSignetRouteHandler } = await import("./signet-route");

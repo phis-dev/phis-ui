@@ -16,6 +16,8 @@ import { resolvePhiImagePresentation } from "../../../../../components/media/ima
 import { normalizePhiCssSize } from "../../../../../components/layouts/phi-layout-contract";
 import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { PhiBulletListControl } from "../../../../../components/controls/phi-bullet-list-control";
+import { usePhiRecordLinks } from "../../../../../components/widgets/client/shared/phi-record-links";
+import { isPhiSamePageHref, type PhiRecordLink } from "../../../../../helpers/record-links";
 import {
   buildPhiBulletListTree,
   readPhiBulletListEntries,
@@ -96,10 +98,27 @@ function readConfiguredOr(item: Record<string, unknown>, path: string | undefine
   return undefined;
 }
 
-function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPresentation | undefined) {
+/**
+ * Where a row's links lead, and the page they are drawn on (`usePhiRecordLinks`): a field holds an address,
+ * or a `PhiLinkTarget` the Site resolves for this page. `null` is no link -- nothing named, a Page that does
+ * not resolve, or one not answered yet.
+ */
+type PhiCardRowLinks = {
+  resolve: (value: unknown) => PhiRecordLink | null;
+  pathname: string;
+};
+
+/* The link fields of a View's rows as they stand, for the Pages among them to be asked about at once. */
+function readLinkValues(items: readonly Record<string, unknown>[], card: PhiCmsCollectionCardPresentation | undefined) {
+  const paths = [card?.href, card?.actionHref].filter((path): path is string => Boolean(path));
+  return items.flatMap((item) => paths.map((path) => readValue(item, path)));
+}
+
+function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPresentation | undefined, links: PhiCardRowLinks) {
   const labels = {
     eyebrow: readPath(item, card?.eyebrow),
     title: readConfiguredOr(item, card?.title, "name", "title"),
+    subtitle: readPath(item, card?.subtitle),
     description: readConfiguredOr(item, card?.description, "description"),
     meta: readPath(item, card?.meta),
     actionLabel: readPath(item, card?.actionLabel),
@@ -118,7 +137,15 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
    * to the icon turned every icon into a poster.
    */
   const imageUrl = readConfiguredOr(item, card?.imageUrl, "coverUrl", "imageUrl");
-  const href = readPath(item, card?.href);
+  const link = card?.href ? links.resolve(readValue(item, card.href)) : null;
+  const href = link?.href;
+  /*
+   * The button leads on, never back: one whose address is the page it is drawn on -- the same path, query
+   * and fragment aside -- would only reload it, so a row whose details are this page draws none.
+   */
+  const actionLink = card?.actionHref ? links.resolve(readValue(item, card.actionHref)) : null;
+  const origin = typeof window === "undefined" ? null : window.location.origin;
+  const action = actionLink && !isPhiSamePageHref(actionLink.href, links.pathname, origin) ? actionLink : null;
   const config: PhiCardWidgetClientConfig = {
     /* How the cards are set is the View's, one look for all of them; what each says and where it leads is its row's. */
     surface: card?.surface ?? PHI_SURFACE_CARD,
@@ -130,21 +157,20 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
         }
       : null,
     iconName: readIconName(readConfiguredOr(item, card?.icon, "icon")),
-    href,
+    ...(link ? { href: link.href, newTab: link.newTab, external: link.external } : {}),
     /*
      * The button stands above the card's link, a link of its own and never one inside it (`card-body-client.tsx`); a
      * row without words for it draws none.
      */
-    action: (() => {
-      const actionHref = readPath(item, card?.actionHref);
-      return actionHref
-        ? {
-            href: actionHref,
-            ...(card?.actionVariant ? { variant: card.actionVariant } : {}),
-            ...(card?.actionGradient ? { gradient: card.actionGradient } : {}),
-          }
-        : null;
-    })(),
+    action: action
+      ? {
+          href: action.href,
+          newTab: action.newTab,
+          external: action.external,
+          ...(card?.actionVariant ? { variant: card.actionVariant } : {}),
+          ...(card?.actionGradient ? { gradient: card.actionGradient } : {}),
+        }
+      : null,
     ...(card?.variant ? { variant: card.variant } : {}),
     ...(card?.body ? { body: card.body } : {}),
     highlight: readTruth(item, card?.highlight),
@@ -191,8 +217,10 @@ export function PhiCardCollectionViewBinding({
     debounceMs: 250,
   });
 
+  const linkValues = useMemo(() => readLinkValues(items, presentation.card), [items, presentation.card]);
+  const links = usePhiRecordLinks(linkValues);
   const cards = items.map((item, index) => {
-    const card = buildCard(item, presentation.card);
+    const card = buildCard(item, presentation.card, links);
     return (
       <PhiCardWidgetClient
         key={readPath(item, "id") ?? readPath(item, "slug") ?? String(index)}

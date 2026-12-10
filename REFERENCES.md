@@ -82,6 +82,12 @@ outside `@phis/ui` takes the resolver from `@phis/ui/module/references`, a one-f
 round trip per call, so a Widget asks only for what the batch could not know -- a target the config does
 state is read from `links`.
 
+Rows a Collection View loads in the browser are not part of a render either. Their link fields may carry
+a `PhiLinkTarget` as their Provider stores it, the opaque reference included, and the browser has the
+Site resolve it for the page it stands on, at `POST /api/site/link-targets` -- with the same resolver,
+the Area and language read from the page's path, and nothing a render of that page would not have
+answered (COLLECTIONS.md, "Links in rows").
+
 A Page whose route has parameters (`/news/:slug`, `/subscribe/:slug/:plan`, MODULES.md) is a family of
 addresses, and a target names one of them with `params`, one value per parameter:
 `{ kind: "page", reference, params: { slug: "launch" } }`. The resolver

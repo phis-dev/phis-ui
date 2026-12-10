@@ -492,7 +492,8 @@ One door per kind of traffic, and never one per address. A Site's route files ar
 installed and belong to the installation from then on, so an address spelled as a file there is one that
 can never be revised, while this package arrives through the dependency and is replaced with it. The
 paths under `/api/site` whose answer is in the Site rather than in Core -- `forms`, `module-diagnostics`,
-`navigation-target` -- are therefore not mounted: `buildPhiSiteProxyHandlers` recognises them and answers
+`navigation-target`, `link-targets` (COLLECTIONS.md, "Links in rows") and the others `gateway/site-proxy.ts`
+lists -- are therefore not mounted: `buildPhiSiteProxyHandlers` recognises them and answers
 them from the Site's own Modules. The Site hands it `loadAreaBridge`, a loader for one Area's Bridge, and
 that is the whole of what it contributes; adding another such path adds nothing to a Site.
 

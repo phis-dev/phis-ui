@@ -67,6 +67,12 @@ export type PhiCardWidgetClientLabels = {
    */
   eyebrowEnd?: string;
   title?: string;
+  /**
+   * A line under the title, smaller, such as the plan of a product the title names. Data a caller states --
+   * a Collection View's row (`presentation.card.subtitle`) -- not a slot of the Card Widget: the Inspector
+   * offers no field for it and no signal writes it, as for `eyebrowEnd`.
+   */
+  subtitle?: string;
   description?: string;
   meta?: string;
   actionLabel?: string;
@@ -783,6 +789,11 @@ export function PhiCardWidgetClient({
         </PhiFlexControl>
       ) : null}
       {headingRow}
+      {labels.subtitle ? (
+        <PhiTypographyControl type="secondary" style={{ margin: 0, fontSize: descriptionSize, color: PHI_COLOR.textSecondary }}>
+          {labels.subtitle}
+        </PhiTypographyControl>
+      ) : null}
       {body === "stat" ? figure : null}
       {body === "series" ? (
         <>

@@ -47,6 +47,11 @@ vi.mock("./dashboard-cards-route", () => ({
     async () => new Response("dashboard-cards", { status: 200 }),
 }));
 
+vi.mock("./link-targets-route", () => ({
+  buildPhiLinkTargetsRouteHandler: () =>
+    async () => new Response("link-targets", { status: 200 }),
+}));
+
 vi.mock("./signet-route", () => ({
   buildPhiSignetRouteHandler: () => async () => new Response("signet", { status: 200 }),
 }));
@@ -126,6 +131,7 @@ describe("buildPhiSiteProxyHandlers", () => {
     ["module-diagnostics", "GET"],
     ["navigation-target", "GET"],
     ["dashboard-cards", "GET"],
+    ["link-targets", "POST"],
     ["signet", "GET"],
   ] as const)("answers /%s from the Site on %s", async (segment, method) => {
     const response = await handlers[method](request, at(segment));

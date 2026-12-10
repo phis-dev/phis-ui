@@ -499,7 +499,10 @@ record's source text instead of its localized version.
   highlight, and sets every card's `surface`, `hoverEffect`, `badgeStyle`/`badgeGradient` and
   `actionVariant`/`actionGradient` in the words above, so plan cards from a Provider look like placed ones.
   The rules hold there as here: the hover effect only on a card that is a link, the button above the card's
-  link and never inside it.
+  link and never inside it. A row's `href` and `actionHref` may be addresses or `PhiLinkTarget`s, which the
+  binding has the Site resolve for the page (COLLECTIONS.md, "Links in rows"); one that does not resolve is
+  no link, and a button leading to the page it is drawn on is not drawn. A row's `subtitle` is a smaller
+  line under the title -- data like `eyebrowEnd`, not a slot of the placed Card.
 - A list is drawn by `PhiBulletListControl` (`components/controls/phi-bullet-list-control.tsx`) and set
   with one vocabulary (`components/widgets/shared/bullet-list-vocabulary.ts`): the Description's aside
   (`asideItems`, set by `asideList`) and a Markdown text's lists (set by `list`). The Control draws on the
