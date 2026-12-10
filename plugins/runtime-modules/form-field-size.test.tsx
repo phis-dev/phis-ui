@@ -443,8 +443,6 @@ const NAMED_OTHERWISE: Readonly<Record<string, string>> = {
 };
 
 const NOT_DESCRIBED: Readonly<Record<string, string>> = {
-  [PHI_FORM_FIELD_PROVIDER_KEYS.date]: "the calendar adapter contract has no field for it (PhiCalendarAdapterDatePickerProps)",
-  [PHI_FORM_FIELD_PROVIDER_KEYS.datetime]: "the calendar adapter contract has no field for it (PhiCalendarAdapterDatePickerProps)",
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the swatch is the colour picker's own trigger",
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part says what is wrong with it under itself",
   [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "it shows a value and takes no input",

@@ -8,6 +8,7 @@ import { PhiCheckboxGroupControl } from "./phi-checkbox-group-control";
 import { PhiColorControl } from "./phi-color-control";
 import { PhiColorFieldControl } from "./phi-color-field-control";
 import { PhiDatePickerControl } from "./phi-date-picker-control";
+import { PhiFormFieldAriaProvider } from "./phi-labeled-control";
 import { PhiDimensionControl } from "./phi-dimension-control";
 import { PhiLengthControl } from "./phi-length-control";
 import { PhiSegmentedControl } from "./phi-segmented-control";
@@ -117,6 +118,48 @@ describe("PhiDatePickerControl", () => {
     expect(tag).toMatch(/^<input/u);
     expect(tag).toContain('aria-label="Due date"');
     expect(markup).not.toContain("aria-labelledby");
+  });
+});
+
+describe("PhiDatePickerControl in a Form field", () => {
+  const props = {
+    adapterKey: PHI_GREGORY_CALENDAR_ADAPTER_CLIENT.key,
+    selection: { mode: "single" as const, value: null },
+    selectionMode: "single" as const,
+    precision: "date" as const,
+    timeZone: "UTC",
+    onChange: () => {},
+  };
+  const field = { labelledBy: "f_label", describedBy: "f_help", invalid: true, required: true };
+
+  it("puts description, invalid and required on its input", () => {
+    const markup = render((
+      <PhiFormFieldAriaProvider value={field}>
+        <PhiDatePickerControl {...props} />
+      </PhiFormFieldAriaProvider>
+    ));
+    const tag = tagWith(markup, "aria-describedby");
+    expect(tag).toMatch(/^<input/u);
+    expect(tag).toContain('aria-describedby="f_help"');
+    expect(tag).toContain('aria-invalid="true"');
+    expect(tag).toContain('aria-required="true"');
+  });
+
+  it("does the same on a range picker", () => {
+    const markup = render((
+      <PhiFormFieldAriaProvider value={field}>
+        <PhiDatePickerControl {...props} selectionMode="range" selection={{ mode: "range", start: null, end: null }} />
+      </PhiFormFieldAriaProvider>
+    ));
+    expect(markup).toContain('aria-describedby="f_help"');
+    expect(markup).toContain('aria-invalid="true"');
+  });
+
+  it("sets nothing outside a Form field", () => {
+    const markup = render(createElement(PhiDatePickerControl, props));
+    expect(markup).not.toContain("aria-describedby");
+    expect(markup).not.toContain('aria-invalid="true"');
+    expect(markup).not.toContain("aria-required");
   });
 });
 

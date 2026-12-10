@@ -151,6 +151,15 @@ export type PhiCalendarAdapterDatePickerProps = {
    */
   ariaLabel?: string;
   /**
+   * The id(s) of the element(s) that describe the picker, for its input's `aria-describedby`: a Form
+   * field's description and messages. The Control fills it from the Form field where it stands in one.
+   */
+  ariaDescribedBy?: string;
+  /** Whether the picker's value is refused, for its input's `aria-invalid`. */
+  ariaInvalid?: boolean;
+  /** Whether the picker's value is required, for its input's `aria-required`. */
+  ariaRequired?: boolean;
+  /**
    * Where the picker's panel is mounted, given the element that opened it; the document's end where
    * left out. A Form in a popover hands its own down (FORMS.md, "Popup container").
    */

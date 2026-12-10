@@ -11,10 +11,16 @@ export type PhiDatePickerControlProps = PhiCalendarAdapterDatePickerProps & {
 
 export function PhiDatePickerControl({ adapterKey, label, ...props }: PhiDatePickerControlProps) {
   const adapter = usePhiCalendarAdapterClient(adapterKey);
-  const { labelId, labelledBy } = usePhiControlLabel(label, props.ariaLabel);
+  const { labelId, labelledBy, fieldAria } = usePhiControlLabel(label, props.ariaLabel);
   return (
     <PhiLabeledControl label={label} labelId={labelId} fill>
-      {adapter.renderDatePicker({ ...props, ariaLabelledBy: labelledBy })}
+      {adapter.renderDatePicker({
+        ...props,
+        ariaLabelledBy: labelledBy,
+        ariaDescribedBy: props.ariaDescribedBy ?? fieldAria["aria-describedby"],
+        ariaInvalid: props.ariaInvalid ?? fieldAria["aria-invalid"],
+        ariaRequired: props.ariaRequired ?? fieldAria["aria-required"],
+      })}
     </PhiLabeledControl>
   );
 }

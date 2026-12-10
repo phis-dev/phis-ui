@@ -631,8 +631,9 @@ group, the switch, a slider's handle (WCAG 2.2 AA; audit 2026-12-09, findings 1 
   the element with the field's id where it can take focus, else the first one in its cell. Not while
   somebody is in one of the Form's fields, unless they pressed Enter there: a placement that submits on
   every change (a Settings panel) would pull the cursor into another field.
-- The date and datetime fields are named; their messages and required state do not reach the picker's
-  input, because `PhiCalendarAdapterDatePickerProps` has no field for them.
+- The date and datetime fields carry all of it on the picker's input (also a range picker's):
+  `PhiDatePickerControl` hands the field's description, invalid and required state to the calendar adapter
+  as `ariaDescribedBy`, `ariaInvalid` and `ariaRequired`; an explicit prop wins over the Form field.
 - Held by `components/forms/form-field-accessibility.test.tsx` and, over every registered field type,
   `plugins/runtime-modules/form-field-size.test.tsx` ("every field is named and described").
 
