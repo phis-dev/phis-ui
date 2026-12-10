@@ -544,8 +544,9 @@ holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
 | `time`, `date` | 144 (`numberControlMax`), a width and not a maximum: the pickers fill their box. |
 | `datetime` | 233: a day and a time with its seconds. |
 | `color` | Its swatch's own width. |
-| `email`, `tel`, `password`, `country`, `cascader`, `slider`, `dimension` | Up to 377 (`contentMaxNarrow`). |
-| `text`, `url`, `link-target` | Up to 610 (`contentMax`). |
+| `tel`, `password` | Up to 233, the step below 377 (owner, 2026-12-10). |
+| `country`, `cascader`, `slider`, `dimension` | Up to 377 (`contentMaxNarrow`). |
+| `text`, `email`, `url`, `link-target` | Up to 610 (`contentMax`); an e-mail address runs as long as a text (owner, 2026-12-10). |
 | `textarea`, `list`, `table`, `tree`, `upload`, `display` | Up to the reading measure, 754 (`readingMax`). |
 | `checkbox`, `switch`, `checkbox-group`, `flags`, `segmented`, `hidden`, `honeypot`, `address` | Unchanged. An address's parts stand on the Form's own tracks (`PhiFormFieldParts`). |
 | A Module's field type | Unchanged: only its Module knows what its Control draws. It may state `sizing`. |

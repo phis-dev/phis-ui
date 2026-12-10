@@ -34,11 +34,14 @@ describe("a field's Control width by its type", () => {
       .toEqual({ fitOptions: true });
   });
 
-  it("stops short texts and compact Controls at 377, texts at 610 and what runs over lines at the reading measure", () => {
-    for (const key of [KEYS.email, KEYS.tel, KEYS.password, KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension]) {
+  it("stops phone numbers and passwords at 233, compact Controls at 377, texts and e-mail addresses at 610 and what runs over lines at the reading measure", () => {
+    for (const key of [KEYS.tel, KEYS.password]) {
+      expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(233));
+    }
+    for (const key of [KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension]) {
       expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(377));
     }
-    for (const key of [KEYS.text, KEYS.url, KEYS.linkTarget]) {
+    for (const key of [KEYS.text, KEYS.email, KEYS.url, KEYS.linkTarget]) {
       expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(610));
     }
     for (const key of [KEYS.textarea, KEYS.list, KEYS.table, KEYS.tree, KEYS.upload, KEYS.display]) {

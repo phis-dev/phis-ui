@@ -12,7 +12,7 @@ import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
  *
  * A Control that fills its column says nothing about what it holds: a Yes/No select ran 500 pixels in a
  * Settings Form. So each field type has a default by what it holds -- a choice from a list as wide as its
- * options, a short text 377, a text 610, what runs over lines the reading measure, a number or a picker
+ * options, a phone number or a password 233, a short text 377, a text or an e-mail address 610, what runs over lines the reading measure, a number or a picker
  * its own width -- and a field may state its own in `config.sizing` (`PhiControlSizing`, the shape a Table
  * filter takes). A maximum and not a width, applied only where the Form has room for labels beside its
  * fields (`.phi-form-control-width`, `styles/layout.css`): a narrow Form's Controls still fill their row.
@@ -50,14 +50,17 @@ const PHI_FORM_FITTED_FIELD_TYPES: ReadonlySet<string> = new Set([KEYS.select]);
  * fitted to its options holds a typed text, and several typed values stand side by side as tags.
  */
 /*
- * A date and a time with its seconds ("2026-12-09 14:30:00", the picker's own format): the step after
- * `numberControlMax` on the sequence the layout widths are taken from.
+ * The step after `numberControlMax` on the sequence the layout widths are taken from: a date and a time
+ * with its seconds ("2026-12-09 14:30:00", the picker's own format), and the short typed values -- a phone
+ * number, a password (owner, 2026-12-10).
  */
-const PHI_DATETIME_CONTROL_MAX = 233;
+const PHI_SHORT_CONTROL_MAX = 233;
 
 const PHI_FORM_FIELD_DEFAULT_MAX_WIDTH: ReadonlyMap<string, number> = new Map(([
-  [PHI_LAYOUT.contentMaxNarrow, [KEYS.email, KEYS.tel, KEYS.password, KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension, KEYS.select]],
-  [PHI_LAYOUT.contentMax, [KEYS.text, KEYS.url, KEYS.linkTarget, KEYS.multiSelect]],
+  [PHI_SHORT_CONTROL_MAX, [KEYS.tel, KEYS.password]],
+  [PHI_LAYOUT.contentMaxNarrow, [KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension, KEYS.select]],
+  // An e-mail address runs as long as a text: "first.last@company.example" no longer fits 233 (owner, 2026-12-10).
+  [PHI_LAYOUT.contentMax, [KEYS.text, KEYS.email, KEYS.url, KEYS.linkTarget, KEYS.multiSelect]],
   [PHI_LAYOUT.readingMax, [KEYS.textarea, KEYS.list, KEYS.table, KEYS.tree, KEYS.upload, KEYS.display]],
 ] as const).flatMap(([max, keys]) => keys.map((key): [string, number] => [key, max])));
 
@@ -68,7 +71,7 @@ const PHI_FORM_FIELD_DEFAULT_MAX_WIDTH: ReadonlyMap<string, number> = new Map(([
 const PHI_FORM_PICKER_FIELD_WIDTH: ReadonlyMap<string, number> = new Map([
   [KEYS.time, PHI_LAYOUT.numberControlMax],
   [KEYS.date, PHI_LAYOUT.numberControlMax],
-  [KEYS.datetime, PHI_DATETIME_CONTROL_MAX],
+  [KEYS.datetime, PHI_SHORT_CONTROL_MAX],
 ]);
 
 function formatLength(length: PhiCssLength | number) {
