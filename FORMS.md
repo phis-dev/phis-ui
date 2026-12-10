@@ -611,8 +611,10 @@ group, the switch, a slider's handle (WCAG 2.2 AA; audit 2026-12-09, findings 1 
   (`<field id>_label`) and every field is named by them through `aria-labelledby`. The description's
   glyph inside the label stays out of the name. A `<label for>` is drawn only for the Core field types
   whose Control puts the Form's id on an element it can point at (`PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS`
-  in `phi-form-control.tsx`); for a radio group, a slider, a flag list, a date or a field type of another
-  Module it named nothing. A `table`, `tree` or `list` draws its label as its own heading; the Form keeps
+  in `phi-form-control.tsx`); for a radio group, a slider, a flag list or a date it named nothing. A field
+  type of another Module keeps its `for` (owner, 2026-12-10): where its Control puts the id on an input, a
+  click on the label focuses it as before; where not, the click does nothing and the name still comes from
+  `aria-labelledby`. A `table`, `tree` or `list` draws its label as its own heading; the Form keeps
   the words out of sight for the field's group to be named by. `upload` and the Media fields are named
   groups as well.
 - **Description, messages, required.** Ant Design's `Form.Item` hands its child `aria-describedby` (the

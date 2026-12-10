@@ -150,8 +150,10 @@ function resolvePhiFormFieldDomId(formDomName: string, fieldKey: string) {
  * input, a select's search box, a switch's button. Every other field is named through `aria-labelledby`
  * alone (`PhiFormFieldAriaProvider`): a `for` aimed at a radio group, a slider handle, a date picker
  * whose adapter takes no id, or at nothing at all names nothing, and clicking such a label did nothing
- * either. A field type of another Module is named the same way, since the Form cannot know where its
- * Control puts the id.
+ * either. A field type of another Module keeps its `for` (owner, 2026-12-10): the Form cannot know where
+ * its Control puts the id, and a `for` that finds a labelable element there lets a click on the label
+ * focus it as before, while one that finds none does nothing. Its name comes from `aria-labelledby`
+ * either way.
  */
 const PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
   PHI_FORM_FIELD_PROVIDER_KEYS.text,
@@ -170,6 +172,13 @@ const PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
   PHI_FORM_FIELD_PROVIDER_KEYS.time,
   PHI_FORM_FIELD_PROVIDER_KEYS.address,
 ]);
+
+/** Core's own field types: those not in the list above have no element a `for` could point at. */
+const PHI_FORM_CORE_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set(Object.values(PHI_FORM_FIELD_PROVIDER_KEYS));
+
+function phiFormFieldTakesLabelFor(fieldProviderKey: string) {
+  return PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS.has(fieldProviderKey) || !PHI_FORM_CORE_FIELD_PROVIDER_KEYS.has(fieldProviderKey);
+}
 
 /** What a field's messages are drawn as: one alert, so a sentence that appears is read out where it appears. */
 function PhiFormFieldErrors({ errors }: { errors: readonly ReactNode[] }) {
@@ -1198,7 +1207,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
           <Fragment key={field.key}>
             {showLabel ? (
               <label
-                htmlFor={PHI_FORM_LABELABLE_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey) ? fieldDomId : undefined}
+                htmlFor={phiFormFieldTakesLabelFor(field.fieldProviderKey) ? fieldDomId : undefined}
                 className="phi-form-cell phi-form-cell--label"
                 style={{
                   ...cellProperties("label"),
