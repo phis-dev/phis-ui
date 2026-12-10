@@ -28,15 +28,15 @@ function attribute(tag: string, name: string) {
 
 describe("the tabbed Header's tabs", () => {
   it("take the binding's ids and control the Stack's panels", () => {
-    const markup = renderToStaticMarkup(createElement(PhiDialogHeaderNavigationProvider, {
-      label: "Sections",
-      idBase,
-      children: createElement(PhiTabsControl, {
-        className: "phi-tab-bar",
-        items: [{ key: "0", label: "General" }, { key: "1", label: "Access" }],
-        value: "0",
-      }),
-    }));
+    const markup = renderToStaticMarkup(
+      <PhiDialogHeaderNavigationProvider label="Sections" idBase={idBase}>
+        <PhiTabsControl
+          className="phi-tab-bar"
+          items={[{ key: "0", label: "General" }, { key: "1", label: "Access" }]}
+          value="0"
+        />
+      </PhiDialogHeaderNavigationProvider>,
+    );
     const tabs = [...markup.matchAll(/<[a-z]+[^>]*role="tab"[^>]*>/gu)].map((match) => match[0]);
     expect(tabs.map((tag) => attribute(tag, "id"))).toEqual([phiDialogHeaderTabId(idBase, 0), phiDialogHeaderTabId(idBase, 1)]);
     expect(tabs.map((tag) => attribute(tag, "aria-controls"))).toEqual([phiDialogHeaderPanelId(idBase, 0), phiDialogHeaderPanelId(idBase, 1)]);
