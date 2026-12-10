@@ -280,9 +280,12 @@ server-validated `next` destination; an unavailable destination falls back to th
 
 Area route guards and protected API handlers must enforce the same Core result. A Client redirect or
 hidden navigation item is never the security boundary. A Site-policy revision may require reevaluation of
-an existing session. The policy defines whether a new requirement applies immediately, at the next login,
-or after an explicit grace deadline and may scope it to all memberships or selected roles. A stale or
-insufficient session is restricted to the required Auth workflow until it satisfies the current policy.
+an existing session. The policy names whom it asks -- staff, accounts with at least one Core role, and
+customers, accounts with none (`audienceFlags`) -- and from when (`graceUntil`): without a date the
+requirement applies from each person's next sign-in and leaves running sessions alone; with a date ahead,
+signing in without the factor stays possible until then; once the date has passed, or where it was set in
+the past, every sign-in and every running session needs it. A stale or insufficient session is restricted
+to the required Auth workflow until it satisfies the current policy.
 
 The normal App `/security` surface is not this gate. It lets a fully authenticated user add or remove
 allowed factors, manage linked identities, regenerate recovery codes, and revoke sessions. Core rejects a
@@ -350,7 +353,10 @@ current Site:
 - registration and existing-account linking modes;
 - password, passkey, TOTP/MFA, recovery, and session policy -- the Settings page has a Passkeys panel
   (`auth/admin-passkey-method`: sign in with a passkey, passkey as second factor, Core's
-  `admin/passkey-method`) beside the second-factor policy (`auth/admin-factor-policy`, `admin/factor-policy`);
+  `admin/passkey-method`) beside the second-factor policy (`auth/admin-factor-policy`, `admin/factor-policy`:
+  a "Require a second factor" switch, a Staff and a Customers checkbox, and an optional "Required
+  from" day, sent as `{ required, audience, graceUntil }` with the day as 00:00 in the Site's time zone,
+  so today binds every sign-in right away);
 - callback origins and provider restrictions such as hosted domains or organizations.
 
 The settings surface separates a configured provider installation from an enabled login method. Its
@@ -365,7 +371,7 @@ Apple. Built-in provider issuer and discovery rules are server-derived and are n
 input.
 
 Site policy separately controls whether a factor is allowed, required, or accepted for step-up/recovery;
-when enforcement begins; and which membership/role scope it covers. A requirement cannot be published
+from when it binds; and whether it asks staff, customers or both. A requirement cannot be published
 unless the active Auth presentation can enroll and challenge it and at least one compliant recovery or
 operator-recovery path remains available.
 

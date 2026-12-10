@@ -9,7 +9,7 @@ vi.mock("../../gateway/site-auth-settings", () => ({
     policy: { registrationMode: "automatic", existingAccountLinking: "verified-email-confirm", allowPrivilegedAutoLink: false },
     passwordMethod: { enabled: true, sortOrder: 10 },
     passkeyMethod: { signIn: true, secondFactor: true },
-    factorPolicy: { required: false, enforcement: "next-login", graceUntil: null, roles: [] },
+    factorPolicy: { required: false, audience: [], graceUntil: null },
   }),
 }));
 

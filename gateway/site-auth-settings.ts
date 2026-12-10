@@ -18,12 +18,15 @@ type PhiSiteAuthAdminSettings = {
     signIn: boolean;
     secondFactor: boolean;
   };
-  /** Whether a second factor is required -- met by an authenticator app or a passkey -- and of whom. */
+  /**
+   * Whether a second factor is required -- met by an authenticator app or a passkey --, of whom (staff:
+   * accounts with a Core role, customers: those without) and from when: without `graceUntil` from the
+   * next sign-in, with it once that instant has passed.
+   */
   factorPolicy: {
     required: boolean;
-    enforcement: string;
+    audience: Array<"staff" | "customers">;
     graceUntil: string | null;
-    roles: string[];
   };
 };
 

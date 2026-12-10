@@ -121,9 +121,8 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
           configOverrides: { card: { presentation: "wash" } },
           initialValues: {
             required: settings.factorPolicy.required,
-            enforcement: settings.factorPolicy.enforcement,
+            audience: settings.factorPolicy.audience,
             graceUntil: readPhiAuthGraceDay(settings.factorPolicy.graceUntil, runtime.site.timeZone),
-            roles: settings.factorPolicy.roles,
           },
         }],
       },
