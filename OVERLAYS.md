@@ -141,6 +141,12 @@ This canonical Header centers the actual navigation against the complete Header 
 left and close button right. Intrinsic title, navigation and close widths determine whether the tabs
 need a second row; there is no authored breakpoint. Measurements are independent of the selected row.
 The navigation ends on the Header/Body boundary, without bottom padding. Ant Tabs owns overflow.
+The bar and the Stack stay two nodes that talk through their signals, so Ant Design's panels are not the
+Stack's slots. The roles and ids are written on both sides from the binding instead
+(`phiDialogHeaderTabsIdBase`, `components/overlays/phi-dialog-header-tabs-context.tsx`): each tab is
+`<base>-tab-<slot index>` and controls `<base>-panel-<slot index>`, the bound Stack's slot, which is a
+`tabpanel` labelled by its tab; the bar's own, empty panels are not drawn, and its label names the bar
+as a group. Ant Tabs keeps the arrow keys between tabs.
 Custom Headers without `headerTabs` retain the authored composition described above. A Drawer built
 with `nodes.overlay` may declare the same `config.headerTabs` binding and explicit normal Header/Stack
 nodes and routes; it uses the same canonical Header. Its close button stands at inline-end and the top

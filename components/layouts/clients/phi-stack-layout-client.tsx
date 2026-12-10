@@ -20,6 +20,12 @@ import { PhiLayoutAnchoredOverlay } from "./phi-layout-anchored-overlay";
 import { PhiSequenceSlotEditor } from "./phi-sequence-slot-editor";
 import { usePhiSequenceLayout, type PhiSequenceLayoutProps } from "./use-phi-sequence-layout";
 import { usePhiConfig } from "../../root/phi-config-provider";
+import {
+  phiDialogHeaderPanelId,
+  phiDialogHeaderTabId,
+  phiDialogHeaderTabsIdBase,
+  usePhiDialogHeaderTabs,
+} from "../../overlays/phi-dialog-header-tabs-context";
 
 export type PhiStackLayoutProps = PhiSequenceLayoutProps & {
   slotDisplay?: "single" | "stacked";
@@ -66,6 +72,14 @@ export function PhiStackLayout({
    * way to say which layer a dropped Widget belongs to.
    */
   const isStacked = slotDisplay === "stacked" && !isEditMode;
+  /*
+   * The Stack a dialog's tabbed Header is bound to (OVERLAYS.md, "Structure", the tabbed Header): its slots are the
+   * tabpanels of the Header's Tab bar, each named by its tab (`phiDialogHeaderTabsIdBase`).
+   */
+  const headerTabs = usePhiDialogHeaderTabs();
+  const tabsIdBase = headerTabs && headerTabs.stackLayoutNodeId === blockId && !isStacked
+    ? phiDialogHeaderTabsIdBase(headerTabs)
+    : null;
   const outgoingSlotRef = useRef<HTMLDivElement | null>(null);
   const fadeAnimationRef = useRef<Animation | null>(null);
 
@@ -242,6 +256,11 @@ export function PhiStackLayout({
             <div
               key={slotKeys[index] ?? `slot-${index}`}
               ref={isOutgoing ? outgoingSlotRef : undefined}
+              {...(tabsIdBase ? {
+                role: "tabpanel",
+                id: phiDialogHeaderPanelId(tabsIdBase, index),
+                "aria-labelledby": phiDialogHeaderTabId(tabsIdBase, index),
+              } : {})}
               hidden={!isStacked && !isActive && !isOutgoing}
               inert={!isStacked && !isActive}
               aria-hidden={(!isStacked && !isActive) || undefined}

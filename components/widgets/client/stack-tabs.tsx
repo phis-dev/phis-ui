@@ -6,7 +6,7 @@ import type { PhiClientBlockBaseProps, PhiNoLabels } from "../../../types";
 import type { PhiCmsTabBarWidgetConfig } from "../config/stack-tabs";
 import { usePhiStackChoiceController } from "./shared/phi-choice-controller";
 import { usePhiSignalIdentity } from "../../runtime/runtime-signal-identity";
-import { usePhiDialogHeaderTabs } from "../../overlays/phi-dialog-header-tabs-context";
+import { phiDialogHeaderTabsIdBase, usePhiDialogHeaderTabs } from "../../overlays/phi-dialog-header-tabs-context";
 import { createPhiSignalAddress } from "../../../types/signals";
 import { PhiDialogHeaderNavigationProvider } from "../../controls/phi-dialog-header-navigation-context";
 import { PhiTabsControl } from "../../controls/phi-tabs-control";
@@ -61,7 +61,10 @@ export function PhiTabBarWidgetClient({
   }
 
   return (
-    <PhiDialogHeaderNavigationProvider label={headerTabs?.label ?? null}>
+    <PhiDialogHeaderNavigationProvider
+      label={headerTabs?.label ?? null}
+      idBase={headerTabs ? phiDialogHeaderTabsIdBase(headerTabs) : null}
+    >
     <PhiTabsControl
       className="phi-tab-bar"
       items={items}

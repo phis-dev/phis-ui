@@ -2,7 +2,10 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Tabs } from "antd";
-import { usePhiDialogHeaderNavigationLabel } from "./phi-dialog-header-navigation-context";
+import {
+  usePhiDialogHeaderNavigationIdBase,
+  usePhiDialogHeaderNavigationLabel,
+} from "./phi-dialog-header-navigation-context";
 import type { PhiControlSize } from "../../types/control";
 
 export type PhiTabsControlItem = {
@@ -41,10 +44,19 @@ export function PhiTabsControl({
   onEdit,
 }: PhiTabsControlProps) {
   const navigationLabel = usePhiDialogHeaderNavigationLabel();
+  /*
+   * A Tab bar whose panels are a Stack elsewhere (a dialog's tabbed Header): its tabs take the ids the
+   * Stack's panels name them by and point at those panels, and Ant Design's own, empty panels are not
+   * drawn. The bar keeps its keyboard: arrows move between tabs, as in any Tabs.
+   */
+  const idBase = usePhiDialogHeaderNavigationIdBase();
   return (
     <Tabs
+      // A name needs a role to belong to: the bar is the group its tablist stands in.
+      role={navigationLabel ? "group" : undefined}
       aria-label={navigationLabel ?? undefined}
-      className={className}
+      className={idBase ? [className, "phi-tab-bar--panels-elsewhere"].filter(Boolean).join(" ") : className}
+      renderTabBar={idBase ? (props, DefaultTabBar) => <DefaultTabBar {...props} id={idBase} /> : undefined}
       items={items.map((item) => ({
         key: item.key,
         label: item.label,

@@ -86,6 +86,14 @@ samp {
   height: 100%;
 }
 
+/*
+ * A Tab bar whose panels are a Stack elsewhere (a dialog's tabbed Header, `PhiTabsControl`): Ant Design's
+ * own panels are empty, and an empty tabpanel would be one more panel a screen reader finds.
+ */
+.phi-tab-bar.phi-tab-bar--panels-elsewhere .ant-tabs-body-holder {
+  display: none;
+}
+
 :where(.phi-tab-bar.ant-tabs > .ant-tabs-content-holder) {
   flex: 0 0 0;
   min-width: 0;
