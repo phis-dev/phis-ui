@@ -213,8 +213,8 @@ export const PHI_MEDIA_WIDGET_DEFAULT_LABELS: PhiAssetWidgetLabels = {
     addFailedText: "The file could not be added.",
   },
   picker: {
-    triggerLabel: "Mediathek",
-    popoverTitle: "Mediathek",
+    triggerLabel: "Media library",
+    popoverTitle: "Media library",
     emptyDescription: "No assets found.",
     loadFailedDescription: "The media library could not be loaded.",
     clearLabel: "Clear selection",

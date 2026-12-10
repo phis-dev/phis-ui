@@ -66,7 +66,7 @@ export const PHI_MEDIA_PICKER_WIDGET_DEFINITION = {
   slotSizePolicy: "intrinsic",
   // The Controller this picker's routes tell what is searched and chosen, where the placement wires any.
   requiredRuntimeControllers: ({ config }) => resolvePhiAssetControllerRouteRequirements(config.signalRoutes),
-  title: "Mediathek",
+  title: "Media library",
   description: "Button-based media picker with search, read-only folder context, thumbnails, and pagination.",
   category: "media",
   iconFamily: "content",
