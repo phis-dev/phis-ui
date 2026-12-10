@@ -333,3 +333,20 @@ describe("region shell own ground", () => {
     expect(phiCmsRegionRootLayoutPaintsGround({ surface: { tone: "inherit" } })).toBe(false);
   });
 });
+
+/*
+ * A Sider is a complementary landmark (`<aside>`), and a page can have two: each is named, in the
+ * reader's language, by the label the Layout renderer translated for it. No other Region carries one.
+ */
+describe("region shell landmark name", () => {
+  it("names a Sider's aside", () => {
+    const shell = resolve({ regionKey: "sider_left", landmarkLabel: "Seitenleiste" });
+    expect(shell.element).toBe("aside");
+    expect(shell.attributes["aria-label"]).toBe("Seitenleiste");
+  });
+
+  it("names no other Region", () => {
+    expect(resolve({ regionKey: "header_main", landmarkLabel: "Seitenleiste" }).attributes["aria-label"]).toBeUndefined();
+    expect(resolve({ regionKey: "sider_right" }).attributes["aria-label"]).toBeUndefined();
+  });
+});

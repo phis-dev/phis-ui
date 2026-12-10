@@ -25,7 +25,15 @@ export type PhiSidebarNavigationWidgetClientProps = PhiClientBlockBaseProps<
   runtime: Pick<PhiBlockRuntime, "site" | "locale" | "area">;
   items: PhiNavItem[];
   menuTheme?: "light" | "dark";
+  /** The name of the `<nav>` landmark the menu stands in, already in the reader's language (`server.tsx`). */
+  navigationLabel: string;
 };
+
+/*
+ * The menu is the Site's navigation, so it stands in a `<nav>` landmark with a name: a screen reader
+ * lists it among the page's regions and jumps to it. The landmark is as wide as the menu was.
+ */
+const PHI_SIDEBAR_NAVIGATION_LANDMARK_STYLE = { width: "100%", minWidth: 0 } as const;
 
 function mapPhiNavItemsStatic(items: PhiNavItem[]): PhiMenuControlItem[] {
   return items.map((item) => {
@@ -66,6 +74,7 @@ export function PhiSidebarNavigationWidgetClient({
   runtime,
   items,
   menuTheme,
+  navigationLabel,
 }: PhiSidebarNavigationWidgetClientProps) {
   const pathname = usePhiPathname();
   const availableLocales = runtime.site.availableLocales.map((option) => option.code);
@@ -93,6 +102,7 @@ export function PhiSidebarNavigationWidgetClient({
   }
 
   return (
+    <nav aria-label={navigationLabel} style={PHI_SIDEBAR_NAVIGATION_LANDMARK_STYLE}>
     <PhiMenuControl
       mode="inline"
       menuTheme={menuTheme}
@@ -111,6 +121,7 @@ export function PhiSidebarNavigationWidgetClient({
       fontFamily={presentation.fontFamily}
       fontSize={presentation.fontSize}
     />
+    </nav>
   );
 }
 
@@ -119,11 +130,12 @@ export function PhiSidebarNavigationWidgetPreviewClient({
   runtime: _runtime,
   items,
   menuTheme,
-}: PhiSidebarNavigationWidgetClientProps) {
+}: Omit<PhiSidebarNavigationWidgetClientProps, "navigationLabel">) {
   void _runtime;
   const pathname = usePhiPathname();
   const presentation = usePhiSidebarMenuPresentation(config);
 
+  // A preview of the menu on the Builder's canvas, not the Site's navigation: no landmark.
   return (
     <PhiMenuControl
       mode="inline"

@@ -129,6 +129,29 @@ export function createPhiLayoutOwnTextTranslator(
   };
 }
 
+/*
+ * The names a Sider's `<aside>` is announced by (`PhiCmsRegionShellInput.landmarkLabel`), in the reader's
+ * language: two complementary landmarks without names cannot be told apart. Asked only where a Sider is
+ * drawn, in one request, and imported lazily as the passes below are.
+ */
+const PHI_CMS_SIDER_LANDMARK_LABELS = { sider_left: "Sidebar", sider_right: "Secondary sidebar" } as const;
+
+async function translatePhiCmsSiderLandmarkLabels(
+  regionKeys: readonly string[],
+  runtime: Pick<PhiBlockRuntime, "locale">,
+): Promise<Partial<Record<keyof typeof PHI_CMS_SIDER_LANDMARK_LABELS, string>>> {
+  const keys = (Object.keys(PHI_CMS_SIDER_LANDMARK_LABELS) as (keyof typeof PHI_CMS_SIDER_LANDMARK_LABELS)[])
+    .filter((key) => regionKeys.includes(key));
+  if (keys.length === 0) return {};
+  const { trGlobalBulkForLocale, PHI_TR_CTX_WEB_UI_LABEL } = await import("../../server-helpers/translate");
+  const translated = await trGlobalBulkForLocale(
+    runtime.locale.current,
+    keys.map((key) => PHI_CMS_SIDER_LANDMARK_LABELS[key]),
+    PHI_TR_CTX_WEB_UI_LABEL,
+  );
+  return Object.fromEntries(keys.map((key, index) => [key, translated[index]?.trim() || PHI_CMS_SIDER_LANDMARK_LABELS[key]]));
+}
+
 /**
  * The tree with its Widgets' words in the reader's language (`server-helpers/cms-widget-texts.ts`),
  * imported lazily as the passes beside it are.
@@ -1237,6 +1260,11 @@ export async function PhiCmsLayoutRenderer({
     return null;
   }
 
+  const siderLandmarkLabels = await translatePhiCmsSiderLandmarkLabels(
+    renderableRegions.map(({ region }) => resolvePhiCmsRegionKey(region.regionType) ?? "content"),
+    runtime,
+  );
+
   const renderedRegions = renderableRegions.map(({ region, root }) => {
     const regionKey = resolvePhiCmsRegionKey(region.regionType) ?? "content";
     const signalScope: Extract<PhiSignalScope, "area" | "page"> =
@@ -1283,6 +1311,7 @@ export async function PhiCmsLayoutRenderer({
         key={`region-${region.id}`}
         className={regionClassName}
         regionKey={regionKey}
+        landmarkLabel={regionKey === "sider_left" || regionKey === "sider_right" ? siderLandmarkLabels[regionKey] : undefined}
         regionType={region.regionType}
         config={region.config}
         pageScope={resolvePhiCmsRegionPageScope(

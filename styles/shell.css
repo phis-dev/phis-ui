@@ -1017,3 +1017,35 @@
     animation: none;
   }
 }
+
+/*
+ * The skip link (SHELL.md "Skip link"): the first stop of Tab on a Page with chrome before its content,
+ * out of sight and out of flow until it has focus, then at the top start above the Header. `main` takes
+ * the focus it hands on (`PHI_SHELL_MAIN_CONTENT_ID`) and draws no ring for it: nobody can act on it.
+ */
+.phi-skip-link {
+  position: absolute;
+  inset-block-start: var(--phi-padding-xs);
+  inset-inline-start: var(--phi-padding-xs);
+  z-index: 100;
+  padding: var(--phi-padding-xs) var(--phi-padding-sm);
+  border-radius: var(--phi-border-radius);
+  background: var(--phi-color-bg-container);
+  color: var(--phi-color-primary);
+  outline: var(--phi-line-width) solid var(--phi-color-primary);
+  text-decoration: underline;
+}
+
+.phi-skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  outline: none;
+}
+
+.phi-shell-content-main:focus {
+  outline: none;
+}

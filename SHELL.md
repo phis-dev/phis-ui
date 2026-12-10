@@ -525,6 +525,19 @@ Two more answers to the phone's width: a Three Column Layout with balanced sides
 (`styles/layout.css`); and the account menu is its avatar, its name and chevron kept for a screen reader
 as the button's name. The Header Navigation's button keeps its width wherever its Widget stands.
 
+## Landmarks and the skip link
+
+- **Skip link.** Where a Page has chrome before its content (a Header band or the left Sider), the Area
+  Shell draws "Skip to content" (`PhiShellSkipLink`, translated with `trGlobalForLocale`, register
+  `Web UI label`) as the first thing Tab reaches, before the Shell. It is out of sight until it has focus
+  (`.phi-skip-link`, `styles/shell.css`) and leads to the Shell's `<main id="phi-main-content">`, which
+  takes the focus (`tabIndex={-1}`) so the next Tab starts in the content.
+- **Siders.** A Sider's `<aside>` is named ("Sidebar", "Secondary sidebar"), translated once per Layout
+  render where a Sider is drawn (`PhiCmsRegionShellInput.landmarkLabel`); two unnamed complementary
+  landmarks cannot be told apart.
+- **Site navigation.** The Sidebar Navigation Widget's menu stands in a `<nav>` named "Site navigation",
+  translated by its server half; the Builder's preview of it stands in none.
+
 ## Page Layout Boundary
 
 The shell ends where the page content begins.

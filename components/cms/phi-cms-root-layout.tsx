@@ -5,7 +5,7 @@ import { hasPhiFlag } from "../../helpers/flags";
 import { hasPhiConfigFlag } from "../../helpers/flags";
 import type { PhiResolvedCmsAreaPresetTree } from "../../types/cms";
 import type { PhiCmsSiteBridge } from "../../types/cms-plugins";
-import { PhiCmsShell } from "../shell/phi-cms-shell";
+import { PhiCmsShell, PhiShellSkipLink } from "../shell/phi-cms-shell";
 import {
   PHI_SHELL_HEADER_TOP_EXTENT_PROPERTY,
   PHI_SHELL_HEADER_TOP_STACK_PROPERTY,
@@ -352,6 +352,12 @@ export async function PhiCmsAreaBoundary({
  * this returns the Page bare rather than racing it to a different error. A missing page is returned
  * bare the same way, while the boundary answers 404.
  */
+/** The skip link's words in the reader's language; imported lazily, as the passes here are: translating is `server-only`. */
+async function translatePhiShellSkipLinkLabel(locale: string) {
+  const { trGlobalForLocale, PHI_TR_CTX_WEB_UI_LABEL } = await import("../../server-helpers/translate");
+  return trGlobalForLocale(locale, "Skip to content", 0, PHI_TR_CTX_WEB_UI_LABEL);
+}
+
 export async function PhiCmsAreaShell({
   root,
   cmsBridge,
@@ -495,8 +501,18 @@ export async function PhiCmsAreaShell({
     cmsBridge,
   });
 
+  /*
+   * The skip link (SHELL.md "Skip link", WCAG 2.4.1): the first thing Tab reaches on a Page whose content
+   * stands behind a Header or beside a Sider, out of sight until it has focus. Drawn here rather than by
+   * the Shell, because only the Area knows the reader's language; the Shell's `<main>` is its target.
+   */
+  const hasChromeBeforeContent = hasRenderableHeaderTop || hasRenderableHeaderMain || hasRenderableSiderLeft ||
+    headerBottom != null;
+  const skipLinkLabel = hasChromeBeforeContent ? await translatePhiShellSkipLinkLabel(runtime.locale.current) : null;
+
   return (
     <PhiRuntimeModuleClientDoors moduleIds={shellUse.clientModuleIds}>
+    {skipLinkLabel ? <PhiShellSkipLink label={skipLinkLabel} /> : null}
     {shellUse.controllerSettings.length > 0 ? (
       <PhiRuntimeControllerServerHost
         controllers={shellUse.controllerSettings}

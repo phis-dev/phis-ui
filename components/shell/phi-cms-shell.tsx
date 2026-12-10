@@ -2,6 +2,21 @@ import type { CSSProperties, ReactNode } from "react";
 import "../../styles/shell.css";
 import { PhiShellSiderDrawer } from "./phi-shell-sider-drawer";
 
+/**
+ * The id of the Shell's `<main>`, which the skip link ("Skip to content", SHELL.md) leads to. `main` takes
+ * focus from the link (`tabIndex={-1}`), so the next Tab starts in the content and not back at the top.
+ */
+export const PHI_SHELL_MAIN_CONTENT_ID = "phi-main-content";
+
+/**
+ * The skip link (SHELL.md "Skip link", WCAG 2.4.1): the first stop of Tab, out of sight until it has focus
+ * (`.phi-skip-link`, `styles/shell.css`), leading past the Header and the Sider to the Shell's `<main>`.
+ * The Area draws it before the Shell, because only the Area knows the reader's language.
+ */
+export function PhiShellSkipLink({ label }: { label: string }) {
+  return <a className="phi-skip-link" href={`#${PHI_SHELL_MAIN_CONTENT_ID}`}>{label}</a>;
+}
+
 export type PhiCmsShellProps = {
   content?: ReactNode;
   headerTop?: ReactNode;
@@ -163,7 +178,7 @@ export function PhiCmsShell({
         {headerMain}
         {headerBottom}
         {hero}
-        <main className="content phi-shell-content-main">{content}</main>
+        <main id={PHI_SHELL_MAIN_CONTENT_ID} tabIndex={-1} className="content phi-shell-content-main">{content}</main>
         {siderRight}
         {footerTop}
         {footerMain}
@@ -197,7 +212,7 @@ export function PhiCmsShell({
       {headerBottom}
       {hero}
       {siderLeft}
-      <main className="content phi-shell-content-main">{content}</main>
+      <main id={PHI_SHELL_MAIN_CONTENT_ID} tabIndex={-1} className="content phi-shell-content-main">{content}</main>
       {siderRight}
       {footerTop}
       {footerMain}

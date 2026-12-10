@@ -100,11 +100,18 @@ export type PhiCmsRegionShellAttributes = PhiRenderableBlockEffectsAttributes & 
   "data-phi-block-enabled": "true" | "false";
   "data-phi-region-reveal": Exclude<PhiCmsRegionReveal, "always"> | undefined;
   "data-phi-sider-mobile": "drawer" | undefined;
+  /** A Sider's name as a landmark (`landmarkLabel`); no other Region carries one. */
+  "aria-label"?: string;
   className: string;
 };
 
 export type PhiCmsRegionShellInput = {
   regionKey: PhiCmsRegionKey;
+  /**
+   * The name a Sider's `<aside>` is announced by, in the reader's language. A page can have two Siders,
+   * and a complementary landmark without a name is one a screen reader cannot tell from the other.
+   */
+  landmarkLabel?: string;
   /** The Region config as rendered: the stored one, or the client's merge of it with the live state. */
   config: PhiCmsRegionConfig;
   shellTheme?: PhiCmsRegionShellTheme;
@@ -319,6 +326,7 @@ export function phiCmsRegionRootLayoutPaintsGround(rootConfig: unknown): boolean
 
 export function resolvePhiCmsRegionShell({
   regionKey,
+  landmarkLabel,
   config,
   shellTheme,
   paint,
@@ -659,6 +667,7 @@ export function resolvePhiCmsRegionShell({
     effectsConfig,
     attributes: {
       "data-phi-region-key": regionKey,
+      ...(isSider && landmarkLabel ? { "aria-label": landmarkLabel } : {}),
       "data-phi-region-type": regionType,
       "data-phi-shell-chrome": usesShellChromeOverlay ? "true" : undefined,
       /*

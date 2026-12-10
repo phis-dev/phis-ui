@@ -9,6 +9,8 @@ export type PhiCmsRegionStaticProps = {
   children: ReactNode;
   className?: string;
   regionKey: PhiCmsRegionKey;
+  /** A Sider's name as a landmark (`PhiCmsRegionShellInput.landmarkLabel`). */
+  landmarkLabel?: string;
   config?: PhiCmsRegionConfig;
   shellTheme?: PhiCmsRegionShellTheme;
   style?: CSSProperties;
@@ -29,6 +31,7 @@ export function PhiCmsRegionStatic({
   children,
   className,
   regionKey,
+  landmarkLabel,
   config = {},
   shellTheme,
   style,
@@ -39,6 +42,7 @@ export function PhiCmsRegionStatic({
 }: PhiCmsRegionStaticProps) {
   const shell = resolvePhiCmsRegionShell({
     regionKey,
+    landmarkLabel,
     config,
     shellTheme,
     paint: { kind: "published" },

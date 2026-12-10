@@ -4,6 +4,7 @@ import { resolvePhiNavigationItems } from "../../../../../components/widgets/ser
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-render-client-types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
+import { PHI_TR_CTX_WEB_UI_LABEL, trGlobalForLocale } from "../../../../../server-helpers/translate";
 
 export type PhiSidebarNavigationWidgetProps = Pick<
   PhiSidebarNavigationWidgetClientProps,
@@ -22,6 +23,10 @@ async function renderSidebarNavigation(
   if (resolvedItems == null || resolvedItems.length === 0) {
     return null;
   }
+  // The live menu stands in a named `<nav>`; the Builder's preview of it does not.
+  const navigationLabel = type === PhiCmsWidgetType.SidebarNavigation
+    ? await trGlobalForLocale(runtime.locale.current, "Site navigation", 0, PHI_TR_CTX_WEB_UI_LABEL)
+    : undefined;
 
   return (
     <PhiRuntimeModuleRenderClientHost
@@ -31,6 +36,7 @@ async function renderSidebarNavigation(
         config,
         items: resolvedItems,
         menuTheme,
+        ...(navigationLabel === undefined ? {} : { navigationLabel }),
       }}
     />
   );

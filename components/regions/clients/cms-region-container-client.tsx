@@ -48,6 +48,8 @@ type PhiCmsRegionContainerClientProps = {
   children: ReactNode;
   className?: string;
   regionKey: PhiCmsRegionKey;
+  /** A Sider's name as a landmark (`PhiCmsRegionShellInput.landmarkLabel`). */
+  landmarkLabel?: string;
   config?: PhiCmsRegionConfig;
   shellTheme?: PhiCmsRegionShellTheme;
   style?: CSSProperties;
@@ -78,6 +80,7 @@ export function PhiCmsRegionContainerClient({
   children,
   className,
   regionKey,
+  landmarkLabel,
   config: initialConfig,
   shellTheme,
   style,
@@ -188,6 +191,7 @@ export function PhiCmsRegionContainerClient({
 
   const shell = resolvePhiCmsRegionShell({
     regionKey,
+    landmarkLabel,
     config,
     shellTheme,
     paint: {
