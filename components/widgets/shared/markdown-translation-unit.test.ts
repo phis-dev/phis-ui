@@ -159,3 +159,14 @@ describe("reading a unit back", () => {
     expect(readMarkdownTranslationUnit(answer, unit.slots)).toBeNull();
   });
 });
+
+describe("a link whose address did not resolve", () => {
+  const link = { type: "link", url: "", unlinked: true, children: [{ type: "text", value: "terms" }] };
+
+  it("is the same unit as the resolved link, and reads back as its text", () => {
+    const resolved = buildMarkdownTranslationUnit([{ type: "text", value: "See " }, { ...link, unlinked: false, url: "/terms" }]);
+    const unit = buildMarkdownTranslationUnit([{ type: "text", value: "See " }, link]);
+    expect(unit.html).toBe(resolved.html);
+    expect(readMarkdownTranslationUnit(unit.html, unit.slots)).toEqual([{ kind: "text", text: "See " }, { kind: "text", text: "terms" }]);
+  });
+});

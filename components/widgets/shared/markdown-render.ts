@@ -45,6 +45,12 @@ type MarkdownNode = {
   /** A fenced block's info string, up to its first space. Absent on an indented code block. */
   lang?: string;
   children?: MarkdownNode[];
+  /**
+   * A link to a Page that does not resolve in this render (an indexer's, another Area's): its text is
+   * drawn without the link, but it is still sent to translation as the link it is, so the unit reads
+   * the same whether the address resolved or not.
+   */
+  unlinked?: boolean;
   /** GFM tables: one alignment per column, as the delimiter row states it. */
   align?: (string | null)[];
   /** Where the node stands in the source; a table reads its delimiter row from there. */
@@ -67,6 +73,8 @@ export type PhiMarkdownSourceConfig = {
   sourceLocale?: string;
   revalidateSeconds?: number;
   translate?: boolean;
+  /** Tells the translation which text this is; every paragraph, heading and picture text of the document goes under it. */
+  translationContext?: string;
   tocKey?: string;
   resolvedContent?: PhiCmsResolvedContent | null;
   renderMode?: PhiRenderableBlockRenderMode;
@@ -261,7 +269,9 @@ async function projectInternalMarkdownNodes(
       const reference = readPhiInternalReference(node.url);
       if (reference?.kind === "page") {
         const path = resolved.pagePaths.get(reference.reference);
-        return path ? [{ ...node, url: `${path}${reference.fragment ? `#${encodeURIComponent(reference.fragment)}` : ""}`, children }] : children;
+        return path
+          ? [{ ...node, url: `${path}${reference.fragment ? `#${encodeURIComponent(reference.fragment)}` : ""}`, children }]
+          : [{ ...node, url: "", unlinked: true, children }];
       }
       if ((node.url ?? "").startsWith("/") || (!/^(?:https?:|mailto:|tel:|#)/iu.test(node.url ?? ""))) return children;
       return [{ ...node, children }];
@@ -380,6 +390,7 @@ function mapInlineNodes(nodes: MarkdownNode[] | undefined): PhiMarkdownInline[] 
       case "inlineCode":
         return [{ kind: "inline_code", text: node.value ?? "" }] as const;
       case "link": {
+        if (node.unlinked) return mapInlineNodes(node.children);
         const href = node.url?.trim() ?? "";
         return [{
           kind: "link",
@@ -434,10 +445,12 @@ function translateUnits(
   format: "html" | "text",
   sourceLocale?: string,
   runtime?: Pick<PhiBlockRuntime, "site">,
+  context?: string,
 ) {
+  const ctx = context || 0;
   return locale
-    ? trBulkForLocale(locale, msgs, 0, format, sourceLocale, runtime)
-    : trBulk(msgs, 0, format, sourceLocale);
+    ? trBulkForLocale(locale, msgs, ctx, format, sourceLocale, runtime)
+    : trBulk(msgs, ctx, format, sourceLocale);
 }
 
 async function buildMarkdownInlineMap(
@@ -446,13 +459,14 @@ async function buildMarkdownInlineMap(
   sourceLocale?: string,
   locale?: string,
   runtime?: Pick<PhiBlockRuntime, "site">,
+  translationContext?: string,
 ) {
   const units: MarkdownTranslationUnitEntry[] = [];
   collectMarkdownTranslationUnits(tree, units);
   const sent = units.filter((entry) => entry.unit.translatable);
   const translated = new Map<MarkdownTranslationUnitEntry, string>();
   if (translate && sent.length > 0) {
-    const answers = await translateUnits(locale, sent.map((entry) => entry.unit.html), "html", sourceLocale, runtime);
+    const answers = await translateUnits(locale, sent.map((entry) => entry.unit.html), "html", sourceLocale, runtime, translationContext);
     sent.forEach((entry, index) => translated.set(entry, answers[index] || entry.unit.html));
   }
 
@@ -466,7 +480,7 @@ async function buildMarkdownInlineMap(
     ? []
     : (["alt", "title"] as const).flatMap((field) => slot[field].trim() ? [{ slot, field, text: slot[field] }] : [])));
   if (translate && imageTexts.length > 0) {
-    const answers = await translateUnits(locale, imageTexts.map((entry) => entry.text), "text", sourceLocale, runtime);
+    const answers = await translateUnits(locale, imageTexts.map((entry) => entry.text), "text", sourceLocale, runtime, translationContext);
     imageTexts.forEach((entry, index) => {
       entry.slot[entry.field] = answers[index] || entry.text;
     });
@@ -713,6 +727,7 @@ export async function resolveMarkdownRenderData(
       ...(config?.imageFloatWidth ? { floatWidth: config.imageFloatWidth } : {}),
     },
     options.tableEmbeds,
+    config?.translationContext?.trim() || undefined,
   );
 }
 
@@ -728,6 +743,7 @@ async function resolveMarkdownRenderDataFromSource(
   headingOffset = 0,
   imageDefaults: MarkdownImageDefaults = {},
   tableEmbeds?: PhiMarkdownTableEmbedResolver,
+  translationContext?: string,
 ): Promise<MarkdownRenderData> {
   const tree = parseMarkdown(markdown);
   if (extent === "first-paragraph") {
@@ -749,7 +765,7 @@ async function resolveMarkdownRenderDataFromSource(
     headingIdPrefix,
     headingOffset,
   };
-  const inlineMap = await buildMarkdownInlineMap(tree, translate, sourceLocale, runtime?.locale.current, runtime);
+  const inlineMap = await buildMarkdownInlineMap(tree, translate, sourceLocale, runtime?.locale.current, runtime, translationContext);
   const found: [PhiMarkdownTableEmbed, PhiTableEmbedReference][] = [];
   const blocks = promoteMarkdownFigures(
     protectMarkdownMail(mapBlockNodes(tree.children, context, inlineMap)),

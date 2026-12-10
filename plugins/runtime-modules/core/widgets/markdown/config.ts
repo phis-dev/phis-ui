@@ -11,6 +11,7 @@ import {
   type PhiMarkdownImageFloatWidth,
 } from "../../../../../components/widgets/shared/markdown-image-vocabulary";
 import { PHI_SPACING_SCALE_KEYS, type PhiSpacingScaleKey } from "../../../../../components/widgets/config/spacing-options";
+import { PhiConfigError } from "../../../../../components/widgets/config/strict-config-reader";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsResolvedContent } from "../../../../../types/cms";
@@ -35,6 +36,14 @@ export type PhiCmsMarkdownWidgetConfig = PhiCmsWidgetConfigBase & {
    * reads as a small title.
    */
   eyebrow?: string;
+  /**
+   * A short sentence of plain words -- "PhiDossier product page" -- that tells the translation which text
+   * this is. The Markdown's paragraphs are stored under their first 50 characters and this context
+   * (TRANSLATIONS.md), so two paragraphs that open alike on different pages collide unless one of them
+   * carries a context of its own. Authored by Presets and agents in the config, never in the Inspector.
+   * Absent is no context, and every existing translation keeps answering.
+   */
+  translationContext?: string;
   sourceMode?: "inline" | "url";
   markdown?: string;
   /** A Markdown or text field of the page record to show instead of the Widget's own text. */
@@ -120,12 +129,34 @@ function readMarkdownSpacingKey(value: unknown): PhiSpacingScaleKey | undefined 
   return PHI_SPACING_SCALE_KEYS.includes(value as PhiSpacingScaleKey) ? (value as PhiSpacingScaleKey) : undefined;
 }
 
+/**
+ * `ctx` is `varchar(128)` in Core and its flag envelope (`[html:extern]`, at most 13 characters) goes in
+ * front of this; Core's own limit for an application context is 115. 96 stays well inside both.
+ */
+const PHI_MARKDOWN_TRANSLATION_CONTEXT_MAX_LENGTH = 96;
+
+/** Read strictly: a wrong type, a too long text or one opening like a flag envelope is an error; empty is none. */
+function readPhiMarkdownTranslationContext(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") throw new PhiConfigError("translationContext", "a text", value);
+  const context = value.trim();
+  if (!context) return undefined;
+  if (context.length > PHI_MARKDOWN_TRANSLATION_CONTEXT_MAX_LENGTH) {
+    throw new PhiConfigError("translationContext", `a text of at most ${PHI_MARKDOWN_TRANSLATION_CONTEXT_MAX_LENGTH} characters`, value);
+  }
+  if (context.startsWith("[")) {
+    throw new PhiConfigError("translationContext", "a text that does not open with a square bracket", value);
+  }
+  return context;
+}
+
 export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>): PhiCmsMarkdownWidgetConfig {
   const sourceUrl = readString(config.sourceUrl);
 
   return {
     ...readRenderableBlockConfig(config),
     eyebrow: readString(config.eyebrow),
+    translationContext: readPhiMarkdownTranslationContext(config.translationContext),
     sourceMode: readMarkdownSourceMode(config.sourceMode) ?? (sourceUrl ? "url" : "inline"),
     widgetId: typeof config.widgetId === "number" || typeof config.widgetId === "string" ? config.widgetId : undefined,
     markdown: readString(config.markdown),

@@ -296,6 +296,7 @@ contract:
 | image `![alt](src "title")` | `%n` in the sentence; its alt text and its title are units of their own (`format: "text"`) |
 | hard break | `<br>` |
 | `%` followed by digits, written in the prose | `%n`, put back exactly as written |
+| a link whose Page reference does not resolve in this render (the index, another Area) | `<a href="%n">text</a>` all the same; it is drawn as its text. The unit never depends on whether the address resolved, so the Page and the search index read one entry |
 | a reference link or image, a footnote reference | its text content, as before |
 | inline raw HTML | nothing, as the rendered page shows nothing for it |
 
@@ -328,6 +329,26 @@ message to the store, and only the first of them was ever translated.
   answer before it stores it -- the same `%n` tokens as often as in the source, `<b>`, `<i>`, `<s>` and
   `<a>` balanced, every `href="%n"` of the source intact -- and treats one that fails like a provider
   failure for that unit: a stand-in, shown in the source and never stored ([phis-server TRANSLATIONS.md, "Markdown and HTML"](https://github.com/phis-dev/phis-server/blob/main/TRANSLATIONS.md#markdown-and-html)).
+
+### A translation context for a Markdown text
+
+A translation is stored under the hash of a message's first 50 characters together with its context, so
+two Markdown paragraphs that open alike collide when they share the context: Core answers the source text
+for the second and logs `Hash collision`. Markdown units all travel under the `[html]` envelope with no
+context of their own.
+
+The Markdown Widget's optional config field `translationContext` gives its whole text a context -- one
+short sentence of plain words such as `PhiDossier product page`, at most 96 characters, never opening
+with `[` (that is Core's flag envelope). Core builds `[html]PhiDossier product page` from it. Every unit
+of the text, the picture texts included, goes under it; the Markdown TOC, the search index and the entry
+teasers read the same config and ask the same question. Absent or empty, nothing changes and every stored
+translation keeps answering.
+
+A Preset or an agent sets it when two paragraphs of different texts open alike and the log shows a
+collision for them -- a legal clause repeated on two pages, a product blurb reused across product pages.
+Set it on one of the two texts, or on both. The field is not in the Inspector. A wrong type, a text over
+the limit or one opening with `[` is a config error on the Widget, not a quiet default. Setting a context
+on an existing text translates that text again under the new key.
 
 ### A Markdown field of a record
 

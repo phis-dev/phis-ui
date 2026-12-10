@@ -64,4 +64,22 @@ describe("a translated Markdown document", () => {
       inlines: [{ kind: "image", src: "https://example.org/a.png", alt: "Drei Blätter", title: "Papier" }],
     });
   });
+
+  it("asks under no context of its own unless the config gives one", async () => {
+    await render("Hello world");
+    expect(trBulk.mock.calls[0]![1]).toBe(0);
+  });
+
+  it("sends every unit of the text under the context the config gives, picture texts too", async () => {
+    const data = await resolveMarkdownRenderData({
+      sourceMode: "inline",
+      markdown: "Hello world\n\n![Three sheets](https://example.org/a.png)",
+      translationContext: "  PhiDossier product page ",
+    });
+    expect("error" in data).toBe(false);
+    expect(trBulk.mock.calls.map((call) => [call[2], call[1]])).toEqual([
+      ["html", "PhiDossier product page"],
+      ["text", "PhiDossier product page"],
+    ]);
+  });
 });

@@ -13,13 +13,15 @@ export type MarkdownUnitNode = {
   url?: string;
   alt?: string;
   title?: string;
+  /** A link whose address did not resolve: it stays in the unit as a link, and is drawn as its text. */
+  unlinked?: boolean;
   children?: MarkdownUnitNode[];
 };
 
 /** What one `%n` stands for, at index `n - 1`. */
 export type MarkdownUnitSlot =
   | { kind: "code"; text: string }
-  | { kind: "link"; href: string }
+  | { kind: "link"; href: string; unlinked?: boolean }
   /** `alt` and `title` are filled with their translations before the unit is read back. */
   | { kind: "image"; src: string; alt: string; title: string }
   /** `%` and digits the author wrote; masked so a provider cannot confuse it with a token. */
@@ -123,7 +125,7 @@ export function buildMarkdownTranslationUnit(
           break;
         case "link":
           // The address is numbered before the text it carries, so the numbers read in source order.
-          html += `<a href="%${slots.push({ kind: "link", href: node.url?.trim() ?? "" })}">`;
+          html += `<a href="%${slots.push({ kind: "link", href: node.url?.trim() ?? "", ...(node.unlinked ? { unlinked: true } : {}) })}">`;
           serialize(node.children);
           html += "</a>";
           break;
@@ -155,7 +157,7 @@ function hasMarkdownUnitText(html: string) {
 const UNIT_TOKEN_PATTERN = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>|%(\d+)/gi;
 const HREF_PATTERN = /^\s+href\s*=\s*(?:"%(\d+)"|'%(\d+)'|%(\d+)(?=\s|$))\s*$/i;
 
-type ReadFrame = { tag: "root" | "b" | "i" | "s" | "a"; href?: string; children: PhiMarkdownInline[] };
+type ReadFrame = { tag: "root" | "b" | "i" | "s" | "a"; href?: string; unlinked?: boolean; children: PhiMarkdownInline[] };
 
 /**
  * Reads a unit back into inlines, by number and never by order: a provider moves tokens to wherever its
@@ -218,7 +220,9 @@ export function readMarkdownTranslationUnit(
       const frame = stack.pop();
       const parent = stack.at(-1);
       if (!frame || !parent || frame.tag !== tag || (attributes ?? "").trim()) return null;
-      if (frame.tag === "a") {
+      if (frame.tag === "a" && frame.unlinked) {
+        parent.children.push(...frame.children);
+      } else if (frame.tag === "a") {
         parent.children.push({
           kind: "link",
           href: frame.href!,
@@ -237,7 +241,7 @@ export function readMarkdownTranslationUnit(
       const href = (attributes ?? "").match(HREF_PATTERN);
       const slot = href ? take(href[1] ?? href[2] ?? href[3]) : null;
       if (slot?.kind !== "link") return null;
-      stack.push({ tag, href: slot.href, children: [] });
+      stack.push({ tag, href: slot.href, ...(slot.unlinked ? { unlinked: true } : {}), children: [] });
       continue;
     }
     if ((attributes ?? "").trim()) return null;
