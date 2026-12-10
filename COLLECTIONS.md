@@ -117,7 +117,8 @@ eyebrow, title, description, meta   dot paths into one item
 imageUrl                            path to a servable Media delivery path or URL (the cover)
 icon                                path to an icon name, or to a Site path drawn as an `asset:` icon
 value                               path to the figure of a `stat` card
-href, actionLabel, actionHref       paths for the card link and action
+href                                path to where the whole card leads (an address)
+actionLabel, actionHref             paths to the button's words and where it leads
 highlight                           path to a field whose truth highlights the card
 badge                               path to the words on the card's band
 price, pricePeriod                  paths to a `plan` card's monthly price and its period
@@ -126,14 +127,31 @@ priceDescription                    path to the small line under the price
 priceDescriptionYearly              path to that line for the yearly price; falls back to priceDescription
 features                            path to a list of `{ text, state? }` entries (`PhiBulletListEntry`)
 billingPeriod                       monthly | yearly, which price every plan card shows (not a path)
-variant                             default | compact | featured
+variant                             default | compact | center
 body                                text | stat | plan, for every card of the View
+surface                             every card's Surface (`PhiSurface`); absent, `PHI_SURFACE_CARD`
+hoverEffect                         none | lift | zoom | icon, for a card that is a link
+badgeStyle, badgeGradient           how the band is drawn (none | corner | tag | ribbon) and its gradient
+actionVariant, actionGradient       how the button stands out, and its gradient
 ```
+
+The last four groups are not paths: they are how every card of the View is set, in the Card Widget's
+own words (`PhiCmsCardWidgetConfig`), so a grid of cards from rows looks like a grid of placed cards.
+Each row says only what differs from card to card -- its words, its link, its band's words, whether it
+is highlighted. As on a placed card, `badgeStyle` absent is `none` and the band's words are not drawn,
+and `hoverEffect` answers only on a card whose row names an `href`.
+
+A row's `href` makes the whole card one link, named by its title (or its other words in turn), whose
+reach covers the box; the button (`actionHref` with `actionLabel`) stands above that reach as a link of
+its own, never a link inside a link, and a row without button words draws none. Both are addresses the
+row already holds: a Page reference does not reach the browser (REFERENCES.md), so a Provider that links
+to a Page has it resolved on the server and hands the address on.
 
 A provider that knows the reader's country answers each row with that country's price; the card draws
 what the row says and decides nothing about currency.
 
-The cards are the Card Widget's own (`PhiCardWidgetClient`) with its default Surface. Without a mapping
+The cards are the Card Widget's own (`PhiCardWidgetClient`), with its default Surface unless the View
+states one. Without a mapping
 the View falls back to the item fields `name`/`title`, `description`, `coverUrl`/`imageUrl` and `icon`. A
 mark at a foreign address is not drawn: the house draws marks by name, and a picture a provider wants
 shown as a mark is served from the Site.

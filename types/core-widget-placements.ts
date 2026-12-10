@@ -35,7 +35,13 @@ import type { PhiTextTone } from "../components/widgets/config/text-tone";
 import type { PhiCommonControlActionKey } from "../components/widgets/label-types/common-controls";
 import type { PhiMaskConfig } from "../components/widgets/config/mask";
 import type { PhiSpacingScaleKey } from "../components/widgets/config/spacing-options";
-import type { PhiCardBillingPeriod, PhiCardVariant } from "../components/widgets/shared/card-vocabulary";
+import type {
+  PhiCardBadgeStyle,
+  PhiCardBillingPeriod,
+  PhiCardHoverEffect,
+  PhiCardVariant,
+} from "../components/widgets/shared/card-vocabulary";
+import type { PhiSurface } from "./surface";
 import type {
   PhiControlBadgeConfig,
   PhiControlConfig,
@@ -455,7 +461,9 @@ export type PhiCmsCollectionCardPresentation = {
   icon?: string;
   /** The figure of a `stat` card. */
   value?: string;
+  /** Where the whole card leads: a path to an address. A card whose row has none is no link. */
   href?: string;
+  /** The button's words and where it leads; a row without words for it draws no button. */
   actionLabel?: string;
   actionHref?: string;
   variant?: PhiCardVariant;
@@ -465,6 +473,22 @@ export type PhiCmsCollectionCardPresentation = {
   highlight?: string;
   /** The words on the card's band. */
   badge?: string;
+  /*
+   * How every card of the View is set, in the Card Widget's words (`PhiCmsCardWidgetConfig`) -- not paths: the
+   * View's own choice, as `variant` and `billingPeriod` are.
+   */
+  /** Every card's Surface; absent, the Card Widget's (`PHI_SURFACE_CARD`). */
+  surface?: PhiSurface;
+  /** How a card that is a link answers the pointer; a card whose row names no `href` does not. */
+  hoverEffect?: PhiCardHoverEffect;
+  /** How the band is drawn; absent, `none` -- the band's words are then not shown. */
+  badgeStyle?: PhiCardBadgeStyle;
+  /** A Theme gradient slot the band is filled with; absent, the Theme's primary. */
+  badgeGradient?: PhiThemeGradientKey;
+  /** How the button stands out; absent, primary on a highlighted card and normal otherwise. */
+  actionVariant?: PhiButtonVariant;
+  /** The Theme gradient slot a `gradient` button is filled with. */
+  actionGradient?: PhiThemeGradientKey;
   /** A `plan`'s prices and their periods, as a provider answers them -- per country, if it knows one. */
   price?: string;
   pricePeriod?: string;

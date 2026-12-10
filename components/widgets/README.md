@@ -494,6 +494,12 @@ record's source text instead of its localized version.
   are drawn on the server and handed in as `listContent`, so the list Control is not in the Card's client
   code. Any card may carry a `badge`, a band at its end edge (`PhiRibbonControl`) in `badgeColor` or the
   Theme's primary, set by signal on `badge` as well; it is independent of `highlight`.
+- Cards drawn from a Collection's rows (`PhiCardCollectionViewBinding`, COLLECTIONS.md, "Card presentation")
+  are this Card: the View's `presentation.card` maps row fields onto its words, link, button, band and
+  highlight, and sets every card's `surface`, `hoverEffect`, `badgeStyle`/`badgeGradient` and
+  `actionVariant`/`actionGradient` in the words above, so plan cards from a Provider look like placed ones.
+  The rules hold there as here: the hover effect only on a card that is a link, the button above the card's
+  link and never inside it.
 - A list is drawn by `PhiBulletListControl` (`components/controls/phi-bullet-list-control.tsx`) and set
   with one vocabulary (`components/widgets/shared/bullet-list-vocabulary.ts`): the Description's aside
   (`asideItems`, set by `asideList`) and a Markdown text's lists (set by `list`). The Control draws on the

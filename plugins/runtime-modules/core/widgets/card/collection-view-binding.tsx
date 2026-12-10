@@ -118,8 +118,10 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
    * to the icon turned every icon into a poster.
    */
   const imageUrl = readConfiguredOr(item, card?.imageUrl, "coverUrl", "imageUrl");
+  const href = readPath(item, card?.href);
   const config: PhiCardWidgetClientConfig = {
-    surface: PHI_SURFACE_CARD,
+    /* How the cards are set is the View's, one look for all of them; what each says and where it leads is its row's. */
+    surface: card?.surface ?? PHI_SURFACE_CARD,
     image: imageUrl
       ? {
           presentation: resolvePhiImagePresentation({ sourceKind: "url", sourceUrl: imageUrl }),
@@ -128,15 +130,29 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
         }
       : null,
     iconName: readIconName(readConfiguredOr(item, card?.icon, "icon")),
-    href: readPath(item, card?.href),
+    href,
+    /*
+     * The button stands above the card's link, a link of its own and never one inside it (`card-body-client.tsx`); a
+     * row without words for it draws none.
+     */
     action: (() => {
       const actionHref = readPath(item, card?.actionHref);
-      return actionHref ? { href: actionHref } : null;
+      return actionHref
+        ? {
+            href: actionHref,
+            ...(card?.actionVariant ? { variant: card.actionVariant } : {}),
+            ...(card?.actionGradient ? { gradient: card.actionGradient } : {}),
+          }
+        : null;
     })(),
     ...(card?.variant ? { variant: card.variant } : {}),
     ...(card?.body ? { body: card.body } : {}),
     highlight: readTruth(item, card?.highlight),
     ...(card?.billingPeriod ? { billingPeriod: card.billingPeriod } : {}),
+    ...(card?.badgeStyle ? { badgeStyle: card.badgeStyle } : {}),
+    ...(card?.badgeGradient ? { badgeGradient: card.badgeGradient } : {}),
+    // Only a card that leads somewhere answers the pointer, as a placed Card does (`card/server.tsx`).
+    ...(href && card?.hoverEffect ? { hoverEffect: card.hoverEffect } : {}),
   };
   /* A plan's features are a list in the row, drawn as a plan card's list is drawn on a page. */
   const features = card?.body === "plan" && card.features

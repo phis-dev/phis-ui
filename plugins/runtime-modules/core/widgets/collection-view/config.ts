@@ -1,5 +1,13 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
-import { PHI_CARD_VARIANTS, readPhiCardBillingPeriod } from "../../../../../components/widgets/shared/card-vocabulary";
+import {
+  PHI_CARD_BADGE_STYLES,
+  PHI_CARD_HOVER_EFFECTS,
+  PHI_CARD_VARIANTS,
+  readPhiCardBillingPeriod,
+} from "../../../../../components/widgets/shared/card-vocabulary";
+import { readPhiButtonVariant } from "../../../../../components/widgets/config/button-variant";
+import { readPhiThemeGradientKey } from "../../../../../theme/phi-theme-gradients";
+import { readPhiSurface } from "../../../../../types/surface";
 import type {
   PhiCmsCollectionCardPresentation,
   PhiCmsCollectionFilterPresentation,
@@ -35,6 +43,8 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     return undefined;
   }
   const variant = readString(value.variant);
+  const hoverEffect = readString(value.hoverEffect);
+  const badgeStyle = readString(value.badgeStyle);
   return {
     eyebrow: readString(value.eyebrow),
     title: readString(value.title),
@@ -58,6 +68,13 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     priceDescriptionYearly: readString(value.priceDescriptionYearly),
     features: readString(value.features),
     billingPeriod: readPhiCardBillingPeriod(value.billingPeriod),
+    // How every card is set, in the Card Widget's words (`card/config.ts`).
+    surface: readPhiSurface(value.surface) ?? undefined,
+    hoverEffect: PHI_CARD_HOVER_EFFECTS.find((candidate) => candidate === hoverEffect),
+    badgeStyle: PHI_CARD_BADGE_STYLES.find((candidate) => candidate === badgeStyle),
+    badgeGradient: readPhiThemeGradientKey(value.badgeGradient),
+    actionVariant: readPhiButtonVariant(value.actionVariant),
+    actionGradient: readPhiThemeGradientKey(value.actionGradient),
   };
 }
 
