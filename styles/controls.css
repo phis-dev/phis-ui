@@ -449,13 +449,12 @@ h5.phi-typography, .phi-typography h5 {
 }
 
 /*
- * The cover stands inside the frame and takes its upper corners, less the line, when nothing sits above
- * it. It once ran to the frame's outer edge, over the line, which hid a coloured frame -- a highlighted
- * plan's -- along the picture's top and sides (owner, 2026-12-11): the frame runs round the whole Card.
- * It clips what it holds: a picture is a box with an image inside, and a corner set on the box alone
- * leaves the image square above it.
+ * The cover runs to the frame's outer edge and takes its upper corners when nothing sits above it. It
+ * clips what it holds: a picture is a box with an image inside, and a corner set on the box alone leaves
+ * the image square above it.
  */
 .phi-card-control__cover {
+  margin: calc(var(--phi-line-width) * -1) calc(var(--phi-line-width) * -1) 0;
   overflow: hidden;
 }
 
@@ -466,8 +465,7 @@ h5.phi-typography, .phi-typography h5 {
 
 .phi-card-control__cover:first-child,
 .phi-card-control__cover:first-child > * {
-  --phi-card-control-cover-radius: max(0px, calc(var(--phi-card-control-radius) - var(--phi-line-width)));
-  border-radius: var(--phi-card-control-cover-radius) var(--phi-card-control-cover-radius) 0 0;
+  border-radius: var(--phi-card-control-radius) var(--phi-card-control-radius) 0 0;
 }
 
 /*
