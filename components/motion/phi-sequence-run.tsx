@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { usePhiConfig } from "../root/phi-config-provider";
 import { PhiButtonControl } from "../controls/phi-button-control";
@@ -17,8 +17,19 @@ import {
 } from "../widgets/config/sequence-settings";
 import type { PhiSequenceControlLabels } from "../widgets/label-types/sequence";
 import { PhiSequenceViewport, resolvePhiSequenceWindowStart } from "./phi-sequence-viewport";
+import { usePhiNearViewport } from "./use-phi-near-viewport";
 import { usePhiSequenceAutoplay } from "./use-phi-sequence-autoplay";
 import { usePhiSequenceGestures } from "./use-phi-sequence-gestures";
+
+const PhiSequenceRunNearContext = createContext(true);
+
+/**
+ * Whether the run an item stands in is within a viewport height of the viewport. An item that loads
+ * something should show its placeholder until this is true. Outside a run it is always true.
+ */
+export function usePhiSequenceRunNear(): boolean {
+  return useContext(PhiSequenceRunNearContext);
+}
 
 /** The dots' label, `%1` the first and `%2` the last item a page shows. */
 function formatPageLabel(template: string, from: number, to: number) {
@@ -108,6 +119,7 @@ export function PhiSequenceRun({
     autoplay.restart();
   }, [autoplay, step]);
   const gestures = usePhiSequenceGestures({ step: stepByHand });
+  const { ref: rootRef, near } = usePhiNearViewport<HTMLDivElement>();
 
   if (itemCount === 0) {
     return null;
@@ -130,129 +142,132 @@ export function PhiSequenceRun({
   const showDots = !showThumbnails && (controls === "dots" || controls === "both") && pageCount > 1;
 
   return (
-    <div
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={labels.region}
-      style={{ display: "flex", flexDirection: "column", gap: token.marginXS, width: "100%", minWidth: 0, ...gestures.style }}
-      {...autoplay.holdHandlers}
-      {...gestures.handlers}
-    >
-      {/* Announced only while it stands still: a moving sequence read aloud is noise. */}
-      <div style={{ position: "relative", minWidth: 0, ...windowStyle }} aria-live={autoplay.running ? "off" : "polite"}>
-        <PhiSequenceViewport
-          items={[...items]}
-          activeIndex={activeIndex}
-          visibleCount={span}
-          anchor="start"
-          transition={settings?.transition ?? defaults.transition}
-          {...(settings?.durationMs === undefined ? {} : { durationMs: settings.durationMs })}
-          {...(settings?.easing === undefined ? {} : { easing: settings.easing })}
-          lookahead={settings?.lookahead ?? defaults.lookahead}
-          mountPolicy={settings?.mountPolicy ?? defaults.mountPolicy}
-          gap={resolvePhiSpacingScaleValue(settings?.gap ?? defaults.gap)}
-          itemStyle={itemStyle}
-        />
-        {showArrows ? (
-          <>
-            <div style={{ position: "absolute", insetBlockStart: "50%", insetInlineStart: token.marginXS, transform: "translateY(-50%)" }}>
+    <PhiSequenceRunNearContext.Provider value={near}>
+      <div
+        ref={rootRef}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={labels.region}
+        style={{ display: "flex", flexDirection: "column", gap: token.marginXS, width: "100%", minWidth: 0, ...gestures.style }}
+        {...autoplay.holdHandlers}
+        {...gestures.handlers}
+      >
+        {/* Announced only while it stands still: a moving sequence read aloud is noise. */}
+        <div style={{ position: "relative", minWidth: 0, ...windowStyle }} aria-live={autoplay.running ? "off" : "polite"}>
+          <PhiSequenceViewport
+            items={[...items]}
+            activeIndex={activeIndex}
+            visibleCount={span}
+            anchor="start"
+            transition={settings?.transition ?? defaults.transition}
+            {...(settings?.durationMs === undefined ? {} : { durationMs: settings.durationMs })}
+            {...(settings?.easing === undefined ? {} : { easing: settings.easing })}
+            lookahead={settings?.lookahead ?? defaults.lookahead}
+            mountPolicy={settings?.mountPolicy ?? defaults.mountPolicy}
+            gap={resolvePhiSpacingScaleValue(settings?.gap ?? defaults.gap)}
+            itemStyle={itemStyle}
+          />
+          {showArrows ? (
+            <>
+              <div style={{ position: "absolute", insetBlockStart: "50%", insetInlineStart: token.marginXS, transform: "translateY(-50%)" }}>
+                <PhiButtonControl
+                  icon={<PhiIcon name="left" size="inherit" />}
+                  ariaLabel={labels.previous}
+                  shape="circle"
+                  disabled={atStart && !loop}
+                  onClick={() => stepByHand(-1)}
+                />
+              </div>
+              <div style={{ position: "absolute", insetBlockStart: "50%", insetInlineEnd: token.marginXS, transform: "translateY(-50%)" }}>
+                <PhiButtonControl
+                  icon={<PhiIcon name="right" size="inherit" />}
+                  ariaLabel={labels.next}
+                  shape="circle"
+                  disabled={atEnd && !loop}
+                  onClick={() => stepByHand(1)}
+                />
+              </div>
+            </>
+          ) : null}
+          {autoplay.offered ? (
+            // The one stop a finger has: hovering and tabbing are not things a touch screen does.
+            <div style={{ position: "absolute", insetBlockEnd: token.marginXS, insetInlineEnd: token.marginXS }}>
               <PhiButtonControl
-                icon={<PhiIcon name="left" size="inherit" />}
-                ariaLabel={labels.previous}
+                icon={<PhiIcon name={autoplay.stopped ? "play-circle" : "pause-circle"} size="inherit" />}
+                ariaLabel={autoplay.stopped ? labels.play : labels.pause}
+                ariaPressed={autoplay.stopped}
                 shape="circle"
-                disabled={atStart && !loop}
-                onClick={() => stepByHand(-1)}
+                onClick={autoplay.toggleStopped}
               />
             </div>
-            <div style={{ position: "absolute", insetBlockStart: "50%", insetInlineEnd: token.marginXS, transform: "translateY(-50%)" }}>
-              <PhiButtonControl
-                icon={<PhiIcon name="right" size="inherit" />}
-                ariaLabel={labels.next}
-                shape="circle"
-                disabled={atEnd && !loop}
-                onClick={() => stepByHand(1)}
-              />
-            </div>
-          </>
+          ) : null}
+        </div>
+        {showThumbnails ? (
+          <div
+            role="group"
+            aria-label={labels.pages}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: resolvePhiSpacingScaleValue("xs"), minWidth: 0 }}
+          >
+            {thumbnails?.map((thumbnail, index) => (
+              <button
+                key={thumbnail.key}
+                type="button"
+                aria-label={thumbnail.label || formatPageLabel(labels.page, index + 1, index + 1)}
+                aria-current={index === activeIndex || undefined}
+                aria-pressed={index === activeIndex}
+                onClick={() => {
+                  setActiveIndex(index);
+                  autoplay.restart();
+                }}
+                style={{
+                  flex: "none",
+                  width: thumbnailWidth,
+                  padding: 0,
+                  cursor: "pointer",
+                  overflow: "hidden",
+                  background: "none",
+                  borderRadius: token.borderRadius,
+                  border: `${token.lineWidthBold}px solid ${index === activeIndex ? token.colorPrimary : "transparent"}`,
+                  opacity: index === activeIndex ? 1 : 0.7,
+                  transition: `border-color ${token.motionDurationMid}, opacity ${token.motionDurationMid}`,
+                }}
+              >
+                {thumbnail.content}
+              </button>
+            ))}
+          </div>
         ) : null}
-        {autoplay.offered ? (
-          // The one stop a finger has: hovering and tabbing are not things a touch screen does.
-          <div style={{ position: "absolute", insetBlockEnd: token.marginXS, insetInlineEnd: token.marginXS }}>
-            <PhiButtonControl
-              icon={<PhiIcon name={autoplay.stopped ? "play-circle" : "pause-circle"} size="inherit" />}
-              ariaLabel={autoplay.stopped ? labels.play : labels.pause}
-              ariaPressed={autoplay.stopped}
-              shape="circle"
-              onClick={autoplay.toggleStopped}
-            />
+        {showDots ? (
+          <div role="group" aria-label={labels.pages} style={{ display: "flex", justifyContent: "center", gap: token.marginXXS }}>
+            {Array.from({ length: pageCount }, (_, page) => (
+              <button
+                key={page}
+                type="button"
+                aria-label={formatPageLabel(
+                  labels.page,
+                  (pageStarts[page] ?? 0) + 1,
+                  Math.min((pageStarts[page] ?? 0) + span, itemCount),
+                )}
+                aria-current={page === currentPage || undefined}
+                onClick={() => {
+                  setActiveIndex(pageStarts[page] ?? 0);
+                  autoplay.restart();
+                }}
+                style={{
+                  width: page === currentPage ? token.controlHeightXS : token.marginXS,
+                  height: token.marginXS,
+                  padding: 0,
+                  border: "none",
+                  cursor: "pointer",
+                  borderRadius: token.borderRadiusSM,
+                  background: page === currentPage ? token.colorPrimary : token.colorFill,
+                  transition: `width ${token.motionDurationMid}, background ${token.motionDurationMid}`,
+                }}
+              />
+            ))}
           </div>
         ) : null}
       </div>
-      {showThumbnails ? (
-        <div
-          role="group"
-          aria-label={labels.pages}
-          style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: resolvePhiSpacingScaleValue("xs"), minWidth: 0 }}
-        >
-          {thumbnails?.map((thumbnail, index) => (
-            <button
-              key={thumbnail.key}
-              type="button"
-              aria-label={thumbnail.label || formatPageLabel(labels.page, index + 1, index + 1)}
-              aria-current={index === activeIndex || undefined}
-              aria-pressed={index === activeIndex}
-              onClick={() => {
-                setActiveIndex(index);
-                autoplay.restart();
-              }}
-              style={{
-                flex: "none",
-                width: thumbnailWidth,
-                padding: 0,
-                cursor: "pointer",
-                overflow: "hidden",
-                background: "none",
-                borderRadius: token.borderRadius,
-                border: `${token.lineWidthBold}px solid ${index === activeIndex ? token.colorPrimary : "transparent"}`,
-                opacity: index === activeIndex ? 1 : 0.7,
-                transition: `border-color ${token.motionDurationMid}, opacity ${token.motionDurationMid}`,
-              }}
-            >
-              {thumbnail.content}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {showDots ? (
-        <div role="group" aria-label={labels.pages} style={{ display: "flex", justifyContent: "center", gap: token.marginXXS }}>
-          {Array.from({ length: pageCount }, (_, page) => (
-            <button
-              key={page}
-              type="button"
-              aria-label={formatPageLabel(
-                labels.page,
-                (pageStarts[page] ?? 0) + 1,
-                Math.min((pageStarts[page] ?? 0) + span, itemCount),
-              )}
-              aria-current={page === currentPage || undefined}
-              onClick={() => {
-                setActiveIndex(pageStarts[page] ?? 0);
-                autoplay.restart();
-              }}
-              style={{
-                width: page === currentPage ? token.controlHeightXS : token.marginXS,
-                height: token.marginXS,
-                padding: 0,
-                border: "none",
-                cursor: "pointer",
-                borderRadius: token.borderRadiusSM,
-                background: page === currentPage ? token.colorPrimary : token.colorFill,
-                transition: `width ${token.motionDurationMid}, background ${token.motionDurationMid}`,
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
+    </PhiSequenceRunNearContext.Provider>
   );
 }

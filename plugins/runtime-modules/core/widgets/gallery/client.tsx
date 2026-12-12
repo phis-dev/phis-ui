@@ -3,7 +3,7 @@
 import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
 import { useMemo, type CSSProperties } from "react";
 
-import { PhiSequenceRun, resolvePhiSequenceRunSpan } from "../../../../../components/motion/phi-sequence-run";
+import { PhiSequenceRun, resolvePhiSequenceRunSpan, usePhiSequenceRunNear } from "../../../../../components/motion/phi-sequence-run";
 import { PhiEmptyControl } from "../../../../../components/controls/phi-empty-control";
 import { PhiImageControl } from "../../../../../components/controls/phi-image-control";
 import { readPhiAspectRatio, resolvePhiImagePresentation } from "../../../../../components/media/image-presentation";
@@ -21,7 +21,8 @@ import { resolvePhiPictureSurface } from "../../../../../components/media/pictur
 /**
  * A run of pictures. How it moves and stops is `PhiSequenceRun`'s; what is here is the picture: its
  * rendition, its frame, and that it loads eagerly -- the run mounts only what its window wants, so
- * reaching a picture already means it is wanted.
+ * reaching a picture already means it is wanted. Until the run is within a viewport height of the
+ * viewport (`usePhiSequenceRunNear`), the frame shows the Asset's blur and nothing is requested.
  */
 
 export type PhiGalleryWidgetProps = {
@@ -57,6 +58,7 @@ function GalleryPicture({
   aspectRatio: string;
 }) {
   // The frame's proportion is known, so the crop can keep the whole focal rectangle in view.
+  const near = usePhiSequenceRunNear();
   const frameAspectRatio = readPhiAspectRatio(aspectRatio);
   const presentation = item.kind === "asset"
     ? resolvePhiImagePresentation({
@@ -86,6 +88,21 @@ function GalleryPicture({
    * definite box everywhere, and the picture fills it from the corners rather than through a chain
    * of percentage heights.
    */
+  const blurDataUrl = item.kind === "asset" ? item.image.blurDataUrl : undefined;
+  // Far from the viewport the picture is not asked for: the Asset's blur (or a plain ground) holds the frame.
+  if (!near) {
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          width: "100%",
+          aspectRatio,
+          backgroundColor: "var(--phi-color-fill-quaternary)",
+          ...(blurDataUrl ? { backgroundImage: `url("${blurDataUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
+        }}
+      />
+    );
+  }
   return (
     <div style={{ position: "relative", width: "100%", aspectRatio }}>
       <PhiImageControl
@@ -93,7 +110,7 @@ function GalleryPicture({
         source={item.kind === "asset" ? "asset" : "url"}
         alt={(item.kind === "asset" ? item.image.altText : item.picture.alt) ?? ""}
         title={item.kind === "asset" ? item.image.title ?? undefined : undefined}
-        blurDataUrl={item.kind === "asset" ? item.image.blurDataUrl : undefined}
+        blurDataUrl={blurDataUrl}
         optimizable={optimizable}
         sizes={sizes}
         // Unconditionally eager, and that is the whole mechanism: nothing outside the window and its
