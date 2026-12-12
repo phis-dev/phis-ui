@@ -928,7 +928,13 @@ is shared with the Gallery in `components/motion`:
   stands still (`aria-live` off while the timer runs). Arrows are drawn only when there is more than one
   window.
 
-The Gallery Widget has one option the Carousel Layout does not: `thumbnails` (boolean, absent is off, so
+The Gallery Widget's pictures wait for the run to come within a viewport height of the viewport (the Asset's
+blur holds the frame), the first window's included, so a Gallery below the fold loads nothing until it is near.
+Its `preload` option (boolean, absent is off, the Inspector's "Preload" next to the Image Widget's, same
+meaning) is for a Gallery above the fold: nothing is gated then, and the pictures of the first window
+(`visibleCount`) are drawn by the server with the optimiser's preload, as the Image Widget's picture is.
+
+The Gallery Widget has a second option the Carousel Layout does not: `thumbnails` (boolean, absent is off, so
 an existing Gallery draws as before). It takes effect only while exactly one picture is visible
 (`visibleCount` 1) and there is more than one picture; with more pictures in the window it does nothing.
 The Inspector always shows the field and its description says so: a Gallery that states no `visibleCount`

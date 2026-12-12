@@ -46,6 +46,8 @@ export type PhiCmsGalleryWidgetConfig = PhiCmsWidgetConfigBase & PhiSequenceSett
   variantKey?: PhiImageAssetVariantKeyValue;
   /** Opens a picture larger over the page when clicked. */
   preview?: boolean;
+  /** As on the Image Widget: the first window is preloaded and nothing waits for the viewport. Absent is off. */
+  preload?: boolean;
   /** A row of small pictures under the main one; acts only while one picture is visible. Absent is off. */
   thumbnails?: boolean;
   /** The frame's proportion for originals; a variant brings its own. */
@@ -113,6 +115,7 @@ export function parsePhiCmsGalleryWidgetConfig(raw: Record<string, unknown>): Ph
   const variantKey = readVariantKey(raw.variantKey);
   const preview = readFlag(raw.preview, "preview");
   const thumbnails = readFlag(raw.thumbnails, "thumbnails");
+  const preload = readFlag(raw.preload, "preload");
   const recordField = readRecordField(raw.recordField);
 
   return {
@@ -123,6 +126,7 @@ export function parsePhiCmsGalleryWidgetConfig(raw: Record<string, unknown>): Ph
     ...(variantKey === undefined ? {} : { variantKey }),
     ...(preview === undefined ? {} : { preview }),
     ...(thumbnails === undefined ? {} : { thumbnails }),
+    ...(preload === undefined ? {} : { preload }),
     ...(aspectRatio === undefined ? {} : { aspectRatio }),
     ...(fit === undefined ? {} : { fit }),
   };
@@ -196,6 +200,7 @@ export const PHI_GALLERY_WIDGET_DEFINITION = {
       visibleWhen: { field: "variantKey", equals: null },
     },
     { key: "preview", type: "boolean", label: "Lightbox", description: "Open a picture larger over the page when it is clicked." },
+    { key: "preload", type: "boolean", label: "Preload" },
     ...PHI_GALLERY_SEQUENCE_FIELDS.window,
     ...PHI_GALLERY_SEQUENCE_FIELDS.movement,
     ...PHI_GALLERY_SEQUENCE_FIELDS.controls,
@@ -214,6 +219,7 @@ export const PHI_GALLERY_WIDGET_DEFINITION = {
   defaultConfig: {
     source: { providerKey: PHI_MEDIA_LIBRARY_DATA_PROVIDER_KEYS.folderImages, params: {} },
     preview: false,
+    preload: false,
     aspectRatio: PHI_GALLERY_DEFAULT_ASPECT_RATIO,
     fit: "cover",
     ...PHI_SEQUENCE_SETTINGS_DEFAULTS,

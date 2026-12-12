@@ -51,6 +51,13 @@ describe("what a Gallery accepts", () => {
     expect(() => parsePhiCmsGalleryWidgetConfig({ recordField: 3 })).toThrow(/Invalid Gallery recordField/);
   });
 
+  it("reads preload as a flag, absent when never written, strictly otherwise", () => {
+    expect(parsePhiCmsGalleryWidgetConfig({ preload: true }).preload).toBe(true);
+    expect(parsePhiCmsGalleryWidgetConfig({ preload: false }).preload).toBe(false);
+    expect(parsePhiCmsGalleryWidgetConfig({}).preload).toBeUndefined();
+    expect(() => parsePhiCmsGalleryWidgetConfig({ preload: "yes" })).toThrow(/Invalid Gallery preload/);
+  });
+
   it("leaves out what was never written, so the defaults still decide", () => {
     const parsed = parsePhiCmsGalleryWidgetConfig({});
     expect(parsed.source).toBeNull();

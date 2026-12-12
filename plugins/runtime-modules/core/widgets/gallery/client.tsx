@@ -22,9 +22,10 @@ import { resolvePhiPictureSurface } from "../../../../../components/media/pictur
  * A run of pictures. How it moves and stops is `PhiSequenceRun`'s; what is here is the picture: its
  * rendition, its frame, and that it loads eagerly -- the run mounts only what its window wants, so
  * reaching a picture already means it is wanted. Until the run is within a viewport height of the
- * viewport (`usePhiSequenceRunNear`), the frame shows the Asset's blur and nothing is requested --
- * except for the pictures of the window the run opens on, which the server draws as ever: no signal
- * says a Gallery is above the fold, and a Gallery at the top must not wait for JavaScript.
+ * viewport (`usePhiSequenceRunNear`), the frame shows the Asset's blur and nothing is requested, the
+ * first window's pictures included: a Gallery below the fold loads nothing until it is near. An author who
+ * knows the Gallery is above the fold sets `preload`, as on the Image Widget: the run is then near at once,
+ * and the pictures of the first window are drawn by the server with the optimiser's preload.
  */
 
 export type PhiGalleryWidgetProps = {
@@ -51,6 +52,7 @@ function GalleryPicture({
   preview,
   sizes,
   aspectRatio,
+  preload = false,
   firstWindow = false,
 }: {
   item: GalleryItem;
@@ -59,7 +61,9 @@ function GalleryPicture({
   preview: boolean;
   sizes: string;
   aspectRatio: string;
-  /** In the window the run opens on: drawn by the server, so a Gallery at the top of a page paints its picture without JS. */
+  /** The author's `preload`: no gating at all, and the first window's pictures are preloaded. */
+  preload?: boolean;
+  /** In the window the run opens on. */
   firstWindow?: boolean;
 }) {
   // The frame's proportion is known, so the crop can keep the whole focal rectangle in view.
@@ -95,7 +99,7 @@ function GalleryPicture({
    */
   const blurDataUrl = item.kind === "asset" ? item.image.blurDataUrl : undefined;
   // Far from the viewport the picture is not asked for: the Asset's blur (or a plain ground) holds the frame.
-  if (!near && !firstWindow) {
+  if (!near && !preload) {
     return (
       <div
         aria-hidden="true"
@@ -121,6 +125,7 @@ function GalleryPicture({
         // Unconditionally eager, and that is the whole mechanism: nothing outside the window and its
         // lookahead is mounted, so reaching this line already means the picture is wanted.
         loading="eager"
+        preload={preload && firstWindow}
         preview={preview}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
         imageStyle={{ width: "100%", height: "100%" }}
@@ -177,6 +182,7 @@ export function PhiGalleryWidget({ config, images: imagesInput, pictures, labels
       items={items.map((item, index) => (
         <GalleryPicture
           key={item.key}
+          preload={config?.preload === true}
           firstWindow={index < span}
           item={item}
           variantKey={config?.variantKey}
