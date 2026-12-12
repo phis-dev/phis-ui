@@ -6,10 +6,10 @@ import type { PhiCollectionProviderResourceDescriptor } from "../../../../../typ
  */
 
 /**
- * The marks a tile shows as tags, in this order: what the address is for (billing, shipping, contact), what it is the default for, and
+ * The marks a tile shows as tags, in this order: what the address is for, what it is the default for, and
  * the person's wish to have billing documents sent there on paper (`PaperDocuments`).
  */
-export const PHI_SITE_ADDRESS_PURPOSES = ["billing", "shipping", "contact", "defaultBilling", "defaultShipping", "paperDocuments"] as const;
+export const PHI_SITE_ADDRESS_PURPOSES = ["billing", "shipping", "defaultBilling", "defaultShipping", "paperDocuments"] as const;
 export type PhiSiteAddressPurpose = (typeof PHI_SITE_ADDRESS_PURPOSES)[number];
 
 /**

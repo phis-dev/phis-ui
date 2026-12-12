@@ -37,7 +37,6 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTR
     addresses_empty: definePhiMessageLabel("No address on file."),
     purpose_billing: "Billing address",
     purpose_shipping: "Shipping address",
-    purpose_contact: "Contact address",
     purpose_default_billing: "Default billing address",
     purpose_default_shipping: "Default shipping address",
     purpose_paper_documents: "Documents by post",
@@ -159,7 +158,6 @@ export async function getPhiIntraCustomerFilePageLabels(options: PhiGlobalTransl
       purposes: {
         billing: labels.purpose_billing,
         shipping: labels.purpose_shipping,
-        contact: labels.purpose_contact,
         defaultBilling: labels.purpose_default_billing,
         defaultShipping: labels.purpose_default_shipping,
         paperDocuments: labels.purpose_paper_documents,

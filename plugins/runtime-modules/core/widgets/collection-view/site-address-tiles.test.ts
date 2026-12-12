@@ -39,11 +39,6 @@ describe("an address tile", () => {
     expect(readPhiSiteAddressTile({ name: "Ada" }, COUNTRY)).toBeNull();
   });
 
-  it("shows a contact address's tag between the purposes and the defaults", () => {
-    const tile = readPhiSiteAddressTile(toPhiSiteAddressRow({ ...ROW, flags: 1 | 4 | 128 }), COUNTRY)!;
-    expect(tile.purposes).toEqual(["billing", "contact", "defaultBilling"]);
-  });
-
   it("offers the item actions the resource declares, and a default only where the address does not hold it", () => {
     const tile = readPhiSiteAddressTile(ROW, COUNTRY)!;
     expect(resolvePhiSiteAddressTileActions({ actions: ACTIONS }, tile)).toEqual(["edit", "makeDefaultBilling", "delete"]);
