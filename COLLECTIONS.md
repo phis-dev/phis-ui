@@ -289,7 +289,9 @@ App profile's Addresses panel (`collections/app-addresses`) and the Accounting c
   the purposes and defaults are tags, the defaults in the Theme's processing colour, and so is the person's
   wish for billing documents by post (`paperDocuments`, `PhisSiteAddressFlags.PaperDocuments`, contracts
   0.11.1), which the App's address Forms set beside the purposes (`readPhiSiteAddressTile`,
-  `site-address-tiles.ts`).
+  `site-address-tiles.ts`). An item may carry `sharedWith`, the display names of the Add-ons the address is
+  shared with (`users:v1` `shareAddress`; the account route answers `{ id, name }`, the row keeps the names):
+  the tile says "Shared with <names>" under the tags (`presentation.labels.sharedWith`, `%1` the names).
 - **Item actions**, offered only where the resource declares them at item scope -- a resource that
   declares none, as the customer file's, is read-only:
   - `edit`: announced on `actionActivate` as `{ actionKey: "edit", itemKey }`. A record-bound Form with

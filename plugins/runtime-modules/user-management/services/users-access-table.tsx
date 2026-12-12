@@ -44,6 +44,7 @@ function readFields(value: unknown) {
 export function toPhiUsersAccessAddonRow(row: Record<string, unknown>) {
   const awaiting = readFields(row.awaiting);
   const granted = readFields(row.granted);
+  const shares = typeof row.shares === "number" && Number.isSafeInteger(row.shares) && row.shares > 0 ? row.shares : 0;
   return {
     ...row,
     addonId: typeof row.addonId === "string" ? row.addonId : "",
@@ -54,6 +55,8 @@ export function toPhiUsersAccessAddonRow(row: Record<string, unknown>) {
     awaiting,
     hasAwaiting: awaiting.length > 0,
     hasGrant: granted.length > 0,
+    shares,
+    hasShares: shares > 0,
   };
 }
 
@@ -149,6 +152,11 @@ export function buildPhiUsersAccessGrantPath(addonId: string) {
   return `${PHI_USERS_ACCESS_PATH}/${encodeURIComponent(addonId)}`;
 }
 
+/** The address of the shares of one Add-on, which the Site Admin ends all at once. */
+export function buildPhiUsersAccessSharesPath(addonId: string) {
+  return `${buildPhiUsersAccessGrantPath(addonId)}/shares`;
+}
+
 async function mutateUsersAccess(request: PhiTableProviderMutationRequest) {
   const init = createPhiTableProviderRequestInit(request.signal);
   const json = (body: unknown) => ({
@@ -169,6 +177,11 @@ async function mutateUsersAccess(request: PhiTableProviderMutationRequest) {
     } else if (request.actionKey === "revoke") {
       await readPhiTableProviderResponse<unknown>(
         await fetch(buildPhiUsersAccessGrantPath(addonId), { ...init, method: "DELETE" }),
+        RESPONSE_OPTIONS,
+      );
+    } else if (request.actionKey === "revokeShares") {
+      await readPhiTableProviderResponse<unknown>(
+        await fetch(buildPhiUsersAccessSharesPath(addonId), { ...init, method: "DELETE" }),
         RESPONSE_OPTIONS,
       );
     } else {

@@ -24,6 +24,7 @@ import { PHI_USER_MANAGEMENT_FORM_HANDLER_PROVIDER_DESCRIPTORS } from "./user-ma
 import { PHI_FORM_FIELD_PROVIDER_KEYS, PHI_FORM_VALIDATION_PROVIDER_KEYS } from "../../components/forms/form-provider-contract";
 import {
   buildPhiUsersAccessGrantPath,
+  buildPhiUsersAccessSharesPath,
   buildPhiUsersAccessLogParams,
   PHI_USER_MANAGEMENT_USERS_ACCESS_TABLE_PROVIDER_REGISTRATION,
   toPhiUsersAccessAddonRow,
@@ -177,7 +178,9 @@ describe("the customer data access page", () => {
 
   it("reads Core's rows: the acts by what awaits and what is granted, the log by subject and Add-on", () => {
     expect(toPhiUsersAccessAddonRow({ addonId: "@acme/crm", background: ["name", "email"], granted: ["name"], awaiting: ["email"] }))
-      .toMatchObject({ hasAwaiting: true, hasGrant: true, fields: [] });
+      .toMatchObject({ hasAwaiting: true, hasGrant: true, fields: [], shares: 0, hasShares: false });
+    expect(toPhiUsersAccessAddonRow({ addonId: "@acme/crm", shares: 3 })).toMatchObject({ shares: 3, hasShares: true });
+    expect(buildPhiUsersAccessSharesPath("@acme/crm")).toBe("/api/site/admin/users-access/%40acme%2Fcrm/shares");
     expect(toPhiUsersAccessLogRow({ at: "2026-11-24T00:00:00Z", actor: null, fields: ["name"] }, 0, 1))
       .toMatchObject({ key: "1:0:2026-11-24T00:00:00Z", actor: "", fields: ["name"] });
     expect(buildPhiUsersAccessGrantPath("@acme/crm")).toBe("/api/site/admin/users-access/%40acme%2Fcrm");

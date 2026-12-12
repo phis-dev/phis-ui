@@ -30,9 +30,12 @@ describe("an address tile", () => {
       title: "Analytical Engines",
       lines: ["Ada Lovelace", "Main 1", "3000 Bern", "Switzerland"],
       purposes: ["billing", "shipping", "defaultShipping"],
+      sharedWith: [],
       defaultBilling: false,
       defaultShipping: true,
     });
+    expect(readPhiSiteAddressTile(toPhiSiteAddressRow({ id: 3, name: "Ada", line1: "Main 1", city: "Bern", country: "CH", sharedWith: [{ id: "@a/b", name: "Domains" }] }), COUNTRY)?.sharedWith)
+      .toEqual(["Domains"]);
     const person = readPhiSiteAddressTile(toPhiSiteAddressRow({ id: 4, name: "Ada", line1: "Main 1", city: "Bern", country: "CH" }), COUNTRY);
     expect([person?.title, person?.lines]).toEqual(["Ada", ["Main 1", "Bern", "Switzerland"]]);
     // An item without an address id is no tile anybody could act on.

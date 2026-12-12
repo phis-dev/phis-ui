@@ -55,6 +55,8 @@ export type PhiSiteAddressRendererLabels = {
   };
   remove: { title: string; text: string; ok: string; cancel: string };
   empty: string;
+  /** The line under a shared address; `%1` is the Add-ons' names, comma separated. */
+  sharedWith: string;
   /** Said where the Provider refused an action and gave no words of its own. */
   failed: string;
 };
@@ -77,6 +79,7 @@ export const PHI_SITE_ADDRESS_RENDERER_DEFAULT_LABELS: PhiSiteAddressRendererLab
   },
   remove: { title: "Remove this address?", text: "", ok: "Remove", cancel: "Cancel" },
   empty: "No address yet.",
+  sharedWith: "Shared with %1",
   failed: "The address could not be changed.",
 };
 
@@ -99,6 +102,7 @@ function readLabels(raw: unknown): PhiSiteAddressRendererLabels {
     actions: overlayGroup(base.actions, labels.actions),
     remove: overlayGroup(base.remove, labels.remove),
     empty: typeof labels.empty === "string" ? labels.empty : base.empty,
+    sharedWith: typeof labels.sharedWith === "string" ? labels.sharedWith : base.sharedWith,
     failed: typeof labels.failed === "string" ? labels.failed : base.failed,
   };
 }
@@ -289,6 +293,9 @@ export function PhiSiteAddressCollectionViewBinding({
               </PhiTagControl>
             ))}
           </div>
+        ) : null}
+        {tile.sharedWith.length > 0 ? (
+          <PhiTypographyControl type="secondary">{labels.sharedWith.replace("%1", tile.sharedWith.join(", "))}</PhiTypographyControl>
         ) : null}
       </div>
     </PhiCardControl>

@@ -73,6 +73,7 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
                 { key: "granted", fieldKey: "granted", title: labels.columns.granted, ...fieldTags, tagColorMap: { name: "success", email: "success", phone: "success", address: "success" } },
                 { key: "awaiting", fieldKey: "awaiting", title: labels.columns.awaiting, description: labels.columnDescriptions.awaiting, ...fieldTags, tagColorMap: { name: "warning", email: "warning", phone: "warning", address: "warning" } },
                 { key: "grantedAt", fieldKey: "grantedAt", title: labels.columns.grantedAt, renderer: "datetime", sizing: { mode: "content" } },
+                { key: "shares", fieldKey: "shares", title: labels.columns.shares, description: labels.columnDescriptions.shares, sizing: { mode: "content" } },
               ],
               emptyState: { title: labels.empty.addons },
               footer: {
@@ -105,6 +106,15 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
                     mode: "danger",
                     execution: "provider",
                     confirm: { title: labels.revoke.title, description: labels.revoke.text, okText: labels.revoke.ok, cancelText: labels.cancel },
+                  },
+                  {
+                    key: "revokeShares",
+                    label: labels.actions.revokeShares,
+                    icon: "antd:delete",
+                    display: "icon",
+                    mode: "danger",
+                    execution: "provider",
+                    confirm: { title: labels.revokeShares.title, description: labels.revokeShares.text, okText: labels.revokeShares.ok, cancelText: labels.cancel },
                   },
                 ],
               },

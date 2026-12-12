@@ -142,6 +142,9 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           // What the two acts apply to: something asked and not granted, and a grant to withdraw.
           { key: "hasAwaiting", title: "Fields awaiting a grant", type: "boolean" },
           { key: "hasGrant", title: "Granted", type: "boolean" },
+          // The addresses people shared with the Add-on (manifest `users.shared`), and whether any can be ended.
+          { key: "shares", title: "Shared addresses", type: "number" },
+          { key: "hasShares", title: "Shared addresses present", type: "boolean" },
         ],
         query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
         actions: [
@@ -160,6 +163,14 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             intent: "destructive",
             confirmation: "required",
             disabledWhen: { source: "row", valuePath: "hasGrant", operator: "falsy" },
+          },
+          {
+            key: "revokeShares",
+            title: "End shared addresses",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+            disabledWhen: { source: "row", valuePath: "hasShares", operator: "falsy" },
           },
         ],
       },
@@ -209,7 +220,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             key: "road",
             title: "Road",
             type: "enum",
-            options: ["staff", "self", "background", "checkout"].map((value) => ({ value, label: value })),
+            options: ["staff", "self", "background", "checkout", "shared"].map((value) => ({ value, label: value })),
           },
           {
             key: "operation",

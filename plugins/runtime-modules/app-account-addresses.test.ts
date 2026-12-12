@@ -157,6 +157,9 @@ describe("the account's numbers and addresses", () => {
       .toMatchObject({ email: "ada@example.com", phone: "+41 31 000 00 00", address: { email: "ada@example.com", phone: "+41 31 000 00 00" } });
     expect(toPhiSiteAddressRow({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }))
       .toMatchObject({ paperDocuments: true, purposes: ["billing", "paperDocuments"] });
+    expect(toPhiSiteAddressRow(address).sharedWith).toEqual([]);
+    expect(toPhiSiteAddressRow({ ...address, sharedWith: [{ id: "@phis/domains", name: "Domains" }, { id: "@x/y", name: " " }] }).sharedWith)
+      .toEqual(["Domains"]);
     expect(buildPhiAppAddressDefaultRequest({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }, "makeDefaultBilling").flags)
       .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.PaperDocuments);
     expect(buildPhiAppAddressDefaultRequest(address, "makeDefaultShipping").flags)

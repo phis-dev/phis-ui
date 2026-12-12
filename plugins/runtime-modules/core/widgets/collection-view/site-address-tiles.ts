@@ -28,6 +28,8 @@ export type PhiSiteAddressTile = {
   /** The name under a company, then the parts after it, one per line, then email and phone; empty parts left out. */
   lines: string[];
   purposes: PhiSiteAddressPurpose[];
+  /** The display names of the Add-ons the address is shared with, each once; empty for none. */
+  sharedWith: string[];
   defaultBilling: boolean;
   defaultShipping: boolean;
 };
@@ -58,6 +60,7 @@ export function readPhiSiteAddressTile(
     lines: [company ? name : "", text(item.line1), text(item.line2), place, text(item.region), country ? countryName(country) : "", text(item.email), text(item.phone)]
       .filter(Boolean),
     purposes: PHI_SITE_ADDRESS_PURPOSES.filter((purpose) => marks.includes(purpose)),
+    sharedWith: [...new Set((Array.isArray(item.sharedWith) ? item.sharedWith : []).map(text).filter(Boolean))],
     defaultBilling: item.defaultBilling === true,
     defaultShipping: item.defaultShipping === true,
   };

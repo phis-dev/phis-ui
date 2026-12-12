@@ -20,6 +20,7 @@ const PHI_APP_ADDRESSES_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_APP_RUNTI
     purpose_default_billing: "Default billing address",
     purpose_default_shipping: "Default shipping address",
     purpose_paper_documents: "Documents by post",
+    shared_with: definePhiMessageLabel("Shared with %1"),
     empty_title: definePhiMessageLabel("No address yet."),
     empty_text: definePhiMessageLabel("Add one for invoices or deliveries; it is kept for this site only."),
     action_add: "Add address",
@@ -74,6 +75,7 @@ export async function getPhiAppAddressesLabels(options: PhiGlobalTranslatorOptio
       defaultShipping: labels.purpose_default_shipping,
       paperDocuments: labels.purpose_paper_documents,
     },
+    sharedWith: labels.shared_with,
     empty: { title: labels.empty_title, text: labels.empty_text },
     actions: {
       add: labels.action_add,

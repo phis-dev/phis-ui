@@ -75,6 +75,7 @@ export function buildPhiAccountAddressesPanel(labels: Labels, presetKey: string)
             // The tiles' words, from the Module's Label Set (the renderer's English under them).
             labels: {
               purposes: labels.purposes,
+              sharedWith: labels.sharedWith,
               actions: {
                 edit: labels.actions.edit,
                 remove: labels.actions.remove,
