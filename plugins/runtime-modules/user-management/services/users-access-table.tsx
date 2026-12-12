@@ -29,6 +29,8 @@ import {
 
 /** Core's Site Admin routes for `users:v1` access (phis-server `/api/site/admin/users-access`). */
 export const PHI_USERS_ACCESS_PATH = "/api/site/admin/users-access";
+/** Core's Site Admin route for what the active Add-ons learn about a request's client (phis-server `/api/site/admin/addons/client-context`). */
+export const PHI_ADDONS_CLIENT_CONTEXT_PATH = "/api/site/admin/addons/client-context";
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Customer data access" };
 const RETENTION_RECORD_ID = "retention";
 // The Page names the same size; the route takes up to 100.
@@ -52,6 +54,17 @@ export function toPhiUsersAccessAddonRow(row: Record<string, unknown>) {
     awaiting,
     hasAwaiting: awaiting.length > 0,
     hasGrant: granted.length > 0,
+  };
+}
+
+/** One Add-on that asks for client details as the Table reads it; its name leads, its key is the row's hint. */
+export function toPhiUsersAccessClientContextRow(row: Record<string, unknown>) {
+  const addonId = typeof row.addonId === "string" ? row.addonId : "";
+  return {
+    ...row,
+    addonId,
+    name: typeof row.name === "string" && row.name ? row.name : addonId,
+    fields: readFields(row.fields),
   };
 }
 
@@ -93,6 +106,14 @@ async function queryUsersAccess({ resourceKey, query, signal }: PhiTableProvider
     for (const row of rows) {
       if (row.addonId) backgroundAsked.set(row.addonId, row.background);
     }
+    return { rows, total: rows.length };
+  }
+  if (resourceKey === RESOURCES.clientContext) {
+    const result = await readPhiTableProviderResponse<{ addons?: unknown }>(
+      await fetch(PHI_ADDONS_CLIENT_CONTEXT_PATH, createPhiTableProviderRequestInit(signal)),
+      RESPONSE_OPTIONS,
+    );
+    const rows = readPhiTableRows(result?.addons).map(toPhiUsersAccessClientContextRow);
     return { rows, total: rows.length };
   }
   if (resourceKey === RESOURCES.log) {

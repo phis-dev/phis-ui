@@ -43,11 +43,13 @@ export const PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS = PHI_GRANTS_RESOURCE_KEYS
 /** The Internal Area's page where an Add-on's Manager hands out levels and duties on its ladder. */
 export const PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY = "intra-access-page";
 
-/** The three resources of the customer data access Provider. */
+/** The resources of the customer data access Provider. */
 export const PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS = {
   addons: "addons",
   retention: "retention",
   log: "log",
+  /** What the active Add-ons learn about the client of a request (`/api/site/admin/addons/client-context`). */
+  clientContext: "clientContext",
 } as const;
 
 export const PHI_USER_MANAGEMENT_USERS_ACCESS_PAGE_PRESET_KEY = "admin-users-access-page";

@@ -164,6 +164,23 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         ],
       },
       {
+        // The Add-ons that ask for client details (manifest `requestContext`), as Core lists them for the Site.
+        resourceKey: PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS.clientContext,
+        title: "Add-on caller details",
+        rowIdentityPath: "addonId",
+        fields: [
+          { key: "addonId", title: "Add-on key", type: "string", required: true },
+          { key: "name", title: "Add-on", type: "string" },
+          {
+            key: "fields",
+            title: "Fields",
+            type: "enum[]",
+            options: ["userAgent", "platform", "languages"].map((value) => ({ value, label: value })),
+          },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+      },
+      {
         /*
          * The record the retention Form opens on, read in the browser with the viewer's session when the
          * Form mounts and again after it saved -- never while the Page is built, which also happens with

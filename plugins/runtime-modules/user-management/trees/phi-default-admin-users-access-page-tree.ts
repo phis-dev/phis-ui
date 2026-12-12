@@ -113,6 +113,38 @@ export async function buildPhiDefaultAdminUsersAccessPageTree({
         }],
       },
       {
+        nodeKey: "panelCaller",
+        title: labels.panels.caller.title,
+        description: labels.panels.caller.description,
+        sections: [{
+          nodeKey: "widgetCaller",
+          typeKey: "table",
+          label: labels.widgets.caller,
+          config: {
+            source: { providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.usersAccess, resourceKey: RESOURCES.clientContext },
+            presentation: {
+              controlSize: "small",
+              layout: { mode: "auto", overflowX: "auto" },
+              columns: [
+                { key: "name", fieldKey: "name", title: labels.columns.addon, info: { fieldKey: "addonId" }, sizing: { mode: "content" }, sticky: "left" },
+                { key: "fields", fieldKey: "fields", title: labels.columns.callerFields, renderer: "tags", sizing: { mode: "content" }, valueMap: labels.callerFields },
+              ],
+              emptyState: { title: labels.empty.caller },
+              footer: {
+                template: labels.footers.caller,
+                values: [{ key: "addons", value: { source: "core", fieldKey: "totalRows" } }],
+                align: "start",
+              },
+            },
+            features: {
+              pagination: { enabled: false },
+              sorting: { mode: "none" },
+              tools: { mode: "self-contained", reset: false, reload: true },
+            },
+          },
+        }],
+      },
+      {
         nodeKey: "panelRetention",
         title: labels.panels.retention.title,
         description: labels.panels.retention.description,

@@ -27,6 +27,7 @@ import {
   buildPhiUsersAccessLogParams,
   PHI_USER_MANAGEMENT_USERS_ACCESS_TABLE_PROVIDER_REGISTRATION,
   toPhiUsersAccessAddonRow,
+  toPhiUsersAccessClientContextRow,
   toPhiUsersAccessLogRow,
 } from "./user-management/services/users-access-table";
 
@@ -97,7 +98,7 @@ describe("the customer data access page", () => {
     expect(navigation?.item.accessPolicy).toEqual(PHI_VIEWER_ACCESS_SITE_ADMIN);
   });
 
-  it("holds to the preset contract and binds its two Tables to the Provider's resources", async () => {
+  it("holds to the preset contract and binds its three Tables to the Provider's resources", async () => {
     refuseCore();
     const tree = await loadTree();
     expect(checkPhiPresetTreeContract(tree, { page: PAGE, forms: PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS })).toEqual([]);
@@ -105,7 +106,7 @@ describe("the customer data access page", () => {
     const provider = PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS
       .find((entry) => entry.key === PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.usersAccess)!;
     const tables = tree.contentWidgets.filter((widget) => widget.widgetType.endsWith("/table"));
-    expect(tables.map((table) => (table.config.source as { resourceKey: string }).resourceKey)).toEqual(["addons", "log"]);
+    expect(tables.map((table) => (table.config.source as { resourceKey: string }).resourceKey)).toEqual(["addons", "clientContext", "log"]);
     for (const table of tables) {
       const parsed = PHI_TABLE_WIDGET_DEFINITION.parseConfig(table.config as Record<string, unknown>);
       const resource = provider.resources!.find((entry) => entry.resourceKey === parsed.source!.resourceKey)!;
@@ -182,5 +183,31 @@ describe("the customer data access page", () => {
     expect(buildPhiUsersAccessGrantPath("@acme/crm")).toBe("/api/site/admin/users-access/%40acme%2Fcrm");
     expect(buildPhiUsersAccessLogParams({ page: 2, pageSize: 50, filters: { subject: "s1", addonId: "@acme/crm" } }).toString())
       .toBe("page=2&pageSize=50&subject=s1&addonId=%40acme%2Fcrm");
+  });
+
+  it("lists the Add-ons that ask for caller details by name, with their key as the hint and the fields as tags", async () => {
+    refuseCore();
+    const tree = await loadTree();
+    const table = tree.contentWidgets.find((widget) => (widget.config.source as { resourceKey?: string } | undefined)?.resourceKey === "clientContext")!;
+    const columns = (table.config.presentation as { columns: Record<string, unknown>[] }).columns;
+    expect(columns[0]).toMatchObject({ fieldKey: "name", info: { fieldKey: "addonId" } });
+    expect(columns[1]).toMatchObject({ fieldKey: "fields", renderer: "tags", valueMap: { userAgent: "User agent", platform: "Platform", languages: "Languages" } });
+    expect(toPhiUsersAccessClientContextRow({ addonId: "@acme/shop", name: "Shop", fields: ["userAgent", "x", 3] }))
+      .toMatchObject({ addonId: "@acme/shop", name: "Shop", fields: ["userAgent", "x"] });
+    expect(toPhiUsersAccessClientContextRow({ addonId: "@acme/shop" })).toMatchObject({ name: "@acme/shop", fields: [] });
+  });
+
+  it("reads the caller details from Core's route", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ addons: [{ addonId: "@acme/shop", name: "Shop", fields: ["platform"] }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await PHI_USER_MANAGEMENT_USERS_ACCESS_TABLE_PROVIDER_REGISTRATION.query({
+      resourceKey: PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS.clientContext,
+      query: {},
+      locale: "en",
+      timeZone: "UTC",
+      signal: new AbortController().signal,
+    } as never);
+    expect((fetchMock.mock.calls as unknown as unknown[][])[0]?.[0]).toBe("/api/site/admin/addons/client-context");
+    expect(result).toMatchObject({ rows: [{ addonId: "@acme/shop", name: "Shop", fields: ["platform"] }], total: 1 });
   });
 });
