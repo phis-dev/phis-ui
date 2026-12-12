@@ -28,6 +28,11 @@ export type PhiAddressControlProps = {
   readOnly?: boolean;
   /** The size every part's input is drawn in; its Form's (`PhiFormFieldProviderProps.size`). */
   size?: PhiControlSize;
+  /**
+   * `2` sets the parts in pairs from `wide` on (name | company, line 1 | line 2, postal code | city,
+   * region | country, email | phone); `1`, the default, one column at every width.
+   */
+  partColumns?: 1 | 2;
   /** Where the country's list is mounted; the document's end where left out. */
   getPopupContainer?: (triggerNode: HTMLElement) => HTMLElement;
   onChange?: (next: PhisSiteAddressInput) => void;
@@ -65,6 +70,7 @@ export function PhiAddressControl({
   disabled,
   readOnly,
   size,
+  partColumns = 1,
   getPopupContainer,
   onChange,
   onPartBlur,
@@ -74,14 +80,15 @@ export function PhiAddressControl({
   const write = (part: PhiAddressPart, next: string | null) => onChange?.(writePhiAddressFieldPart(value, part, next));
 
   return (
-    <PhiFormFieldParts>
-      {PHI_ADDRESS_PARTS.map((part) => (
+    <PhiFormFieldParts columns={partColumns}>
+      {PHI_ADDRESS_PARTS.map((part, index) => (
         <PhiFormFieldPart
           key={part}
           htmlFor={partId(part)}
           label={labels[part]}
           required={(PHI_ADDRESS_REQUIRED_PARTS as readonly PhiAddressPart[]).includes(part)}
           error={errors?.[part]}
+          pair={partColumns === 2 ? (index % 2 === 0 ? "start" : "end") : undefined}
         >
           {part === "country" ? (
             <PhiCountrySelectControl

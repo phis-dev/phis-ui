@@ -167,7 +167,8 @@ function addressDescriptor(formId: PhiFormId, mode: "create" | "edit"): PhiFormD
     labelSetKey: ADDRESS_LABEL_SET_KEY,
     fields: [
       ...(mode === "edit" ? [{ key: "id", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden }] : []),
-      { key: "address", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.address },
+      // Two columns of parts from `wide` on (FORMS.md, `address`); the checkout, Accounting and Support keep one.
+      { key: "address", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.address, config: { partColumns: 2 } },
       {
         key: "flags",
         fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.flags,

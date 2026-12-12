@@ -920,6 +920,13 @@ plan dialog and saved with the listing in one submit.
   the field takes the whole row and each part's label stands in the label column, beside its input or
   above it exactly as the Form's other fields do. The account's two address Forms are its first
   users; a checkout, Accounting and Support place the same field instead of fields of their own.
+  `config.partColumns: 2` (`readPhiFormPartColumns`) is the opt-in of one place, never of the field: from
+  `wide` the parts stand in pairs on the two halves (`PHI_FORM_SIDE_START_HALF` / `PHI_FORM_SIDE_END_HALF`) --
+  name | company, line 1 | line 2, postal code | city, region | country, email | phone -- and below
+  `wide` they are one column as ever. The field counts as a Form of two columns from `wide`
+  (`resolvePhiFormColumnCount`), so a dialog is made as wide as any two-column Form by the same
+  mechanism; anything but `2` or `1` is an error. Left out, nothing changes. The account's two address
+  Forms set it; a checkout, Accounting and Support do not.
 - `flags` is several yes-or-no answers held as one bit-flag number, the shape every yes-or-no state of a
   Core contract has (`components/forms/flags-field.ts`). Each option's `value` is its bit as a decimal
   number (`"1"`, `"2"`, `"4"`), the value the sum of the bits checked, `0` for none; bits the field does

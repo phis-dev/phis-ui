@@ -117,6 +117,21 @@ export const PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new S
 ]);
 
 export const PHI_AUTH_FORM_FIELD_PROVIDER_KEYS = {
+/**
+ * How many columns a field of parts (`PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS`) sets its parts in from
+ * `wide` on: `config.partColumns`, `2` or absent (`1`, the parts in one column as before). A wish of one
+ * place, never of the field type: only a descriptor that says it gets two columns, and a checkout or an
+ * Accounting Form placing the same field is unchanged. Anything else is an error, not a guess.
+ */
+export function readPhiFormPartColumns(
+  field: { fieldProviderKey: string; key: string; config?: Record<string, unknown> },
+): 1 | 2 {
+  const value = field.config?.partColumns;
+  if (value === undefined || value === 1) return 1;
+  if (value === 2 && PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey)) return 2;
+  throw new Error(`fields.${field.key}.config.partColumns must be 2 on a field of parts, or left out.`);
+}
+
   termsConsent: createPhiSharedFormProviderKey("field", "auth-terms-consent"),
 } as const;
 

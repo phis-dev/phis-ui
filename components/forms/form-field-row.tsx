@@ -37,8 +37,12 @@ export function PhiFormFieldLabelText({ required, children }: { required?: boole
  * (`PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS`) and this lays the Form's twenty-four tracks over it; the
  * columns are the template's, written by the Form (`phiFormPartProperties`, `.phi-form-parts`).
  */
-export function PhiFormFieldParts({ children }: { children: ReactNode }) {
-  return <div className="phi-form-parts">{children}</div>;
+export function PhiFormFieldParts({ children, columns = 1 }: {
+  children: ReactNode;
+  /** `2` sets the parts in pairs from `wide` on (`PhiFormFieldPart`'s `pair`); `1` is one column at every width. */
+  columns?: 1 | 2;
+}) {
+  return <div className={columns === 2 ? "phi-form-parts phi-form-parts--pairs" : "phi-form-parts"}>{children}</div>;
 }
 
 /** One part of such a field: its label in the label column, its control and its sentence in the control column. */
@@ -47,6 +51,7 @@ export function PhiFormFieldPart({
   label,
   required,
   error,
+  pair,
   children,
 }: {
   /** The id of the part's input. */
@@ -55,15 +60,17 @@ export function PhiFormFieldPart({
   required?: boolean;
   /** What is wrong with the part, under its control. */
   error?: string;
+  /** Which side of a pair the part stands on in a field of two columns (`PhiFormFieldParts`). */
+  pair?: "start" | "end";
   children: ReactNode;
 }) {
   const { token } = usePhiConfig();
   return (
     <Fragment>
-      <label htmlFor={htmlFor} className="phi-form-part phi-form-part--label" style={{ color: token.colorTextHeading }}>
+      <label htmlFor={htmlFor} className={`phi-form-part phi-form-part--label${pair ? ` phi-form-part--pair-${pair}` : ""}`} style={{ color: token.colorTextHeading }}>
         <PhiFormFieldLabelText required={required}>{label}</PhiFormFieldLabelText>
       </label>
-      <div className="phi-form-part phi-form-part--control">
+      <div className={`phi-form-part phi-form-part--control${pair ? ` phi-form-part--pair-${pair}` : ""}`}>
         {children}
         {error ? (
           <span role="alert" style={{ display: "block", color: token.colorError, fontSize: token.fontSizeSM }}>{error}</span>

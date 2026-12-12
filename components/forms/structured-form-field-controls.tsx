@@ -20,6 +20,7 @@ import {
   type PhiAddressProblem,
 } from "../../helpers/address-field";
 import { readPhiFlagsFieldConfig, readPhiFlagsFieldValue, writePhiFlagsFieldValue } from "./flags-field";
+import { readPhiFormPartColumns } from "./form-provider-contract";
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 import { readPhiFormAddressLabels, type PhiFormAddressLabels } from "./structured-field-labels";
 
@@ -124,6 +125,7 @@ export const PhiAddressFormControl: ComponentType<PhiFormFieldProviderProps> = (
     <PhiAddressControl
       id={id}
       size={size}
+      partColumns={readPhiFormPartColumns(field)}
       getPopupContainer={getPopupContainer}
       value={address}
       labels={Object.fromEntries(PHI_ADDRESS_PARTS.map((part) => [part, words[part]])) as Record<PhiAddressPart, string>}

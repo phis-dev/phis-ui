@@ -6,6 +6,8 @@ import type {
 import {
   PHI_FORM_GRID_LAST_LINE,
   PHI_FORM_RESPONSIVE_MODES,
+  PHI_FORM_SIDE_END_HALF,
+  PHI_FORM_SIDE_START_HALF,
   assertPhiFormGridRange,
   resolvePhiFormLayout,
   statedPhiFormGridRange,
@@ -19,6 +21,7 @@ import {
   PHI_CONTAINER_BREAKPOINT_REGION,
 } from "../../theme/phi-container-breakpoints";
 import { PHI_LAYOUT } from "../../theme/phi-tokens";
+import { readPhiFormPartColumns } from "./form-provider-contract";
 
 /*
  * What a descriptor may say, and the parser that decides it, are `@phis/contracts/forms`: phis-server
@@ -374,7 +377,16 @@ export function phiFormPartProperties(layout: PhiResolvedFormLayout, mode: PhiFo
   const control = layout.control[mode];
   const stacked = phiFormGridRangesOverlap(label, control);
   const followsLayout = phiFormFieldFollowsLayoutColumns({ placement: undefined, label, control, stacked });
+  // The two halves a field of parts in two columns stands in (`phi-form-parts--pairs`), from `wide` on.
+  const halves = mode === "compact" || mode === "medium" ? [] : ([
+    ["start", PHI_FORM_SIDE_START_HALF],
+    ["end", PHI_FORM_SIDE_END_HALF],
+  ] as const).flatMap(([side, half]) => [
+    [`--phi-form-part-${side}-label-columns-${mode}`, phiFormGridColumn(half.label[mode])],
+    [`--phi-form-part-${side}-control-columns-${mode}`, phiFormGridColumn(half.control[mode])],
+  ] as const);
   return [
+    ...halves,
     [`--phi-form-part-label-columns-${mode}`, phiFormLabelGridColumn(label, followsLayout)],
     [`--phi-form-part-control-columns-${mode}`, phiFormControlGridColumn(control, followsLayout)],
     [`--phi-form-part-label-height-${mode}`, stacked ? "auto" : "var(--phi-form-label-min-height)"],
@@ -415,7 +427,13 @@ export function resolvePhiFormColumnCount(descriptor: PhiFormDescriptor, mode: P
     const ranges = resolvePhiFormFieldRanges(layout, field.placement, mode, `fields.${field.key}`);
     const extent = resolvePhiFormFieldExtent(ranges.label, ranges.control);
     if (row.some((other) => phiFormGridRangesOverlap(extent, other))) close();
-    row.push(extent);
+    // A field of parts that sets them in two columns (`readPhiFormPartColumns`) is two from `wide` on.
+    if (mode !== "compact" && mode !== "medium" && readPhiFormPartColumns(field) === 2) {
+      const middle = Math.floor((extent.start + extent.end) / 2);
+      row.push({ start: extent.start, end: middle }, { start: middle, end: extent.end });
+    } else {
+      row.push(extent);
+    }
   }
   close();
   return most;
