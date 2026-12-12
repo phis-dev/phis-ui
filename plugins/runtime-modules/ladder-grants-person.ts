@@ -4,6 +4,7 @@ import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/cont
 import { isPhiRecord } from "../../helpers/is-record";
 import {
   describePhiGrantOrigin,
+  describePhiLadderLevels,
   describePhiLadderLevel,
   listPhiGrantableLevelOptions,
   type PhiGrantLadder,
@@ -130,7 +131,7 @@ export function projectPhiUserAccessRows({
       levelState: reason === null ? "" : reason === "level" ? "reduced" : "inactive",
       inactiveHint: reason === null ? "" : inactiveHints[reason],
       subject: words.level,
-      description: "",
+      description: describePhiLadderLevels(ladder, words),
       personal: String(personal.level),
       personalOptions: editable ? listPhiGrantableLevelOptions(ladder.grantableLevelMax, ladder.levels, words, true) : [],
       effective: String(effectiveLevel),

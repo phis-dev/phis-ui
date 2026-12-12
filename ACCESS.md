@@ -344,7 +344,9 @@ side. The own grant is edited in its cell, and the cell is offered only where Co
 read off what Core answered rather than worked out from roles: `GET /api/site/grants` says per ladder the
 highest level the viewer may grant (15 Admin, 7 the ladder's Manager, 0 anybody else), the viewer's own row
 is never editable, and only the Admin touches a Manager's grant (`plugins/runtime-modules/ladder-grants.ts`,
-held by `ladder-grants.test.ts`). A Maintainer reads the dialog and changes nothing in it. A ladder filter
+held by `ladder-grants.test.ts`). A ladder's level row carries in its Description what each offered level lets a
+person do (`levelDescriptions` of the same answer, translated by Core; a Team's row up to Editor, the most it carries).
+A Maintainer reads the dialog and changes nothing in it. A ladder filter
 (`?ladder=&minLevel=`) narrows the list to the people on an Add-on. In the Internal Area, Settings -> Staff
 access is the same for an Add-on's Manager who never enters Admin: everybody on a chosen Add-on (only those
 the viewer may grant on are offered), a grant Form whose people are the staff Core offers that Manager, and

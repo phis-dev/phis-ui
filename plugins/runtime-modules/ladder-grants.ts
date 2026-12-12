@@ -50,6 +50,8 @@ export type PhiGrantLadder = {
   ladder: string;
   label: string;
   levels: number;
+  /** What each offered level lets a person do, in the reader's language (Core translates it); exactly the offered levels. */
+  levelDescriptions: Readonly<Partial<Record<PhiLadderLevelName, string>>>;
   sourceLocale: string | null;
   duties: readonly PhiGrantDuty[];
   grantableLevelMax: number;
@@ -130,6 +132,43 @@ export function describePhiGrantOrigin(origin: PhiGrantOrigin, words: PhiGrantWo
 }
 
 /**
+ * A ladder's `levelDescriptions` as Core answers them: a text for every level the ladder offers and for no
+ * other, or null where it is not so (the ladder is then not one). Length is not asked again here -- Core
+ * checked the manifest's source texts, and a translation may run longer.
+ */
+function readLevelDescriptions(value: unknown, offered: number): Partial<Record<PhiLadderLevelName, string>> | null {
+  if (!isPhiRecord(value)) return null;
+  const descriptions: Partial<Record<PhiLadderLevelName, string>> = {};
+  for (const level of PHI_LADDER_LEVEL_VALUES) {
+    const name = LEVEL_NAMES[level]!;
+    const text = value[name];
+    if (!isPhisLadderLevelOffered(offered, level)) {
+      if (text !== undefined) return null;
+      continue;
+    }
+    if (typeof text !== "string" || !text.trim()) return null;
+    descriptions[name] = text.trim();
+  }
+  return descriptions;
+}
+
+/**
+ * The text of a ladder's level row: the description of each offered level after its name, lowest first
+ * ("Member: Can read. Manager: Can change."). A person is granted one of them, so the row says what each means.
+ */
+export function describePhiLadderLevels(
+  ladder: Pick<PhiGrantLadder, "levels" | "levelDescriptions">,
+  words: PhiGrantWords,
+  /** The highest level the row can hold: a Team carries Editor at most. */
+  levelMax: number = PhiGroupMembershipFlags.Manager,
+): string {
+  return PHI_LADDER_LEVEL_VALUES
+    .filter((level) => level <= levelMax && isPhisLadderLevelOffered(ladder.levels, level))
+    .map((level) => `${words.levels[LEVEL_NAMES[level]!]}: ${ladder.levelDescriptions[LEVEL_NAMES[level]!] ?? ""}`)
+    .join(" ");
+}
+
+/**
  * The answer of `GET /api/site/grants`, read strictly: a ladder that is not shaped as one is left out, and so is
  * one without the levels it offers -- without them there is no ladder.
  */
@@ -140,6 +179,8 @@ export function readPhiGrantLadders(payload: unknown): PhiGrantLadder[] {
       || typeof entry.label !== "string" || !entry.label.trim()) return [];
     const read = readPhisAddonLevels(entry.levels);
     if (read.levels === 0) return [];
+    const levelDescriptions = readLevelDescriptions(entry.levelDescriptions, read.levels);
+    if (!levelDescriptions) return [];
     const duties = Array.isArray(entry.duties)
       ? entry.duties.flatMap((duty): PhiGrantDuty[] => isPhiRecord(duty) && Number.isInteger(duty.bit)
         && (duty.bit as number) >= 0 && (duty.bit as number) <= 4 && typeof duty.label === "string"
@@ -151,6 +192,7 @@ export function readPhiGrantLadders(payload: unknown): PhiGrantLadder[] {
       ladder: entry.ladder,
       label: entry.label.trim(),
       levels: read.levels,
+      levelDescriptions,
       sourceLocale: typeof entry.sourceLocale === "string" ? entry.sourceLocale : null,
       duties: [...duties].sort((left, right) => left.bit - right.bit),
       grantableLevelMax: max,

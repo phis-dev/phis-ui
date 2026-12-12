@@ -40,12 +40,13 @@ function laddersFor(viewer: "admin" | "shopManager" | "maintainer"): PhiGrantLad
         ladder: SHOP,
         label: SHOP,
         levels: 15,
+        levelDescriptions: { member: "Can read.", author: "Can add.", editor: "Can change.", manager: "Can manage." },
         sourceLocale: "en",
         duties: [{ bit: 0, label: "Invoicing", description: "Sell on account." }],
         grantableLevelMax: viewer === "admin" ? 15 : viewer === "shopManager" ? 7 : 0,
       },
       // Member, Editor and Manager: no Author.
-      { ladder: LICENSES, label: LICENSES, levels: 1 | 4 | 8, sourceLocale: "en", duties: [], grantableLevelMax: viewer === "admin" ? 15 : 0 },
+      { ladder: LICENSES, label: LICENSES, levels: 1 | 4 | 8, levelDescriptions: { member: "Can read.", editor: "Can change.", manager: "Can manage." }, sourceLocale: "en", duties: [], grantableLevelMax: viewer === "admin" ? 15 : 0 },
     ],
   });
 }
@@ -88,7 +89,7 @@ describe("one person's access", () => {
 
   it("reads each ladder with Core's label for it, and leaves out one without", () => {
     const read = readPhiGrantLadders({ ladders: [
-      { ladder: "@phis/server/core:accounting", label: "Buchhaltung", levels: 1 | 8, sourceLocale: null, duties: [], grantableLevelMax: 15 },
+      { ladder: "@phis/server/core:accounting", label: "Buchhaltung", levels: 1 | 8, levelDescriptions: { member: "Can read.", manager: "Can manage." }, sourceLocale: null, duties: [], grantableLevelMax: 15 },
       { ladder: SHOP, levels: 15, sourceLocale: "en", duties: [], grantableLevelMax: 15 },
     ] });
     expect(read.map((ladder) => [ladder.ladder, ladder.label, ladder.levels])).toEqual([["@phis/server/core:accounting", "Buchhaltung", 9]]);
@@ -100,6 +101,25 @@ describe("one person's access", () => {
       { ladder: LICENSES, label: "Licenses", levels: 8, sourceLocale: "en", duties: [], grantableLevelMax: 15 },
     ] });
     expect(read).toEqual([]);
+  });
+
+  it("leaves out a ladder whose level descriptions are not exactly its offered levels", () => {
+    const ladder = (levelDescriptions: unknown) => ({ ladder: LICENSES, label: "Licenses", levels: 1 | 8, levelDescriptions, sourceLocale: "en", duties: [], grantableLevelMax: 15 });
+    const read = (levelDescriptions: unknown) => readPhiGrantLadders({ ladders: [ladder(levelDescriptions)] });
+    expect(read({ member: "Can read.", manager: "Can manage." })).toHaveLength(1);
+    expect(read(undefined)).toEqual([]);
+    expect(read({ member: "Can read." })).toEqual([]);
+    expect(read({ member: "Can read.", manager: " " })).toEqual([]);
+    expect(read({ member: "Can read.", editor: "Can change.", manager: "Can manage." })).toEqual([]);
+  });
+
+  it("fills the level row's description with each offered level's, a Team's only up to Editor", () => {
+    const person = rowsFor("admin");
+    expect(byKey(person, `7/level:${SHOP}`).description).toBe("Member: Can read. Author: Can add. Editor: Can change. Manager: Can manage.");
+    expect(byKey(person, `7/level:${LICENSES}`).description).toBe("Member: Can read. Editor: Can change. Manager: Can manage.");
+    const team = projectPhiTeamAccessRows({ team: { groupId: 3, coreRoleFlags: 0, ladders: [] }, ladders: laddersFor("admin"), words: WORDS });
+    expect(byKey(team, `level:${SHOP}`).description).toBe("Member: Can read. Author: Can add. Editor: Can change.");
+    expect(byKey(team, `level:${LICENSES}`).description).toBe("Member: Can read. Editor: Can change.");
   });
 
   it("names each row's ladder by its label, a Core role by none", () => {
@@ -324,7 +344,7 @@ describe("what a Team carries", () => {
     const admin = projectPhiTeamAccessRows({ team, ladders: laddersFor("admin"), words: WORDS });
     expect(byKey(admin, `level:${LICENSES}`).valueOptions.map((option) => option.value)).toEqual(["0", "1", "7"]);
     const withDuty = readPhiGrantLadders({ ladders: [{
-      ladder: LICENSES, label: LICENSES, levels: 1 | 8, sourceLocale: "en", grantableLevelMax: 15,
+      ladder: LICENSES, label: LICENSES, levels: 1 | 8, levelDescriptions: { member: "Can read.", manager: "Can manage." }, sourceLocale: "en", grantableLevelMax: 15,
       duties: [{ bit: 0, label: "Block", description: "" }],
     }] });
     const rows = projectPhiTeamAccessRows({ team: { ...team, ladders: [{ ladder: LICENSES, maxLevel: 1, duties: [] }] }, ladders: withDuty, words: WORDS });

@@ -2,6 +2,7 @@ import { PHI_BASE_ROLE_OPTIONS, PHI_TEAM_GRANTABLE_ROLE_MASK } from "@phis/contr
 import { PHIS_LADDER_LEVELS_ALL, type PhiTeamDutyGrant, type PhiTeamGrants, type PhiTeamLadderGrant } from "@phis/contracts/levels";
 import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import {
+  describePhiLadderLevels,
   isPhiGrantViewerAdmin,
   listPhiGrantableLevelOptions,
   type PhiGrantLadder,
@@ -69,7 +70,7 @@ export function projectPhiTeamAccessRows({
       ladder: ladder.ladder,
       ladderLabel: ladder.label,
       subject: words.level,
-      description: "",
+      description: describePhiLadderLevels(ladder, words, PhiGroupMembershipFlags.Editor),
       value: String(grant?.maxLevel ?? 0),
       // A Team carries Editor at most, whoever grants it, and only a level the ladder offers.
       valueOptions: editable ? listPhiGrantableLevelOptions(PhiGroupMembershipFlags.Editor, ladder.levels, words, true) : [],

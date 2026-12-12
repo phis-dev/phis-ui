@@ -34,6 +34,7 @@ const ladder = (grantableLevelMax: number, key = "@phis/shop"): PhiGrantLadder =
   ladder: key,
   label: key === "@phis/server/core:accounting" ? "Accounting" : key,
   levels: 15,
+  levelDescriptions: { member: "Reads.", author: "Adds.", editor: "Changes.", manager: "Manages." },
   sourceLocale: "en",
   duties: [{ bit: 0, label: "Invoicing", description: "Sells on invoice." }],
   grantableLevelMax,
