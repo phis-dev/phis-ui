@@ -25,7 +25,7 @@ export type PhiSiteAddressTile = {
   id: number;
   /** The company where there is one, else the name: what the address is made out to. */
   title: string;
-  /** The name under a company, then the parts after it, one per line; empty parts left out. */
+  /** The name under a company, then the parts after it, one per line, then email and phone; empty parts left out. */
   lines: string[];
   purposes: PhiSiteAddressPurpose[];
   defaultBilling: boolean;
@@ -55,7 +55,7 @@ export function readPhiSiteAddressTile(
   return {
     id,
     title: company || name,
-    lines: [company ? name : "", text(item.line1), text(item.line2), place, text(item.region), country ? countryName(country) : ""]
+    lines: [company ? name : "", text(item.line1), text(item.line2), place, text(item.region), country ? countryName(country) : "", text(item.email), text(item.phone)]
       .filter(Boolean),
     purposes: PHI_SITE_ADDRESS_PURPOSES.filter((purpose) => marks.includes(purpose)),
     defaultBilling: item.defaultBilling === true,

@@ -82,6 +82,7 @@ function describeProblem(problem: PhiAddressProblem, labels: PhiFormAddressLabel
     case "name": return labels.nameRequired;
     case "line1": return labels.line1Required;
     case "city": return labels.cityRequired;
+    case "email": return labels.emailInvalid;
     default: return labels.countryRequired;
   }
 }

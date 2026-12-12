@@ -4,7 +4,7 @@ import { readPhiCountryCode } from "../constants/countries";
 import { isPhiRecord } from "./is-record";
 
 /** The parts of an address a person writes (`PhisSiteAddressInput`), in the order the `address` field asks them. */
-export const PHI_ADDRESS_PARTS = ["name", "companyName", "line1", "line2", "postalCode", "city", "region", "country"] as const;
+export const PHI_ADDRESS_PARTS = ["name", "companyName", "line1", "line2", "postalCode", "city", "region", "country", "email", "phone"] as const;
 export type PhiAddressPart = (typeof PHI_ADDRESS_PARTS)[number];
 
 /** The parts Core refuses an address without (phis-server `readPhisSiteAddressInput`). */
@@ -19,10 +19,15 @@ export const PHI_ADDRESS_PART_MAX_LENGTHS = {
   postalCode: 32,
   city: 128,
   region: 128,
+  email: 254,
+  phone: 64,
 } as const satisfies Partial<Record<PhiAddressPart, number>>;
 
+/** Core's shape for an address email: `local@host.tld`, no whitespace. */
+const PHI_ADDRESS_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 type PhiAddressTextPart = keyof typeof PHI_ADDRESS_PART_MAX_LENGTHS;
-const OPTIONAL_PARTS = new Set<PhiAddressPart>(["companyName", "line2", "postalCode", "region"]);
+const OPTIONAL_PARTS = new Set<PhiAddressPart>(["companyName", "line2", "postalCode", "region", "email", "phone"]);
 
 /**
  * The `address` field's value as a Form holds it: every part of `PhisSiteAddressInput`, an empty optional
@@ -44,6 +49,8 @@ export function readPhiAddressFieldValue(value: unknown): PhisSiteAddressInput {
     city: part("city") ?? "",
     region: part("region"),
     country: part("country") ?? "",
+    email: part("email"),
+    phone: part("phone"),
   };
 }
 
@@ -60,12 +67,13 @@ export function writePhiAddressFieldPart(
 export type PhiAddressProblem =
   | { part: PhiAddressPart; kind: "required" }
   | { part: PhiAddressTextPart; kind: "tooLong"; max: number }
-  | { part: "country"; kind: "country" };
+  | { part: "country"; kind: "country" }
+  | { part: "email"; kind: "email" };
 
 /**
  * What keeps the address from being one Core takes, part by part in the field's order: a required part
  * empty (after trimming, as Core trims), a part longer than its column, a country that is no ISO 3166-1
- * alpha-2 code.
+ * alpha-2 code, an email that is no `local@host.tld`.
  */
 export function findPhiAddressProblems(value: PhisSiteAddressInput): PhiAddressProblem[] {
   const problems: PhiAddressProblem[] = [];
@@ -80,7 +88,11 @@ export function findPhiAddressProblems(value: PhisSiteAddressInput): PhiAddressP
       continue;
     }
     const max = PHI_ADDRESS_PART_MAX_LENGTHS[part];
-    if (text.length > max) problems.push({ part, kind: "tooLong", max });
+    if (text.length > max) {
+      problems.push({ part, kind: "tooLong", max });
+      continue;
+    }
+    if (part === "email" && text && !PHI_ADDRESS_EMAIL_PATTERN.test(text)) problems.push({ part, kind: "email" });
   }
   return problems;
 }

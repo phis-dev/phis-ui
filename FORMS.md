@@ -875,19 +875,19 @@ plan dialog and saved with the listing in one submit.
   same list), searchable by name and by code. `config.allowClear` lets it be emptied. Drawn by
   `PhiCountrySelectControl`, the Select Control with that list.
 - `address` is one postal address as Core writes it, `PhisSiteAddressInput` of `@phis/contracts/users`:
-  `json`, `{ companyName, name, line1, line2, postalCode, city, region, country }`, an empty optional part
+  `json`, `{ companyName, name, line1, line2, postalCode, city, region, country, email, phone }`, an empty optional part
   `null`, the country through the `country` Control. The field holds every part to what Core takes
   (`helpers/address-field.ts`: `name`, `line1`, `city` and `country` required, the column widths of
-  `phis.site_addresses` -- 256, 32 for the postal code, 128 for city and region -- and a country of the
+  `phis.site_addresses` -- 256, 32 for the postal code, 128 for city and region, 254 for the email, 64 for the phone -- an email of the shape `local@host.tld` and a country of the
   list): while a part is not, it holds the Form's submit with the first sentence
   (`formContext.holdSubmit`), and a part says what is wrong with it once it has been left or a submit was
   refused -- under that part only, never again under the whole field. Its words are
   the Form's Label Set's under `PHI_FORM_ADDRESS_LABEL_KEYS` (`components/forms/structured-field-labels.ts`:
   `addressName`, `addressCompanyName`, `addressLine1`, `addressLine2`, `addressPostalCode`, `addressCity`,
-  `addressRegion`, `addressCountry`, `addressNameRequired`, `addressLine1Required`, `addressCityRequired`,
+  `addressRegion`, `addressCountry`, `addressEmail`, `addressPhone`, `addressEmailInvalid`, `addressNameRequired`, `addressLine1Required`, `addressCityRequired`,
   `addressCountryRequired`, and `addressTooLong` with `%1` the part's label and `%2` the most characters),
   each one left out in English. Drawn by `PhiAddressControl`, one row of the Form's template per part
-  (name, company, the two street lines, postal code, city, region, country) through `PhiFormFieldPart`:
+  (name, company, the two street lines, postal code, city, region, country, email, phone) through `PhiFormFieldPart`:
   the field takes the whole row and each part's label stands in the label column, beside its input or
   above it exactly as the Form's other fields do. The account's two address Forms are its first
   users; a checkout, Accounting and Support place the same field instead of fields of their own.

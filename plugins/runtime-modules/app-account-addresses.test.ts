@@ -132,7 +132,7 @@ describe("the account's numbers and addresses", () => {
 
   it("sends Core's shape: the address and its flags as the two fields hold them, the version in the path", () => {
     const edit = PHI_APP_FORM_HANDLER_PROVIDER_DESCRIPTORS.find((entry) => entry.handlerKey === "site.app.address-edit")!;
-    const address = { companyName: null, name: "Ada", line1: "Main 1", line2: null, postalCode: "3000", city: "Bern", region: null, country: "CH" };
+    const address = { companyName: null, name: "Ada", line1: "Main 1", line2: null, postalCode: "3000", city: "Bern", region: null, country: "CH", email: "ada@example.com", phone: null };
     const flags = PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Shipping | PhisSiteAddressFlags.DefaultShipping;
     expect(shapePhiFormHandlerRequest({ upstreamPath: edit.upstreamPath!, values: { id: 9, address, flags } }))
       .toEqual({ path: "/api/site/account/addresses/9", body: { address, flags } });
@@ -153,6 +153,8 @@ describe("the account's numbers and addresses", () => {
     expect(toPhiSiteAddressRow(address)).toMatchObject({
       id: 3, lines: "Main 1, 3000 Bern, CH", billing: true, shipping: false, purposes: ["billing"],
     });
+    expect(toPhiSiteAddressRow({ ...address, email: "ada@example.com", phone: " +41 31 000 00 00 " }))
+      .toMatchObject({ email: "ada@example.com", phone: "+41 31 000 00 00", address: { email: "ada@example.com", phone: "+41 31 000 00 00" } });
     expect(toPhiSiteAddressRow({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }))
       .toMatchObject({ paperDocuments: true, purposes: ["billing", "paperDocuments"] });
     expect(buildPhiAppAddressDefaultRequest({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }, "makeDefaultBilling").flags)

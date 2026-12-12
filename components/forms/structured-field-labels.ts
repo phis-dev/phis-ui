@@ -15,12 +15,15 @@ export const PHI_FORM_ADDRESS_LABEL_KEYS = {
   city: "addressCity",
   region: "addressRegion",
   country: "addressCountry",
+  email: "addressEmail",
+  phone: "addressPhone",
   nameRequired: "addressNameRequired",
   line1Required: "addressLine1Required",
   cityRequired: "addressCityRequired",
   countryRequired: "addressCountryRequired",
+  emailInvalid: "addressEmailInvalid",
   tooLong: "addressTooLong",
-} as const satisfies Record<PhiAddressPart | `${"name" | "line1" | "city" | "country"}Required` | "tooLong", string>;
+} as const satisfies Record<PhiAddressPart | `${"name" | "line1" | "city" | "country"}Required` | "emailInvalid" | "tooLong", string>;
 
 const PHI_FORM_ADDRESS_DEFAULT_LABELS = {
   name: "Name",
@@ -31,10 +34,13 @@ const PHI_FORM_ADDRESS_DEFAULT_LABELS = {
   city: "City",
   region: "Region",
   country: "Country",
+  email: "Email",
+  phone: "Phone",
   nameRequired: "Enter the name the address is made out to.",
   line1Required: "Enter the street and number.",
   cityRequired: "Enter the city.",
   countryRequired: "Choose the country.",
+  emailInvalid: "Enter an email address like name@example.com.",
   tooLong: "%1 takes at most %2 characters.",
 } as const satisfies Record<keyof typeof PHI_FORM_ADDRESS_LABEL_KEYS, string>;
 

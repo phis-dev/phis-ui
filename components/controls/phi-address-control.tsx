@@ -43,11 +43,14 @@ const AUTOCOMPLETE: Record<Exclude<PhiAddressPart, "country">, string> = {
   postalCode: "postal-code",
   city: "address-level2",
   region: "address-level1",
+  email: "email",
+  phone: "tel",
 };
 
 /**
  * One postal address in the shape Core writes (`PhisSiteAddressInput`): name, company, two street lines,
- * postal code, city, region and the country -- chosen with `PhiCountrySelectControl`. Each part is a row of
+ * postal code, city, region, the country
+ * -- chosen with `PhiCountrySelectControl` -- and an optional email and phone -- chosen with `PhiCountrySelectControl`. Each part is a row of
  * the Form's own template, drawn by `PhiFormFieldPart` (`components/forms/form-field-row.tsx`): its label
  * in the label column, beside the input or above it exactly where a field of its own would stand, its
  * sentence under the input when it is wrong; required parts carry the marker. The control draws no label
@@ -99,6 +102,7 @@ export function PhiAddressControl({
               disabled={disabled}
               readOnly={readOnly}
               autoComplete={AUTOCOMPLETE[part]}
+              inputType={part === "email" ? "email" : part === "phone" ? "phone" : "text"}
               maxLength={PHI_ADDRESS_PART_MAX_LENGTHS[part]}
               onBlur={() => onPartBlur?.(part)}
               onChange={(next) => write(part, next)}

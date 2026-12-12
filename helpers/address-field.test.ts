@@ -8,7 +8,7 @@ import { PHI_ISO_3166_ALPHA2_CODES, readPhiCountryCode } from "../constants/coun
 describe("an address as one value", () => {
   it("reads what is typed leniently, an empty optional part null", () => {
     expect(readPhiAddressFieldValue({ name: "Ada", line2: "", country: "CH", other: 1 })).toEqual({
-      name: "Ada", companyName: null, line1: "", line2: null, postalCode: null, city: "", region: null, country: "CH",
+      name: "Ada", companyName: null, line1: "", line2: null, postalCode: null, city: "", region: null, country: "CH", email: null, phone: null,
     });
     expect(readPhiAddressFieldValue(null).name).toBe("");
     const value = readPhiAddressFieldValue({});
@@ -35,5 +35,16 @@ describe("an address as one value", () => {
     expect(german.find((option) => option.value === "CH")?.label).toBe("Schweiz");
     expect(german.findIndex((option) => option.value === "AT")).toBeLessThan(german.findIndex((option) => option.value === "CH"));
     expect(listPhiCountryOptions("en").find((option) => option.value === "DE")?.label).toBe("Germany");
+  });
+});
+
+describe("optional email and phone", () => {
+  it("reads them as optional parts and checks the email's shape and both widths", () => {
+    const base = readPhiAddressFieldValue({ name: "Ada", line1: "Main 1", city: "Bern", country: "CH" });
+    expect(base).toMatchObject({ email: null, phone: null });
+    expect(findPhiAddressProblems(base)).toEqual([]);
+    expect(findPhiAddressProblems({ ...base, email: "ada@example.com", phone: "+41 31 000 00 00" })).toEqual([]);
+    expect(findPhiAddressProblems({ ...base, email: "ada" })).toEqual([{ part: "email", kind: "email" }]);
+    expect(findPhiAddressProblems({ ...base, phone: "1".repeat(65) })).toEqual([{ part: "phone", kind: "tooLong", max: 64 }]);
   });
 });
