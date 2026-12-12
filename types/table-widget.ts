@@ -284,7 +284,7 @@ type PhiTableFilterCommon = {
  *
  * A Table filter's (`sizing`): a row of filters wraps rather than shares out its width, so there is no
  * remaining width for `fill` to take, and a `date` or `dateRange` filter keeps its picker's own width
- * and takes no sizing. A Form field's (`config.sizing`, FORMS.md "Control widths"): it replaces the width
+ * and takes no sizing. A Form field's (`sizing`, FORMS.md "Control widths"): it replaces the width
  * the field's type gives its Control by default.
  */
 export type PhiControlSizing = Extract<PhiTableColumnSizing, { mode: "content" | "fixed" }>;

@@ -293,7 +293,7 @@ length units, as for columns. A `date` or `dateRange` filter and a boolean `cont
 width to set and refuse any other `sizing` as a config error, as do `fill`, a `fixed` sizing without a
 `width` and a value that is no length. The Inspector offers Sizing, Width, Minimum Width and Maximum
 Width on every filter that is not a date picker. The shape is `PhiControlSizing` and the reader
-`readPhiSizing` (`components/widgets/config/sizing-config.ts`), shared with a Form field's `config.sizing`
+`readPhiSizing` (`components/widgets/config/sizing-config.ts`), shared with a Form field's `sizing`
 ([FORMS.md](./FORMS.md), "Control widths").
 
 Every self-contained query Control is controlled by the Binding's resolved query. A Widget must not keep

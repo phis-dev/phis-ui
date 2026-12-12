@@ -60,7 +60,7 @@ const ENTRY_FULL_SIDE_LABEL = {
  * multi-select 610, textarea 754) would stop it short of where the half-width pair above it ends, and the
  * row of title and address would stand out beyond the rest (FORMS.md, "Control widths").
  */
-const ENTRY_FILL_COLUMN = { sizing: { mode: "fixed", width: "100%" } } as const;
+const ENTRY_FILL_SIZING = { mode: "fixed", width: "100%" } as const;
 
 function entryFields(kind: PhiContentEntryKind) {
   return [
@@ -105,7 +105,7 @@ function entryFields(kind: PhiContentEntryKind) {
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
       placement: ENTRY_FULL_SIDE_LABEL,
       label: label("subtitleLabel", "Subtitle"),
-      config: ENTRY_FILL_COLUMN,
+      sizing: ENTRY_FILL_SIZING,
     },
     {
       key: "content",
@@ -114,7 +114,8 @@ function entryFields(kind: PhiContentEntryKind) {
       label: label("contentLabel", "Body"),
       placeholder: label("contentPlaceholder", "Markdown"),
       validation: required("contentError", "A body is required."),
-      config: { rows: 8, ...ENTRY_FILL_COLUMN },
+      sizing: ENTRY_FILL_SIZING,
+      config: { rows: 8 },
     },
     // A Page of the Public Area, where the list is read, or an address elsewhere -- never a typed path.
     {
@@ -122,7 +123,8 @@ function entryFields(kind: PhiContentEntryKind) {
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.linkTarget,
       placement: ENTRY_FULL_SIDE_LABEL,
       label: label("linkLabel", "Link"),
-      config: { area: "public", ...ENTRY_FILL_COLUMN },
+      sizing: ENTRY_FILL_SIZING,
+      config: { area: "public" },
     },
     /*
      * Offered from what the Site already uses, and typed where a tag is new: a Site with no tagged entry
@@ -136,7 +138,8 @@ function entryFields(kind: PhiContentEntryKind) {
       label: label("tagsLabel", "Tags"),
       optionsProvider: { providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.contentEntryTags },
       // `kind` names whose tags are offered; the Options Provider reads it from the field.
-      config: { allowCustom: true, kind, ...ENTRY_FILL_COLUMN },
+      sizing: ENTRY_FILL_SIZING,
+      config: { allowCustom: true, kind },
     },
     /*
      * The Site's languages, handed over by the page that places the Form (`site-locales-config.ts`). Empty

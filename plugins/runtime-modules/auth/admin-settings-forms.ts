@@ -347,11 +347,9 @@ const INSTALLATION_EDIT_FORM_DESCRIPTOR: PhiFormDescriptor = {
     ...INSTALLATION_SHARED_FIELDS.map((field): PhiFormFieldDescriptor => field.key === "clientSecret"
       ? {
         ...field,
-        config: {
-          placeholderWhen: {
-            when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
-            text: label("installationClientSecretStored", "•••••••• stored"),
-          },
+        placeholderWhen: {
+          when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
+          text: label("installationClientSecretStored", "•••••••• stored"),
         },
       }
       : field),

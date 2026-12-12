@@ -340,7 +340,7 @@ function collectPhiFormWatchedKeys(fields: PhiFormDescriptor["fields"]): readonl
     for (const dependency of field.optionsProvider?.dependencies ?? []) {
       if (dependency.source === "form") keys.add(dependency.valuePath.split(".")[0] ?? "");
     }
-    for (const condition of collectPhiRuntimeValueConditions(readPhiFormPlaceholderWhen(field.config)?.when)) {
+    for (const condition of collectPhiRuntimeValueConditions(readPhiFormPlaceholderWhen(field)?.when)) {
       if (condition.source === "form") keys.add(condition.valuePath.split(".")[0] ?? "");
     }
     const currencyField = field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.money
@@ -1169,7 +1169,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
               controllers: conditionControllerStates,
             })
           : "not-matched";
-        const placeholderWhen = readPhiFormPlaceholderWhen(field.config);
+        const placeholderWhen = readPhiFormPlaceholderWhen(field);
         const placeholderText = placeholderWhen &&
           evaluatePhiRuntimeConditionExpression(placeholderWhen.when, {
             form: formValues,

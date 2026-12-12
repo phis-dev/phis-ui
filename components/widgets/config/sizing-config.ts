@@ -9,7 +9,7 @@ function readPhiConfigLength(reader: PhiConfigReader, key: string) {
 
 /*
  * A width a Control or a column is given: one shape, read one way wherever it is written -- a Table
- * column's and a filter's `sizing`, and a Form field's `config.sizing` (FORMS.md, "Control widths"). Each
+ * column's and a filter's `sizing`, (a Form field's `sizing` is parsed by `@phis/contracts/forms`; FORMS.md, "Control widths"). Each
  * caller names the modes it offers; a column has `fill` beside the two every Control has
  * (`PhiControlSizing`). Absent, the mode is `content`. Read strictly: a mode not offered, a `fixed`
  * without its `width` or a length that is none throws a `PhiConfigError`.

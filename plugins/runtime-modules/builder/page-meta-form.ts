@@ -317,9 +317,9 @@ const effectsDescriptors = {
         description: label("descriptions.transitions", "Ordered transition steps applied by the selected trigger."),
         initialValue: [],
         placement: fullWidthPlacement,
+        // The table runs to the Form's edge like the rows above it, not to a table's default cap.
+        sizing: { mode: "fixed", width: "100%" },
         config: {
-          // The table runs to the Form's edge like the rows above it, not to a table's default cap.
-          sizing: { mode: "fixed", width: "100%" },
           rowIdentityPath: "__rowKey",
           columns: transitionColumns,
           add: {
@@ -458,9 +458,9 @@ const effectsDescriptors = {
         description: label("descriptions.viewportEffects", "Effects driven by the element position within the viewport."),
         initialValue: [],
         placement: fullWidthPlacement,
+        // The table runs to the Form's edge like the rows above it, not to a table's default cap.
+        sizing: { mode: "fixed", width: "100%" },
         config: {
-          // The table runs to the Form's edge like the rows above it, not to a table's default cap.
-          sizing: { mode: "fixed", width: "100%" },
           rowIdentityPath: "__rowKey",
           columns: viewportColumns,
           add: {

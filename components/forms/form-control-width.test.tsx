@@ -15,7 +15,7 @@ import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
 /*
  * FORMS.md, "Control widths": the Form draws a box around each field's Control that writes its width as
  * custom properties -- its type's maximum, a select's own width from its options, or the field's
- * `config.sizing` -- and none around a Control that keeps its own.
+ * `sizing` -- and none around a Control that keeps its own.
  */
 const literal = (value: string) => ({ kind: "literal" as const, value });
 const DESCRIPTOR: PhiFormDescriptor = {
@@ -33,7 +33,7 @@ const DESCRIPTOR: PhiFormDescriptor = {
       key: "code",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
       label: literal("Code"),
-      config: { sizing: { mode: "fixed", width: 144 } },
+      sizing: { mode: "fixed", width: 144 },
     },
     { key: "active", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch, label: literal("Active") },
   ],

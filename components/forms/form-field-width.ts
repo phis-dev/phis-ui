@@ -3,8 +3,7 @@ import type { PhiFormFieldDescriptor } from "@phis/contracts/forms";
 import { PHI_LAYOUT } from "../../theme/phi-tokens";
 import type { PhiCssLength } from "../../types/length";
 import type { PhiControlSizing } from "../../types/table-widget";
-import { readPhiSizing } from "../widgets/config/sizing-config";
-import { createPhiConfigReader } from "../widgets/config/strict-config-reader";
+import { PhiConfigError } from "../widgets/config/strict-config-reader";
 import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
 
 /*
@@ -13,7 +12,7 @@ import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
  * A Control that fills its column says nothing about what it holds: a Yes/No select ran 500 pixels in a
  * Settings Form. So each field type has a default by what it holds -- a choice from a list as wide as its
  * options, a phone number or a password 233, a short text 377, a text or an e-mail address 610, what runs over lines the reading measure, a number or a picker
- * its own width -- and a field may state its own in `config.sizing` (`PhiControlSizing`, the shape a Table
+ * its own width -- and a field may state its own in `sizing` (`PhiControlSizing`, the shape a Table
  * filter takes). A maximum and not a width, applied only where the Form has room for labels beside its
  * fields (`.phi-form-control-width`, `styles/layout.css`): a narrow Form's Controls still fill their row.
  */
@@ -79,23 +78,23 @@ function formatLength(length: PhiCssLength | number) {
 }
 
 /**
- * A field's own width, `config.sizing`, or `undefined` where it states none. Throws a `PhiConfigError`
- * for a sizing that is not one, and for any sizing on a field whose Control has no width.
+ * A field's own width, `sizing`, or `undefined` where it states none. The shape is checked where the
+ * descriptor is parsed (`@phis/contracts/forms`); this throws a `PhiConfigError` for any sizing on a field
+ * whose Control has no width.
  */
 export function readPhiFormFieldSizing(
-  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "config">,
+  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "sizing">,
 ): PhiControlSizing | undefined {
-  const reader = createPhiConfigReader(field.config ?? {}, "config");
-  const sizing = reader.object("sizing", (sizingReader) => readPhiSizing(sizingReader, ["content", "fixed"]));
+  const sizing = field.sizing;
   if (sizing !== undefined && PHI_FORM_FIELD_TYPES_WITHOUT_WIDTH.has(field.fieldProviderKey)) {
-    reader.fail("sizing", "nothing: this field's Control has no width to set");
+    throw new PhiConfigError("sizing", "nothing: this field's Control has no width to set", sizing);
   }
   return sizing;
 }
 
 /** The width a field's Control is drawn at, or `null` where the Form adds nothing to the Control's own. */
 export function resolvePhiFormFieldWidth(
-  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "config" | "optionsProvider">,
+  field: Pick<PhiFormFieldDescriptor, "fieldProviderKey" | "sizing" | "config" | "optionsProvider">,
 ): PhiFormFieldWidth | null {
   const sizing = readPhiFormFieldSizing(field);
   /*

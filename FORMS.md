@@ -199,8 +199,9 @@ errors: {
 
 `PhiFormFieldDescriptor` has `key` (unique within the Form), `fieldProviderKey`, and optional `label`,
 `controlLabel`, `description`, `placeholder`, `autoComplete`, `initialValue`, `options`,
-`optionsProvider`, `emptyOption`, `validation`, `visibleWhen`, `disabledWhen`, `placement`, and `config`
-(provider-specific settings; `placeholderWhen` is read for every field, see "Placeholders that follow a value").
+`optionsProvider`, `emptyOption`, `validation`, `visibleWhen`, `disabledWhen`, `placeholderWhen` (see
+"Placeholders that follow a value"), `sizing` (see "Control widths"), `placement`, and `config`
+(provider-specific settings).
 
 - Required state is the `required` validation rule; there is no `required` boolean on a field.
 - Static `options` and an `optionsProvider` follow the options contract of the Controls. A field whose
@@ -394,14 +395,14 @@ visibleWhen: {
 
 ### Placeholders that follow a value
 
-`config.placeholderWhen` on any field: `{ when: <condition>, text: <Form text> }`. Where `when` holds (the
+`placeholderWhen` on any field, a descriptor key beside `visibleWhen`: `{ when: <condition>, text: <Form text> }`. Where `when` holds (the
 shared runtime-condition expression, sources `form` and `controller`, no `optionFlag`), the Control's
 placeholder is `text`; where it does not, the field's own `placeholder` stands, or none. `text` is a
-label reference or a literal, translated like every placeholder. It is read strictly
-(`readPhiFormPlaceholderWhen`, `components/forms/placeholder-when.ts`), checked by
-`checkPhiFormDescriptorFields` (the condition names other fields of the same Form), and what it reads is
-watched like a `visibleWhen`'s. It is a `config` entry, not a descriptor key beside `visibleWhen`, because
-`config` passes the contracts' parser untouched; owner-approved 2026-12-12, for 0.14.
+label reference or a literal, translated like every placeholder. It is parsed strictly by
+`@phis/contracts/forms` (0.14), read by `readPhiFormPlaceholderWhen`
+(`components/forms/placeholder-when.ts`), checked by `checkPhiFormDescriptorFields` (the condition names
+other fields of the same Form), and what it reads is watched like a `visibleWhen`'s. A `config.placeholderWhen`
+is not read.
 
 Its first use is a stored secret: a secret is never sent to the browser, so the record carries only a
 status, held in a hidden field of the Form, and the empty password field says "stored" from it. The Auth
@@ -413,11 +414,9 @@ Add-on secrets form reuses it.
 {
   key: "clientSecret",
   fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.password,
-  config: {
-    placeholderWhen: {
-      when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
-      text: label("secretStored", "•••••••• stored"),
-    },
+  placeholderWhen: {
+    when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
+    text: label("secretStored", "•••••••• stored"),
   },
 }
 ```
@@ -590,8 +589,8 @@ holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
   starts at the same line; only where a Control ends moves. The Form's own width is still its cap
   (`maxFormWidth`, [Form Widget](#form-widget)), and the label column is a share of it -- which is why a
   Form across a wide panel still keeps a cap rather than taking the panel's width.
-- **A field states its own** in `config.sizing`, the shape and the reader of a Table filter's `sizing`
-  (`PhiControlSizing`, `readPhiSizing`; TABLES.md, "Filter width"):
+- **A field states its own** in `sizing`, a descriptor key of its own and the shape of a Table filter's `sizing`
+  (`PhiControlSizing`; TABLES.md, "Filter width"):
 
   ```ts
   { mode: "content", minWidth?: PhiCssLength, maxWidth?: PhiCssLength } // its own width, held between the bounds
@@ -600,13 +599,13 @@ holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
 
   It replaces the type's default. `content` is the Control's own width: a select's from its options, any
   other Control's as it is drawn -- its row -- held in `minWidth`/`maxWidth` where they are set; `mode`
-  absent is `content`. Lengths are pixels as numbers or CSS lengths with their unit. Read strictly
-  (`readPhiFormFieldSizing`): `fill`, a `fixed` without its `width`, a length that is none, and any
-  `sizing` on a field whose Control has no width (`checkbox`, `switch`, `checkbox-group`, `flags`,
-  `hidden`, `honeypot`, `address`) throw a `PhiConfigError` where the field is drawn, and are findings
-  where the Form is made ([Checked where it is made](#checked-where-it-is-made)). It sits in `config`
-  because the descriptor's own keys are `@phis/contracts/forms`, whose parser keeps only the keys it
-  names; the Form Builder offers no field for it yet, as it authors no fields yet.
+  absent is `content`. Lengths are pixels as numbers or CSS lengths with their unit. Parsed strictly
+  by `@phis/contracts/forms` (0.14): `fill`, a `fixed` without its `width` and a length that is none are
+  refused with the descriptor. `readPhiFormFieldSizing` throws a `PhiConfigError` for any `sizing` on a
+  field whose Control has no width (`checkbox`, `switch`, `checkbox-group`, `flags`, `hidden`,
+  `honeypot`, `address`) where the field is drawn, and it is a finding where the Form is made
+  ([Checked where it is made](#checked-where-it-is-made)). A `config.sizing` is not read; the Form Builder
+  offers no field for it yet, as it authors no fields yet.
 - **Dialogs are as wide as before.** A dialog's width is worked out from its Form's columns
   (`resolvePhiDialogFormGeometry`, `PHI_DIALOG_WIDTH_*`), not from its Controls.
 
@@ -1231,7 +1230,7 @@ ISO 4217 code a payment accepts, whole minor-unit bounds -- and a `currencyField
 the same Form; a `flags` field's written options as bits named once, with `requires` naming two of them;
 a `date` or `datetime` field's `calendarAdapterKey` an adapter key ([Calendars](#calendars)), a `datetime`
 field's `timeZone` a zone `Intl` knows; a `time` field's `seconds` a flag; a `display` field's `format` one
-of its three, and no validation rule on it; and any field's own width, `config.sizing`
+of its three, and no validation rule on it; and any field's own width, `sizing`
 ([Control widths](#control-widths)).
 Each finding names the Form id. A package runs it in its tests over every Form it ships, as phis-ui runs it
 over its own (`plugins/runtime-modules/preset-text-sources.test.ts`); a Site never loads it. A rule naming

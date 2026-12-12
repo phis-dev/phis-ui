@@ -36,9 +36,9 @@ import { readPhiFormPlaceholderWhen } from "./placeholder-when";
  *   `timeZone`, a zone `Intl` knows -- whether
  *   an active Module registers that adapter is the Area's to know; a `time` field's `seconds`; a `display`
  *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit.
- * - any field's `config.placeholderWhen` (`readPhiFormPlaceholderWhen`, FORMS.md "Placeholders that follow a value"):
+ * - any field's `placeholderWhen` (`readPhiFormPlaceholderWhen`, FORMS.md "Placeholders that follow a value"):
  *   a condition and a Form text, reading other fields of the same Form;
- * - any field's own width, `config.sizing` (`readPhiFormFieldSizing`, FORMS.md "Control widths"): the
+ * - any field's own width, `sizing` (`readPhiFormFieldSizing`, FORMS.md "Control widths"): the
  *   shape a Table filter's takes, and none on a field whose Control has no width -- a checkbox, a switch.
  *
  * A validation rule naming a Provider nobody declares is refused by catalog construction, which knows
@@ -93,7 +93,7 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
     }
     try {
-      const placeholderWhen = readPhiFormPlaceholderWhen(field.config);
+      const placeholderWhen = readPhiFormPlaceholderWhen(field);
       if (placeholderWhen) {
         for (const condition of collectPhiRuntimeValueConditions(placeholderWhen.when)) {
           if (condition.source === "form" && (condition.valuePath.split(".")[0] ?? "") === field.key) {

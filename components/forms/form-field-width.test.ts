@@ -12,6 +12,7 @@ type Field = PhiFormDescriptor["fields"][number];
 
 const field = (fieldProviderKey: string, config?: Record<string, unknown>, extra: Partial<Field> = {}): Field =>
   ({ key: "value", fieldProviderKey, ...(config ? { config } : {}), ...extra }) as Field;
+const sized = (type: string, sizing: Field["sizing"]): Field => field(type, undefined, { sizing });
 const max = (px: number) => ({ maxWidth: `${px}px` });
 
 /* FORMS.md, "Control widths": a Control stops where what it holds ends, not where its row does. */
@@ -63,48 +64,37 @@ describe("a field's Control width by its type", () => {
   });
 });
 
-describe("a field's own width, `config.sizing`", () => {
+describe("a field's own width, `sizing`", () => {
   it("replaces the type's default: `fixed` is the width, `content` the Control's own between its bounds", () => {
-    expect(resolvePhiFormFieldWidth(field(KEYS.text, { sizing: { mode: "fixed", width: 233 } }))).toEqual({ width: "233px" });
-    expect(resolvePhiFormFieldWidth(field(KEYS.select, { sizing: { mode: "fixed", width: "20em" } }))).toEqual({ width: "20em" });
-    expect(resolvePhiFormFieldWidth(field(KEYS.select, { sizing: { mode: "content", minWidth: 144, maxWidth: "50%" } })))
+    expect(resolvePhiFormFieldWidth(sized(KEYS.text, { mode: "fixed", width: 233 }))).toEqual({ width: "233px" });
+    expect(resolvePhiFormFieldWidth(sized(KEYS.select, { mode: "fixed", width: "20em" }))).toEqual({ width: "20em" });
+    expect(resolvePhiFormFieldWidth(sized(KEYS.select, { mode: "content", minWidth: 144, maxWidth: "50%" })))
       .toEqual({ fitOptions: true, minWidth: "144px", maxWidth: "50%" });
     // `content` on a text is the text field as it is drawn: its row, held only by the bounds stated.
-    expect(resolvePhiFormFieldWidth(field(KEYS.text, { sizing: { mode: "content" } }))).toEqual({});
-    expect(resolvePhiFormFieldWidth(field(KEYS.textarea, { sizing: { maxWidth: 987 } }))).toEqual(max(987));
+    expect(resolvePhiFormFieldWidth(sized(KEYS.text, { mode: "content" }))).toEqual({});
+    expect(resolvePhiFormFieldWidth(sized(KEYS.textarea, { mode: "content", maxWidth: 987 }))).toEqual(max(987));
     // A Module's field type takes one as well.
-    expect(resolvePhiFormFieldWidth(field("@phis/ui/modules/example/form-field:custom", { sizing: { mode: "fixed", width: 144 } })))
+    expect(resolvePhiFormFieldWidth(sized("@phis/ui/modules/example/form-field:custom", { mode: "fixed", width: 144 })))
       .toEqual({ width: "144px" });
   });
 
-  it("is read strictly: a wrong shape throws, and so does any width on a Control that has none", () => {
+  it("throws for any width on a Control that has none", () => {
     expect(readPhiFormFieldSizing(field(KEYS.text))).toBeUndefined();
-    expect(readPhiFormFieldSizing(field(KEYS.text, { sizing: { mode: "fixed", width: 377 } }))).toEqual({ mode: "fixed", width: 377 });
-    for (const sizing of [
-      "377px",
-      { mode: "fill" },
-      { mode: "fixed" },
-      { mode: "fixed", width: "wide" },
-      { mode: "content", maxWidth: "12 px" },
-      { mode: "content", minWidth: true },
-    ]) {
-      expect(() => readPhiFormFieldSizing(field(KEYS.text, { sizing })), JSON.stringify(sizing)).toThrow(PhiConfigError);
-    }
-    expect(() => readPhiFormFieldSizing(field(KEYS.switch, { sizing: { mode: "fixed", width: 144 } }))).toThrow(PhiConfigError);
-    expect(() => readPhiFormFieldSizing(field(KEYS.address, { sizing: { mode: "content" } }))).toThrow(PhiConfigError);
+    expect(readPhiFormFieldSizing(sized(KEYS.text, { mode: "fixed", width: 377 }))).toEqual({ mode: "fixed", width: 377 });
+    expect(() => readPhiFormFieldSizing(sized(KEYS.switch, { mode: "fixed", width: 144 }))).toThrow(PhiConfigError);
+    expect(() => readPhiFormFieldSizing(sized(KEYS.address, { mode: "content" }))).toThrow(PhiConfigError);
   });
 
   it("is checked where the Form is made, entry fields of a list included", () => {
-    expect(checkPhiFormDescriptorFields({ fields: [field(KEYS.text, { sizing: { mode: "fixed", width: 377 } })] })).toEqual([]);
-    expect(checkPhiFormDescriptorFields({ fields: [field(KEYS.text, { sizing: { mode: "fill" } })] })[0])
-      .toMatch(/^Field "value": .*sizing\.mode/u);
-    expect(checkPhiFormDescriptorFields({ fields: [field(KEYS.checkbox, { sizing: { mode: "content" } })] })[0])
+    expect(checkPhiFormDescriptorFields({ fields: [sized(KEYS.text, { mode: "fixed", width: 377 })] })).toEqual([]);
+    expect(checkPhiFormDescriptorFields({ fields: [sized(KEYS.checkbox, { mode: "content" })] })[0])
       .toMatch(/^Field "value": .*no width/u);
-    const list = field(KEYS.list, { columns: [{ field: "label" }], sizing: { mode: "content", maxWidth: 987 } }, {
-      fields: [{ ...field(KEYS.text, { sizing: { mode: "fixed" } }), key: "label" }],
+    const list = field(KEYS.list, { columns: [{ field: "label" }] }, {
+      sizing: { mode: "content", maxWidth: 987 },
+      fields: [{ ...sized(KEYS.switch, { mode: "content" }), key: "label" }],
     });
     expect(checkPhiFormDescriptorFields({ fields: [list] })).toEqual([
-      expect.stringMatching(/^Field "value\.label": .*sizing\.width/u),
+      expect.stringMatching(/^Field "value\.label": .*no width/u),
     ]);
   });
 });
