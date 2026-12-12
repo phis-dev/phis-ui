@@ -85,7 +85,7 @@ export function buildPhiAppAddressDefaultRequest(address: Record<string, unknown
     : PhisSiteAddressFlags.Shipping | PhisSiteAddressFlags.DefaultShipping;
   // The person's wish for billing documents by post stays as it is: a default changes nothing about it.
   const writable = PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Shipping |
-    PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.DefaultShipping | PhisSiteAddressFlags.PaperDocuments;
+    PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.DefaultShipping | PhisSiteAddressFlags.PaperDocuments | PhisSiteAddressFlags.Contact;
   return {
     address: Object.fromEntries(PHI_SITE_ADDRESS_TEXT_KEYS.map((key) => [key, address[key] ?? null])),
     flags: (flags & writable) | added,

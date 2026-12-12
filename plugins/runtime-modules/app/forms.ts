@@ -150,6 +150,11 @@ const phoneDescriptor: PhiFormDescriptor = {
 const ADDRESS_FLAG_OPTIONS = [
   { value: String(PhisSiteAddressFlags.Billing), label: label("billing", "Billing address") },
   { value: String(PhisSiteAddressFlags.Shipping), label: label("shipping", "Shipping address") },
+  {
+    value: String(PhisSiteAddressFlags.Contact),
+    label: label("contact", "Contact address"),
+    description: label("contactHint", "Offered where you name a holder or contact for something you register, such as a domain."),
+  },
   { value: String(PhisSiteAddressFlags.DefaultBilling), label: label("defaultBilling", "Default for billing") },
   { value: String(PhisSiteAddressFlags.DefaultShipping), label: label("defaultShipping", "Default for shipping") },
   // The person's wish, which beats every default of the Site and of a seller (contracts 0.11.1).

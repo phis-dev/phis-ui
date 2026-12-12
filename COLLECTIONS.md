@@ -283,10 +283,10 @@ App profile's Addresses panel (`collections/app-addresses`) and the Accounting c
 
 - **Items** in the shape `toPhiSiteAddressRow` answers (`helpers/site-address-row.ts`): `id`, the parts
   (`companyName`, `name`, `line1`, `line2`, `postalCode`, `city`, `region`, `country`), `purposes` and the
-  five marks. `id` is the address id and the item's key, so `itemIdentityPath` is `"id"`; an item without a
+  six marks. `id` is the address id and the item's key, so `itemIdentityPath` is `"id"`; an item without a
   positive whole id is not drawn. A tile's heading is the company where there is one, else the name; the
   body is the name under a company, then each part a line, the country named in the reader's language;
-  the purposes and defaults are tags, the defaults in the Theme's processing colour, and so is the person's
+  the purposes (billing, shipping and the contact address, `PhisSiteAddressFlags.Contact`, contracts 0.14: the holder or contact of something registered through an Add-on) and defaults are tags, the defaults in the Theme's processing colour, and so is the person's
   wish for billing documents by post (`paperDocuments`, `PhisSiteAddressFlags.PaperDocuments`, contracts
   0.11.1), which the App's address Forms set beside the purposes (`readPhiSiteAddressTile`,
   `site-address-tiles.ts`).
@@ -314,7 +314,7 @@ App profile's Addresses panel (`collections/app-addresses`) and the Accounting c
   there for the Shop's checkout, which is not built.
 - **Labels** are the placement's `presentation.labels`, in the reader's language from the Page's Label
   Set, laid over the renderer's English group by group (`PhiSiteAddressRendererLabels`): `purposes`
-  (`billing`, `shipping`, `defaultBilling`, `defaultShipping`, `paperDocuments`), `actions` (`edit`, `remove`,
+  (`billing`, `shipping`, `contact`, `defaultBilling`, `defaultShipping`, `paperDocuments`), `actions` (`edit`, `remove`,
   `defaultBilling`, `defaultShipping`, `select`, `reload`), `remove` (`title`, `text`, `ok`, `cancel`),
   `empty` and `failed`. `presentation.emptyDescription` is the sentence for no addresses, unless the
   Provider answers one of its own in `meta.emptyDescription` -- the customer file's for the reader's own

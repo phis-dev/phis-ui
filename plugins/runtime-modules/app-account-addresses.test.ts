@@ -146,6 +146,8 @@ describe("the account's numbers and addresses", () => {
     // The person's wish for billing documents by post is a bit of the same field (contracts 0.11.1).
     const flagsField = editForm.descriptor.fields.find((field) => field.key === "flags")!;
     expect(flagsField.options?.map((option) => option.value)).toContain(String(PhisSiteAddressFlags.PaperDocuments));
+    // The contact purpose sits beside billing and shipping (contracts 0.14).
+    expect(flagsField.options?.map((option) => option.value)).toContain(String(PhisSiteAddressFlags.Contact));
   });
 
   it("reads an address's flags as marks and tags, and sets a default by sending it again", () => {
@@ -159,6 +161,11 @@ describe("the account's numbers and addresses", () => {
       .toMatchObject({ paperDocuments: true, purposes: ["billing", "paperDocuments"] });
     expect(buildPhiAppAddressDefaultRequest({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.PaperDocuments }, "makeDefaultBilling").flags)
       .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.PaperDocuments);
+    expect(toPhiSiteAddressRow({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Contact }))
+      .toMatchObject({ contact: true, purposes: ["billing", "contact"] });
+    // A default keeps the contact purpose the address carries.
+    expect(buildPhiAppAddressDefaultRequest({ ...address, flags: PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Contact }, "makeDefaultBilling").flags)
+      .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.DefaultBilling | PhisSiteAddressFlags.Contact);
     expect(buildPhiAppAddressDefaultRequest(address, "makeDefaultShipping").flags)
       .toBe(PhisSiteAddressFlags.Billing | PhisSiteAddressFlags.Shipping | PhisSiteAddressFlags.DefaultShipping);
   });

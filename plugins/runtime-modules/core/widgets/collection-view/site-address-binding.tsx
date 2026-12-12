@@ -63,6 +63,7 @@ export const PHI_SITE_ADDRESS_RENDERER_DEFAULT_LABELS: PhiSiteAddressRendererLab
   purposes: {
     billing: "Billing address",
     shipping: "Shipping address",
+    contact: "Contact address",
     defaultBilling: "Default billing address",
     defaultShipping: "Default shipping address",
     paperDocuments: "Documents by post",
