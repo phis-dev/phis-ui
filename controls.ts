@@ -297,6 +297,7 @@ export { PhiBreadcrumbControl } from "./components/controls/phi-breadcrumb-contr
 export type { PhiBreadcrumbControlItem, PhiBreadcrumbControlProps } from "./components/controls/phi-breadcrumb-control";
 export { PhiBulletListControl } from "./components/controls/phi-bullet-list-control";
 export type { PhiBulletListControlProps } from "./components/controls/phi-bullet-list-control";
+export { buildPhiBulletListTree } from "./components/widgets/shared/bullet-list-vocabulary";
 export type { PhiBulletListEntryState, PhiBulletListNode } from "./components/widgets/shared/bullet-list-vocabulary";
 export { PhiCollapseControl } from "./components/controls/phi-collapse-control";
 export type { PhiCollapseControlProps, PhiCollapseControlSection } from "./components/controls/phi-collapse-control";

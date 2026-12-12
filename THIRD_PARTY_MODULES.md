@@ -274,7 +274,7 @@ beside them):
 - Display: `PhiTypographyControl`, `PhiTagControl`, `PhiCardControl`, `PhiFlexControl`, `PhiEmptyControl`,
   `PhiSkeletonControl`, `PhiAlertControl`, `PhiStepsControl`, `PhiTimelineControl`, `PhiImageControl`,
   `PhiVideoEmbedControl`, `PhiBulletListControl` (a list with the Theme's markers; an entry's `state`
-  draws a tick for included and a dash for excluded, as a plan card's features), `PhiDescriptionListControl`
+  draws a tick for included and a dash for excluded, as a plan card's features; `buildPhiBulletListTree` turns a flat list of entries with `level` into the nested nodes it takes), `PhiDescriptionListControl`
   (named values about one thing), `PhiDividerControl`, `PhiStatisticControl`, `PhiProgressControl`,
   `PhiSpinControl`, `PhiAvatarControl`, `PhiStatusDotControl` (a state as a dot, its word in the tooltip),
   `PhiNameControl` (a graphic that says what it is, such as an icon as a column header),
