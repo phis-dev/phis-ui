@@ -191,7 +191,7 @@ describe("the customer data access page", () => {
     const table = tree.contentWidgets.find((widget) => (widget.config.source as { resourceKey?: string } | undefined)?.resourceKey === "clientContext")!;
     const columns = (table.config.presentation as { columns: Record<string, unknown>[] }).columns;
     expect(columns[0]).toMatchObject({ fieldKey: "name", info: { fieldKey: "addonId" } });
-    expect(columns[1]).toMatchObject({ fieldKey: "fields", renderer: "tags", valueMap: { userAgent: "User agent", platform: "Platform", languages: "Languages" } });
+    expect(columns[1]).toMatchObject({ fieldKey: "fields", renderer: "tags", valueMap: { ip: "IP address", userAgent: "User agent", platform: "Platform", languages: "Languages" } });
     expect(toPhiUsersAccessClientContextRow({ addonId: "@acme/shop", name: "Shop", fields: ["userAgent", "x", 3] }))
       .toMatchObject({ addonId: "@acme/shop", name: "Shop", fields: ["userAgent", "x"] });
     expect(toPhiUsersAccessClientContextRow({ addonId: "@acme/shop" })).toMatchObject({ name: "@acme/shop", fields: [] });

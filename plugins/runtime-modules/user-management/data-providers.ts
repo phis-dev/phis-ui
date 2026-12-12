@@ -175,7 +175,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             key: "fields",
             title: "Fields",
             type: "enum[]",
-            options: ["userAgent", "platform", "languages"].map((value) => ({ value, label: value })),
+            options: ["ip", "userAgent", "platform", "languages"].map((value) => ({ value, label: value })),
           },
         ],
         query: { search: false, filterFields: [], sorting: "none", pagination: "none" },

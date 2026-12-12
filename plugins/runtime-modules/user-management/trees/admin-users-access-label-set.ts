@@ -24,11 +24,12 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     panel_log_description: definePhiMessageLabel("Every answer that carried personal data: who asked, through which Add-on, and what it carried."),
     panel_caller: "Caller details",
     panel_caller_description: definePhiMessageLabel(
-      "Core passes an Add-on only the details of a caller it asks for in its manifest, and stores none of them. The verified client IP reaches every Add-on API route, and the privacy signal (GPC) is always passed.",
+      "Core passes an Add-on only the caller details it requests, and stores none of them. The privacy signal (GPC) is always passed.",
     ),
     caller_label: "Add-on caller details",
     caller_empty: definePhiMessageLabel("No active Add-on asks for caller details."),
     caller_footer: "%1 Add-ons",
+    field_ip: "IP address",
     field_user_agent: "User agent",
     field_platform: "Platform",
     field_languages: "Languages",
@@ -108,7 +109,7 @@ export async function getPhiAdminUsersAccessLabels(options: PhiGlobalTranslatorO
       log: { title: labels.panel_log, description: labels.panel_log_description },
       caller: { title: labels.panel_caller, description: labels.panel_caller_description },
     },
-    callerFields: { userAgent: labels.field_user_agent, platform: labels.field_platform, languages: labels.field_languages },
+    callerFields: { ip: labels.field_ip, userAgent: labels.field_user_agent, platform: labels.field_platform, languages: labels.field_languages },
     widgets: { addons: labels.addons_label, caller: labels.caller_label, retention: labels.retention_label, log: labels.log_label },
     columnDescriptions: {
       fields: labels.column_fields_description,
