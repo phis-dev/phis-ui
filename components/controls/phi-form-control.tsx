@@ -74,6 +74,7 @@ import { resolvePhiFormDerivedProposals } from "../forms/form-derive";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiFormFieldLabelText } from "../forms/form-field-row";
 import { readPhiMoneyFieldCurrencyFieldKey } from "../forms/money-field-currency-key";
+import { readPhiFormPlaceholderWhen } from "../forms/placeholder-when";
 import {
   PHI_FORM_EMPTY_OPTION_CONTROL_VALUE,
   omitPhiFormEmptyOptionFields,
@@ -338,6 +339,9 @@ function collectPhiFormWatchedKeys(fields: PhiFormDescriptor["fields"]): readonl
     }
     for (const dependency of field.optionsProvider?.dependencies ?? []) {
       if (dependency.source === "form") keys.add(dependency.valuePath.split(".")[0] ?? "");
+    }
+    for (const condition of collectPhiRuntimeValueConditions(readPhiFormPlaceholderWhen(field.config)?.when)) {
+      if (condition.source === "form") keys.add(condition.valuePath.split(".")[0] ?? "");
     }
     const currencyField = field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.money
       ? readPhiMoneyFieldCurrencyFieldKey(field.config)
@@ -1165,6 +1169,14 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
               controllers: conditionControllerStates,
             })
           : "not-matched";
+        const placeholderWhen = readPhiFormPlaceholderWhen(field.config);
+        const placeholderText = placeholderWhen &&
+          evaluatePhiRuntimeConditionExpression(placeholderWhen.when, {
+            form: formValues,
+            controllers: conditionControllerStates,
+          }) === "matched"
+          ? placeholderWhen.text
+          : field.placeholder;
         const resolvedRules = rules.map((rule) => {
           const validationProvider = activeRegistry.validationRulesByKey.get(
             rule.providerKey,
@@ -1256,8 +1268,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                   labels={labels}
                   formConfig={formConfig}
                   placeholder={
-                    field.placeholder
-                      ? resolvePhiFormText(field.placeholder, labels, formConfig)
+                    placeholderText
+                      ? resolvePhiFormText(placeholderText, labels, formConfig)
                       : undefined
                   }
                   disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}

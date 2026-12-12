@@ -11,6 +11,8 @@ import {
 } from "./temporal-field";
 import { readPhiFormDisplayFieldConfig } from "./display-field";
 import { readPhiFormFieldSizing } from "./form-field-width";
+import { collectPhiRuntimeValueConditions } from "../../types/runtime-condition";
+import { readPhiFormPlaceholderWhen } from "./placeholder-when";
 
 /**
  * What a Form's fields break of the rules their Controls read them by, as messages, checked where the
@@ -34,6 +36,8 @@ import { readPhiFormFieldSizing } from "./form-field-width";
  *   `timeZone`, a zone `Intl` knows -- whether
  *   an active Module registers that adapter is the Area's to know; a `time` field's `seconds`; a `display`
  *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit.
+ * - any field's `config.placeholderWhen` (`readPhiFormPlaceholderWhen`, FORMS.md "Placeholders that follow a value"):
+ *   a condition and a Form text, reading other fields of the same Form;
  * - any field's own width, `config.sizing` (`readPhiFormFieldSizing`, FORMS.md "Control widths"): the
  *   shape a Table filter's takes, and none on a field whose Control has no width -- a checkbox, a switch.
  *
@@ -84,6 +88,20 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.display) {
         readPhiFormDisplayFieldConfig(field.config);
         if (field.validation?.length) findings.push(`${where} is a display field, which sends nothing and validates nothing.`);
+      }
+    } catch (error) {
+      findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      const placeholderWhen = readPhiFormPlaceholderWhen(field.config);
+      if (placeholderWhen) {
+        for (const condition of collectPhiRuntimeValueConditions(placeholderWhen.when)) {
+          if (condition.source === "form" && (condition.valuePath.split(".")[0] ?? "") === field.key) {
+            findings.push(`${where}: placeholderWhen reads the field itself; a placeholder shows only while it is empty.`);
+          } else if (condition.source === "form" && !keys.has(condition.valuePath.split(".")[0] ?? "")) {
+            findings.push(`${where}: placeholderWhen reads "${condition.valuePath}", which is no field of its Form.`);
+          }
+        }
       }
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);

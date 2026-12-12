@@ -340,7 +340,21 @@ const INSTALLATION_EDIT_FORM_DESCRIPTOR: PhiFormDescriptor = {
     { key: "installationKey", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
     // Read by the fields' conditions only; an installation keeps its provider.
     { key: "providerKey", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
-    ...INSTALLATION_SHARED_FIELDS,
+    // Read by the client secret's placeholder only: "configured" or "missing", never the secret.
+    { key: "secretStatus", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
+    // The secret itself never reaches the browser, only whether one is stored (`secretStatus`, above):
+    // an empty field says so. The create form has no such field and no stored secret.
+    ...INSTALLATION_SHARED_FIELDS.map((field): PhiFormFieldDescriptor => field.key === "clientSecret"
+      ? {
+        ...field,
+        config: {
+          placeholderWhen: {
+            when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
+            text: label("installationClientSecretStored", "•••••••• stored"),
+          },
+        },
+      }
+      : field),
     {
       key: "loginEnabled",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
@@ -405,6 +419,7 @@ async function loadLabels(
     installationClientIdRequired: labels.providers.clientIdRequired,
     installationClientSecret: labels.providers.clientSecret,
     installationClientSecretHint: labels.providers.secretHint,
+    installationClientSecretStored: labels.providers.secretStoredPlaceholder,
     installationTenant: labels.providers.tenant,
     installationTenantHint: labels.installations.tenantHint,
     installationTenantPlaceholder: labels.providers.tenantPlaceholder,

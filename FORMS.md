@@ -200,7 +200,7 @@ errors: {
 `PhiFormFieldDescriptor` has `key` (unique within the Form), `fieldProviderKey`, and optional `label`,
 `controlLabel`, `description`, `placeholder`, `autoComplete`, `initialValue`, `options`,
 `optionsProvider`, `emptyOption`, `validation`, `visibleWhen`, `disabledWhen`, `placement`, and `config`
-(provider-specific settings).
+(provider-specific settings; `placeholderWhen` is read for every field, see "Placeholders that follow a value").
 
 - Required state is the `required` validation rule; there is no `required` boolean on a field.
 - Static `options` and an `optionsProvider` follow the options contract of the Controls. A field whose
@@ -391,6 +391,36 @@ visibleWhen: {
 - Until the Controller answers, the condition is unavailable: `visibleWhen` hides and `disabledWhen`
   disables unless the leaf sets `whenUnavailable`.
 - Conditions are presentation. The handler still authorizes every mutation.
+
+### Placeholders that follow a value
+
+`config.placeholderWhen` on any field: `{ when: <condition>, text: <Form text> }`. Where `when` holds (the
+shared runtime-condition expression, sources `form` and `controller`, no `optionFlag`), the Control's
+placeholder is `text`; where it does not, the field's own `placeholder` stands, or none. `text` is a
+label reference or a literal, translated like every placeholder. It is read strictly
+(`readPhiFormPlaceholderWhen`, `components/forms/placeholder-when.ts`), checked by
+`checkPhiFormDescriptorFields` (the condition names other fields of the same Form), and what it reads is
+watched like a `visibleWhen`'s. It is a `config` entry, not a descriptor key beside `visibleWhen`, because
+`config` passes the contracts' parser untouched; owner-approved 2026-12-12, for 0.14.
+
+Its first use is a stored secret: a secret is never sent to the browser, so the record carries only a
+status, held in a hidden field of the Form, and the empty password field says "stored" from it. The Auth
+installation edit form does exactly that (`secretStatus` equals `configured`, "•••••••• stored"); the
+Add-on secrets form reuses it.
+
+```ts
+{ key: "secretStatus", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
+{
+  key: "clientSecret",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.password,
+  config: {
+    placeholderWhen: {
+      when: { source: "form", valuePath: "secretStatus", operator: "equals", value: "configured" },
+      text: label("secretStored", "•••••••• stored"),
+    },
+  },
+}
+```
 
 ### Layout and placement
 
