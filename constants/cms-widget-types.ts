@@ -14,6 +14,7 @@ const PHI_CMS_WIDGET_PLUGIN_KEY_BASE = "@phis/ui/modules";
  * claiming one type.
  */
 const PHI_CMS_WIDGET_PLUGIN_KEYS = {
+  "admin": `${PHI_CMS_WIDGET_PLUGIN_KEY_BASE}/admin/widgets`,
   "asset": `${PHI_CMS_WIDGET_PLUGIN_KEY_BASE}/asset/widgets`,
   "auth": `${PHI_CMS_WIDGET_PLUGIN_KEY_BASE}/auth/widgets`,
   "avatar": `${PHI_CMS_WIDGET_PLUGIN_KEY_BASE}/avatar/widgets`,
@@ -71,6 +72,7 @@ const PHI_CMS_WIDGET_MODULE_BY_TYPE_KEY: Readonly<Record<string, keyof typeof PH
   "button": "core",
   "card": "core",
   "cdn-upload": "cdn",
+  "secret-instance-actions": "admin",
   "cascader": "core",
   "checkbox": "core",
   "checkbox-group": "core",
@@ -177,6 +179,7 @@ export const PhiCmsWidgetType = {
   AreaUpload: defineWidgetType(resolvePhiCmsWidgetPluginKey("area-upload"), "area-upload"),
   SlotUpload: defineWidgetType(resolvePhiCmsWidgetPluginKey("slot-upload"), "slot-upload"),
   CdnUpload: defineWidgetType(resolvePhiCmsWidgetPluginKey("cdn-upload"), "cdn-upload"),
+  SecretInstanceActions: defineWidgetType(resolvePhiCmsWidgetPluginKey("secret-instance-actions"), "secret-instance-actions"),
   ImageInspector: defineWidgetType(resolvePhiCmsWidgetPluginKey("image-inspector"), "image-inspector"),
   AssetFocalRect: defineWidgetType(resolvePhiCmsWidgetPluginKey("asset-focal-rect"), "asset-focal-rect"),
   MediaPicker: defineWidgetType(resolvePhiCmsWidgetPluginKey("media-picker"), "media-picker"),

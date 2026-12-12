@@ -244,6 +244,8 @@ reach for first:
 | `PhiEntryListControl` | A short list of things, one per line: a title, a line about it, a state and one action; it says its own empty state. Not for rows that page. |
 | `PhiAmountListControl` | Lines and sums whose amounts stand in one right-aligned column with equal-width digits: a cart, a checkout, an order, a receipt. Display only ([below](#phiamountlistcontrol-amounts-in-one-column)). |
 | `PhiFileDropControl` | A file dialog and a drop area, nothing more: it hands you the files, it uploads nothing ([below](#phifiledropcontrol-the-drop-area)). |
+| `PhiSecretInstancePicker` | A select of the Add-on's operator-managed credentials of one kind (label, version, state) with "New credential..."; its value is an instance id ([below](#phisecretinstancepicker-operator-managed-credentials)). |
+| `PhiSecretInstanceDialog` | Core's create/replace dialog for a credential, its fields generated from the kind; posts browser to Core and hands back metadata only. |
 | `PhiPlacementMatrixControl` | A 3 by 3 matrix that picks one of the nine anchor placements (`value`, `onChange`). |
 | `PhiFlexControl` | Arranges the parts inside one leaf. Several Widgets side by side are Layout slots, not this. |
 | `PhiCardControl` | A bordered box with an optional heading bar, on the Theme's inset and corner. |
@@ -337,6 +339,26 @@ lines -- media and text, then controls and amount -- and the amounts stay in the
 a list (`ul`) and the totals a description list (`dl`). It takes the width of its parent and has none of its
 own, so give it a parent with a width, not a shrink-to-fit box. It renders on the server, so a Module's server half
 may import it (it is not in `package.json#phis.clientExports`).
+
+#### `PhiSecretInstancePicker`: operator-managed credentials
+
+An Add-on holds no secret itself: its manifest declares kinds (`secretKinds`), an operator creates instances
+of them in Core, and the Add-on stores only the instance id. A Form of the Add-on takes one with the
+`secret-instance` field (`config: { kind }`; the Add-on is the Form's Module, [FORMS.md](./FORMS.md)) or, in
+code, with `PhiSecretInstancePicker` from `@phis/ui/controls`:
+
+```tsx
+<PhiSecretInstancePicker addonId="@phis/domains" kind="registrar.ionos" value={id}
+  onChange={(next, instance) => setId(next)} />
+```
+
+It lists the instances Core shows the caller (label, version, state; a withdrawn one cannot be chosen) and
+ends with "New credential...", which opens `PhiSecretInstanceDialog` (also exported, `mode` `create` or
+`replace`). The dialog's fields are generated from the kind: secrets as password inputs, `Multiline` ones
+as text areas the browser neither completes nor spell-checks, Public fields as plain inputs prefilled on a
+replace, a secret never prefilled (an empty secret says "stored" through `placeholderWhen`). It posts from
+the browser to Core and hands back the instance's metadata, never a value; the Add-on's server never sees
+the request. Words come as `labels` (`PhiSecretInstanceLabels`), English where left out.
 
 #### `PhiFileDropControl`: the drop area
 

@@ -123,6 +123,7 @@ const FIXTURES: Readonly<Record<string, Partial<PhiFormFieldProviderProps>>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.country]: { value: "CH" },
   [PHI_FORM_FIELD_PROVIDER_KEYS.dimension]: { value: { width: "10px", height: "50%" } },
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: { value: "#1677ff" },
+  [PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance]: { addonId: "@phis/example", field: { config: { kind: "smtp.relay" } } as never },
   [PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.termsConsent]: {
     checked: false,
     field: { config: { href: { kind: "literal", value: "/terms" }, linkLabel: { kind: "literal", value: "terms" } } } as never,
@@ -303,6 +304,7 @@ const FLOATING: Readonly<Record<string, string>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "the country list",
   [PHI_FORM_FIELD_PROVIDER_KEYS.tel]: "the calling-code list",
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the colour panel",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance]: "the credential list",
   [PHI_ASSET_MEDIA_ASSET_FORM_PROVIDER_DESCRIPTOR.key]: "the Media picker",
   [PHI_ASSET_MEDIA_ASSETS_FORM_PROVIDER_DESCRIPTOR.key]: "the Media picker",
 };

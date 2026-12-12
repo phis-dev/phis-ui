@@ -58,6 +58,8 @@ export type PhiFormDescriptorRuntimeClientProps = {
   unavailableFieldKeys?: readonly string[];
   /** The Media limits of the Add-on the Form's Module is bound to, for its Media fields (FORMS.md). */
   mediaLimits?: PhiFormControlProps["mediaLimits"];
+  /** The Add-on the Form's Module is bound to, for fields that ask Core about its own things (FORMS.md). */
+  addonId?: PhiFormControlProps["addonId"];
 };
 
 export function PhiFormDescriptorRuntimeClient({
@@ -69,6 +71,7 @@ export function PhiFormDescriptorRuntimeClient({
   widgetConfig,
   unavailableFieldKeys,
   mediaLimits,
+  addonId,
 }: PhiFormDescriptorRuntimeClientProps) {
   const formClient = usePhiRuntimeFormClient({ controllerAddress: formControllerAddress });
   const formRef = useRef<PhiFormControlFormInstance | null>(null);
@@ -588,6 +591,7 @@ export function PhiFormDescriptorRuntimeClient({
         conditionControllerStates={conditionControllerStates}
         unavailableFieldKeys={unavailableFieldKeys}
         mediaLimits={mediaLimits}
+        addonId={addonId}
         onValuesChange={(changed, all) => {
           // A value moved, so whatever validation refused before is no longer what is being asked.
           rejectedRef.current = false;

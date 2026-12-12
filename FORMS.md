@@ -782,7 +782,7 @@ plan dialog and saved with the listing in one submit.
 - Core field providers: `text`, `email`, `password`, `textarea`, `hidden`, `honeypot`, `checkbox`,
   `select`, `url`, `tel`, `otp`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `time`,
   `switch`, `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`,
-  `color`, `money`, `country`, `address`, `flags`, `list`, `display`. The Asset Module
+  `color`, `secret-instance`, `money`, `country`, `address`, `flags`, `list`, `display`. The Asset Module
   owns `media-asset` (below); it is not part of the shared registry.
 - A `select` field may be emptied when its `config.allowClear` is `true`, for a choice whose empty answer
   means something ("the Site's own language"), and takes a typed value beside its options when its
@@ -982,6 +982,24 @@ plan dialog and saved with the listing in one submit.
   than showing a colour nobody stored. `config.allowClear: true` lets it be emptied. Its `valueType` is
   `string`. One colour only: the Inspector's gradient modes are not offered. Where it holds nothing, the
   swatch shows the Control's default colour, as the Inspector's colour field does.
+- `secret-instance` is one operator-managed credential of the Add-on the Form belongs to
+  (`PhiSecretInstancePicker`, `secret-instance-form-control.tsx`): a select of the Site's instances of one
+  kind -- label, version and state -- with "New credential..." as its last entry, which opens Core's
+  `PhiSecretInstanceDialog`; what it creates is chosen at once. The value is the instance id (a UUID
+  string, `null` for none; `readPhiSecretInstanceFieldValue`), `valueType` `string`. `config.kind` names the
+  kind as the manifest declares it (`secretKinds[].key`) and is the only config key, read strictly
+  (`readPhiSecretInstanceFieldConfig`). **The Add-on is never configured:** it is the Form's own Module's
+  server binding (`PhiFormFieldProviderProps.addonId`, `resolvePhiFormAddonId`, as the Media limits are),
+  so the field belongs in a Form of an Add-on's Module; in a Core-bound Form it says it has no Add-on.
+  The list and the dialog read and write Core's `/api/site/admin/secrets` routes from the browser; the Form
+  stores only the id, and the Add-on binds it (`bindInstance`) when it saves. Its words are the Form's
+  Label Set keys `secretInstance_<name>` (`PhiSecretInstanceLabels`), English where left out.
+  ```ts
+  { key: "credential", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance,
+    config: { kind: "registrar.ionos" } }
+  ```
+  A `textarea` takes `config.spellCheck: false` to turn the browser's spell checking off (a key, a token);
+  the credential dialog's own fields are generated from the kind and never prefilled.
 - `media-asset` is **owned by the Asset Module** (`@phis/ui/modules/asset/form-field/media-asset`,
   `PHI_MEDIA_ASSET_FORM_FIELD_PROVIDER_KEY` in `constants/media-library-provider-keys.ts`, the Foundation's name for it), because
   that Module owns the Media library. It is declared in the Module's `formProviders.fieldTypes` and

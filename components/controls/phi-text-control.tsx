@@ -43,6 +43,8 @@ export type PhiTextControlProps = {
   prefix?: ReactNode;
   autoFocus?: boolean;
   autoComplete?: string;
+  /** `false` turns the browser's spell checking off: a key, a token, a certificate. */
+  spellCheck?: boolean;
   minLength?: number;
   maxLength?: number;
   rows?: number;

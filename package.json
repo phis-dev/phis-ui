@@ -796,6 +796,8 @@
         "PhiRateControl",
         "PhiResultControl",
         "PhiRibbonWrapControl",
+        "PhiSecretInstanceDialog",
+        "PhiSecretInstancePicker",
         "PhiSegmentedControl",
         "PhiSelectControl",
         "PhiShadowControl",

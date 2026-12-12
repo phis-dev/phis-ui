@@ -11,6 +11,7 @@ import { PHI_DASHBOARD_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../dashb
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../groups/client-data-providers";
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../localization/client-data-providers";
 import { PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../observability/client-data-providers";
+import { PHI_ADMIN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../admin/client-data-providers";
 import { PHI_CDN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../cdn/client-data-providers";
 import {
   definePhiRuntimeModuleRenderClient,
@@ -32,6 +33,12 @@ export const PHI_ADMIN_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST =
     PHI_COMMON_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
     [
       [
+        PhiCmsWidgetType.SecretInstanceActions,
+        definePhiRuntimeModuleRenderClient(
+          dynamic(() => import("../admin/widgets/secret-instance-actions/client").then((module) => module.PhiSecretInstanceActionsWidgetClient)),
+        ),
+      ],
+      [
         PhiCmsWidgetType.CdnUpload,
         definePhiRuntimeModuleRenderClient(
           dynamic(() => import("../cdn/widgets/upload/client").then((module) => module.PhiCdnUploadWidgetClient)),
@@ -44,6 +51,7 @@ export const PHI_ADMIN_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleDataProviderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
     [
+      ...PHI_ADMIN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_AUTH_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_CDN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_DASHBOARD_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,

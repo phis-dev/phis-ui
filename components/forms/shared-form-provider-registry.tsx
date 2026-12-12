@@ -51,6 +51,8 @@ const PhiLazyDimensionFormControl = lazyPhiFormFieldControl(() =>
   import("./structured-form-field-controls").then((module) => module.PhiDimensionFormControl));
 const PhiLazyColorFormControl = lazyPhiFormFieldControl(() =>
   import("./color-form-control").then((module) => module.PhiColorFormControl));
+const PhiLazySecretInstanceFormControl = lazyPhiFormFieldControl(() =>
+  import("./secret-instance-form-control").then((module) => module.PhiSecretInstanceFormControl));
 const PhiLazyFlagsFormControl = lazyPhiFormFieldControl(() =>
   import("./structured-form-field-controls").then((module) => module.PhiFlagsFormControl), 2);
 const PhiLazySliderFormControl = lazyPhiFormFieldControl(() =>
@@ -177,6 +179,7 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
           readOnly={readOnly}
           placeholder={placeholder}
           autoComplete={field.autoComplete}
+          spellCheck={field.config?.spellCheck === false ? false : undefined}
           minLength={typeof field.config?.minLength === "number" ? field.config.minLength : undefined}
           maxLength={typeof field.config?.maxLength === "number" ? field.config.maxLength : undefined}
           rows={typeof field.config?.rows === "number" ? field.config.rows : undefined}
@@ -310,6 +313,9 @@ export const PHI_SHARED_FORM_PROVIDER_REGISTRY = createPhiFormProviderRegistry({
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.color, {
       Control: PhiLazyColorFormControl,
+    }),
+    phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance, {
+      Control: PhiLazySecretInstanceFormControl,
     }),
     phiSharedFieldType(PHI_FORM_FIELD_PROVIDER_KEYS.money, {
       Control: PhiLazyMoneyFormControl,

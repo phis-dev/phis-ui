@@ -330,3 +330,8 @@ export type { PhiSpinControlProps } from "./components/controls/phi-spin-control
 export { PhiStatisticControl } from "./components/controls/phi-statistic-control";
 export type { PhiStatisticControlProps } from "./components/controls/phi-statistic-control";
 export { PhiStatusDotControl } from "./components/controls/phi-status-dot-control";
+export { PhiSecretInstancePicker } from "./components/controls/phi-secret-instance-picker-control";
+export type { PhiSecretInstancePickerProps } from "./components/controls/phi-secret-instance-picker-control";
+export { PhiSecretInstanceDialog } from "./components/controls/phi-secret-instance-dialog";
+export type { PhiSecretInstanceDialogProps } from "./components/controls/phi-secret-instance-dialog";
+export type { PhiSecretInstanceLabels } from "./components/secrets/secret-instance-labels";

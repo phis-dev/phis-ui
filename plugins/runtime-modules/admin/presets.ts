@@ -9,7 +9,8 @@ import { PhiCmsRegionType } from "../../../constants/phi-cms";
 import {
   PHI_DEFAULT_PUB_AREA_COMPOSITION_NODE_KEYS,
 } from "../preset-contracts/pub-area";
-import { PHI_ADMIN_RUNTIME_MODULE_ID } from "./ids";
+import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
+import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_ID } from "./ids";
 
 export const PHI_ADMIN_RUNTIME_MODULE_AREA_SHELLS = [{
   ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
@@ -71,4 +72,18 @@ export const PHI_ADMIN_RUNTIME_MODULE_ROUTES = [
     title: "Admin",
   }),
   ...ADMIN_OWNED_ROUTES,
+  // Next to the other Settings pages (Authentication ...): Site administrators' entry, Core enforces each write.
+  buildPhiSidebarRoutePresetDescriptor({
+    area: "admin",
+    anchor: "settings",
+    ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
+    presetKey: PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY,
+    title: "Credentials",
+    path: "/settings/credentials",
+    itemKey: "@phis/ui/modules/admin/nav/admin/settings-credentials",
+    icon: "antd:lock",
+    loadTree: ({ page, runtime }) =>
+      import("./trees/phi-default-admin-credentials-page-tree")
+        .then((module) => module.buildPhiDefaultAdminCredentialsPageTree({ page, runtime })),
+  }),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

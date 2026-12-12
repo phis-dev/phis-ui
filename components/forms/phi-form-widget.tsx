@@ -13,7 +13,7 @@ import { PhiRuntimeModuleRenderClientHost } from "../runtime/runtime-module-rend
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
 import type { PhiFormId } from "../../types/form-id";
 import { readPhiFormFieldProviderModules } from "./form-field-provider-modules";
-import { resolvePhiFormMediaLimits } from "./form-media-limits";
+import { resolvePhiFormAddonId, resolvePhiFormMediaLimits } from "./form-media-limits";
 import type { PhiCmsFormWidgetConfig } from "./form-widget-config";
 import { resolvePhiFormHouseMaxWidth, resolvePhiFormText } from "./form-descriptor-contract";
 import { PHI_FORM_DEFAULT_SUBMIT_LABEL } from "../../types/form-descriptor";
@@ -98,6 +98,8 @@ export async function PhiFormWidget({
 
   // What the Add-on behind the Form's Module takes as Media, for its Media fields (FORMS.md).
   const mediaLimits = resolvePhiFormMediaLimits(registry, ownerModuleId);
+  // The Add-on behind the Form's Module, for fields that ask Core about its credentials.
+  const addonId = resolvePhiFormAddonId(registry, ownerModuleId);
 
   /*
    * Both reads happen here, on the server, and both are the form's own: what it is called, and what it
@@ -195,6 +197,7 @@ export async function PhiFormWidget({
         widgetConfig: config,
         ...(unavailableFieldKeys.length > 0 ? { unavailableFieldKeys } : {}),
         ...(mediaLimits ? { mediaLimits } : {}),
+        ...(addonId ? { addonId } : {}),
       }}
     />
   )}</PhiRuntimeModuleClientDoors>;

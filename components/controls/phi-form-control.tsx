@@ -128,6 +128,8 @@ export type PhiFormControlProps = {
   unavailableFieldKeys?: readonly string[];
   /** The Media limits of the Add-on the Form's Module is bound to, handed to every field (`PhiFormFieldProviderProps`). */
   mediaLimits?: PhiFormFieldProviderProps["mediaLimits"];
+  /** The Add-on the Form's Module is bound to, handed to every field (`PhiFormFieldProviderProps`). */
+  addonId?: PhiFormFieldProviderProps["addonId"];
   form?: PhiFormControlFormInstance;
   onValuesChange?: (
     changedValues: Record<string, unknown>,
@@ -395,6 +397,7 @@ function PhiResolvedFormFieldControl({
   formContext,
   formValues,
   mediaLimits,
+  addonId,
   size,
   getPopupContainer,
   onChosenOptionFlags,
@@ -435,7 +438,7 @@ function PhiResolvedFormFieldControl({
   placeholder?: string;
   disabled?: boolean;
   readOnly?: boolean;
-} & Pick<PhiFormFieldProviderProps, "value" | "checked" | "onChange" | "formContext" | "mediaLimits" | "size" | "getPopupContainer">) {
+} & Pick<PhiFormFieldProviderProps, "value" | "checked" | "onChange" | "formContext" | "mediaLimits" | "addonId" | "size" | "getPopupContainer">) {
   const staticOptions = useMemo(
     () => field.options?.map(({ disabledWhen, ...option }) => ({
       ...option,
@@ -586,6 +589,7 @@ function PhiResolvedFormFieldControl({
       {...(getPopupContainer ? { getPopupContainer } : {})}
       {...(formValues ? { formValues } : {})}
       {...(mediaLimits ? { mediaLimits } : {})}
+      {...(addonId ? { addonId } : {})}
     />
   );
 
@@ -629,6 +633,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   conditionControllerStates = PHI_FORM_NO_CONTROLLER_STATES,
   unavailableFieldKeys,
   mediaLimits,
+  addonId,
   form: providedForm,
   onValuesChange,
   onSubmit,
@@ -1279,6 +1284,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                   getPopupContainer={getPopupContainer}
                   formValues={formValues}
                   mediaLimits={mediaLimits}
+                  addonId={addonId}
                   onChosenOptionFlags={field.optionsProvider ? optionFlagReporters.get(field.key) : undefined}
                   onResolvedOptions={field.optionsProvider ? derivedOptionReporters.get(field.key) : undefined}
                 />

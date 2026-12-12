@@ -1,6 +1,6 @@
 import type { PhiCmsRuntimeRenderRegistry } from "../../types/cms-plugins";
 import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
-import type { PhiAddonMediaLimits } from "../../types/server-capabilities";
+import { PHI_CORE_SERVER_PROVIDER_ID, type PhiAddonMediaLimits } from "../../types/server-capabilities";
 
 /**
  * The Media limits a Form's Media fields apply: those of the Add-on the Form's own Module is bound to
@@ -17,4 +17,18 @@ export function resolvePhiFormMediaLimits(
   const providerId = registry.runtimeModuleCatalog.get(ownerModuleId)?.definition.serverBinding.providerId;
   if (!providerId) return undefined;
   return registry.serverCapabilities?.providers.find((provider) => provider.providerId === providerId)?.media;
+}
+
+/**
+ * The Add-on a Form belongs to: the `providerId` of its own Module's server binding where that is an
+ * Add-on's, `undefined` for a Core-bound Module. The Form's Module decides, as for Media limits: a field
+ * of a Core type stands in Forms of any Module and cannot know whose it is. Add-on ids and provider ids
+ * are one name.
+ */
+export function resolvePhiFormAddonId(
+  registry: Pick<PhiCmsRuntimeRenderRegistry, "runtimeModuleCatalog">,
+  ownerModuleId: PhiRuntimeModuleId,
+): string | undefined {
+  const providerId = registry.runtimeModuleCatalog.get(ownerModuleId)?.definition.serverBinding.providerId;
+  return providerId && providerId !== PHI_CORE_SERVER_PROVIDER_ID ? providerId : undefined;
 }

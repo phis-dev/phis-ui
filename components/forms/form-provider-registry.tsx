@@ -100,6 +100,12 @@ export type PhiFormFieldProviderProps = {
    * nothing to do with them.
    */
   mediaLimits?: PhiAddonMediaLimits;
+  /**
+   * The id of the Add-on the Form's Module is bound to (its server binding's `providerId`); absent for a
+   * Form of a Core-bound Module. The field that stores something an Add-on owns -- a credential of its
+   * kinds (`secret-instance`) -- asks Core about this Add-on's, and a Form's config never names one.
+   */
+  addonId?: string;
 };
 
 export type PhiFormFieldTypeProvider = Omit<PhiFormFieldTypeProviderDescriptor, "ownerModuleId"> & {

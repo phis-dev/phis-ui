@@ -71,6 +71,7 @@ describe("the first-party sidebars", () => {
       "Users",
       "Settings",
       "  General",
+      "  Credentials",
       "  Media",
       "  Authentication",
       "  Customer data",

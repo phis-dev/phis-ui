@@ -51,6 +51,7 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   linkTarget: createPhiSharedFormProviderKey("field", "link-target"),
   dimension: createPhiSharedFormProviderKey("field", "dimension"),
   color: createPhiSharedFormProviderKey("field", "color"),
+  secretInstance: createPhiSharedFormProviderKey("field", "secret-instance"),
   money: createPhiSharedFormProviderKey("field", "money"),
   country: createPhiSharedFormProviderKey("field", "country"),
   address: createPhiSharedFormProviderKey("field", "address"),
@@ -116,7 +117,6 @@ export const PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new S
   PHI_FORM_FIELD_PROVIDER_KEYS.address,
 ]);
 
-export const PHI_AUTH_FORM_FIELD_PROVIDER_KEYS = {
 /**
  * How many columns a field of parts (`PHI_FORM_PART_ROWS_FIELD_PROVIDER_KEYS`) sets its parts in from
  * `wide` on: `config.partColumns`, `2` or absent (`1`, the parts in one column as before). A wish of one
@@ -132,6 +132,7 @@ export function readPhiFormPartColumns(
   throw new Error(`fields.${field.key}.config.partColumns must be 2 on a field of parts, or left out.`);
 }
 
+export const PHI_AUTH_FORM_FIELD_PROVIDER_KEYS = {
   termsConsent: createPhiSharedFormProviderKey("field", "auth-terms-consent"),
 } as const;
 
@@ -433,6 +434,20 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
     title: "Color",
     valueType: "string",
     presentation: "control",
+  },
+  /*
+   * One operator-managed credential of an Add-on (`PhiSecretInstancePicker`): the value is the instance id,
+   * a UUID, `null` for none. `config.kind` names the kind (`PhisAddonSecretKind.key`) the picker lists and
+   * creates; the Add-on is the Form's own Module's, never a config key.
+   */
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance,
+    title: "Secret instance",
+    valueType: "string",
+    presentation: "control",
+    settingsFields: [
+      { key: "kind", type: "string", label: "Credential kind", description: "The key of the kind the Add-on declares in its manifest (secretKinds)." },
+    ],
   },
   /*
    * An amount of money: minor units in the value, major units on screen beside the currency's code.

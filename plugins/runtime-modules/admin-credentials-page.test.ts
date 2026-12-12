@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("../../helpers/phis-server-credentials", () => ({
+  readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
+}));
+
+import { PHI_CORE_ROLE_PROVIDER_ID, PhiBaseRole } from "@phis/contracts/access";
+import { createPhiAdminRuntimeModuleCatalog } from "./area-catalogs/admin";
+import { compilePhiCmsActiveRouteTable, resolvePhiCmsDescriptorCatalog, resolvePhiCmsRoutePreset } from "./descriptor-compiler";
+import { PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./admin/data-providers";
+import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_ID } from "./admin/ids";
+import { PHI_ADMIN_RUNTIME_MODULE_ROUTES } from "./admin/presets";
+import { toPhiCredentialRow } from "./admin/services/credentials-table";
+import { isPhiWithdrawLabelConfirmed } from "./admin/widgets/secret-instance-actions/client";
+import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
+import { checkPhiPresetTables } from "../../helpers/preset-table-check";
+import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
+import { PhiCmsWidgetType } from "../../constants/cms-widget-types";
+import { PHI_VIEWER_ACCESS_ANYONE } from "../../types/access";
+import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
+import type { PhiCmsPageNode } from "../../types/cms";
+
+const PAGE = {
+  id: 42, siteId: 1, areaMask: 8, path: "/settings/credentials", pageType: PhiCmsPageType.Standard,
+  status: PhiCmsStatus.Published, flags: 0, visibilityMask: 8, accessPolicy: PHI_VIEWER_ACCESS_ANYONE,
+  titleMsgId: null, descriptionMsgId: null, heroRootLayoutNodeId: null, headerBottomRootLayoutNodeId: null,
+  siderRightRootLayoutNodeId: null, footerTopRootLayoutNodeId: null, drawerRightRootLayoutNodeId: null,
+  contentRootLayoutNodeId: null, layoutConfig: {},
+} satisfies PhiCmsPageNode;
+
+const admin = {
+  access: "authenticated" as const,
+  roleClaims: [{ providerId: PHI_CORE_ROLE_PROVIDER_ID, flags: PhiBaseRole.Admin }],
+  groupClaims: [],
+};
+
+async function loadTree() {
+  const route = PHI_ADMIN_RUNTIME_MODULE_ROUTES.find((entry) => entry.presetKey === PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY);
+  return route!.loadTree({ page: PAGE, runtime: { locale: { current: "en" }, viewer: admin } } as never);
+}
+
+const instance = {
+  id: "0b9f2c3e-0000-4000-8000-000000000001", kind: "smtp.relay", label: "Relay", ownerAddonId: "@phis/x",
+  version: 2, state: "active" as const, publicFields: { username: "mailer" }, createdAt: "2026-12-01T00:00:00Z",
+  rotatedAt: null, withdrawnAt: null, lastReadAt: null, boundLabel: null, grantedTo: ["@phis/y"],
+};
+
+describe("the Credentials admin page", () => {
+  it("is an Admin Settings page of the Admin base Module", () => {
+    const entries = createPhiAdminRuntimeModuleCatalog();
+    const table = compilePhiCmsActiveRouteTable({
+      catalog: resolvePhiCmsDescriptorCatalog(entries),
+      area: "admin",
+      activeModuleIds: new Set<PhiRuntimeModuleId>([...entries.keys()]),
+    });
+    const route = resolvePhiCmsRoutePreset(table, "/phis/ui/settings/credentials");
+    expect(route?.descriptor.presetKey).toBe(PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY);
+    expect(route?.descriptor.ownerModuleId).toBe(PHI_ADMIN_RUNTIME_MODULE_ID);
+    expect(route?.descriptor.navigation?.[0]?.anchor).toBe("settings");
+  });
+
+  it("holds to the preset tree contract and binds its Table to the Provider's resource", async () => {
+    const tree = await loadTree();
+    expect(checkPhiPresetTreeContract(tree, { page: PAGE, forms: [] })).toEqual([]);
+    expect(checkPhiPresetTables(tree, { dataProviders: PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
+    expect(tree.contentWidgets.some((widget) => widget.widgetType === PhiCmsWidgetType.SecretInstanceActions)).toBe(true);
+  });
+
+  it("confirms delete, disables it for a bound row, and leaves the other actions to the dialogs", async () => {
+    const tree = await loadTree();
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const actions = (table.config as { features: { actions: { row: { key: string; execution: string; confirm?: unknown; disabledWhen?: { valuePath: string } }[] } } }).features.actions.row;
+    expect(actions.find((a) => a.key === "delete")).toMatchObject({ execution: "provider", disabledWhen: { valuePath: "deleteDisabled" } });
+    expect(actions.find((a) => a.key === "delete")?.confirm).toBeDefined();
+    expect(actions.filter((a) => a.execution === "signal").map((a) => a.key).sort()).toEqual(["replace", "share", "withdraw"]);
+  });
+});
+
+describe("a credential row", () => {
+  it("carries metadata and Public fields only, and disables delete while bound", () => {
+    const row = toPhiCredentialRow({ ...instance, boundLabel: "Mail" }, undefined);
+    expect(row).toMatchObject({ status: "active", deleteDisabled: true, publicFields: "username: mailer", sharedWith: ["@phis/y"], rotatedAt: "2026-12-01T00:00:00Z" });
+    expect(toPhiCredentialRow(instance, undefined)).toMatchObject({ status: "unused", deleteDisabled: false });
+    expect(toPhiCredentialRow({ ...instance, state: "withdrawn", publicFields: {} }, undefined)).toMatchObject({ status: "withdrawn", replaceDisabled: true });
+  });
+});
+
+describe("the typed confirmation of a withdraw", () => {
+  it("is the label, nothing else", () => {
+    expect(isPhiWithdrawLabelConfirmed(" Relay ", "Relay")).toBe(true);
+    expect(isPhiWithdrawLabelConfirmed("relay", "Relay")).toBe(false);
+  });
+});
