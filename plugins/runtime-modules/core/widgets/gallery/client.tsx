@@ -22,7 +22,9 @@ import { resolvePhiPictureSurface } from "../../../../../components/media/pictur
  * A run of pictures. How it moves and stops is `PhiSequenceRun`'s; what is here is the picture: its
  * rendition, its frame, and that it loads eagerly -- the run mounts only what its window wants, so
  * reaching a picture already means it is wanted. Until the run is within a viewport height of the
- * viewport (`usePhiSequenceRunNear`), the frame shows the Asset's blur and nothing is requested.
+ * viewport (`usePhiSequenceRunNear`), the frame shows the Asset's blur and nothing is requested --
+ * except for the pictures of the window the run opens on, which the server draws as ever: no signal
+ * says a Gallery is above the fold, and a Gallery at the top must not wait for JavaScript.
  */
 
 export type PhiGalleryWidgetProps = {
@@ -49,6 +51,7 @@ function GalleryPicture({
   preview,
   sizes,
   aspectRatio,
+  firstWindow = false,
 }: {
   item: GalleryItem;
   variantKey: PhiImageAssetVariantKeyValue | undefined;
@@ -56,6 +59,8 @@ function GalleryPicture({
   preview: boolean;
   sizes: string;
   aspectRatio: string;
+  /** In the window the run opens on: drawn by the server, so a Gallery at the top of a page paints its picture without JS. */
+  firstWindow?: boolean;
 }) {
   // The frame's proportion is known, so the crop can keep the whole focal rectangle in view.
   const near = usePhiSequenceRunNear();
@@ -90,7 +95,7 @@ function GalleryPicture({
    */
   const blurDataUrl = item.kind === "asset" ? item.image.blurDataUrl : undefined;
   // Far from the viewport the picture is not asked for: the Asset's blur (or a plain ground) holds the frame.
-  if (!near) {
+  if (!near && !firstWindow) {
     return (
       <div
         aria-hidden="true"
@@ -169,9 +174,10 @@ export function PhiGalleryWidget({ config, images: imagesInput, pictures, labels
 
   return (
     <PhiSequenceRun
-      items={items.map((item) => (
+      items={items.map((item, index) => (
         <GalleryPicture
           key={item.key}
+          firstWindow={index < span}
           item={item}
           variantKey={config?.variantKey}
           fit={fit}
