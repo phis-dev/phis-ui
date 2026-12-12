@@ -22,6 +22,7 @@ import {
 } from "../secrets/secret-instance-labels";
 import { PhiDialogControl } from "./phi-dialog-control";
 import { PhiFormControl, type PhiFormControlHandle } from "./phi-form-control";
+import { usePhiIntlLocale } from "../root/phi-intl-locale";
 import { PhiSelectControl } from "./phi-select-control";
 import { PhiSkeletonControl } from "./phi-skeleton-control";
 import { PhiTypographyControl } from "./phi-typography-control";
@@ -86,6 +87,8 @@ export function PhiSecretInstanceDialog({
     labelsRef.current = labels;
   });
   const scopeAddonId = mode === "replace" ? instance?.ownerAddonId ?? null : addonId;
+  // The kinds' words in the page's language: Core translates them from the manifest's source language.
+  const locale = usePhiIntlLocale();
   const [state, setState] = useState<KindState>({ phase: "loading" });
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const formRef = useRef<PhiFormControlHandle | null>(null);
@@ -95,7 +98,7 @@ export function PhiSecretInstanceDialog({
   useEffect(() => {
     if (!open) return undefined;
     const controller = new AbortController();
-    listPhiSecretKinds({ addonId: scopeAddonId }, { labels: labelsRef.current, signal: controller.signal })
+    listPhiSecretKinds({ addonId: scopeAddonId, locale }, { labels: labelsRef.current, signal: controller.signal })
       .then((kinds) => setState({ phase: "ready", kinds }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -108,7 +111,7 @@ export function PhiSecretInstanceDialog({
       setChosenKey(null);
       setError(null);
     };
-  }, [open, scopeAddonId]);
+  }, [locale, open, scopeAddonId]);
 
   const view = useMemo(() => {
     if (state.phase !== "ready") return null;

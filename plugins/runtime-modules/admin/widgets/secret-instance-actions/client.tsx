@@ -11,6 +11,7 @@ import { PhiTextControl } from "../../../../../components/controls/phi-text-cont
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiButtonControl } from "../../../../../components/controls/phi-button-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
+import { usePhiIntlLocale } from "../../../../../components/root/phi-intl-locale";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import {
   emitPhiSignalCapability,
@@ -176,16 +177,17 @@ function ShareDialog({
   const [candidates, setCandidates] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const locale = usePhiIntlLocale();
 
   useEffect(() => {
     const controller = new AbortController();
-    listPhiSecretKinds({ addonId: initial.ownerAddonId }, { labels: labels.secret, signal: controller.signal })
+    listPhiSecretKinds({ addonId: initial.ownerAddonId, locale }, { labels: labels.secret, signal: controller.signal })
       .then((kinds: PhisSecretKindViewV1[]) => {
         setCandidates(kinds.find((view) => view.kind.key === initial.kind)?.consumers ?? []);
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [initial.kind, initial.ownerAddonId, labels.secret]);
+  }, [initial.kind, initial.ownerAddonId, labels.secret, locale]);
 
   const run = async (work: () => Promise<void>) => {
     setError(null);

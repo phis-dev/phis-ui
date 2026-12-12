@@ -134,12 +134,12 @@ function queryOf(values: Record<string, string | null | undefined>) {
 }
 
 export async function listPhiSecretKinds(
-  query: { addonId?: string | null },
+  query: { addonId?: string | null; locale: string },
   options: { labels?: PhiSecretInstanceLabels; signal?: AbortSignal } = {},
 ): Promise<PhisSecretKindViewV1[]> {
   const labels = options.labels ?? PHI_SECRET_INSTANCE_DEFAULT_LABELS;
   const payload = await send<PhisSecretKindListV1>(
-    `/kinds${queryOf({ addon: query.addonId })}`,
+    `/kinds${queryOf({ addon: query.addonId, locale: query.locale })}`,
     "read",
     labels,
     options.signal ? { signal: options.signal } : {},

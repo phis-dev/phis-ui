@@ -68,13 +68,13 @@ export function toPhiCredentialRow(
   };
 }
 
-async function queryRows({ query, params, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+async function queryRows({ query, params, signal, locale }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   let instances: PhisSecretInstanceInfo[];
   let kinds: PhisSecretKindViewV1[];
   try {
     [instances, kinds] = await Promise.all([
       listPhiSecretInstances({}, { signal }),
-      listPhiSecretKinds({}, { signal }),
+      listPhiSecretKinds({ locale }, { signal }),
     ]);
   } catch (error) {
     if (signal.aborted) throw error;
