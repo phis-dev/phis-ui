@@ -94,7 +94,7 @@ samp {
   display: none;
 }
 
-:where(.phi-tab-bar.ant-tabs > .ant-tabs-content-holder) {
+:where(.phi-tab-bar.ant-tabs > .ant-tabs-body-holder) {
   flex: 0 0 0;
   min-width: 0;
   min-height: 0;
