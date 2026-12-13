@@ -29,6 +29,28 @@ export type PhiRuntimeRecordProviderContext = {
 };
 
 /**
+ * The signed-in viewer a `viewer` record is read for: their cookies, sent to Core as they came
+ * (`fetchPhiSiteApi`'s `cookieHeader`), so Core answers as that account (owner, 2026-12-13).
+ *
+ * Never part of `runtime`, which reaches the browser: it is taken from the request the page answers and
+ * handed to the resolver alone.
+ */
+export type PhiRecordViewer = { cookieHeader: string };
+
+/**
+ * What a resolver is asked with: the context, and the viewer where the Provider's record is `viewer`.
+ *
+ * `viewer` is `null` for every `public` Provider, and for a Provider without a `record` declaration,
+ * which counts as `public`: their answer is the same for everybody, so nothing personal may go into it.
+ * A `viewer` Provider is asked only in a signed-in Area and only for a signed-in viewer with a cookie --
+ * in Public it is not asked at all, and for nobody (a crawler, the search index, the sitemap) its record
+ * is missing without asking (MODULES.md, "Whose a record is"). Field and sample readers never see it.
+ */
+export type PhiRuntimeRecordResolverContext = PhiRuntimeRecordProviderContext & {
+  viewer: PhiRecordViewer | null;
+};
+
+/**
  * One record for the parameters given, or `null` where they name none.
  *
  * `null` is an answer -- "there is no such entry" -- and a throw is not: a Provider that cannot reach its
@@ -36,7 +58,7 @@ export type PhiRuntimeRecordProviderContext = {
  */
 export type PhiRuntimeRecordProviderResolver = (
   params: Readonly<Record<string, unknown>>,
-  context: PhiRuntimeRecordProviderContext,
+  context: PhiRuntimeRecordResolverContext,
 ) => Promise<unknown>;
 
 /** The server half of a `record` descriptor, loaded only when a page binds it. */
@@ -117,7 +139,8 @@ export type PhiRecordFieldDescriptor = {
 
 /**
  * Whose a record is: `public` is the same for everybody, so a page about it may be rendered once;
- * `viewer` is the signed-in account's own and is read for each request.
+ * `viewer` is the signed-in account's own and is read for each request, with that account's cookies
+ * (`PhiRuntimeRecordResolverContext`), only in signed-in Areas and never for link previews (`share`).
  */
 export type PhiRecordAudience = "public" | "viewer";
 

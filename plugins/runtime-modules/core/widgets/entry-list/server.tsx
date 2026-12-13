@@ -16,7 +16,7 @@ import { pickPhiSequenceSettings } from "../../../../../components/widgets/confi
 
 export type PhiEntryListWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiEntryListWidgetConfig> & {
   /** Where the record binding is answered; absent outside a page render, where nothing is bound. */
-  registry?: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey">;
+  registry?: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey" | "recordDeclarationsByKey">;
   links?: PhiResolvedLinkTargets | null;
   widgetId?: PhiCmsInstanceId | null;
 };

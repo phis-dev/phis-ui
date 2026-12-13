@@ -14,6 +14,16 @@ import type { PhiCmsAreaKey } from "../constants/cms-areas";
 
 type PhiRequestRuntimeStore = {
   runtime: PhiBlockRuntime | null;
+  /**
+   * The cookies of the request this store answers, as its resolution was given them (`cookieHeader`);
+   * empty for a question asked on nobody's behalf. Only a `viewer` record Provider is handed them
+   * (`record-source.ts`), and they stay here, on the server: never in `runtime`, which reaches the browser.
+   *
+   * Taken from the resolution and never from `cookies()` (owner, 2026-12-13): a search-index run that a
+   * staff request happened to start would otherwise read viewer records with that person's session and
+   * index what only they may see.
+   */
+  viewerCookieHeader: string;
   navigationByArea: Map<PhiCmsAreaKey, {
     catalog: PhiCmsCompiledDescriptorCatalog;
     activeModuleIds: ReadonlySet<PhiRuntimeModuleId>;
@@ -25,6 +35,7 @@ type PhiRequestRuntimeStore = {
 function createPhiRequestRuntimeStore(): PhiRequestRuntimeStore {
   return {
     runtime: null,
+    viewerCookieHeader: "",
     navigationByArea: new Map(),
   };
 }
@@ -65,12 +76,17 @@ export type PhiCapturedRequestRuntime = Readonly<PhiRequestRuntimeStore>;
 
 export function capturePhiRequestRuntimeStore(): PhiCapturedRequestRuntime {
   const store = getPhiRequestRuntimeStore();
-  return { runtime: store.runtime, navigationByArea: new Map(store.navigationByArea) };
+  return {
+    runtime: store.runtime,
+    viewerCookieHeader: store.viewerCookieHeader,
+    navigationByArea: new Map(store.navigationByArea),
+  };
 }
 
 export function restorePhiRequestRuntimeStore(captured: PhiCapturedRequestRuntime) {
   const store = getPhiRequestRuntimeStore();
   store.runtime = captured.runtime;
+  store.viewerCookieHeader = captured.viewerCookieHeader;
   for (const [area, context] of captured.navigationByArea) {
     store.navigationByArea.set(area, context);
   }
@@ -80,6 +96,20 @@ export function setPhiRequestRuntime(runtime: PhiBlockRuntime) {
   const store = getPhiRequestRuntimeStore();
   store.runtime = runtime;
   return runtime;
+}
+
+/**
+ * The cookies the request resolution was given, kept for the `viewer` record Providers this request asks.
+ *
+ * Set where the render's runtime is set, and inside the lookup's own scope for a lookup; a store nobody
+ * set holds none, which reads every `viewer` record as missing.
+ */
+export function setPhiRequestViewerCookieHeader(cookieHeader: string) {
+  getPhiRequestRuntimeStore().viewerCookieHeader = cookieHeader;
+}
+
+export function readPhiRequestViewerCookieHeader() {
+  return getPhiRequestRuntimeStore().viewerCookieHeader;
 }
 
 export function setPhiRequestNavigationContext(

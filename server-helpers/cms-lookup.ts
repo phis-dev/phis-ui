@@ -5,7 +5,7 @@ import type { PhiCmsSiteBridge } from "../types/cms-plugins";
 import type { PhiSiteRequestContext } from "../types/site-request-context";
 import { getPhiCmsPage, getPhiExactSiteArea } from "./cms";
 import { resolvePhiCmsRequest } from "./cms-request";
-import { runWithPhiRequestRuntime } from "./request-runtime";
+import { runWithPhiRequestRuntime, setPhiRequestViewerCookieHeader } from "./request-runtime";
 import { buildPhiBlockRuntime } from "./runtime";
 
 /**
@@ -42,36 +42,44 @@ export async function resolvePhiCmsLookup({
     requestContext,
     areaMask: resolvePhiCmsAreaMask(area),
   });
-  return runWithPhiRequestRuntime(scopeRuntime, () => resolvePhiCmsRequest({
-    siteKey,
-    locale,
-    area,
-    path,
-    cookieHeader,
-    apiBaseUrl,
-    internalToken,
-    requestContext,
-    runtimeModuleCatalog: bridge.runtimeModuleCatalog,
-    purpose: "lookup",
-    loadCmsArea: (requestPath, { sourcePreset }) =>
-      getPhiExactSiteArea({
-        path: requestPath,
-        siteKey,
-        apiBaseUrl,
-        internalToken,
-        locale,
-        cookieHeader,
-        sourcePreset,
-      }),
-    loadResolvedCmsPage: (requestPath, sourcePreset) =>
-      getPhiCmsPage({
-        path: requestPath,
-        siteKey,
-        apiBaseUrl,
-        internalToken,
-        locale,
-        cookieHeader,
-        sourcePreset,
-      }),
-  }));
+  return runWithPhiRequestRuntime(scopeRuntime, () => {
+    /*
+     * A lookup claims no request state, so the resolution does not keep its cookie; the scope does, for
+     * the `viewer` record a Page may be about. An empty one -- the search index, the sitemap -- finds
+     * no such record, and the Page is none.
+     */
+    setPhiRequestViewerCookieHeader(cookieHeader);
+    return resolvePhiCmsRequest({
+      siteKey,
+      locale,
+      area,
+      path,
+      cookieHeader,
+      apiBaseUrl,
+      internalToken,
+      requestContext,
+      runtimeModuleCatalog: bridge.runtimeModuleCatalog,
+      purpose: "lookup",
+      loadCmsArea: (requestPath, { sourcePreset }) =>
+        getPhiExactSiteArea({
+          path: requestPath,
+          siteKey,
+          apiBaseUrl,
+          internalToken,
+          locale,
+          cookieHeader,
+          sourcePreset,
+        }),
+      loadResolvedCmsPage: (requestPath, sourcePreset) =>
+        getPhiCmsPage({
+          path: requestPath,
+          siteKey,
+          apiBaseUrl,
+          internalToken,
+          locale,
+          cookieHeader,
+          sourcePreset,
+        }),
+    });
+  });
 }

@@ -4,7 +4,8 @@
  *
  * Narrow for the reason `@phis/ui/module/dashboard-cards` is: a package outside this one reads it from the
  * Server half every route of the Site imports. A Provider's resolver is the package's own function; the
- * types say what it is asked with, `fetchPhiSiteApi` asks Core with the credentials the context carries,
+ * types say what it is asked with, `fetchPhiSiteApi` asks Core with the credentials the context carries --
+ * for a `viewer` Provider also the signed-in viewer's cookies (`PhiRecordViewer`, owner, 2026-12-13) --
  * and `resolvePhiRecordSource` is how one of the package's Server Widgets reads the record its binding
  * names -- once per request, however many Widgets are bound to it. `resolvePhiPageRecordFields` reads the
  * declared fields of the record the Page is about, through the same read; `readPhiPageRecordField` picks
@@ -31,10 +32,12 @@ export type {
   PhiRecordPicture,
   PhiRecordSample,
   PhiRecordTag,
+  PhiRecordViewer,
   PhiRuntimeModuleRecordProviderServerDefinition,
   PhiRuntimeRecordFieldsReader,
   PhiRuntimeRecordProviderContext,
   PhiRuntimeRecordProviderResolver,
+  PhiRuntimeRecordResolverContext,
   PhiRuntimeRecordSamplesReader,
 } from "./types/record-provider";
 export { resolvePhiRecordSource, type PhiRecordSourceResult } from "./server-helpers/record-source";

@@ -860,8 +860,8 @@ serve every record: its Widgets name a *field of the page record*, never the rec
 
 - **Declared fields.** The descriptor's `record` names whose the record is and its fields:
   `record: { audience, fields: [{ key, label, kind }] }`. `audience` is `public` -- the same for
-  everybody, so a Public page may be rendered once -- or `viewer`, the signed-in account's own; a route in
-  Public cannot name a `viewer` record. The kinds are closed (`PHI_RECORD_FIELD_KINDS`): `text`,
+  everybody, so a Public page may be rendered once -- or `viewer`, the signed-in account's own, read with
+  its session (below, "Whose a record is"); a route in Public cannot name a `viewer` record. The kinds are closed (`PHI_RECORD_FIELD_KINDS`): `text`,
   `markdown`, `picture`, `pictures`, `list`, `tag`, `date`, `number`, `money`, `link`. What each kind's
   value is, is typed in `types/record-provider.ts`; a date is an ISO instant, a number a number and a
   `money` the payment contract's amount (`PhisPaymentMoney`, `{ currency, minor }` with `minor` an integer
@@ -980,6 +980,32 @@ serve every record: its Widgets name a *field of the page record*, never the rec
   (`runtime.page.record`); a Provider with no samples, none now, or a reader that throws
   (`cms.record.samples_failed`) leaves the template previewed with its Widgets' own content. The Editor
   canvas always shows each Widget's own content.
+- **Whose a record is: a record read for the viewer.** A `viewer` record -- one account's own, a product
+  only its company's members may buy -- is read with that account's session (owner, 2026-12-13). Its
+  resolver is asked with `PhiRuntimeRecordResolverContext`: the context plus `viewer: { cookieHeader } |
+  null` (`PhiRecordViewer`, `@phis/ui/module/records`), and hands the cookies to `fetchPhiSiteApi` so Core
+  answers as that account (a `site-user` Add-on route). `resolvePhiRecordSource` decides who a read is for
+  before it asks, from the declaration in the registry (`recordDeclarationsByKey`; a Provider without a
+  `record` declaration counts as `public`):
+
+  | Declared | Area | Viewer and cookie | Result |
+  | --- | --- | --- | --- |
+  | `public` | any | any | asked with `viewer: null` |
+  | `viewer` | Public | any | `unavailable`: an error card in the Builder, nothing live |
+  | `viewer` | signed-in | anonymous, or no cookie (search index, sitemap) | `missing` without asking; on a Page about it a 404 |
+  | `viewer` | signed-in | signed in, with a cookie | asked with `viewer: { cookieHeader }` |
+
+  The cookies are the ones the request resolution was given (`resolvePhiCmsRequest`'s `cookieHeader`),
+  kept in the server-only request store, never read from `cookies()` and never put into `runtime`, which
+  reaches the browser: a search-index run a staff request happened to start resolves with none and so
+  indexes no one's own records. Field and sample readers keep `PhiRuntimeRecordProviderContext` and never
+  see the viewer. A viewer read is kept for the request only -- the request memo, whose scope holds one
+  viewer, never the Site read cache, `unstable_cache` or a fetch cache (`fetchPhiSiteApi` is `no-store`).
+  The catalog refuses `share` on a `viewer` declaration, link previews being for public sharing; the
+  Builder offers `viewer` Providers to the bindings of signed-in Areas' Pages only. The Page's template is
+  the same for everybody the Area lets in, but whether its address names a record is the viewer's.
+  A trail Provider (`source: "provider"`, above) is read the same way, so a trail only the viewer may see
+  declares `record: { audience: "viewer", fields: [] }` and an empty field reader.
 
 The first is Core's content entry Provider (`PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.contentEntry`), which
 the header, text and related list of a detail Page are bound to (CONTENT_ENTRIES.md).

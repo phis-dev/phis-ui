@@ -69,6 +69,7 @@ import {
   maybeGetPhiRequestRuntime,
   setPhiRequestNavigationContext,
   setPhiRequestRuntime,
+  setPhiRequestViewerCookieHeader,
 } from "./request-runtime";
 import {
   buildPhiBlockRuntime,
@@ -487,6 +488,8 @@ export async function resolvePhiCmsRequest({
   });
   if (ownsRequestState) {
     setPhiRequestRuntime(runtime);
+    // The cookies this resolution was given, for the `viewer` record Providers the render asks.
+    setPhiRequestViewerCookieHeader(cookieHeader);
   }
 
   const catalog = resolvePhiCmsDescriptorCatalog(runtimeModuleCatalog);
@@ -680,6 +683,11 @@ export async function resolvePhiCmsRequest({
    * inside the Page -- in its own tree loader, with what it is willing to show -- and its data refuses
    * server-side regardless of what was rendered. Deciding it here instead made the address itself
    * disappear, which is a different and much larger claim.
+   *
+   * One exception, and it is the record's, not this code's: a Page about a `viewer` record (only in a
+   * signed-in Area) is the same template for everybody, but whether the address names a record is
+   * the viewer's -- another account's group product is no record for this one, so the 404 above
+   * depends on who asks, as `audience: "viewer"` says it does (owner, 2026-12-13).
    */
   const effectivePage = resolvedPage
     ? mapResolvedPageToRequestedContext(resolvedPage, areaMask, path)

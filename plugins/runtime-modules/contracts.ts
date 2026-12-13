@@ -1095,6 +1095,13 @@ function assertPhiRecordDeclaration(owner: string, declaration: PhiRecordDeclara
       throw new Error(`${owner} field "${field.key}" has no label.`);
     }
   }
+  /*
+   * A link preview is for sharing a Page publicly, and a `viewer` record is one account's own: what a
+   * crawler would be shown of it is nothing, so it marks no fields for one (owner, 2026-12-13).
+   */
+  if (declaration.audience === "viewer" && declaration.share) {
+    throw new Error(`${owner} is read for the viewer and cannot mark fields for a link preview (share).`);
+  }
   // A link preview names declared fields of the kind it shows: a title and a description are text.
   const kinds = new Map(declaration.fields.map((field) => [field.key, field.kind]));
   for (const [role, kind] of [["titleField", "text"], ["descriptionField", "text"], ["imageField", "picture"]] as const) {

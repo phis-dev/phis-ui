@@ -23,6 +23,7 @@ import {
 import {
   setPhiRequestNavigationContext,
   setPhiRequestRuntime,
+  setPhiRequestViewerCookieHeader,
 } from "./request-runtime";
 import { buildPhiBlockRuntime, loadPhiSiteRequestContext } from "./runtime";
 import { createPhiModuleMediaLoader } from "../gateway/server-module-media";
@@ -201,6 +202,8 @@ const loadPhiCmsRootScopeCached = cache(async function loadPhiCmsRootScopeCached
     request,
   });
   setPhiRequestRuntime(runtime);
+  // The cookies this render was given: the Area's own Widgets may draw a `viewer` record as well.
+  setPhiRequestViewerCookieHeader(cookieHeader);
   const storedArea = await readPhiCmsAreaForRequest({
     loadArea: (areaRequest) => areaRequest.stage === "live" && areaRequest.sourcePreset === null
       ? liveAreaRead

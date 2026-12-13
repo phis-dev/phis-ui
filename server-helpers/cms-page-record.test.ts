@@ -30,6 +30,7 @@ vi.mock("./phi-runtime", () => ({
 import { buildPhiRecordDeclarationsByKey } from "../helpers/record-fields";
 import { resolvePhiCmsPageRecord } from "./cms-page-record";
 import { readPhiPageRecordField, resolvePhiRecordFields } from "./record-fields";
+import { runWithPhiRequestRuntime, setPhiRequestViewerCookieHeader } from "./request-runtime";
 import type { PhiBlockRuntime } from "../types";
 import type { PhiCmsRoutePresetBinding } from "../types/cms-module-descriptors";
 import type { PhiRuntimeModuleCatalog, PhiRuntimeModuleId } from "../types/cms-plugins";
@@ -139,6 +140,41 @@ describe("resolvePhiCmsPageRecord", () => {
   it("refuses a Public route about a record only its viewer may read", async () => {
     await expect(resolvePhiCmsPageRecord({ binding: bindingFor("chair"), runtime, runtimeModuleCatalog: catalogWith({ audience: "viewer" }), activeModuleIds: active }))
       .rejects.toThrow(/audience "viewer"/);
+  });
+
+  /*
+   * In a signed-in Area a Page about a `viewer` record is the same template for everybody, and whether the
+   * address names a record is the viewer's (owner, 2026-12-13): `missing` here is the 404 the resolution
+   * answers (`cms-request.ts`).
+   */
+  it("says a Page about a viewer record is missing for a request without cookies, and asks no Provider", async () => {
+    const signedIn = { ...runtime, area: "app", viewer: { access: "authenticated" } } as unknown as PhiBlockRuntime;
+    const catalog = catalogWith({ audience: "viewer" });
+    const load = vi.fn(async () => chair);
+    (catalog.get(moduleId) as unknown as { recordProviders: { load: () => Promise<typeof load> }[] }).recordProviders[0]!.load = async () => load;
+    const result = await runWithPhiRequestRuntime(signedIn, () =>
+      resolvePhiCmsPageRecord({ binding: bindingFor("chair", "app"), runtime: signedIn, runtimeModuleCatalog: catalog, activeModuleIds: active }));
+    expect(result).toEqual({ status: "missing" });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("reads a Page's viewer record with the request's cookies, and hands its field reader none", async () => {
+    const signedIn = { ...runtime, area: "app", viewer: { access: "authenticated" } } as unknown as PhiBlockRuntime;
+    const catalog = catalogWith({ audience: "viewer" });
+    const entry = catalog.get(moduleId) as unknown as {
+      recordProviders: { load: () => Promise<unknown>; loadFields: () => Promise<unknown> }[];
+    };
+    const load = vi.fn(async () => chair);
+    const readFields = vi.fn((_record: unknown, _context: object) => ({ title: "Chair" }));
+    entry.recordProviders[0]!.load = async () => load;
+    entry.recordProviders[0]!.loadFields = async () => readFields;
+    const result = await runWithPhiRequestRuntime(signedIn, () => {
+      setPhiRequestViewerCookieHeader("sid=1");
+      return resolvePhiCmsPageRecord({ binding: bindingFor("chair", "app"), runtime: signedIn, runtimeModuleCatalog: catalog, activeModuleIds: active });
+    });
+    expect(result).toMatchObject({ status: "ok", title: "Chair" });
+    expect(load).toHaveBeenCalledWith({ slug: "chair" }, expect.objectContaining({ viewer: { cookieHeader: "sid=1" } }));
+    expect(readFields.mock.calls[0]![1]).not.toHaveProperty("viewer");
   });
 
   it("refuses a page record whose Provider no active Module serves", async () => {

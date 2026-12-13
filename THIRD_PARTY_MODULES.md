@@ -2727,8 +2727,9 @@ recordProviders: [{
 To make the Page a template an author can rebuild in the Builder
 ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about)):
 
-- Declare the record's fields on the descriptor, `record: { audience, fields: [{ key, label, kind }] }`,
-  and answer their values from `loadFields` on the server half. A price or a date the domain formats is a
+- Declare the record's fields on the descriptor, `record: { audience, fields: [{ key, label, kind }] }`
+  (`audience: "public"` unless the record is the viewer's own, below), and answer their values from
+  `loadFields` on the server half. A price or a date the domain formats is a
   `text` field the Module hands over finished.
 - Name `pageRecord: { providerKey, params, titleField?, descriptionField? }` on the route; `params` maps
   each Provider parameter to the route parameter that fills it.
@@ -2760,6 +2761,23 @@ To make the Page a template an author can rebuild in the Builder
 - Optionally offer `loadSamples` on the server half, a few `{ label, params }` with the Provider's own
   parameters; the Builder's Preview takes the first. Without one a template previews with its Widgets' own
   content.
+
+A record only the signed-in viewer may see -- their company's products, their own orders -- is a Provider
+of its own declared `record: { audience: "viewer", ... }` (owner, 2026-12-13;
+[MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about), "Whose a record is"):
+
+- Its resolver is asked with `context.viewer`, `{ cookieHeader } | null` (`PhiRuntimeRecordResolverContext`,
+  `PhiRecordViewer`), and asks Core as that account: `fetchPhiSiteApi({ ..., cookieHeader:
+  context.viewer.cookieHeader })` against a `site-user` route of the Add-on. Answer `null` where `viewer` is
+  `null`.
+- Core asks it only in a signed-in Area, for a signed-in viewer whose request carried cookies. In Public it
+  is `unavailable`; for nobody -- the search index, the sitemap -- it is `missing` without asking, which on
+  a Page about it is a 404. Its route therefore lives in a signed-in Area, and a Public route cannot name it.
+- Keep it a key apart from the public Provider of the same kind of record: the public one can then never
+  be handed a session, and its Public pages stay renderable once for everybody.
+- It marks no `share` fields (the catalog refuses them), and its field and sample readers get no viewer:
+  they read the record the resolver answered, and samples come from what everybody may see.
+- Cache nothing past the request: Core memoises the read per request, and `fetchPhiSiteApi` is `no-store`.
 
 ## 8. Export the Client and Authoring contributions
 

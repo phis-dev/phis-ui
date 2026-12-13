@@ -80,6 +80,16 @@ browser are unaffected: they run per visitor and always see current data.
 Access policies keep working. A node visible only to signed-in visitors is simply absent from the static
 render, and a signed-in visitor gets the dynamic one.
 
+### Records read for the viewer
+
+A `record` Provider declared `audience: "viewer"` -- the signed-in account's own record, read with its
+session -- is never read in Public, static or dynamic, signed in or not: its binding there is
+`unavailable`, an error card in the Builder and nothing on the live page (owner, 2026-12-13). Its Pages live
+in a signed-in Area, which is never static. The read is kept for the request only: the request memo,
+never the Site read cache, `unstable_cache` or a fetch cache (`fetchPhiSiteApi` asks Core `no-store`). A
+render without cookies -- the search index, the sitemap -- finds no such record and asks nobody
+([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about), "Whose a record is").
+
 ### Pages and routes
 
 - **A new Page needs nothing.** It is rendered on its first request; there is no build and no list of

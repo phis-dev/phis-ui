@@ -13,7 +13,7 @@ import type { PhiRuntimeDataProviderBinding } from "../../../../types/runtime-da
  * what the author reads in the Builder and the operator in the log.
  */
 export async function readPhiBoundContentEntry(input: {
-  registry: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey"> | undefined;
+  registry: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey" | "recordDeclarationsByKey"> | undefined;
   runtime: PhiBlockRuntime;
   binding: PhiRuntimeDataProviderBinding;
 }): Promise<

@@ -14,7 +14,7 @@ import { normalizePhiEntryDetailWidgetConfig, type PhiEntryDetailWidgetConfig } 
 
 export type PhiEntryDetailWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiEntryDetailWidgetConfig> & {
   /** Where the record binding is answered; absent outside a page render, where nothing is bound. */
-  registry?: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey">;
+  registry?: Pick<PhiCmsRuntimeRenderRegistry, "recordProviderLoadersByKey" | "recordDeclarationsByKey">;
   widgetId?: PhiCmsInstanceId | null;
 };
 

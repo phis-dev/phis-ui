@@ -55,7 +55,7 @@ describe("record providers", () => {
   });
 
   it("refuses a link preview mark that names no declared field of the kind it shows", () => {
-    const withShare = (share: object) => catalogWithCore((entry) => ({
+    const withShare = (share: object, audience: "public" | "viewer" = "public") => catalogWithCore((entry) => ({
       ...entry,
       definition: {
         ...entry.definition,
@@ -64,7 +64,7 @@ describe("record providers", () => {
             ? {
                 ...provider,
                 record: {
-                  audience: "public" as const,
+                  audience,
                   fields: [
                     { key: "title", label: "Title", kind: "text" as const },
                     { key: "cover", label: "Cover", kind: "picture" as const },
@@ -82,6 +82,8 @@ describe("record providers", () => {
     expect(withShare({ titleField: "title", imageField: "cover" })).not.toThrow();
     expect(withShare({ imageField: "title" })).toThrow(/share\.imageField "title" is no declared picture field/);
     expect(withShare({ descriptionField: "summary" })).toThrow(/share\.descriptionField "summary" is no declared text field/);
+    // A link preview is for public sharing; one account's own record marks nothing for one (owner, 2026-12-13).
+    expect(withShare({ titleField: "title" }, "viewer")).toThrow(/is read for the viewer and cannot mark fields for a link preview/);
   });
 
   it("mounts nothing in the browser for a binding to a record", async () => {

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, type ReactNode } from "react";
 import { findPhiPageNodePath } from "../../../../helpers/cms-page-catalog";
+import { filterPhiBuilderAreaDataProviders } from "../area-record-providers";
 import type { PhiBackgroundControlProps } from "../../../../components/controls/phi-background-control";
 import { PhiMediaPickerBinding } from "../../../../components/media/phi-media-picker-binding";
 import { usePhiMediaPickerLabels } from "../../../../components/media/phi-media-picker-labels";
@@ -166,7 +167,16 @@ function usePhiBuilderInspectorSectionState(signalRoutes?: PhiSignalRouteSet) {
   );
   const activeModuleMetas = usePhiBuilderModuleMetas(area);
   const activeBuilderPlugins = activeModuleMetas.plugins;
+  /*
+   * What a binding on this Area's Pages may choose: in Public, no record that is read for the viewer
+   * (owner, 2026-12-13). The page record's own fields below are read off the whole list -- a route names
+   * its Provider in code, which the catalog has already checked against its Area.
+   */
   const activeDataProviderDescriptors = activeModuleMetas.dataProviders;
+  const offeredDataProviderDescriptors = useMemo(
+    () => filterPhiBuilderAreaDataProviders(activeDataProviderDescriptors, area),
+    [activeDataProviderDescriptors, area],
+  );
   const activeCalendarAdapterDescriptors = activeModuleMetas.calendarAdapters;
   const activeVideoProviderDescriptors = activeModuleMetas.videoProviders;
   /*
@@ -287,7 +297,7 @@ function usePhiBuilderInspectorSectionState(signalRoutes?: PhiSignalRouteSet) {
   return {
     activeCalendarAdapterDescriptors,
     activeVideoProviderDescriptors,
-    activeDataProviderDescriptors,
+    activeDataProviderDescriptors: offeredDataProviderDescriptors,
     pageRecordFields,
     builderMode,
     currentRegionDraft,
