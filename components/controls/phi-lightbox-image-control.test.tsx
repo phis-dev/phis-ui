@@ -24,3 +24,20 @@ describe("the lightbox image", () => {
     expect(markup).toContain('alt="b.png"');
   });
 });
+
+/*
+ * The primitive itself, rendered directly: a picture that fills its box gives Ant Design's wrapper the box's size, not
+ * the original's pixels, which in a smaller box showed the top-left corner (owner, 2026-12-13).
+ */
+describe("the lightbox primitive's frame", () => {
+  it("fills the box where the picture fills it, and keeps the pixel size otherwise", async () => {
+    const { PhiLightboxImageControlAdapter } = await import("./phi-lightbox-image-control-adapter");
+    const filled = renderToStaticMarkup(createElement(PhiLightboxImageControlAdapter, {
+      src: "/a", alt: "a.png", width: 1600, height: 1045, fill: true, style: { width: "100%", height: "100%", objectFit: "contain" },
+    }));
+    expect(filled).not.toMatch(/width:\s*1600px/);
+    expect(filled).toMatch(/width:\s*100%/);
+    const sized = renderToStaticMarkup(createElement(PhiLightboxImageControlAdapter, { src: "/a", alt: "a.png", width: 120, height: 80 }));
+    expect(sized).toMatch(/width:\s*120px/);
+  });
+});

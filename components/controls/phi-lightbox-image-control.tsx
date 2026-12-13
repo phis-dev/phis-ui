@@ -13,6 +13,13 @@ export type PhiLightboxImageControlProps = {
   title?: string;
   width?: number;
   height?: number;
+  /**
+   * The picture fills the box it stands in (its `style` sizes it there), so the primitive's own frame fills that box
+   * too, rather than taking `width` and `height` as its size in pixels -- which, in a box smaller than the original,
+   * showed the original's top-left corner once the primitive had loaded (owner, 2026-12-13). `width` and `height` stay
+   * the plain picture's attributes, its proportion before it is drawn.
+   */
+  fill?: boolean;
   style?: CSSProperties;
 };
 
@@ -33,6 +40,7 @@ const PhiLightboxImageGroupControlAdapter = lazy(() =>
  */
 export function PhiLightboxImageControl(props: PhiLightboxImageControlProps) {
   const { src, alt, title, width, height, style } = props;
+  // `fill` is the primitive's; the plain picture is sized by `style` alone.
   return (
     <Suspense fallback={<img alt={alt} src={src} title={title} width={width} height={height} style={style} />}>
       <PhiLightboxImageControlAdapter {...props} />

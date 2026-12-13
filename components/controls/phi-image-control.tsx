@@ -159,6 +159,7 @@ export function PhiImageControl({
           title={title}
           width={numericWidth}
           height={numericHeight}
+          fill
           style={pictureStyle}
         />
       </div>

@@ -12,8 +12,14 @@ import type { ReactNode } from "react";
 
 import type { PhiLightboxImageControlProps } from "./phi-lightbox-image-control";
 
-export function PhiLightboxImageControlAdapter({ src, previewSrc, alt, title, width, height, style }: PhiLightboxImageControlProps) {
-  return <Image alt={alt} src={src} title={title} width={width} height={height} style={style} preview={previewSrc ? { src: previewSrc } : true} />;
+export function PhiLightboxImageControlAdapter({ src, previewSrc, alt, title, width, height, fill, style }: PhiLightboxImageControlProps) {
+  /*
+   * Ant Design sets `width` and `height` on its own wrapper. A picture that fills its box gives the wrapper the box's
+   * size instead of the original's pixels, so the picture's `object-fit` has the box to fit into.
+   */
+  const frameWidth = fill ? "100%" : width;
+  const frameHeight = fill ? (style?.height ?? "100%") : height;
+  return <Image alt={alt} src={src} title={title} width={frameWidth} height={frameHeight} style={style} preview={previewSrc ? { src: previewSrc } : true} />;
 }
 
 export function PhiLightboxImageGroupControlAdapter({ children }: { children: ReactNode }) {
