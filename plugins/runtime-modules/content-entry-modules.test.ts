@@ -37,7 +37,7 @@ vi.mock("../../components/widgets/label-sets/content-entries", () => ({
       save: "", cancel: "", slugPlaceholder: "", slugError: "", titleError: "", subtitleLabel: "",
       contentLabel: "", contentPlaceholder: "", contentError: "", linkLabel: "",
       link: { none: "", page: "", external: "", pagePlaceholder: "", externalPlaceholder: "", newTab: "", pagesUnavailable: "" },
-      translateLabel: "", publishedAtPlaceholder: "", expiresAtPlaceholder: "",
+      translateLabel: "", translateHint: "", publishedAtPlaceholder: "", expiresAtPlaceholder: "",
     },
   }),
 }));

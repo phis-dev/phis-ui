@@ -842,6 +842,7 @@ function PhiThreadMessageRow({
         {offerTranslation ? (
           <PhiButtonControl
             label={shown ? labels.originalLabel : labels.translateLabel}
+            tooltip={shown ? undefined : labels.translateHint}
             type="link"
             size="small"
             loading={translation?.status === "pending"}

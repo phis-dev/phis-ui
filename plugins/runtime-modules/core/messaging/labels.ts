@@ -51,6 +51,12 @@ const PHI_THREAD_CONVERSATION_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_COR
      * been a second control on every row for the sake of reading one message in a third language.
      */
     translate_label: D.translateLabel,
+    /*
+     * What pressing it does with the message: it leaves this installation for the translation provider. The
+     * button's tooltip, so the person knows before they press it (owner, 2026-12-13); a Site that names its
+     * provider in its privacy policy can say the name here too.
+     */
+    translate_hint: D.translateHint,
     original_label: D.originalLabel,
     /*
      * Said on the translation, because an unmarked one reads as what the person wrote.
@@ -146,6 +152,7 @@ export async function getPhiThreadConversationLabels(
     participantsLabel: labels.participants_label,
     internalLabel: labels.internal_label,
     translateLabel: labels.translate_label,
+    translateHint: labels.translate_hint,
     originalLabel: labels.original_label,
     machineTranslationLabel: labels.machine_translation_label,
     redactedText: labels.redacted_text,

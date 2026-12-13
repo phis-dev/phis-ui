@@ -19,6 +19,7 @@ export type PhiThreadConversationLabels = {
   participantsLabel: string;
   internalLabel: string;
   translateLabel: string;
+  translateHint: string;
   originalLabel: string;
   machineTranslationLabel: string;
   redactedText: string;
@@ -68,6 +69,8 @@ export const PHI_THREAD_CONVERSATION_DEFAULT_LABELS: PhiThreadConversationLabels
   participantsLabel: "In this conversation",
   internalLabel: "Internal note",
   translateLabel: "Translate",
+  // Said before the button is pressed, because pressing it sends the message out (owner, 2026-12-13).
+  translateHint: "Sends this message to an external translation service.",
   originalLabel: "Show the original",
   machineTranslationLabel: "Machine translation",
   redactedText: "This message was withdrawn.",
