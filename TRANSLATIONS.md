@@ -72,7 +72,9 @@ Which fields hold text is answered by the field's name (`helpers/config-text-fie
   found nothing, so a Table's, Tree's, Collection View's and record's Builder-set words, and a Form's
   `card.title`, went untranslated.
 - Only `string` fields count, and the rule reaches into a `collection`'s entries, so a select's
-  `options[].label` and `options[].description` are translated with the Widget.
+  `options[].label` and `options[].description` are translated with the Widget -- and into a collection
+  inside an entry: a Collection View's leading cards (`presentation.leadingCards[].title`, and each
+  `features[].text`, COLLECTIONS.md "Leading cards").
 - A field the name gets wrong states `text` on its definition: `text: false` for a field called like a
   text that is not one, `text: "label"` or `text: "message"` for one that is not called like a text (a
   Timeline entry's `content`, a Slider's `tooltipSuffix`, a Table action's disabled `reason`).

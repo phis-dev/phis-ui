@@ -511,11 +511,61 @@ export type PhiCmsCollectionCardPresentation = {
   billingPeriod?: PhiCardBillingPeriod;
 };
 
+/**
+ * A card the Site writes into a card View itself, drawn in the same grid before the provider's rows --
+ * a free plan in front of the paid ones a provider answers (COLLECTIONS.md, "Leading cards").
+ *
+ * Written in the card's own words, not in the provider's: `presentation.card` maps a row's fields by
+ * path, a leading card names them as the Card Widget does, whatever paths the View maps. So its words are
+ * translated by their names, as every Widget text is (TRANSLATIONS.md, "Widget config text"), and the
+ * View sets it as it sets every card -- its Surface, body, band and button look.
+ */
+export type PhiCmsCollectionLeadingCard = {
+  /** The card's own name among the View's leading cards; unique, never shown. */
+  key: string;
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  meta?: string;
+  /** A servable Media delivery path or URL, the cover. */
+  imageUrl?: string;
+  /** An icon name, or a Site path drawn as an `asset:` icon. */
+  icon?: string;
+  /** The figure of a `stat` card; never translated. */
+  value?: string;
+  /**
+   * Where the whole card leads, and the button's words and target, as the Card Widget names them: a link
+   * stored in a config stands under a `linkTarget` key, which is how the Site finds what points at a Page
+   * (REFERENCES.md). Absent `linkTarget`, the card leads nowhere; absent words or target, no button.
+   */
+  linkTarget?: PhiLinkTarget;
+  actionLabel?: string;
+  actionLinkTarget?: PhiLinkTarget;
+  highlight?: boolean;
+  badge?: string;
+  price?: string;
+  pricePeriod?: string;
+  priceYearly?: string;
+  pricePeriodYearly?: string;
+  priceDescription?: string;
+  priceDescriptionYearly?: string;
+  /** What a `plan` includes; each entry's `text` translated, `values` are not taken here. */
+  features?: PhiCmsCollectionLeadingCardFeature[];
+};
+
+export type PhiCmsCollectionLeadingCardFeature = Pick<PhiBulletListEntry, "text" | "level" | "state">;
+
 export type PhiCollectionViewWidgetPlacement = PhiWidgetPlacementBase & {
   presentation?: {
     title?: string;
     description?: string;
     card?: PhiCmsCollectionCardPresentation;
+    /**
+     * At most four, drawn by the card View only, before the first page's rows while no search narrows
+     * them (`PhiCmsCollectionLeadingCard`).
+     */
+    leadingCards?: PhiCmsCollectionLeadingCard[];
     mode?: PhiCmsCollectionViewMode;
     gap?: PhiCssLength;
     minColumnWidth?: PhiCssLength;

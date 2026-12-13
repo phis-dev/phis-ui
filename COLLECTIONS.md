@@ -192,7 +192,51 @@ the View falls back to the item fields `name`/`title`, `description`, `coverUrl`
 mark at a foreign address is not drawn: the house draws marks by name, and a picture a provider wants
 shown as a mark is served from the Site.
 
-Only the card View reads `presentation.card`; another View ignores it. A resource whose items are not
+#### Leading cards
+
+A Site may write up to four cards of its own into a card View, `presentation.leadingCards`, drawn in the same
+grid (or masonry, or stack) before the provider's rows -- a free plan in front of the paid ones a provider
+answers:
+
+```text
+key                                   the card's own name, unique among the View's leading cards, never shown
+eyebrow, title, subtitle, description, meta, badge, actionLabel
+price, pricePeriod, priceYearly, pricePeriodYearly, priceDescription, priceDescriptionYearly
+imageUrl, icon, value                 a cover, a mark, a `stat` figure, as a row's are read
+highlight                             true highlights the card
+features                              { text, state?, level? }[] -- a plan's list; no `values`
+linkTarget, actionLinkTarget          `PhiLinkTarget`s, as the Card Widget stores them
+```
+
+A leading card is written in the card's own words, not in the provider's: whatever paths
+`presentation.card` maps a row from, a leading card names its parts as the Card Widget does, and the View
+draws it through the same mapping with those names as paths (`readLeadingCardPresentation`). Everything
+that is not a path -- `body`, `surface`, `variant`, `hoverEffect`, the band's and the button's look,
+`billingPeriod` -- is the View's, so a leading card is set exactly as the rows' cards are. A card without
+`linkTarget` leads nowhere and does not answer the pointer; one without `actionLabel` or
+`actionLinkTarget` draws no button. The links are resolved for the page as a row's are
+([Links in rows](#links-in-rows)); stored under `linkTarget` keys, they are found by the Site's reference
+index as every link in a config is (REFERENCES.md).
+
+Their words are translated by the renderer's pass with the Widget's other texts
+([TRANSLATIONS.md](./TRANSLATIONS.md#widget-config-text)): the Inspector edits them as the collection
+`presentation.leadingCards`, whose fields are found by name (`title`, `subtitle`, `eyebrow`, `description`,
+`priceDescription`, `priceDescriptionYearly`, `actionLabel`) or state their register (`meta`, `badge`,
+`price`, `priceYearly`, `pricePeriod`, `pricePeriodYearly` as labels, each feature's `text` as a message).
+Unlike a placed Card's, a leading card's price is translated: "Free" is a word. `key`, `imageUrl`, `icon`
+and `value` are never translated. A feature's `values` are refused, since nothing here would fill `%1`.
+
+The leading cards stand outside the View's tools. They are drawn once the provider has answered, with its
+rows; only on the first page; only while no search text is set; and not while drag reordering is offered.
+A search never finds them, the pager does not count them (a first page shows its `pageSize` rows after
+them), and a drag never moves them -- where a tool is at work they are left out rather than shown out of
+place. A provider without rows shows the leading cards alone and no empty description; a failed read ends
+the Widget as before, leading cards included.
+
+The parser is strict: a wrong type, a card without `key`, two cards with one key, more than four cards or
+a feature with `values` is a `PhiConfigError` naming the place.
+
+Only the card View reads `presentation.card` and `presentation.leadingCards`; another View ignores them. A resource whose items are not
 cards names another View. The Media renderer (`PhiAssetCollectionViewBinding`,
 `plugins/runtime-modules/core/widgets/collection-view/asset-binding.tsx`) is such a View, for any
 resource whose items are Assets.
@@ -356,6 +400,7 @@ The persisted Widget config (`PhiCmsCollectionViewWidgetConfig`,
 presentation
 ├── optional title and description
 ├── optional card presentation
+├── optional leading cards (the card View's, at most four, see above)
 ├── mode: grid, masonry, or stack
 ├── gap and minColumnWidth
 ├── controlSize

@@ -1,6 +1,7 @@
 import type {
   PhiCmsCollectionCardPresentation,
   PhiCmsCollectionFilterPresentation,
+  PhiCmsCollectionLeadingCard,
   PhiCmsCollectionToolbarActionPresentation,
   PhiCmsCollectionViewMode,
 } from "./core-widget-placements";
@@ -26,6 +27,12 @@ export type PhiCmsCollectionViewWidgetConfig = PhiCmsWidgetConfigBase & {
     description?: string;
     /** Read by the card View and by no other: a View that draws something else ignores it. */
     card?: PhiCmsCollectionCardPresentation;
+    /**
+     * Cards the Site writes itself, in the card's own words, drawn by the card View before the provider's
+     * rows: on the first page only, while no search text is set, and not while drag reordering is
+     * offered; the pager does not count them (COLLECTIONS.md, "Leading cards"). Another View ignores them.
+     */
+    leadingCards?: PhiCmsCollectionLeadingCard[];
     mode: PhiCmsCollectionViewMode;
     gap?: PhiCssLength;
     minColumnWidth?: PhiCssLength;

@@ -13,6 +13,7 @@ import { PhiCardCollectionViewBinding } from "./collection-view-binding";
 import { PHI_COLLECTION_VIEW_WIDGET_DEFINITION } from "../collection-view/config";
 import { clearPhiRecordPageLinks } from "../../../../../components/widgets/client/shared/phi-record-links";
 import { createPhiPageReference } from "../../../../../types/references";
+import { PhiCollectionReorderContext } from "../../../../../components/controls/phi-collection-reorder-context";
 
 const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded", bottomLeft: "rounded" };
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
@@ -274,5 +275,104 @@ describe("links in rows, resolved for the page (COLLECTIONS.md, \"Links in rows\
     const [first, second] = [...view.container.querySelectorAll(".phi-card")];
     expect(first!.textContent).toContain("PhiVision AI LooksYearly");
     expect(second!.textContent).not.toContain("Yearly");
+  });
+});
+
+describe("leading cards, before the provider's rows (COLLECTIONS.md, \"Leading cards\")", () => {
+  /* The phisys shape: a provider's plan rows, and a free plan the Site writes in front of them. */
+  const config = PHI_COLLECTION_VIEW_WIDGET_DEFINITION.parseConfig({
+    presentation: {
+      mode: "grid",
+      card: {
+        body: "plan",
+        title: "name",
+        price: "amount",
+        features: "includes",
+        href: "href",
+        hoverEffect: "lift",
+        badgeStyle: "ribbon",
+      },
+      leadingCards: [{
+        key: "free",
+        title: "PhiVision AI Free",
+        price: "Free",
+        badge: "Start here",
+        features: [{ text: "Live preview", state: "included" }, { text: "Export", state: "excluded" }],
+      }],
+    },
+    features: { tools: { mode: "self-contained" } },
+  });
+  const rows = [
+    { id: "pro", name: "Pro", amount: "CHF 9", includes: [{ text: "Everything" }], href: "/en/shop/pro" },
+    { id: "team", name: "Team", amount: "CHF 29", href: "/en/shop/team" },
+  ];
+
+  it("draws them first, in the same list, set as the rows' cards are and read in the card's own words", () => {
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf(rows)} />);
+    const cards = [...view.container.querySelectorAll(".phi-card")];
+    expect(cards).toHaveLength(3);
+    expect(cards[0]!.textContent).toContain("PhiVision AI Free");
+    expect(cards[0]!.textContent).toContain("Free");
+    expect(cards[0]!.textContent).toContain("Live preview");
+    expect(cards[0]!.textContent).toContain("Export");
+    // The band, drawn around the card as the View sets every band; the rows name none.
+    const ribbons = [...view.container.querySelectorAll(".phi-card-ribbon")];
+    expect(ribbons).toHaveLength(1);
+    expect(ribbons[0]!.textContent).toContain("Start here");
+    expect(cards[1]!.textContent).toContain("Pro");
+    expect(cards[2]!.textContent).toContain("Team");
+    // No link of its own: not a link, no button, no answer to the pointer -- the rows' cards are links.
+    expect(cards[0]!.querySelector(".phi-card__link")).toBeNull();
+    expect(cards[0]!.querySelector(".phi-card__action")).toBeNull();
+    expect(cards[0]!.className).not.toContain("phi-card--hover");
+    expect(cards[1]!.querySelector("a.phi-card__link")?.getAttribute("href")).toBe("/en/shop/pro");
+  });
+
+  it("leads where its own link target says", () => {
+    const linked = PHI_COLLECTION_VIEW_WIDGET_DEFINITION.parseConfig({
+      presentation: {
+        mode: "grid",
+        card: { body: "plan", title: "name", price: "amount", hoverEffect: "lift" },
+        leadingCards: [{ key: "free", title: "Free", price: "0", linkTarget: { kind: "external", href: "https://example.org/free" } }],
+      },
+      features: { tools: { mode: "self-contained" } },
+    });
+    const view = render(<PhiCardCollectionViewBinding config={linked} binding={bindingOf(rows)} />);
+    const first = view.container.querySelector(".phi-card")!;
+    expect(first.querySelector("a.phi-card__link")?.getAttribute("href")).toBe("https://example.org/free");
+    expect(first.classList.contains("phi-card--hover-lift")).toBe(true);
+  });
+
+  it("stands alone where the provider has no rows, without the empty note", () => {
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={bindingOf([])} />);
+    expect(view.container.querySelectorAll(".phi-card")).toHaveLength(1);
+    expect(view.container.textContent).not.toContain("Nothing here yet.");
+  });
+
+  it("waits for the provider's answer, so they come with the rows", () => {
+    const binding = { ...bindingOf([]), data: null, loading: true } as unknown as PhiCollectionViewBindingModel;
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={binding} />);
+    expect(view.container.querySelectorAll(".phi-card")).toHaveLength(0);
+  });
+
+  it("is left out on a later page and while a search narrows the rows", () => {
+    const paged = { ...bindingOf(rows), query: { page: 2 } } as unknown as PhiCollectionViewBindingModel;
+    expect(render(<PhiCardCollectionViewBinding config={config} binding={paged} />).container.textContent)
+      .not.toContain("PhiVision AI Free");
+    cleanup();
+    const searched = { ...bindingOf(rows), query: { page: 1, search: "pro" } } as unknown as PhiCollectionViewBindingModel;
+    const view = render(<PhiCardCollectionViewBinding config={config} binding={searched} />);
+    expect(view.container.textContent).not.toContain("PhiVision AI Free");
+    expect(view.container.querySelectorAll(".phi-card")).toHaveLength(2);
+  });
+
+  it("is left out while drag reordering is offered, so the handles stay on the rows", () => {
+    const view = render(
+      <PhiCollectionReorderContext.Provider value={{ itemKeys: ["pro", "team"], onReorder: vi.fn(), handleLabel: "Move" }}>
+        <PhiCardCollectionViewBinding config={config} binding={bindingOf(rows)} />
+      </PhiCollectionReorderContext.Provider>,
+    );
+    expect(view.container.textContent).not.toContain("PhiVision AI Free");
+    expect(view.container.querySelectorAll(".phi-card")).toHaveLength(2);
   });
 });

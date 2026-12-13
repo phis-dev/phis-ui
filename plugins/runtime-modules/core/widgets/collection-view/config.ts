@@ -11,6 +11,8 @@ import { readPhiSurface } from "../../../../../types/surface";
 import type {
   PhiCmsCollectionCardPresentation,
   PhiCmsCollectionFilterPresentation,
+  PhiCmsCollectionLeadingCard,
+  PhiCmsCollectionLeadingCardFeature,
   PhiCmsCollectionToolbarActionPresentation,
   PhiCmsCollectionViewMode,
 } from "../../../../../types/core-widget-placements";
@@ -31,7 +33,9 @@ import { readBoolean, readNumber, readNumberList, readString, type PhiCmsWidgetC
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import { PhiMediaKind } from "../../../../../constants/media";
 import { isPhiMediaFolderPathTemplate } from "../../../../../components/media/media-folder-name-path";
-import { createPhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
+import { createPhiConfigReader, type PhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
+import { readPhiLinkTarget } from "../../../../../types/references";
+import { PHI_BULLET_LIST_ENTRY_STATES, PHI_BULLET_LIST_LEVELS } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
 import type { PhiCmsCollectionViewWidgetConfig } from "../../../../../types/collection-view-widget";
 
 export type PhiCmsAssetPreviewGridWidgetConfig = PhiCmsWidgetConfigBase & {
@@ -77,6 +81,82 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     actionVariant: readPhiButtonVariant(value.actionVariant),
     actionGradient: readPhiThemeGradientKey(value.actionGradient),
   };
+}
+
+/** How many cards a Site may write before a card View's rows (`presentation.leadingCards`). */
+export const PHI_COLLECTION_VIEW_LEADING_CARDS_MAX = 4;
+
+const LEADING_CARD_TEXT_KEYS = [
+  "eyebrow",
+  "title",
+  "subtitle",
+  "description",
+  "meta",
+  "imageUrl",
+  "icon",
+  "value",
+  "actionLabel",
+  "badge",
+  "price",
+  "pricePeriod",
+  "priceYearly",
+  "pricePeriodYearly",
+  "priceDescription",
+  "priceDescriptionYearly",
+] as const satisfies readonly (keyof PhiCmsCollectionLeadingCard)[];
+
+function readLeadingCardFeature(reader: PhiConfigReader): PhiCmsCollectionLeadingCardFeature {
+  const text = reader.string("text") ?? reader.fail("text", "a text");
+  const level = reader.oneOf("level", PHI_BULLET_LIST_LEVELS);
+  const state = reader.oneOf("state", PHI_BULLET_LIST_ENTRY_STATES);
+  // A placeholder's values are filled by the Card Widget's own pass only; here a text is what it says.
+  if (reader.has("values")) reader.fail("values", "nothing: a leading card's feature is its text");
+  return {
+    text,
+    ...(level && level > 1 ? { level } : {}),
+    ...(state && state !== "neutral" ? { state } : {}),
+  };
+}
+
+function readLeadingCard(reader: PhiConfigReader): PhiCmsCollectionLeadingCard {
+  const key = reader.string("key")?.trim() || reader.fail("key", "the card's own key");
+  const card: PhiCmsCollectionLeadingCard = { key };
+  for (const field of LEADING_CARD_TEXT_KEYS) {
+    const value = reader.string(field);
+    if (value !== undefined) card[field] = value;
+  }
+  const linkTarget = reader.value("linkTarget", "a link target", (value) => readPhiLinkTarget(value) ?? undefined);
+  const actionLinkTarget = reader.value("actionLinkTarget", "a link target", (value) => readPhiLinkTarget(value) ?? undefined);
+  const highlight = reader.boolean("highlight");
+  const features = reader.list("features", readLeadingCardFeature);
+  return {
+    ...card,
+    ...(linkTarget ? { linkTarget } : {}),
+    ...(actionLinkTarget ? { actionLinkTarget } : {}),
+    ...(highlight !== undefined ? { highlight } : {}),
+    ...(features && features.length > 0 ? { features } : {}),
+  };
+}
+
+/*
+ * The cards a Site writes before the rows, read strictly: a wrong type, a card without its key, two with
+ * one key or more than the View draws is a `PhiConfigError` naming the place, never a card left out.
+ */
+function readLeadingCards(presentation: Record<string, unknown>): PhiCmsCollectionLeadingCard[] | undefined {
+  const reader = createPhiConfigReader(presentation, "presentation");
+  const cards = reader.list("leadingCards", readLeadingCard);
+  if (!cards || cards.length === 0) return undefined;
+  if (cards.length > PHI_COLLECTION_VIEW_LEADING_CARDS_MAX) {
+    reader.fail("leadingCards", `at most ${PHI_COLLECTION_VIEW_LEADING_CARDS_MAX} cards`, `${cards.length} cards`);
+  }
+  const keys = new Set<string>();
+  cards.forEach((card, index) => {
+    if (keys.has(card.key)) {
+      reader.fail(`leadingCards[${index}].key`, "a key no other leading card has", card.key);
+    }
+    keys.add(card.key);
+  });
+  return cards;
 }
 
 function readMode(value: unknown): PhiCmsCollectionViewMode {
@@ -186,6 +266,7 @@ function normalizePhiCmsCollectionViewWidgetConfig(config: unknown): PhiCmsColle
       title: readString(presentation.title),
       description: readString(presentation.description),
       card: readCardPresentation(presentation.card),
+      leadingCards: readLeadingCards(presentation),
       mode: readMode(presentation.mode),
       gap: readPhiLengthValue(presentation.gap) ?? undefined,
       minColumnWidth: readPhiLengthValue(presentation.minColumnWidth) ?? undefined,
@@ -294,6 +375,68 @@ export const PHI_COLLECTION_VIEW_WIDGET_DEFINITION = {
     { key: "presentation.gap", type: "length", label: "Gap", min: 0 },
     { key: "presentation.minColumnWidth", type: "length", label: "Min Column Width", min: 0 },
     { key: "presentation.emptyDescription", type: "string", label: "Empty Description" },
+    /*
+     * Cards the Site writes itself, before the rows (`presentation.leadingCards`): the card View draws them,
+     * set as every card of the View. Their words are translated by the names of these fields, as every
+     * Widget text is; the ones the name does not tell say so (`text`), as the Card Widget's `configTexts` do.
+     */
+    {
+      key: "presentation.leadingCards",
+      type: "collection",
+      presentation: "overlay",
+      label: "Leading Cards",
+      itemKeyField: "key",
+      itemLabelField: "title",
+      addLabel: "Add card",
+      emptyLabel: "No leading cards",
+      maxItems: PHI_COLLECTION_VIEW_LEADING_CARDS_MAX,
+      defaultItem: { key: "card" },
+      itemFields: [
+        { key: "key", type: "string", label: "Key", required: true },
+        { key: "eyebrow", type: "string", label: "Eyebrow" },
+        { key: "title", type: "string", label: "Title" },
+        { key: "subtitle", type: "string", label: "Subtitle" },
+        { key: "description", type: "string", label: "Description" },
+        { key: "meta", type: "string", label: "Meta", text: "label" },
+        { key: "icon", type: "icon", label: "Icon" },
+        { key: "imageUrl", type: "string", label: "Cover URL" },
+        { key: "value", type: "string", label: "Figure" },
+        { key: "badge", type: "string", label: "Badge", text: "label" },
+        { key: "highlight", type: "boolean", label: "Highlight" },
+        { key: "price", type: "string", label: "Price", text: "label" },
+        { key: "pricePeriod", type: "string", label: "Price Period", text: "label" },
+        { key: "priceYearly", type: "string", label: "Yearly Price", text: "label" },
+        { key: "pricePeriodYearly", type: "string", label: "Yearly Price Period", text: "label" },
+        { key: "priceDescription", type: "string", label: "Price Description" },
+        { key: "priceDescriptionYearly", type: "string", label: "Yearly Price Description", text: "message" },
+        {
+          key: "features",
+          type: "collection",
+          label: "Features",
+          itemKeyField: "text",
+          itemLabelField: "text",
+          addLabel: "Add feature",
+          emptyLabel: "No features",
+          defaultItem: { text: "Feature" },
+          itemFields: [
+            { key: "text", type: "string", label: "Text", required: true, text: "message" },
+            {
+              key: "state",
+              type: "choice",
+              label: "State",
+              options: [
+                { value: "neutral", label: "Neutral" },
+                { value: "included", label: "Included" },
+                { value: "excluded", label: "Excluded" },
+              ],
+            },
+          ],
+        },
+        { key: "linkTarget", type: "link-target", label: "Link Target" },
+        { key: "actionLabel", type: "string", label: "Button Label" },
+        { key: "actionLinkTarget", type: "link-target", label: "Button Target" },
+      ],
+    },
     {
       key: "presentation.controlSize",
       type: "choice",

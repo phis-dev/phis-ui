@@ -4,10 +4,14 @@ import { useCallback, useMemo } from "react";
 
 import type { PhiCmsInstanceId } from "../../../../../types/cms-instance-id";
 import type { PhiCollectionViewBindingModel } from "../../../../../types/collection-provider";
-import type { PhiCmsCollectionCardPresentation } from "../../../../../types/core-widget-placements";
+import type {
+  PhiCmsCollectionCardPresentation,
+  PhiCmsCollectionLeadingCard,
+} from "../../../../../types/core-widget-placements";
 import type { PhiCmsCollectionViewWidgetConfig } from "../../../../../types/collection-view-widget";
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
 import { PhiCollectionViewControl } from "../../../../../components/controls/phi-collection-view-control";
+import { usePhiCollectionReorder } from "../../../../../components/controls/phi-collection-reorder-context";
 import { PhiEmptyControl } from "../../../../../components/controls/phi-empty-control";
 import { PhiTextControl } from "../../../../../components/controls/phi-text-control";
 import { PhiCardWidgetClient, type PhiCardWidgetClientConfig } from "../../../../../components/widgets/shared/card-body-client";
@@ -190,6 +194,65 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
   return { labels, config, listContent };
 }
 
+/**
+ * How a leading card is drawn: through the View's own mapping, each part read from the field the Card
+ * Widget names it by. A leading card is written in the card's words (`PhiCmsCollectionLeadingCard`), so the
+ * paths are fixed while everything else -- body, Surface, band, button look, billing period -- is the
+ * View's, as for every row. One way of drawing a card, whether its words come from a row or from the config.
+ */
+function readLeadingCardPresentation(card: PhiCmsCollectionCardPresentation | undefined): PhiCmsCollectionCardPresentation {
+  return {
+    ...card,
+    eyebrow: "eyebrow",
+    title: "title",
+    subtitle: "subtitle",
+    description: "description",
+    meta: "meta",
+    imageUrl: "imageUrl",
+    icon: "icon",
+    value: "value",
+    href: "linkTarget",
+    actionLabel: "actionLabel",
+    actionHref: "actionLinkTarget",
+    highlight: "highlight",
+    badge: "badge",
+    price: "price",
+    pricePeriod: "pricePeriod",
+    priceYearly: "priceYearly",
+    pricePeriodYearly: "pricePeriodYearly",
+    priceDescription: "priceDescription",
+    priceDescriptionYearly: "priceDescriptionYearly",
+    features: "features",
+  };
+}
+
+/* One empty list, so the links asked about do not change while no leading card is shown. */
+const NO_LEADING_CARDS: readonly PhiCmsCollectionLeadingCard[] = [];
+
+/**
+ * The leading cards drawn now (COLLECTIONS.md, "Leading cards"): with the rows once the provider has
+ * answered, on the first page, while no search text narrows the rows and no drag reordering is offered.
+ * They stand outside every tool -- a search does not find them, the pager does not count them, a drag
+ * does not move them -- so where a tool is at work they are not shown rather than shown out of place.
+ */
+function selectLeadingCards({
+  cards,
+  answered,
+  page,
+  search,
+  reordering,
+}: {
+  cards: readonly PhiCmsCollectionLeadingCard[] | undefined;
+  answered: boolean;
+  page: number;
+  search: string | undefined;
+  reordering: boolean;
+}): readonly PhiCmsCollectionLeadingCard[] {
+  if (!cards || cards.length === 0 || !answered || reordering) return NO_LEADING_CARDS;
+  if (page !== 1 || (search ?? "").trim()) return NO_LEADING_CARDS;
+  return cards;
+}
+
 export function PhiCardCollectionViewBinding({
   config,
   binding,
@@ -217,9 +280,32 @@ export function PhiCardCollectionViewBinding({
     debounceMs: 250,
   });
 
-  const linkValues = useMemo(() => readLinkValues(items, presentation.card), [items, presentation.card]);
+  const reorder = usePhiCollectionReorder();
+  const leadingCards = selectLeadingCards({
+    cards: presentation.leadingCards,
+    answered: binding.data != null,
+    page: binding.query.page ?? 1,
+    search: binding.query.search,
+    reordering: reorder != null,
+  });
+  const leadingPresentation = useMemo(() => readLeadingCardPresentation(presentation.card), [presentation.card]);
+  const linkValues = useMemo(() => [
+    ...readLinkValues(leadingCards as readonly Record<string, unknown>[], leadingPresentation),
+    ...readLinkValues(items, presentation.card),
+  ], [items, leadingCards, leadingPresentation, presentation.card]);
   const links = usePhiRecordLinks(linkValues);
-  const cards = items.map((item, index) => {
+  const leading = leadingCards.map((leadingCard) => {
+    const card = buildCard(leadingCard as Record<string, unknown>, leadingPresentation, links);
+    return (
+      <PhiCardWidgetClient
+        key={`leading:${leadingCard.key}`}
+        labels={card.labels}
+        config={card.config}
+        listContent={card.listContent}
+      />
+    );
+  });
+  const rows = items.map((item, index) => {
     const card = buildCard(item, presentation.card, links);
     return (
       <PhiCardWidgetClient
@@ -255,10 +341,10 @@ export function PhiCardCollectionViewBinding({
       diagnostics={binding.error ? (
         <PhiAlertControl level="error" title={binding.error} />
       ) : null}
-      body={items.length === 0 && !binding.loading ? (
+      body={items.length === 0 && leading.length === 0 && !binding.loading ? (
         <PhiEmptyControl description={presentation.emptyDescription ?? "Nothing here yet."} />
       ) : undefined}
-      items={cards}
+      items={[...leading, ...rows]}
       pagination={features.pagination?.enabled === false ? null : {
         page: binding.query.page ?? 1,
         pageSize: binding.query.pageSize ?? features.pagination?.pageSize ?? 20,
