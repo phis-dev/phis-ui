@@ -23,6 +23,7 @@ export const PHI_GROUPS_FORM_IDS = {
   createProject: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/create-project"),
   edit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/edit"),
   invitation: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/invitation"),
+  nesting: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "groups/nesting"),
 } as const;
 
 const PHI_GROUPS_FORM_HANDLER_KEYS = {
@@ -159,6 +160,44 @@ export const PHI_GROUPS_INVITATION_FORM_DESCRIPTOR: PhiFormDescriptor = {
 };
 
 /**
+ * Adding a member group to the selected group (owner, 2026-12-13): which group, and the level its members
+ * hold here through it -- Member, Author or Editor, never Manager (`PHI_GROUP_NESTING_LEVELS`). The
+ * selected group is the Controller's, which adds it, as for an invitation; the group field offers the
+ * Site's groups, and Core refuses what would close a circle or nest too deep, in the Page's words.
+ */
+export const PHI_GROUPS_NESTING_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_GROUPS_FORM_IDS.nesting,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    {
+      key: "memberGroupId",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("nestingGroup", "Member group"),
+      description: label("nestingGroupHint", "Its members belong to the selected group at the level below, for as long as they are in it."),
+      optionsProvider: { providerKey: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.groupOptions },
+      validation: required("membershipGroupRequired", "Choose a group."),
+    },
+    {
+      key: "level",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      label: label("nestingLevel", "Level of its members"),
+      // The levels of `PHI_GROUP_NESTING_LEVELS`; Core refuses Manager, so it is not offered.
+      options: [
+        { value: String(PhiGroupMembershipFlags.Member), label: label("levelMember", "Member") },
+        { value: String(PhiGroupMembershipFlags.Author), label: label("levelAuthor", "Author") },
+        { value: String(PhiGroupMembershipFlags.Editor), label: label("levelEditor", "Editor") },
+      ],
+      initialValue: String(PhiGroupMembershipFlags.Member),
+      validation: required("membershipLevelRequired", "Choose a level."),
+    },
+  ],
+  layout: {
+    gap: { compact: "sm", medium: "base" },
+  },
+};
+
+/**
  * Writing one membership.
  *
  * Every value is named explicitly, including the group: a Form relays to a fixed path, so it cannot
@@ -262,6 +301,9 @@ const loadLabels = createPhiFormLabelSetLoader(
     inviteEmailRequired: labels.invite.emailRequired,
     inviteEmailInvalid: labels.invite.emailInvalid,
     inviteLevel: labels.invite.level,
+    nestingGroup: labels.nesting.group,
+    nestingGroupHint: labels.nesting.groupHint,
+    nestingLevel: labels.nesting.level,
   }),
 );
 
@@ -321,6 +363,21 @@ export const PHI_GROUPS_RUNTIME_MODULE_FORMS = [
     category: "forms",
     tags: ["groups", "members", "invitation"],
     descriptor: PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
+    submitHandlerKey: null,
+    loadLabels,
+  }),
+  definePhiRuntimeModuleForm({
+    ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
+    areas: ["admin"],
+    formId: PHI_GROUPS_FORM_IDS.nesting,
+    version: 1,
+    flags: 0,
+    title: "Add a member group",
+    description: "Make a group's members members of the selected group, at a level up to Editor.",
+    category: "forms",
+    tags: ["groups", "members", "nesting"],
+    descriptor: PHI_GROUPS_NESTING_FORM_DESCRIPTOR,
+    // Handed to the Groups Controller, which adds the selected group and writes through the Provider.
     submitHandlerKey: null,
     loadLabels,
   }),

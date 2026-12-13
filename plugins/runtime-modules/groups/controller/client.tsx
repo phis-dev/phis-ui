@@ -80,20 +80,22 @@ function PhiGroupsControllerView({
   // The group whose row had its edit action activated: what the edit Form starts with and writes to.
   const editGroupIdRef = useRef<number | null>(null);
   /*
-   * Whether the selected group is a Team and this viewer may invite into it, as Core says
-   * (`group.kind`, `group.can.invite`): the invitation controls stand only where a write would be taken.
+   * Whether the selected group is a Team, whether this viewer may invite into it, and whether they may
+   * nest groups into it, as Core says (`group.kind`, `group.can.invite`, `group.can.nest`): the
+   * invitation and member-group controls stand only where a write would be taken.
    */
-  const selectedGroupAbilitiesRef = useRef({ team: false, canInvite: false });
+  const selectedGroupAbilitiesRef = useRef({ team: false, canInvite: false, canNest: false });
   const conditionState = useCallback(() => ({
     ready: true,
     selectedGroupRetired: selectedGroupRetiredRef.current,
     selectedGroupTeam: selectedGroupAbilitiesRef.current.team,
     selectedGroupCanInvite: selectedGroupAbilitiesRef.current.canInvite,
+    selectedGroupCanNest: selectedGroupAbilitiesRef.current.canNest,
   }), []);
   usePhiRuntimeConditionStateResponder({ address, scope: "page", state: conditionState });
 
   const readAbilities = useCallback(async (groupId: number | null, correlationId: string) => {
-    let next = { team: false, canInvite: false };
+    let next = { team: false, canInvite: false, canNest: false };
     if (groupId != null && provider?.readRecord) {
       try {
         const record = await provider.readRecord({
@@ -104,7 +106,7 @@ function PhiGroupsControllerView({
           timeZone,
           signal: new AbortController().signal,
         });
-        next = { team: record.team === true, canInvite: record.canInvite === true };
+        next = { team: record.team === true, canInvite: record.canInvite === true, canNest: record.canNest === true };
       } catch {
         // Unreadable is "nothing offered": the controls stay away rather than promise a write.
       }
@@ -217,7 +219,7 @@ function PhiGroupsControllerView({
       if (groupId !== selectedGroupIdRef.current) {
         selectedGroupIdRef.current = groupId;
         sendGroupFilter(groupId, signal.correlationId);
-        selectedGroupAbilitiesRef.current = { team: false, canInvite: false };
+        selectedGroupAbilitiesRef.current = { team: false, canInvite: false, canNest: false };
         emitCapability("conditionStateChange", { state: conditionState() }, signal.correlationId);
         void readAbilities(groupId, signal.correlationId);
       }
@@ -251,6 +253,34 @@ function PhiGroupsControllerView({
       }
       return;
     }
+    /*
+     * A member group goes into the selected group (owner, 2026-12-13); Core refuses a circle, a chain too
+     * deep and a group in too many others, each in the Page's words.
+     */
+    if (signal.channel === "nestValues") {
+      const values = readFormValues(signal.value);
+      if (values && selectedGroupIdRef.current != null) {
+        void write(
+          "memberGroups",
+          "nest",
+          { values, groupId: selectedGroupIdRef.current },
+          config.messages?.nested ?? "",
+          signal.correlationId,
+        );
+      }
+      return;
+    }
+    /*
+     * A member group was removed from its row. The member-groups Table reloads itself; the members who
+     * came through it are in the selected group's member list, which only this reaches.
+     */
+    if (signal.channel === "mutation") {
+      const mutation: unknown = signal.value;
+      if (isPhiRecord(mutation) && mutation.status === "accepted") {
+        emitCapability("reload", null, signal.correlationId);
+      }
+      return;
+    }
     // No group selected, nothing to say: the Form starts empty, as it would without asking.
     if (signal.channel === "values" && selectedGroupIdRef.current != null) {
       // The group field's options carry their ids as strings.
@@ -258,7 +288,10 @@ function PhiGroupsControllerView({
     }
   }, {
     scopes: ["page"],
-    channels: ["selection", "condition", "submit", "command", "values", "createValues", "inviteValues", "action", "editValuesRequest", "editValues"],
+    channels: [
+      "selection", "condition", "submit", "command", "values", "createValues", "inviteValues", "action",
+      "editValuesRequest", "editValues", "nestValues", "mutation",
+    ],
     actions: ["change", "reload", "activate"],
     receiver: address,
   });

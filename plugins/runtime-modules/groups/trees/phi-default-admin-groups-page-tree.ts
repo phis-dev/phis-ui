@@ -20,6 +20,8 @@ import {
   buildPhiGroupInvitationsTableRoutes,
   buildPhiGroupKindColumn,
   buildPhiGroupLevelValueMap,
+  buildPhiGroupMemberGroupsTable,
+  buildPhiGroupMemberGroupsTableRoutes,
   buildPhiGroupMembersTable,
   buildPhiGroupEditAction,
   buildPhiGroupRetireAction,
@@ -33,6 +35,7 @@ import {
   PHI_GROUPS_FORM_IDS,
   PHI_GROUPS_INVITATION_FORM_DESCRIPTOR,
   PHI_GROUPS_MEMBERSHIP_FORM_DESCRIPTOR,
+  PHI_GROUPS_NESTING_FORM_DESCRIPTOR,
 } from "../forms";
 import { buildPhiGroupFormDialog, type PhiGroupDialogSubmit } from "./group-dialogs";
 import { buildPhiGroupTeamAccessTable } from "./group-administration-tables";
@@ -50,7 +53,8 @@ const SYNTHETIC_ADMIN_GROUPS_REGION_IDS = {
  *
  * Two tables, because the two rows carry different authority: a group is Site administration, a
  * membership is what a group's own Manager administers. Selecting a group is what fills the second
- * one -- the Controller translates the selection into a filter.
+ * one -- the Controller translates the selection into a filter. The tables under them are about the
+ * selected group as well: its member groups, what a Team carries, and its invitations.
  *
  * Each table adds through the `+` in its toolbar, like every other Table: it opens a dialog holding the
  * Form, whose footer cancels or submits it directly. The Controller only hears the success, reloads the
@@ -86,6 +90,9 @@ export async function buildPhiDefaultAdminGroupsPageTree({
   const teamAccessTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable);
   const invitationsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable);
   const requestsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetRequestsTable);
+  const memberGroupsTableAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetMemberGroupsTable);
+  const nestOverlayAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_OVERLAY_IDS.overlayNest);
+  const nestFormAddress = createPhiSignalAddress("cms", PHI_GROUPS_PAGE_WIDGET_IDS.widgetNestForm);
   const stateOptions = { active: labels.states.active, retired: labels.states.retired };
 
   const scaffold = buildPhiBasePageContentScaffold({
@@ -95,7 +102,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
 
   const nodes = createPhiCmsPresetNodes(page);
   const dialog = (
-    workflow: "create" | "membership" | "invite" | "edit",
+    workflow: "create" | "membership" | "invite" | "edit" | "nest",
     ids: Parameters<typeof buildPhiGroupFormDialog>[0]["ids"],
     text: { title: string; submit: string },
     formId: Parameters<typeof buildPhiGroupFormDialog>[0]["formId"],
@@ -195,6 +202,25 @@ export async function buildPhiDefaultAdminGroupsPageTree({
     2,
     { mode: "signal", channel: "inviteValues" },
   );
+  // Adding a member group to the selected group: the Controller adds the selection (`nestValues`).
+  const nestDialog = dialog(
+    "nest",
+    {
+      overlay: PHI_GROUPS_PAGE_OVERLAY_IDS.overlayNest,
+      body: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutNest,
+      footer: PHI_GROUPS_PAGE_LAYOUT_IDS.layoutNestFooter,
+      form: PHI_GROUPS_PAGE_WIDGET_IDS.widgetNestForm,
+      commands: PHI_GROUPS_PAGE_WIDGET_IDS.widgetNestCommands,
+    },
+    { title: labels.nesting.title, submit: labels.nesting.submit },
+    PHI_GROUPS_FORM_IDS.nesting,
+    PHI_GROUPS_NESTING_FORM_DESCRIPTOR,
+    "nest",
+    nestOverlayAddress,
+    nestFormAddress,
+    4,
+    { mode: "signal", channel: "nestValues" },
+  );
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
@@ -222,6 +248,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
           created: labels.messages.created,
           renamed: labels.messages.renamed,
           invitationSent: labels.messages.invitationSent,
+          nested: labels.messages.nested,
           errors: labels.grantWords.errors,
         },
         signalRoutes: {
@@ -233,6 +260,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             ...([
               ["team-access", teamAccessTableAddress],
               ["invitations", invitationsTableAddress],
+              ["member-groups", memberGroupsTableAddress],
             ] as const).map(([name, receiver]) => ({
               routeKey: `admin-groups-controller-${name}-filters`,
               capabilityId: "filtersChange",
@@ -246,6 +274,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             ...([
               ["invitations", invitationsTableAddress],
               ["requests", requestsTableAddress],
+              ["member-groups", memberGroupsTableAddress],
             ] as const).map(([name, receiver]) => ({
               routeKey: `admin-groups-controller-reload-${name}`,
               capabilityId: "reload",
@@ -265,6 +294,17 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
               receiver: invitationsTableAddress,
+            },
+            {
+              // Whether the selected group takes member groups from this viewer: that `+` stands on it.
+              routeKey: "admin-groups-controller-member-groups-condition",
+              capabilityId: "conditionStateChange",
+              scope: "page",
+              channel: "condition",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+              receiver: memberGroupsTableAddress,
             },
             {
               routeKey: "admin-groups-controller-filters",
@@ -329,6 +369,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               ["membership", membershipOverlayAddress],
               ["invite", inviteOverlayAddress],
               ["edit", editOverlayAddress],
+              ["nest", nestOverlayAddress],
             ] as const).map(([workflow, receiver]) => ({
               routeKey: `admin-groups-controller-${workflow}-dialog-close`,
               capabilityId: "dialogClose",
@@ -342,9 +383,16 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         },
       },
     }],
-    overlays: [createDialog.overlay, membershipDialog.overlay, inviteDialog.overlay, editDialog.overlay],
+    overlays: [createDialog.overlay, membershipDialog.overlay, inviteDialog.overlay, editDialog.overlay, nestDialog.overlay],
     regions: [scaffold.region],
-    layoutNodes: [scaffold.layoutNode, ...createDialog.layouts, ...membershipDialog.layouts, ...inviteDialog.layouts, ...editDialog.layouts],
+    layoutNodes: [
+      scaffold.layoutNode,
+      ...createDialog.layouts,
+      ...membershipDialog.layouts,
+      ...inviteDialog.layouts,
+      ...editDialog.layouts,
+      ...nestDialog.layouts,
+    ],
     contentWidgets: [
       nodes.widget({
         id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetGroupsTable,
@@ -576,12 +624,30 @@ export async function buildPhiDefaultAdminGroupsPageTree({
           },
         },
       }),
+      /*
+       * The groups whose members belong to the selected group (owner, 2026-12-13), right under its
+       * members: the rows that say "through" above come from here.
+       */
       nodes.widget({
-        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable,
+        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetMemberGroupsTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 2,
         sortOrder: 2,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.memberGroups.title,
+        config: {
+          ...buildPhiGroupMemberGroupsTable({ labels, controllerAddress }),
+          signalRoutes: buildPhiGroupMemberGroupsTableRoutes("admin-groups", memberGroupsTableAddress, nestOverlayAddress, controllerAddress),
+        },
+      }),
+      nodes.widget({
+        id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetTeamAccessTable,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
+        sortOrder: 3,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
         label: labels.teamAccess.title,
@@ -605,8 +671,8 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 3,
-        sortOrder: 3,
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 4,
+        sortOrder: 4,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
         label: labels.invitations.title,
@@ -623,8 +689,8 @@ export async function buildPhiDefaultAdminGroupsPageTree({
         id: PHI_GROUPS_PAGE_WIDGET_IDS.widgetRequestsTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 4,
-        sortOrder: 4,
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX + 5,
+        sortOrder: 5,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
         label: labels.requests.title,
@@ -705,6 +771,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
       ...editDialog.widgets,
       ...membershipDialog.widgets,
       ...inviteDialog.widgets,
+      ...nestDialog.widgets,
     ],
   };
 }

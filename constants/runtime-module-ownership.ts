@@ -216,6 +216,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "forms/groups/invitation": ["groups", "invitation"],
   "forms/groups/membership": ["groups", "membership"],
   "forms/groups/my-membership": ["groups", "my-membership"],
+  "forms/groups/nesting": ["groups", "nesting"],
   "forms/thread-reply": ["core", "thread-reply"],
   "forms/threads/new-conversation": ["threads", "new-conversation"],
   "forms/news/entry": ["news", "entry"],

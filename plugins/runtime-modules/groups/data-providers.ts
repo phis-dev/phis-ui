@@ -4,7 +4,7 @@ import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_GROUPS_RUNTIME_MODULE_ID } from "./ids";
 import { PhiGroupMembershipFlags } from "../../../constants/site-groups";
 import { PHI_SITE_GROUP_KIND_OPTIONS } from "@phis/contracts/site-groups";
-import { PHI_GROUP_INVITATION_STATES } from "./services/group-requests";
+import { PHI_GROUP_INVITATION_STATES, PHI_GROUP_NESTING_LEVELS } from "./services/group-requests";
 
 /**
  * A group's kind as an enum holds it, the number as text. Read only: a group's kind is fixed when it is
@@ -24,6 +24,21 @@ const PHI_GROUP_MEMBERSHIP_LEVEL_OPTIONS = [
   { value: String(PhiGroupMembershipFlags.Editor), label: "Editor" },
   { value: String(PhiGroupMembershipFlags.Manager), label: "Manager" },
 ];
+
+/** The levels a member group holds: the same values without Manager, which no group inherits. */
+const PHI_GROUP_NESTING_LEVEL_OPTIONS = PHI_GROUP_MEMBERSHIP_LEVEL_OPTIONS
+  .filter((option) => PHI_GROUP_NESTING_LEVELS.some((level) => String(level) === option.value));
+
+/** A group's state as a name, because a badge renders a name and not a flag. */
+const PHI_GROUP_STATE_FIELD = {
+  key: "state",
+  title: "State",
+  type: "enum",
+  options: [
+    { value: "active", label: "In service" },
+    { value: "retired", label: "Retired" },
+  ],
+} satisfies PhiTableProviderFieldDefinition as PhiTableProviderFieldDefinition;
 
 /**
  * Groups and their members, as administration reads them.
@@ -128,10 +143,7 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "retiredAt", title: "Retired since", type: "datetime" },
           // The same state as a name, because a badge renders a name and not a flag. The page maps
           // these to the reader's language the way it maps the membership level.
-          { key: "state", title: "State", type: "enum", options: [
-            { value: "active", label: "In service" },
-            { value: "retired", label: "Retired" },
-          ] },
+          PHI_GROUP_STATE_FIELD,
           { key: "spaceUsedBytes", title: "Space used", type: "number" },
           { key: "spaceQuotaBytes", title: "Space quota", type: "number" },
           /*
@@ -255,8 +267,12 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       {
         resourceKey: "groupMembers",
         title: "Members",
-        // A membership is a pair, and the identity has to say both halves: a field edit carries no
-        // query and an action carries no row, so nothing else would name the group.
+        /*
+         * A membership is a pair, and the identity has to say both halves: a field edit carries no
+         * query and an action carries no row, so nothing else would name the group. One person may be
+         * several rows (directly, and through each member group), so the identity also names the
+         * source and the member group; a write reads the pair at its front and nothing else.
+         */
         rowIdentityPath: "membershipKey",
         fields: [
           { key: "membershipKey", title: "Membership", type: "string", required: true },
@@ -265,7 +281,14 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "email", title: "Email", type: "string" },
           // Absent from the answer unless the group shows it; declared so the App column can bind it.
           { key: "companyName", title: "Company", type: "string" },
+          /*
+           * Core's answer whether the row is written here (`'local'`, in a group administered here);
+           * `manageable` adds that this viewer administers the group (owner, 2026-12-13).
+           */
+          { key: "editable", title: "Editable", type: "boolean" },
           { key: "manageable", title: "Manageable", type: "boolean" },
+          // The member group a derived row came through; empty for a membership of the person's own.
+          { key: "viaName", title: "Through", type: "string" },
           {
             key: "membershipFlags",
             title: "Level",
@@ -276,8 +299,9 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             mutable: true,
             /*
              * `manageable` is the control plane's answer, not a guess: it is true only where this actor
-             * administers this group and the row is Core-owned. A row a Directory contributes is read
-             * here and changed at its source.
+             * administers this group and Core says the row is written here (`editable`). A row a
+             * Directory or an Add-on contributes, or one that comes through a member group, is read here
+             * and changed at its source.
              */
             mutableWhen: { match: "all", conditions: [
               { source: "row", valuePath: "manageable", operator: "truthy" },
@@ -313,6 +337,8 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           PHI_GROUP_KIND_FIELD,
           { key: "team", title: "Team", type: "boolean" },
           { key: "canInvite", title: "May invite", type: "boolean" },
+          // Core's `can.nest`: whether this viewer may add member groups to it (owner, 2026-12-13).
+          { key: "canNest", title: "May nest", type: "boolean" },
         ],
         query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
       },
@@ -346,6 +372,43 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             key: "revoke", title: "Withdraw", scope: "row",
             disabledWhen: { match: "any", conditions: [
               { source: "row", valuePath: "open", operator: "falsy" },
+            ] },
+            intent: "destructive",
+            confirmation: "required",
+          },
+        ],
+      },
+      /*
+       * The groups that are members of the selected group (`/api/site/groups/nesting`, owner, 2026-12-13):
+       * each one's members hold the selected group at the edge's level. Read by the group's
+       * administration; added and removed by Maintainer and Admin, and only where Core wrote the edge --
+       * an Add-on's edge is listed and changed by the Add-on.
+       */
+      {
+        resourceKey: "memberGroups",
+        title: "Member groups",
+        // One edge per pair, and removing it names both groups.
+        rowIdentityPath: "edgeKey",
+        fields: [
+          { key: "edgeKey", title: "Edge", type: "string", required: true },
+          { key: "groupId", title: "Group", type: "string" },
+          { key: "memberGroupId", title: "Member group", type: "string" },
+          { key: "name", title: "Name", type: "string" },
+          { key: "key", title: "Key", type: "string" },
+          PHI_GROUP_KIND_FIELD,
+          { key: "providerId", title: "Source", type: "string" },
+          { key: "level", title: "Level", type: "enum", options: PHI_GROUP_NESTING_LEVEL_OPTIONS },
+          { key: "retired", title: "Retired", type: "boolean" },
+          PHI_GROUP_STATE_FIELD,
+          { key: "editable", title: "Editable", type: "boolean" },
+        ],
+        query: { search: false, filterFields: ["groupId"], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "nest", title: "Add member group", scope: "resource", valueType: "json" },
+          {
+            key: "delete", title: "Remove", scope: "row",
+            disabledWhen: { match: "any", conditions: [
+              { source: "row", valuePath: "editable", operator: "falsy" },
             ] },
             intent: "destructive",
             confirmation: "required",

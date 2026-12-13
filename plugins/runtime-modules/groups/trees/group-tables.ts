@@ -212,10 +212,17 @@ export function buildPhiGroupRetireAction(
  *
  * `audience` is the one real difference. `colleagues` is what a member sees of the others -- a name, a
  * level, the company where the group shows it; no address and no source, because a colleague is
- * recognized by name and where a membership comes from is an administration question. There a row may
- * be removed where the control plane says this reader administers the group (`manageable`).
- * `administration` adds address, source and date, and removes any membership the Site itself holds
- * (`local`); one a Directory contributes is read here and changed at its source.
+ * recognized by name and where a membership comes from is an administration question. Core lists them
+ * the direct members only: a member group grants reach, not acquaintance (owner, 2026-12-13).
+ * `administration` adds address, source and date. Both show the member group a row comes through
+ * (`viaName`): a group's Manager reads the App table and gets every row from Core, the derived ones
+ * included, while a colleague gets only direct rows, whose column stays empty (owner, 2026-12-13).
+ *
+ * On both a row is removed where the control plane says this reader administers the group and the row is
+ * written here (`manageable` = `manages` and Core's `editable`). It used to be the source being Core on
+ * administration (`local`), which offered a Remove on an Add-on's group that Core then refused, and hid
+ * it on an Add-on group the Site administers; a row that comes through a member group, or that a
+ * Directory or an Add-on contributes, is read here and changed at its source.
  *
  * The level is edited in the cell it is read in on both: the provider states per row, through the
  * field's `mutableWhen`, whether this reader may -- a member sees the same table without an editor.
@@ -250,6 +257,12 @@ export function buildPhiGroupMembersTable({
       editor: { control: "select" },
       sizing: { mode: "content" },
     },
+    /*
+     * One person may stand here more than once: directly, and through each member group. On both
+     * audiences, because a Manager reads the App table as administration does (owner, 2026-12-13); a
+     * colleague gets the direct rows only from Core, so the column stays empty for them.
+     */
+    { key: "viaName", fieldKey: "viaName", title: labels.columns.through, description: labels.columns.throughHint, sizing: { mode: "content" } },
     ...(administration ? [
       { key: "sourceProviderId", fieldKey: "sourceProviderId", title: labels.columns.source, renderer: "badge", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
       { key: "createdAt", fieldKey: "createdAt", title: labels.columns.since, renderer: "datetime", sizing: { mode: "content" } },
@@ -291,7 +304,7 @@ export function buildPhiGroupMembersTable({
           execution: "provider",
           disabledWhen: { match: "any", conditions: [{
             source: "row",
-            valuePath: administration ? "local" : "manageable",
+            valuePath: "manageable",
             operator: "falsy",
             reason: labels.actions.remove,
           }] },
@@ -329,12 +342,17 @@ export function buildPhiGroupKindColumn(labels: PhiGroupLabels): PhiTableColumnD
 }
 
 /** A condition on the Groups Controller's state, for an action that stands only where Core would take it. */
-function controllerCondition(controllerAddress: PhiControllerSignalAddress, valuePath: string, reason?: string) {
+function controllerCondition(
+  controllerAddress: PhiControllerSignalAddress,
+  valuePath: string,
+  reason?: string,
+  operator: "truthy" | "falsy" = "truthy",
+) {
   return {
     source: "controller" as const,
     controllerAddress,
     valuePath,
-    operator: "truthy" as const,
+    operator,
     ...(reason ? { reason } : {}),
   };
 }
@@ -430,18 +448,35 @@ export function buildPhiGroupInvitationsTableRoutes(
   inviteOverlayAddress: PhiSignalAddress,
   controllerAddress: PhiControllerSignalAddress,
 ): PhiSignalRouteSet {
+  return buildPhiSelectedGroupTableRoutes(prefix, "invite", "invitations", tableAddress, inviteOverlayAddress, controllerAddress);
+}
+
+/**
+ * A Table about the selected group with a `+` of its own: the `+` opens its dialog, the Table asks the
+ * Controller for the condition the `+` stands on, and it hears the selected group, a reload after a
+ * write, and the Controller's condition. `action` and `table` name the routes (`<prefix>-<action>-action`,
+ * `<prefix>-<table>-filter`, ...).
+ */
+function buildPhiSelectedGroupTableRoutes(
+  prefix: string,
+  action: string,
+  table: string,
+  tableAddress: PhiSignalAddress,
+  overlayAddress: PhiSignalAddress,
+  controllerAddress: PhiControllerSignalAddress,
+): PhiSignalRouteSet {
   return {
     emits: [{
-      routeKey: `${prefix}-invite-action`,
+      routeKey: `${prefix}-${action}-action`,
       capabilityId: "actionActivate",
       scope: "page",
       channel: "action",
       action: "activate",
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-      receiver: inviteOverlayAddress,
+      receiver: overlayAddress,
     }, {
-      routeKey: `${prefix}-invitations-condition-request`,
+      routeKey: `${prefix}-${table}-condition-request`,
       capabilityId: "conditionStateRequest",
       scope: "page",
       channel: "condition",
@@ -450,7 +485,7 @@ export function buildPhiGroupInvitationsTableRoutes(
       receiver: controllerAddress,
     }],
     listens: [{
-      routeKey: `${prefix}-invitations-filter`,
+      routeKey: `${prefix}-${table}-filter`,
       capabilityId: "filtersChange",
       scope: "page",
       channel: "filters",
@@ -459,7 +494,7 @@ export function buildPhiGroupInvitationsTableRoutes(
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
       receiver: tableAddress,
     }, {
-      routeKey: `${prefix}-invitations-reload`,
+      routeKey: `${prefix}-${table}-reload`,
       capabilityId: "reload",
       scope: "page",
       channel: "reload",
@@ -467,7 +502,7 @@ export function buildPhiGroupInvitationsTableRoutes(
       valueType: "none",
       receiver: tableAddress,
     }, {
-      routeKey: `${prefix}-invitations-condition-state`,
+      routeKey: `${prefix}-${table}-condition-state`,
       capabilityId: "conditionStateChange",
       scope: "page",
       channel: "condition",
@@ -475,6 +510,113 @@ export function buildPhiGroupInvitationsTableRoutes(
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
       receiver: tableAddress,
+    }],
+  };
+}
+
+/**
+ * The groups that are members of the selected group (owner, 2026-12-13), on administration only: what
+ * each one is, where it comes from, the level its members hold here through it, and whether it is in
+ * service. The `+` adds one and stands only where Core would take it -- a group is selected, in service,
+ * and Core's `can.nest` says this viewer may (`selectedGroupCanNest`, which is false without a
+ * selection). A row is removed where Core wrote the edge and this viewer may nest into the group
+ * (`editable`); an Add-on's edge is the Add-on's.
+ */
+export function buildPhiGroupMemberGroupsTable({
+  labels,
+  controllerAddress,
+}: {
+  labels: PhiGroupLabels;
+  controllerAddress: PhiControllerSignalAddress;
+}): {
+  source: PhiProviderResourceSource;
+  presentation: PhiTableWidgetPresentation;
+  features: PhiTableWidgetFeatures;
+} {
+  return {
+    source: { providerKey: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.table, resourceKey: "memberGroups" },
+    presentation: {
+      title: labels.memberGroups.title,
+      description: labels.memberGroups.description,
+      layout: { mode: "auto", overflowX: "auto" },
+      controlSize: "small",
+      columns: [
+        { key: "name", fieldKey: "name", title: labels.columns.name, sizing: { mode: "fill", minWidth: 200 } },
+        buildPhiGroupKindColumn(labels),
+        { key: "providerId", fieldKey: "providerId", title: labels.columns.source, renderer: "badge", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "content" } },
+        { key: "level", fieldKey: "level", title: labels.columns.level, renderer: "badge", valueMap: buildPhiGroupLevelValueMap(labels), sizing: { mode: "content" } },
+        // A retired member group relays nothing; it stays listed so the edge can be seen and removed.
+        { key: "state", fieldKey: "state", title: labels.columns.state, renderer: "badge", valueMap: { active: labels.states.active, retired: labels.states.retired }, sizing: { mode: "content" } },
+      ],
+      emptyState: { title: labels.memberGroups.empty, description: "" },
+      footer: {
+        template: labels.memberGroups.footer,
+        values: [{ key: "memberGroups", value: { source: "core", fieldKey: "totalRows" } }],
+        align: "start",
+      },
+    },
+    features: {
+      pagination: { enabled: false, pageSize: 100 },
+      sorting: { mode: "none" },
+      search: { enabled: false },
+      tools: { mode: "self-contained", reset: false, reload: true },
+      actions: {
+        rowLayout: "compact",
+        toolbar: [{
+          key: "nest",
+          label: labels.nesting.title,
+          icon: "plus",
+          display: "icon",
+          mode: "primary",
+          execution: "signal",
+          disabledWhen: { match: "any", conditions: [
+            controllerCondition(controllerAddress, "selectedGroupCanNest", labels.nesting.unavailable, "falsy"),
+            controllerCondition(controllerAddress, "selectedGroupRetired", labels.membership.retired),
+          ] },
+        }],
+        row: [{
+          key: "delete",
+          label: labels.actions.unnest,
+          icon: "antd:delete",
+          display: "icon",
+          mode: "danger",
+          execution: "provider",
+          disabledWhen: { match: "any", conditions: [{ source: "row", valuePath: "editable", operator: "falsy", reason: labels.actions.unnest }] },
+          confirm: {
+            title: labels.actions.unnestConfirmTitle,
+            description: labels.actions.unnestConfirmText,
+            okText: labels.actions.unnestConfirmOk,
+            cancelText: labels.actions.removeConfirmCancel,
+          },
+        }],
+      },
+    },
+  };
+}
+
+/**
+ * Whom the member-groups Table speaks to: as the invitations Table (`buildPhiSelectedGroupTableRoutes`),
+ * plus the Controller hearing a removed edge (`mutationChange`), because the selected group's member
+ * list changes with it and only the Controller reaches that Table.
+ */
+export function buildPhiGroupMemberGroupsTableRoutes(
+  prefix: string,
+  tableAddress: PhiSignalAddress,
+  nestOverlayAddress: PhiSignalAddress,
+  controllerAddress: PhiControllerSignalAddress,
+): PhiSignalRouteSet {
+  const routes = buildPhiSelectedGroupTableRoutes(prefix, "nest", "member-groups", tableAddress, nestOverlayAddress, controllerAddress);
+  return {
+    ...routes,
+    emits: [...(routes.emits ?? []), {
+      routeKey: `${prefix}-member-groups-mutation`,
+      capabilityId: "mutationChange",
+      scope: "page",
+      channel: "mutation",
+      action: "change",
+      valueType: "json",
+      valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableMutation,
+      receiver: controllerAddress,
     }],
   };
 }

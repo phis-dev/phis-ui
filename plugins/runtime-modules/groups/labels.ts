@@ -207,6 +207,32 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     leave_confirm_title: definePhiMessageLabel("Leave this group?"),
     leave_confirm_text: definePhiMessageLabel("You lose whatever it grants you. Only someone who manages it can add you again."),
     leave_confirm_ok: "Leave",
+    /*
+     * Group nesting (owner, 2026-12-13): a group whose members belong to another group at a level, and the
+     * member row that says which group it came through.
+     */
+    column_through: "Through",
+    column_through_hint: definePhiMessageLabel("The member group this membership comes through. Empty for a membership of the person's own."),
+    member_groups_title: "Member groups",
+    member_groups_description: definePhiMessageLabel("Groups whose members belong to the selected group, at the level named here."),
+    member_groups_empty: definePhiMessageLabel("No member groups."),
+    member_groups_footer: "%1 member groups",
+    nesting_title: "Add a member group",
+    nesting_group_label: "Member group",
+    nesting_group_hint: definePhiMessageLabel("Its members belong to the selected group at the level below, for as long as they are in it."),
+    nesting_level_label: "Level of its members",
+    nesting_submit_label: "Add group",
+    nesting_unavailable: definePhiMessageLabel("Select a Core group in service that is no Team. Only a Maintainer or the Admin adds member groups."),
+    nested_message: definePhiMessageLabel("Member group added."),
+    unnest_label: "Remove member group",
+    unnest_confirm_title: definePhiMessageLabel("Remove this member group?"),
+    unnest_confirm_text: definePhiMessageLabel("Its members lose what they held through it here, unless they belong to this group in another way."),
+    unnest_confirm_ok: "Remove",
+    error_invalid_nesting: definePhiMessageLabel("Choose a group and a level from Member to Editor."),
+    error_nesting_refused: definePhiMessageLabel("This group cannot take member groups, or that group cannot be one."),
+    error_nesting_cycle: definePhiMessageLabel("That group already belongs to this one, directly or through others."),
+    error_nesting_too_deep: definePhiMessageLabel("Groups nest at most three levels deep."),
+    error_nesting_fan_out: definePhiMessageLabel("That group is already a member of as many groups as it may be."),
   },
 });
 
@@ -263,6 +289,8 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       crossGroupThreads: labels.column_cross_group_threads,
       crossGroupThreadsHint: labels.column_cross_group_threads_hint,
       state: labels.column_state,
+      through: labels.column_through,
+      throughHint: labels.column_through_hint,
     },
     states: {
       active: labels.state_active,
@@ -327,6 +355,10 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       leaveConfirmTitle: labels.leave_confirm_title,
       leaveConfirmText: labels.leave_confirm_text,
       leaveConfirmOk: labels.leave_confirm_ok,
+      unnest: labels.unnest_label,
+      unnestConfirmTitle: labels.unnest_confirm_title,
+      unnestConfirmText: labels.unnest_confirm_text,
+      unnestConfirmOk: labels.unnest_confirm_ok,
     },
     kind: {
       label: labels.kind_label,
@@ -349,6 +381,7 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
       created: labels.created_message,
       renamed: labels.renamed_message,
       invitationSent: labels.invite_sent,
+      nested: labels.nested_message,
     },
     teamAccess: {
       title: labels.team_access_title,
@@ -413,6 +446,11 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
         group_create_forbidden: labels.error_group_create_forbidden,
         invalid_invitation: labels.error_invalid_invitation,
         invitation_closed: labels.error_invitation_closed,
+        invalid_nesting: labels.error_invalid_nesting,
+        nesting_refused: labels.error_nesting_refused,
+        nesting_cycle: labels.error_nesting_cycle,
+        nesting_too_deep: labels.error_nesting_too_deep,
+        nesting_fan_out: labels.error_nesting_fan_out,
       },
     },
     invite: {
@@ -441,6 +479,20 @@ export async function getPhiGroupFormLabels(options: PhiGlobalTranslatorOptions)
         revoked: labels.invitation_state_revoked,
         expired: labels.invitation_state_expired,
       },
+    },
+    memberGroups: {
+      title: labels.member_groups_title,
+      description: labels.member_groups_description,
+      empty: labels.member_groups_empty,
+      footer: labels.member_groups_footer,
+    },
+    nesting: {
+      title: labels.nesting_title,
+      group: labels.nesting_group_label,
+      groupHint: labels.nesting_group_hint,
+      level: labels.nesting_level_label,
+      submit: labels.nesting_submit_label,
+      unavailable: labels.nesting_unavailable,
     },
     requests: {
       title: labels.requests_title,

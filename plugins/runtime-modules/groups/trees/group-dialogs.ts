@@ -13,13 +13,14 @@ type PhiGroupLabels = Awaited<ReturnType<typeof getPhiGroupFormLabels>>;
 /**
  * How the dialog's Form hands over what was entered: `handler` relays to Core and reports its success to
  * the Controller on `submit`; `signal` hands the values to the Controller on its own channel, for a write
- * whose body Core reads as numbers (`createValues`, `inviteValues`), which the Controller carries out.
+ * whose body Core reads as numbers (`createValues`, `inviteValues`, `nestValues`), which the Controller
+ * carries out.
  */
 export type PhiGroupDialogSubmit =
   | { mode: "handler"; valuesRequest?: boolean }
   | {
     mode: "signal";
-    channel: "createValues" | "inviteValues" | "editValues";
+    channel: "createValues" | "inviteValues" | "editValues" | "nestValues";
     /**
      * The Form starts with values the Controller holds: it asks on this channel when it mounts and the
      * Controller answers on `values` (`editValuesRequest` for the edit Form).

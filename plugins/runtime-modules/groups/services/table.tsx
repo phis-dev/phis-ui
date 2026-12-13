@@ -27,9 +27,12 @@ import { fetchPhiGrantViewerUserId } from "../../viewer-user-id";
 import {
   readPhiGroupEditableFlag,
   readPhiGroupInvitationRows,
+  readPhiGroupMemberRow,
+  readPhiGroupNestingRows,
   readPhiSelectedGroupAbilities,
   shapePhiGroupCreateBody,
   shapePhiGroupInvitationBody,
+  shapePhiGroupNestingBody,
   shapePhiGroupSpaceBody,
   withPhiGroupSpaceSizes,
 } from "./group-requests";
@@ -44,6 +47,8 @@ import {
  */
 const API_PATH = "/api/site/groups";
 const INVITATIONS_PATH = "/api/site/groups/invitations";
+// Which groups are members of a group, and the edges written and removed one at a time (0.15).
+const NESTING_PATH = "/api/site/groups/nesting";
 // A group's Space by its address, which names it before it exists: Core makes it on the first write.
 const SPACES_PATH = "/api/site/media/spaces";
 // Administration is the one surface that asks for retired groups: the key stays taken, so the place
@@ -51,7 +56,6 @@ const SPACES_PATH = "/api/site/media/spaces";
 const SITE_SCOPE_PARAMS = { scope: "site", includeRetired: "1" };
 // What a list shows before the reader picks another size; the Pages name the same number.
 const DEFAULT_PAGE_SIZE = 25;
-const CORE_PROVIDER_ID = "@phis/server/core";
 
 type ApiResponse = {
   rows?: unknown;
@@ -64,6 +68,16 @@ type ApiResponse = {
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = {
   subject: "Groups",
   errorKeys: ["message", "error"],
+};
+
+/*
+ * Adding a member group is written by the Controller, which tells a refusal in the Page's words by its
+ * code (`nesting_cycle`, `nesting_too_deep`, ...), so the code is read first here. A Table action shows
+ * the refusal itself and reads Core's sentence, as everywhere else in this Provider.
+ */
+const NESTING_WRITE_RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = {
+  subject: "Groups",
+  errorKeys: ["error", "message"],
 };
 
 /** The route's count of the whole list; a page that came without one is malformed. */
@@ -117,19 +131,32 @@ async function loadGroupMembers({
   // What this actor may do in this group, as the control plane sees it -- the interface never works it
   // out from a level of its own.
   const manages = Boolean((result as { group?: { manages?: unknown } } | null)?.group?.manages);
-  const rows = readPhiTableRows(result?.members).map((row) => ({
-    ...row,
-    groupId,
-    // The row identity carries both halves, because a membership is a pair and a mutation request
-    // brings nothing else with it -- a field edit has no query and an action has no row.
-    membershipKey: `${groupId}:${row.userId}`,
-    // The level is an enum in the table, and an enum value is a string.
-    membershipFlags: String(row.membershipFlags),
-    // Only a Core-owned membership is editable here; a provider contributes its own and owns it.
-    local: row.sourceProviderId === CORE_PROVIDER_ID,
-    manageable: manages && row.sourceProviderId === CORE_PROVIDER_ID,
-  }));
+  /*
+   * One row per membership row, not per person: a member who also reaches the group through a member
+   * group stands here once directly and once per such group, each saying where it came from. Whether a
+   * row may be changed is Core's `editable` (`readPhiGroupMemberRow`), not a guess from its source.
+   */
+  const rows = readPhiTableRows(result?.members).map((row) => {
+    const member = readPhiGroupMemberRow(row, groupId, manages);
+    if (!member) throw new PhiTableProviderError("invalid-response", "Groups member row is invalid.");
+    return member;
+  });
   return { rows, total: readTotal(result) };
+}
+
+/**
+ * The groups that are members of the selected group (`GET /api/site/groups/nesting?groupId=`), all of
+ * them at once: Core answers the whole list. No group selected is an empty list, as for the members.
+ */
+async function loadMemberGroups({ query, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const groupId = readPhiPositiveInteger(query.filters?.groupId);
+  if (!groupId) return { rows: [], total: 0 };
+  const rows = readPhiGroupNestingRows(await readPhiTableProviderResponse<unknown>(
+    await fetch(`${NESTING_PATH}?groupId=${groupId}`, createPhiTableProviderRequestInit(signal)),
+    RESPONSE_OPTIONS,
+  ));
+  if (!rows) throw new PhiTableProviderError("invalid-response", "Groups nesting is invalid.");
+  return { rows, total: rows.length };
 }
 
 /** The selected Team's invitations; a group that is no Team, or one this viewer may not invite into, has none to show. */
@@ -167,6 +194,7 @@ async function queryGroupsTable(request: PhiTableProviderQueryRequest) {
   if (request.resourceKey === "myGroups") return loadGroupRows(request, {});
   if (request.resourceKey === "groupMembers") return loadGroupMembers(request);
   if (request.resourceKey === "invitations") return loadInvitations(request);
+  if (request.resourceKey === "memberGroups") return loadMemberGroups(request);
   throw new PhiTableProviderError(
     "resource-not-found",
     `Unknown Groups resource "${request.resourceKey}".`,
@@ -209,6 +237,44 @@ async function mutateInvitations(request: PhiTableProviderMutationRequest) {
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   throw new PhiTableProviderError("action-not-supported", `Unsupported invitation action "${request.actionKey}".`);
+}
+
+/*
+ * A member group is added from the Form beside the list -- the Controller hands over its values and the
+ * selected group, and this writes the numbers Core reads -- and removed from its row. Both reload the
+ * list rather than patch it: what an edge shows (the other group's name, kind and state) is Core's.
+ */
+async function mutateMemberGroups(request: PhiTableProviderMutationRequest) {
+  if (request.kind !== "action") {
+    throw new PhiTableProviderError("mutation-not-supported", "Member groups take actions only.");
+  }
+  const init = createPhiTableProviderRequestInit(request.signal);
+  if (request.actionKey === "nest") {
+    const value = isPhiRecord(request.actionValue) ? request.actionValue : null;
+    const body = shapePhiGroupNestingBody(value?.values, value?.groupId);
+    if (!body) throw new PhiTableProviderError("invalid-action-value", "invalid_nesting");
+    await readPhiTableProviderResponse<unknown>(await fetch(NESTING_PATH, {
+      ...init,
+      method: "PUT",
+      headers: { ...init.headers, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }), NESTING_WRITE_RESPONSE_OPTIONS);
+    return { status: "accepted" as const, invalidation: "view" as const };
+  }
+  if (request.actionKey === "delete") {
+    const [rawGroupId, rawMemberGroupId] = String(request.rowIdentity ?? "").split(":", 2);
+    const groupId = readPhiPositiveInteger(rawGroupId);
+    const memberGroupId = readPhiPositiveInteger(rawMemberGroupId);
+    if (!groupId || !memberGroupId) {
+      throw new PhiTableProviderError("invalid-query", "Removing a member group needs both groups.");
+    }
+    await readPhiTableProviderResponse<unknown>(
+      await fetch(`${NESTING_PATH}?groupId=${groupId}&memberGroupId=${memberGroupId}`, { ...init, method: "DELETE" }),
+      RESPONSE_OPTIONS,
+    );
+    return { status: "accepted" as const, invalidation: "view" as const };
+  }
+  throw new PhiTableProviderError("action-not-supported", `Unsupported member group action "${request.actionKey}".`);
 }
 
 async function mutateGroups(request: PhiTableProviderMutationRequest) {
@@ -280,6 +346,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
   }
 
   if (request.resourceKey === "invitations") return mutateInvitations(request);
+  if (request.resourceKey === "memberGroups") return mutateMemberGroups(request);
 
   if (request.resourceKey === "groups" || request.resourceKey === "myGroups") {
     /*
@@ -379,6 +446,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
   const identity = request.kind === "field" || request.kind === "action"
     ? String(request.rowIdentity ?? "")
     : "";
+  // The pair comes first in the identity; what follows only tells rows of one person apart.
   const [rawGroupId, rawUserId] = identity.split(":", 2);
   const groupId = readPhiPositiveInteger(rawGroupId);
   const userId = readPhiPositiveInteger(rawUserId);

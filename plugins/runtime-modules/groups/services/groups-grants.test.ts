@@ -7,9 +7,12 @@ import type { PhiGrantLadder, PhiGrantWords } from "../../ladder-grants";
 import { projectPhiTeamAccessRows } from "../../ladder-grants-team";
 import {
   readPhiGroupInvitationRows,
+  readPhiGroupMemberRow,
+  readPhiGroupNestingRows,
   readPhiSelectedGroupAbilities,
   shapePhiGroupCreateBody,
   shapePhiGroupInvitationBody,
+  shapePhiGroupNestingBody,
   shapePhiGroupSpaceBody,
 } from "./group-requests";
 import { readPhiGroupsControllerRefusal } from "../controller/refusal";
@@ -98,15 +101,15 @@ describe("the invitation controls", () => {
   it("stand only for a Team whose `can.invite` Core answered for this viewer", () => {
     // A Team's Manager, or the Admin.
     expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: true } }))
-      .toEqual({ team: true, canInvite: true });
+      .toEqual({ team: true, canInvite: true, canNest: false });
     // A Maintainer looks after Teams without inviting into them.
     expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: false } }))
-      .toEqual({ team: true, canInvite: false });
+      .toEqual({ team: true, canInvite: false, canNest: false });
     // Only a Team takes invitations, whatever else a group says.
     expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Company, can: { invite: true } }))
-      .toEqual({ team: false, canInvite: false });
-    expect(readPhiSelectedGroupAbilities({ kind: 9, can: { invite: true } })).toEqual({ team: false, canInvite: false });
-    expect(readPhiSelectedGroupAbilities(null)).toEqual({ team: false, canInvite: false });
+      .toEqual({ team: false, canInvite: false, canNest: false });
+    expect(readPhiSelectedGroupAbilities({ kind: 9, can: { invite: true } })).toEqual({ team: false, canInvite: false, canNest: false });
+    expect(readPhiSelectedGroupAbilities(null)).toEqual({ team: false, canInvite: false, canNest: false });
   });
 
   it("reads invitation states and offers Withdraw only while one is open", () => {
@@ -137,6 +140,69 @@ describe("the invitation controls", () => {
   it("tells a refusal in the Page's words and never shows Core's code", () => {
     expect(readPhiGroupsControllerRefusal(new Error("not_a_team"), words.errors)).toBe("Only a Team.");
     expect(readPhiGroupsControllerRefusal(new Error("whatever_else"), words.errors)).toBe("The change was not saved.");
+  });
+});
+
+describe("group nesting", () => {
+  it("offers member groups exactly where Core's `can.nest` says so", () => {
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Company, can: { nest: true } }).canNest).toBe(true);
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Project, can: { nest: false } }).canNest).toBe(false);
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Project, can: { nest: "yes" } }).canNest).toBe(false);
+  });
+
+  const member = (over: Record<string, unknown>) => ({
+    userId: 5, displayName: "Ada", membershipFlags: 3, sourceProviderId: "@phis/shop",
+    sourceConnectionKey: "local", via: null, editable: true, ...over,
+  });
+
+  it("decides a member row by Core's `editable` and the viewer's `manages`, never by its source", () => {
+    // An Add-on group the Site administers: its provider stays the Add-on's, and the row is still written here.
+    expect(readPhiGroupMemberRow(member({}), 7, true)).toMatchObject({ editable: true, manageable: true, membershipFlags: "3", viaName: null });
+    expect(readPhiGroupMemberRow(member({}), 7, false)).toMatchObject({ editable: true, manageable: false });
+    expect(readPhiGroupMemberRow(member({ sourceProviderId: "@phis/server/core", editable: false }), 7, true))
+      .toMatchObject({ manageable: false });
+    expect(readPhiGroupMemberRow(member({}), 7, true)).not.toHaveProperty("local");
+    // `editable` is read strictly: an answer that does not say is no row.
+    expect(readPhiGroupMemberRow(member({ editable: undefined }), 7, true)).toBeNull();
+    expect(readPhiGroupMemberRow(member({ editable: 1 }), 7, true)).toBeNull();
+    expect(readPhiGroupMemberRow(member({ via: { groupId: "x", name: "B" } }), 7, true)).toBeNull();
+  });
+
+  it("names each row of one person apart, and keeps the pair at the front of the identity", () => {
+    const direct = readPhiGroupMemberRow(member({}), 7, true);
+    const through = readPhiGroupMemberRow(member({
+      sourceProviderId: "@phis/server/core", sourceConnectionKey: "nested", via: { groupId: 9, name: "Customers" }, editable: false,
+    }), 7, true);
+    expect(direct?.membershipKey).toBe("7:5:@phis/shop:local:");
+    expect(through?.membershipKey).toBe("7:5:@phis/server/core:nested:9");
+    expect(through).toMatchObject({ viaName: "Customers", manageable: false });
+    expect(through).not.toHaveProperty("via");
+    expect(through?.membershipKey.split(":", 2)).toEqual(["7", "5"]);
+  });
+
+  it("reads the member groups of a group as rows, and a malformed answer as none", () => {
+    const edge = {
+      groupId: 7, memberGroupId: 9, name: "Customers", key: "customers", providerId: "@phis/server/core",
+      kind: PhiSiteGroupKind.Company, retired: false, level: PhiGroupMembershipFlags.Author, editable: true,
+    };
+    expect(readPhiGroupNestingRows({ memberGroups: [edge], memberOf: [] })).toEqual([{
+      edgeKey: "7:9", groupId: "7", memberGroupId: "9", name: "Customers", key: "customers",
+      providerId: "@phis/server/core", kind: String(PhiSiteGroupKind.Company), level: "3",
+      retired: false, state: "active", editable: true,
+    }]);
+    expect(readPhiGroupNestingRows({ memberGroups: [{ ...edge, retired: true, editable: false }] })?.[0])
+      .toMatchObject({ state: "retired", editable: false });
+    expect(readPhiGroupNestingRows({ memberGroups: [{ ...edge, level: PhiGroupMembershipFlags.Manager }] })).toBeNull();
+    expect(readPhiGroupNestingRows({ memberGroups: [{ ...edge, editable: "yes" }] })).toBeNull();
+    expect(readPhiGroupNestingRows({})).toBeNull();
+  });
+
+  it("adds a member group as Core reads it: numbers, a level up to Editor, never Manager", () => {
+    expect(shapePhiGroupNestingBody({ memberGroupId: "9", level: "7" }, 7)).toEqual({ groupId: 7, memberGroupId: 9, level: 7 });
+    expect(shapePhiGroupNestingBody({ memberGroupId: "9", level: "15" }, 7)).toBeNull();
+    expect(shapePhiGroupNestingBody({ memberGroupId: "9", level: "2" }, 7)).toBeNull();
+    expect(shapePhiGroupNestingBody({ memberGroupId: "", level: "1" }, 7)).toBeNull();
+    expect(shapePhiGroupNestingBody({ memberGroupId: "9", level: "1" }, null)).toBeNull();
   });
 });
 
@@ -248,6 +314,92 @@ describe("the Groups Provider", () => {
     expect(admin.rows[0]).toMatchObject({ spaceUsedMegabytes: 3, spaceQuotaMegabytes: null });
     const mine = await provider.query({ resourceKey: "myGroups", query: { page: 1, pageSize: 25 }, signal } as never);
     expect(mine.rows[0]).not.toHaveProperty("spaceUsedMegabytes");
+  });
+
+  it("lists a group's members as one row per membership row, each with its own identity", async () => {
+    const fetch = vi.fn(async (url: string) => {
+      void url;
+      return json({
+        group: { id: 7, manages: true },
+        members: [
+          { userId: 5, membershipFlags: 1, sourceProviderId: "@phis/server/core", sourceConnectionKey: "local", via: null, editable: true },
+          { userId: 5, membershipFlags: 3, sourceProviderId: "@phis/server/core", sourceConnectionKey: "nested", via: { groupId: 9, name: "Customers" }, editable: false },
+        ],
+        total: 2,
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const result = await provider.query({ resourceKey: "groupMembers", query: { page: 1, pageSize: 25, filters: { groupId: 7 } }, signal } as never);
+    expect((result.rows as Record<string, unknown>[]).map((row) => [row.membershipKey, row.manageable, row.viaName])).toEqual([
+      ["7:5:@phis/server/core:local:", true, null],
+      ["7:5:@phis/server/core:nested:9", false, "Customers"],
+    ]);
+    fetch.mockImplementation(async () => json({ group: { manages: true }, members: [{ userId: 5, membershipFlags: 1 }], total: 1 }));
+    await expect(provider.query({ resourceKey: "groupMembers", query: { page: 1, pageSize: 25, filters: { groupId: 7 } }, signal } as never))
+      .rejects.toMatchObject({ code: "invalid-response" });
+  });
+
+  it("writes a membership by the pair at the front of a longer row identity", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return json({});
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    await provider.mutate({ kind: "action", resourceKey: "groupMembers", actionKey: "delete", rowIdentity: "7:5:@phis/shop:local:", query: {}, signal } as never);
+    await provider.mutate({
+      kind: "field", resourceKey: "groupMembers", rowIdentity: "7:5:@phis/server/core:local:", fieldKey: "membershipFlags",
+      originalValue: "1", proposedValue: "3", signal,
+    } as never);
+    expect(fetch.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([
+      ["/api/site/groups?groupId=7&userId=5", "DELETE"],
+      ["/api/site/groups?groupId=7&userId=5", "PUT"],
+    ]);
+  });
+
+  it("lists, adds and removes member groups through Core's nesting route", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      void init;
+      if (url.startsWith("/api/site/groups/nesting?groupId=7") && !init?.method) {
+        return json({ memberGroups: [{
+          groupId: 7, memberGroupId: 9, name: "Customers", key: "customers", providerId: "@phis/server/core",
+          kind: 2, retired: false, level: 1, editable: true,
+        }], memberOf: [] });
+      }
+      return json(init?.method === "DELETE" ? { removed: true } : { edge: {} });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const listed = await provider.query({ resourceKey: "memberGroups", query: { filters: { groupId: 7 } }, signal } as never);
+    expect(listed).toMatchObject({ total: 1, rows: [{ edgeKey: "7:9", name: "Customers", level: "1", editable: true }] });
+    expect(await provider.query({ resourceKey: "memberGroups", query: { filters: {} }, signal } as never)).toEqual({ rows: [], total: 0 });
+
+    await provider.mutate({
+      kind: "action", resourceKey: "memberGroups", actionKey: "nest", query: {}, signal,
+      actionValue: { values: { memberGroupId: "9", level: "3" }, groupId: 7 },
+    } as never);
+    await provider.mutate({ kind: "action", resourceKey: "memberGroups", actionKey: "delete", rowIdentity: "7:9", query: {}, signal } as never);
+    expect(fetch.mock.calls.slice(1).map(([url, init]) => [url, init?.method, init?.body ? JSON.parse(String(init.body)) : null])).toEqual([
+      ["/api/site/groups/nesting", "PUT", { groupId: 7, memberGroupId: 9, level: 3 }],
+      ["/api/site/groups/nesting?groupId=7&memberGroupId=9", "DELETE", null],
+    ]);
+    // Manager never leaves here.
+    await expect(provider.mutate({
+      kind: "action", resourceKey: "memberGroups", actionKey: "nest", query: {}, signal,
+      actionValue: { values: { memberGroupId: "9", level: "15" }, groupId: 7 },
+    } as never)).rejects.toMatchObject({ code: "invalid-action-value" });
+  });
+
+  it("hands a refused nesting to the Controller by Core's code, which the Page words", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "nesting_cycle", message: "That would close a circle." }, 409)));
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const refusal = await provider.mutate({
+      kind: "action", resourceKey: "memberGroups", actionKey: "nest", query: {}, signal,
+      actionValue: { values: { memberGroupId: "9", level: "1" }, groupId: 7 },
+    } as never).catch((error: unknown) => error);
+    expect(readPhiGroupsControllerRefusal(refusal, { failed: "Not saved.", nesting_cycle: "A circle." })).toBe("A circle.");
   });
 
   it("leaves a group as the signed-in account", async () => {

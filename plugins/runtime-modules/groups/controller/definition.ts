@@ -36,6 +36,8 @@ export type PhiGroupsControllerMessages = {
   /** Said after a group was renamed; empty where the Page places no edit Form. */
   renamed: string;
   invitationSent: string;
+  /** Said after a member group was added; empty where the Page places no such Form (owner, 2026-12-13). */
+  nested: string;
   errors: Readonly<Record<string, string>>;
 };
 
@@ -43,7 +45,13 @@ function readMessages(value: unknown): PhiGroupsControllerMessages | null {
   if (!isPhiRecord(value) || !isPhiRecord(value.errors)) return null;
   const errors = Object.fromEntries(Object.entries(value.errors).filter(([, text]) => typeof text === "string")) as Record<string, string>;
   if (typeof value.created !== "string" || typeof value.invitationSent !== "string" || typeof errors.failed !== "string") return null;
-  return { created: value.created, renamed: typeof value.renamed === "string" ? value.renamed : "", invitationSent: value.invitationSent, errors };
+  return {
+    created: value.created,
+    renamed: typeof value.renamed === "string" ? value.renamed : "",
+    invitationSent: value.invitationSent,
+    nested: typeof value.nested === "string" ? value.nested : "",
+    errors,
+  };
 }
 
 /**
@@ -58,7 +66,7 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
   pluginKey: PHI_GROUPS_CONTROLLER_PLUGIN_KEY,
   key: PHI_GROUPS_CONTROLLER_KEY,
   title: "Groups Controller",
-  description: "Carries the selected group to the tables beside it, and creates groups and sends Team invitations.",
+  description: "Carries the selected group to the tables beside it, and creates groups, adds member groups and sends Team invitations.",
   iconFamily: "groups",
   allowedMountScopes: ["page"],
   runtimeSignals: {
@@ -150,6 +158,25 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
         action: "change",
         valueType: "json",
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
+      /*
+       * Adding a member group to the selected group (owner, 2026-12-13): the Form's values, which the
+       * Controller completes with the selection -- and a removed edge from the member-groups Table, after
+       * which the selected group's member list is stale too.
+       */
+      {
+        id: "nestValues",
+        channel: "nestValues",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+      },
+      {
+        id: "tableMutation",
+        channel: "mutation",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableMutation,
       },
     ],
   },

@@ -42,12 +42,16 @@ export const PHI_APP_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(ap
   "layoutEditFooter",
 ]);
 
-/** The dialogs of the Groups administration Page: creating a group, adding a member, inviting into a Team. */
+/**
+ * The dialogs of the Groups administration Page: creating a group, adding a member, inviting into a Team,
+ * renaming a group, adding a member group.
+ */
 export const PHI_GROUPS_PAGE_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(identity, [
   "overlayCreate",
   "overlayMembership",
   "overlayInvite",
   "overlayEdit",
+  "overlayNest",
 ]);
 
 export const PHI_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(identity, [
@@ -59,6 +63,8 @@ export const PHI_GROUPS_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(identi
   "layoutInviteFooter",
   "layoutEdit",
   "layoutEditFooter",
+  "layoutNest",
+  "layoutNestFooter",
 ]);
 
 /**
@@ -80,4 +86,7 @@ export const PHI_GROUPS_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(identi
   "widgetRequestsTable",
   "widgetEditForm",
   "widgetEditCommands",
+  "widgetMemberGroupsTable",
+  "widgetNestForm",
+  "widgetNestCommands",
 ]);
