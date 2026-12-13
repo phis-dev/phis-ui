@@ -9,6 +9,7 @@ import type { PhiControlOption } from "./phi-control-options";
 import { PhiControlOptionContent } from "./phi-control-option-content";
 import { PhiLabeledControl, usePhiControlLabel } from "./phi-labeled-control";
 import { groupPhiSelectOptions } from "./phi-select-control";
+import { usePhiSelectContentWidth } from "./phi-select-content-width";
 
 export type PhiMultiSelectControlProps<TValue extends string | number = string> = {
   /** The DOM id of the input, so a `<label for>` outside the control can name it. */
@@ -74,6 +75,19 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
     }))),
     [options],
   );
+  /*
+   * An empty box would collapse to its arrow. It keeps at least its placeholder's width (and never less
+   * than a compact control, as a single Select), as a floor only: tags widen it up to `maxWidth`, and
+   * a `style.width` (also "100%") or `style.minWidth` of its own takes the place of it. `min(..., 100%)`
+   * keeps the floor inside a narrow container.
+   */
+  const floorWidth = usePhiSelectContentWidth({
+    enabled: style?.width === undefined && style?.minWidth === undefined,
+    options: [],
+    placeholder,
+    size,
+  });
+  const boxStyle = floorWidth ? { minWidth: `min(${floorWidth}, 100%)`, ...style } : style;
   const control = (
     <Select
       id={id}
@@ -111,7 +125,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
       onFocus={onFocus}
       onBlur={onBlur}
       onChange={onChange}
-      style={style}
+      style={boxStyle}
     />
   );
 

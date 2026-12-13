@@ -43,3 +43,23 @@ describe("the Multi Select's accessible name", () => {
     expect(markup).not.toContain("aria-labelledby");
   });
 });
+
+/* An empty Multi Select keeps a floor: its placeholder's width, never below a compact control. */
+describe("the Multi Select's minimum width", () => {
+  const renderStyled = (props: { placeholder?: string; style?: Record<string, unknown> }) => renderToStaticMarkup(
+    createElement(PhiMultiSelectControl<string>, { ...props, value: [], options: OPTIONS, onChange: () => {} }),
+  );
+
+  it("floors at the compact control width, capped by its container", () => {
+    expect(renderStyled({})).toContain("min-width:min(max(calc(6ch + 26px + 1.25em), 144px), 100%)");
+  });
+
+  it("follows a long placeholder", () => {
+    expect(renderStyled({ placeholder: "Choose several categories" })).toMatch(/min-width:min\(max\(calc\(2\d(\.5)?ch/u);
+  });
+
+  it("leaves a width of its own or a minWidth alone", () => {
+    expect(renderStyled({ style: { width: "100%" } })).not.toContain("min-width");
+    expect(renderStyled({ style: { minWidth: 200 } })).toContain("min-width:200px");
+  });
+});

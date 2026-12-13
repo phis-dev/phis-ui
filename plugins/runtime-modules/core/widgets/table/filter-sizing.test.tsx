@@ -74,9 +74,10 @@ describe("a filter's Control", () => {
   it("is as wide as its widest option where no width is configured", () => {
     expect(render({ key: "state", label: "State", type: "select", options }))
       .toContain("width:max(calc(8.5ch + 18px + 1.25em), 144px)");
-    // A multiple select is never fitted to its options (owner, 2026-12-09): it keeps the Control's own width.
-    expect(render({ key: "state", label: "State", type: "select", multiple: true, options }))
-      .not.toContain("ch +");
+    // A multiple select is never fitted to its options (owner, 2026-12-09): it keeps only a floor (its placeholder, at least a compact control).
+    const multiple = render({ key: "state", label: "State", type: "select", multiple: true, options });
+    expect(multiple).toContain("min-width:min(max(calc(6ch + 18px + 1.25em), 144px), 100%)");
+    expect(multiple).not.toContain("8.5ch");
   });
 
   it("takes a configured fixed width instead", () => {
