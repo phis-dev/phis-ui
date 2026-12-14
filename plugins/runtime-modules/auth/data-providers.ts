@@ -41,7 +41,7 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "keyId", title: "Key ID", type: "string" },
           { key: "enabled", title: "Installation enabled", type: "boolean", mutable: true },
           { key: "loginEnabled", title: "Offer on login", type: "boolean", mutable: true },
-          { key: "sortOrder", title: "Order", type: "number" },
+          { key: "sortOrder", title: "Sort order", type: "number" },
           { key: "secretStatus", title: "Secret", type: "string" },
           { key: "validationStatus", title: "Validation", type: "string" },
           { key: "callbackUri", title: "Callback URI", type: "string" },

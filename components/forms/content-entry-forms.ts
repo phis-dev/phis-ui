@@ -237,7 +237,7 @@ const categoryFields = [
   {
     key: "sortOrder",
     fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
-    label: label("categoryOrderLabel", "Order"),
+    label: label("categoryOrderLabel", "Sort order"),
   },
 ] as const;
 

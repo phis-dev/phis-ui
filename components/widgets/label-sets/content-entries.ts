@@ -83,7 +83,7 @@ const PHI_CONTENT_ENTRY_EDITOR_LABEL_SET = definePhiLabelSet({
     categories_title: "Categories",
     categories_column_label: "Name",
     categories_column_slug: "Address",
-    categories_column_order: "Order",
+    categories_column_order: "Sort order",
     categories_column_entries: "Entries",
     categories_empty_title: "No categories yet",
     categories_empty_text: definePhiMessageLabel("Entries are filed under none until the Site has a category."),

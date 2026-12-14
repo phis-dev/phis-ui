@@ -234,7 +234,7 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         { key: "id", title: "ID", type: "number", required: true },
         { key: "label", title: "Name", type: "string", required: true },
         { key: "slug", title: "Address", type: "string", required: true },
-        { key: "sortOrder", title: "Order", type: "number" },
+        { key: "sortOrder", title: "Sort order", type: "number" },
         { key: "entryCount", title: "Entries", type: "number" },
       ],
       // A Site keeps a handful; the whole list is one page.
@@ -298,7 +298,7 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       {
         key: "sort",
         type: "choice",
-        label: "Order",
+        label: "Sort order",
         description: "The order the pictures follow.",
         options: [
           { value: "name_asc", label: "By file name" },

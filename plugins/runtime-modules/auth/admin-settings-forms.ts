@@ -89,7 +89,7 @@ const PASSWORD_METHOD_FORM_DESCRIPTOR: PhiFormDescriptor = {
     {
       key: "sortOrder",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
-      label: label("methodSortOrder", "Order"),
+      label: label("methodSortOrder", "Sort order"),
       initialValue: 0,
       config: { precision: 0 },
     },
@@ -362,7 +362,7 @@ const INSTALLATION_EDIT_FORM_DESCRIPTOR: PhiFormDescriptor = {
     {
       key: "sortOrder",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
-      label: label("installationSortOrder", "Order"),
+      label: label("installationSortOrder", "Sort order"),
       initialValue: 10,
       config: { precision: 0 },
     },

@@ -158,7 +158,7 @@ const PHI_TAXES_SOURCES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
     sources_empty_title: definePhiMessageLabel("No rate sources yet."),
     sources_empty_text: definePhiMessageLabel("Rates come from Add-ons that supply a rate source (for example the EU's TEDB). None is installed yet; the operator installs one and adds it with phis tax sources add."),
     sources_none_reason: definePhiMessageLabel("No Add-on supplies a rate source yet."),
-    column_position: "Order",
+    column_position: "Sort order",
     column_source: "Source",
     column_addon: "Add-on",
     column_countries: "Countries",
