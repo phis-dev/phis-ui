@@ -860,7 +860,8 @@
    * around it -- `min-width: 0` all -- gave it up to the Widgets beside it, down to a pixel.
    */
   .phi-header-nav--phone-button,
-  .phi-slot-child:has(.phi-header-nav--phone-button) {
+  .phi-slot-child:has(.phi-header-nav--phone-button),
+  .phi-layout div:has(.phi-header-nav--phone-button):not(:has(.phi-layout)) {
     min-width: var(--phi-control-height) !important;
   }
 

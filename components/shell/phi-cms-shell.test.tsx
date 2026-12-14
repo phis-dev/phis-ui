@@ -41,3 +41,12 @@ describe("the phone Search Box row", () => {
     expect(rule).toContain("flex-direction: row");
   });
 });
+
+describe("the phone menu button's slot", () => {
+  it("hugs the button in every frame around it, not only the slot child", async () => {
+    const css = await readFile(path.join(__dirname, "../../styles/shell.css"), "utf8");
+    expect(css).toMatch(
+      /\.phi-layout div:has\(\.phi-header-nav--phone-button\):not\(:has\(\.phi-layout\)\)\s*\{\s*min-width: var\(--phi-control-height\) !important;/u,
+    );
+  });
+});
