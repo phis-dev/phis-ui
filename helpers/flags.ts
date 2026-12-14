@@ -23,3 +23,13 @@ export function readPhiFlags(value: unknown): number {
   }
   return value;
 }
+
+/** The config with the bit set or cleared in its `flags`; everything else in the config is kept. */
+export function withPhiConfigFlag<Config extends Record<string, unknown>>(
+  config: Config | null | undefined,
+  flag: number,
+  on: boolean,
+): Config & { flags: number } {
+  const flags = readPhiFlags(config?.flags);
+  return { ...(config ?? {}), flags: on ? flags | flag : flags & ~flag } as Config & { flags: number };
+}

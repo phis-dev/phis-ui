@@ -29,7 +29,7 @@ import type { PhiInspectorRegionVisibilityLabels } from "../../../../components/
 import { PHI_INSPECTOR_WIDGET_DEFAULT_LABELS } from "../../../../components/widgets/label-types/inspector";
 import { PhiRegionVisibilityFields } from "./region-visibility-fields";
 import { renderPhiInspectorConfigField } from "./inspector-config-field";
-import { hasPhiFlag, readPhiFlags } from "../../../../helpers/flags";
+import { hasPhiConfigFlag, hasPhiFlag, readPhiFlags, withPhiConfigFlag } from "../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
 import { phiCmsRegionHasCollapseBar } from "../../../../helpers/region-collapse-bar-brand";
 import type { PhiCmsRegionKey } from "../../../../types/cms-presets";
@@ -156,6 +156,19 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
                           next.offsetBottom = patch.offsetBottom;
                         }
                         updateDraft({ regionConfig: next });
+                      },
+                    }) : null}
+                    {/* SHELL.md "Brand in the Sider's collapse bar": a Sider folds to a bar only when it is Collapsible. */}
+                    {selectedRegionKey === "sider_left" || selectedRegionKey === "sider_right" ? renderPhiInspectorConfigField({
+                      field: { key: "collapsible", type: "boolean", label: visibilityLabels.siderCollapsible },
+                      value: hasPhiConfigFlag(effectiveDraft.regionConfig, PhiCmsFlags.Collapsible),
+                      defaultValue: false,
+                      config: effectiveDraft.regionConfig ?? {},
+                      disabled: isPreviewMode || !onDraftChange,
+                      onChange: (patch) => {
+                        updateDraft({
+                          regionConfig: withPhiConfigFlag(effectiveDraft.regionConfig, PhiCmsFlags.Collapsible, patch.collapsible === true),
+                        });
                       },
                     }) : null}
                     {/* SHELL.md "Brand in the Sider's collapse bar": only a Collapsible Sider has a bar. */}

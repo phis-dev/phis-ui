@@ -73,6 +73,8 @@ export type PhiInspectorRegionVisibilityLabels = {
   heroOverlap: string;
   /** `sider_left` opens as a drawer on a phone: on unless `PhiCmsFlags.MobileColumn` is set. */
   siderMobileDrawer: string;
+  /** A Sider folds to a collapse bar (`PhiCmsFlags.Collapsible`). */
+  siderCollapsible: string;
   /** A Sider's collapse bar shows the Site's Brand at its start (`PhiCmsRegionConfig.collapseBarBrand`). */
   siderBrand: string;
   siderBrandDescription: string;
@@ -156,6 +158,7 @@ export const PHI_INSPECTOR_WIDGET_DEFAULT_LABELS: PhiInspectorWidgetLabels = {
     pageOwned: "This Region belongs to its Page and stands on that Page alone.",
     heroOverlap: "Reaches into the Hero",
     siderMobileDrawer: "On a phone, opens from the menu button",
+    siderCollapsible: "Collapsible",
     siderBrand: "Brand",
     siderBrandDescription: "Site brand beside the collapse button; hidden while collapsed",
     siderBrandNone: "Nothing",
