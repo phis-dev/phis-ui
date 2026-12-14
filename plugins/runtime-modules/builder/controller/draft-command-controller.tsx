@@ -226,31 +226,26 @@ export function usePhiBuilderDraftCommandController({
   }
 
   /**
-   * Publish and reset also have to see Module drafts this client never touched -- a draft saved in
-   * an earlier session leaves nothing in the local dirty list or allocations after a reload. When
-   * the local answer is empty, ask the server which Areas hold an open Module draft; a save never
-   * needs this, because "nothing edited" genuinely means nothing to save.
+   * Publishing the Module selection publishes it for every Area that holds a change: the ones edited in
+   * this client and every Area with an open Module draft on the server -- a draft saved earlier, from
+   * another Area's page or in another session, is part of the selection too (owner, 2026-12-14). Every
+   * Area the Builder edits is asked, not only the ones this client loaded; asked side by side, and a
+   * failed read is the command's failure: taking it for "no draft" told the author there was nothing to
+   * publish while a draft stood. A save never needs this: "nothing edited" means nothing to save.
    */
   async function resolveModulesCommandAreasWithServer(): Promise<PhiDeveloperBuilderArea[]> {
-    const local = resolveModulesCommandAreas();
-    if (local.length > 0) {
-      return local;
-    }
-    /*
-     * Asked side by side, and a failed read is the command's failure: taking it for "no draft" told the
-     * author there was nothing to publish while a draft stood.
-     */
-    /*
-     * Every Area the Builder edits, not the Areas whose preset sources this client happened to load:
-     * those are the ones opened in this session, so a draft saved for App or Intra from the Modules page
-     * was never asked about and "nothing to publish" came back while it stood.
-     */
+    const areas = new Set<PhiDeveloperBuilderArea>(resolveModulesCommandAreas());
     const asked = await Promise.all(
       PHI_BUILDER_AREA_KEYS.map((area) => getPhiDeveloperBuilderModulesDraftAllocation({
         area: area as PhiDeveloperBuilderArea,
       }).then((allocation) => allocation ? area as PhiDeveloperBuilderArea : null)),
     );
-    return asked.filter((area): area is PhiDeveloperBuilderArea => area !== null);
+    for (const area of asked) {
+      if (area !== null) {
+        areas.add(area);
+      }
+    }
+    return [...areas];
   }
 
   async function runSaveCommand(
