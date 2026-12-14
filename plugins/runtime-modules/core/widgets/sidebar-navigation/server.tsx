@@ -1,5 +1,4 @@
 import type { PhiSidebarNavigationWidgetClientProps } from "./client";
-import type { PhiBrandWidgetHome } from "../brand/client";
 import type { PhiBlockRuntime } from "../../../../../types";
 import { resolvePhiNavigationItems } from "../../../../../components/widgets/server/navigation-request";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
@@ -13,14 +12,11 @@ export type PhiSidebarNavigationWidgetProps = Pick<
 > & {
   runtime: Pick<PhiBlockRuntime, "site" | "locale" | "area" | "viewer" | "request">;
   navKey?: string;
-  /** Where the Brand leads and what its Logo is called, resolved by the plugin when `config.brand` shows one. */
-  brandHome?: PhiBrandWidgetHome;
-  logoAlt?: string;
 };
 
 /** The Widget and its preview differ in nothing but the Client type the host mounts. */
 async function renderSidebarNavigation(
-  { runtime, navKey, config, menuTheme, brandHome, logoAlt }: PhiSidebarNavigationWidgetProps,
+  { runtime, navKey, config, menuTheme }: PhiSidebarNavigationWidgetProps,
   type: typeof PhiCmsWidgetType.SidebarNavigation | typeof PhiRuntimeRenderClientType.SidebarNavigationPreview,
 ) {
   const resolvedItems = await resolvePhiNavigationItems(runtime, navKey?.trim() || `${runtime.area}:sidebar`);
@@ -40,8 +36,6 @@ async function renderSidebarNavigation(
         config,
         items: resolvedItems,
         menuTheme,
-        ...(brandHome === undefined ? {} : { brandHome }),
-        ...(logoAlt === undefined ? {} : { logoAlt }),
         ...(navigationLabel === undefined ? {} : { navigationLabel }),
       }}
     />

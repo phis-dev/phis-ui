@@ -70,6 +70,12 @@ export type PhiCmsRegionConfig = Record<string, unknown> & PhiCmsContainerChrome
   /** How `header_top` comes into view (`helpers/region-page-scope.ts`); every other Region ignores it. */
   reveal?: PhiCmsRegionReveal;
   /**
+   * What a Sider's collapse bar shows of the Site's Brand at its start, the collapse button at its end
+   * (`PHI_CMS_REGION_COLLAPSE_BAR_BRANDS`). Read on `sider_left` and `sider_right`, and only where the
+   * Sider is `Collapsible`, which is what has a bar. Absent reads as `none`.
+   */
+  collapseBarBrand?: PhiCmsRegionCollapseBarBrand;
+  /**
    * How far the Page's `content` reaches up into its Hero, the Hero's picture running on under it (SHELL.md
    * "Content reaching into the Hero"). Read on `content` alone, and only where the Page has a Hero.
    */
@@ -120,6 +126,13 @@ export type PhiCmsResolvedRegionPageScope =
  */
 export const PHI_CMS_REGION_REVEAL_MODES = ["always", "hover", "scroll-up"] as const;
 export type PhiCmsRegionReveal = (typeof PHI_CMS_REGION_REVEAL_MODES)[number];
+
+/**
+ * What a Sider's collapse bar shows of the Site's Brand: the names are the Brand Widget's own modes, the
+ * Logo, the Wordmark, or both set together; `none` shows nothing.
+ */
+export const PHI_CMS_REGION_COLLAPSE_BAR_BRANDS = ["none", "logo", "wordmark", "lockup"] as const;
+export type PhiCmsRegionCollapseBarBrand = (typeof PHI_CMS_REGION_COLLAPSE_BAR_BRANDS)[number];
 
 export type PhiCmsLayoutConfig = PhiCmsLayerConfig & {
   gap?: number | string;

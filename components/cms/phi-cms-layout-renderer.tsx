@@ -32,6 +32,7 @@ import {
 } from "../../plugins/runtime/slot-size-policy";
 import { PhiSlotChildFrame } from "../../plugins/runtime/phi-slot-child-frame";
 import { PhiCmsRegionContainer } from "../regions/phi-cms-region-container";
+import { resolvePhiCmsSiderCollapseBarBrands } from "../regions/collapse-bar-brand";
 import { phiCmsRegionRootLayoutPaintsGround } from "../regions/phi-cms-region-shell";
 import { PhiCmsRenderErrorBoundary } from "./phi-cms-render-error-boundary";
 import { PhiCmsRenderDiagnostic } from "./phi-cms-render-diagnostic";
@@ -1265,8 +1266,27 @@ export async function PhiCmsLayoutRenderer({
     runtime,
   );
 
+  const collapseBarBrands = await resolvePhiCmsSiderCollapseBarBrands(
+    renderableRegions.map(({ region }) => ({
+      regionKey: resolvePhiCmsRegionKey(region.regionType) ?? "content",
+      config: region.config,
+    })),
+    runtime,
+    links,
+  );
+
   const renderedRegions = renderableRegions.map(({ region, root }) => {
     const regionKey = resolvePhiCmsRegionKey(region.regionType) ?? "content";
+    // A Sider whose stored Brand cannot be read is said in its place, as a Widget that cannot be is.
+    const collapseBarBrandFailure = collapseBarBrands.failures[regionKey];
+    if (collapseBarBrandFailure !== undefined) {
+      return renderCmsDiagnostic({
+        code: resolvePhiRenderFailureCode(collapseBarBrandFailure),
+        kind: "layout",
+        type: regionKey,
+        detail: collapseBarBrandFailure instanceof Error ? collapseBarBrandFailure.message : String(collapseBarBrandFailure),
+      }, root ? readPhiRuntimeTreeRenderMode(root.config) : "live", collapseBarBrandFailure);
+    }
     const signalScope: Extract<PhiSignalScope, "area" | "page"> =
       isPhiCmsPageOwnedRegion(regionKey) ? "page" : "area";
     const signalRuntime: PhiRenderableBlockRuntime = {
@@ -1321,6 +1341,7 @@ export async function PhiCmsLayoutRenderer({
         )}
         shellTheme={runtime.site.theme?.shell}
         previewMode={root?.config.renderMode === "preview"}
+        collapseBarBrand={collapseBarBrands.brands[regionKey]}
         rootPaintsGround={phiCmsRegionRootLayoutPaintsGround(root?.config)}
         rootQueriesRoom={root != null && resolvePhiSlotChildSizingForConfig(
           "layout",

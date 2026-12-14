@@ -20,6 +20,7 @@ import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-clien
 import { resolvePhiBackgroundMotion } from "../widgets/config/background";
 import { readPhiCmsRegionReveal } from "../../helpers/region-page-scope";
 import type { PhiCmsResolvedRegionPageScope } from "../../types/cms-presets";
+import type { PhiSiderCollapseBarBrandData } from "./clients/sider-collapse-bar-brand";
 
 type PhiRuntimeShellTheme = NonNullable<NonNullable<PhiBlockRuntime["site"]["theme"]>["shell"]>;
 
@@ -38,6 +39,8 @@ export type PhiCmsRegionContainerProps = {
   signalParticipant?: boolean;
   /** The Pages this Region stands on, resolved for this render; null where it stands on every Page. */
   pageScope?: PhiCmsResolvedRegionPageScope | null;
+  /** The Brand a Sider's collapse bar shows, resolved for this render (`resolvePhiCmsSiderCollapseBarBrands`). */
+  collapseBarBrand?: PhiSiderCollapseBarBrandData;
   /** Whether the Region's top Layout paints a ground of its own (`phiCmsRegionRootLayoutPaintsGround`). */
   rootPaintsGround?: boolean;
   /** Whether the Region's top Layout names a value per profile (`phiBlockGeometryQueriesRoom`). */
@@ -57,6 +60,7 @@ export function PhiCmsRegionContainer({
   runtime,
   signalParticipant = false,
   pageScope = null,
+  collapseBarBrand,
   rootPaintsGround = false,
   rootQueriesRoom = false,
 }: PhiCmsRegionContainerProps) {
@@ -117,6 +121,7 @@ export function PhiCmsRegionContainer({
         style,
         regionType,
         previewMode,
+        collapseBarBrand,
         rootPaintsGround,
         rootQueriesRoom,
         runtime: {

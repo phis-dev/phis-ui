@@ -18,6 +18,7 @@ import { usePhiSiteBrand } from "../../../../../components/root/phi-root-live-th
 import { resolvePhiWidgetFontFamily } from "../../../../../components/widgets/helpers/font-family";
 import { resolvePhiWidgetFontSize } from "../../../../../components/widgets/helpers/font-size";
 import type { PhiWidgetFontFamilyKey, PhiWidgetFontSizeKey } from "../../../../../types/site-theme";
+import type { PhiBrandWidgetHome } from "../../../../../helpers/brand-widget-home";
 import { PhiLink } from "../../../../../components/navigation/phi-link";
 
 export type PhiBrandWidgetConfig = {
@@ -47,12 +48,7 @@ export type PhiBrandWidgetClientProps = PhiClientBlockBaseProps<
   logoAlt?: string;
 };
 
-/** A ready address, and whether it leaves the Site -- the shape `resolvePhiLinkHref` answers. */
-export type PhiBrandWidgetHome = {
-  href: string;
-  newTab: boolean;
-  external: boolean;
-};
+export type { PhiBrandWidgetHome };
 
 /**
  * The Brand in the Site frame: what `PhiBrandControl` shows, and where clicking it leads.

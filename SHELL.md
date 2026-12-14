@@ -535,12 +535,17 @@ as the button's name. The Header Navigation's button keeps its width wherever it
 - **Siders.** A Sider's `<aside>` is named ("Sidebar", "Secondary sidebar"), translated once per Layout
   render where a Sider is drawn (`PhiCmsRegionShellInput.landmarkLabel`); two unnamed complementary
   landmarks cannot be told apart.
-- **Brand in the Sider's top row.** The Sidebar Navigation Widget's `brand` (`none` by default, or `logo`,
-  `wordmark`, `lockup`, the Brand Widget's modes) draws the Site's Brand at the start of the Sider's
-  collapse bar, the collapse button at its end, linked like the Brand Widget. The Widget portals into the
-  bar's start (`PhiSiderContext.collapseBarStart`); a Sider that does not fold has no bar, so the Brand is a
-  row of the Widget's own. A collapsed Sider unmounts it (nothing stays focusable); in the phone drawer the
-  bar stays for it, without the button.
+- **Brand in the Sider's collapse bar.** A Sider's own setting, `config.collapseBarBrand` on `sider_left`
+  and `sider_right` (`none` by default, or `logo`, `wordmark`, `lockup`, the Brand Widget's modes), draws the
+  Site's Brand at the start of the collapse bar, the collapse button at its end, linked like the Brand
+  Widget. It is a text beside the flags and not a flag bit, being a choice; a value that is none of the
+  names is an error (`readPhiCmsRegionCollapseBarBrand`), said in the Region's place. Only a `Collapsible`
+  Sider has a bar, so the setting does nothing without it. The Layout renderer resolves it once per render
+  where a Sider states one -- the Brand's link target is already in the render's batch of link targets, and
+  the Logo's description is one translation (`resolvePhiCmsSiderCollapseBarBrands`) -- and the Region
+  container draws it in the bar itself (`PhiSiderCollapseBarBrand`, no portal). A collapsed Sider does not
+  mount it (nothing stays focusable); in the phone drawer the bar stays for it, without the button. On the
+  Builder's canvas it is drawn and leads nowhere. The Region Inspector offers it under Geometry on a Sider.
 - **Site navigation.** The Sidebar Navigation Widget's menu stands in a `<nav>` named "Site navigation",
   translated by its server half; the Builder's preview of it stands in none.
 

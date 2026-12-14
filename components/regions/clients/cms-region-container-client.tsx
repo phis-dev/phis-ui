@@ -42,6 +42,7 @@ import { usePhiPathname } from "../../runtime/use-phi-pathname";
 import { stripLocaleAndAreaFromPathname } from "../../../helpers/locale";
 import { phiCmsRegionPageScopeIncludes, readPhiCmsRegionReveal } from "../../../helpers/region-page-scope";
 import type { PhiCmsResolvedRegionPageScope } from "../../../types/cms-presets";
+import { PhiSiderCollapseBarBrand, type PhiSiderCollapseBarBrandData } from "./sider-collapse-bar-brand";
 import { usePhiRegionRevealed, usePhiShellHeaderTopRoom } from "./use-phi-region-reveal";
 
 type PhiCmsRegionContainerClientProps = {
@@ -64,6 +65,8 @@ type PhiCmsRegionContainerClientProps = {
   pageScope?: PhiCmsResolvedRegionPageScope | null;
   /** The Site's locales, handed over only where the Region has a Page scope to ask. */
   availableLocales?: string[];
+  /** The Brand the collapse bar shows at its start, resolved by the Server; absent where the Region states none. */
+  collapseBarBrand?: PhiSiderCollapseBarBrandData;
   /** Whether the Region's top Layout paints a ground of its own (`phiCmsRegionRootLayoutPaintsGround`). */
   rootPaintsGround?: boolean;
   /** Whether the Region's top Layout names a value per profile (`phiBlockGeometryQueriesRoom`). */
@@ -90,6 +93,7 @@ export function PhiCmsRegionContainerClient({
   routeScope,
   pageScope: resolvedPageScope = null,
   availableLocales,
+  collapseBarBrand,
   rootPaintsGround = false,
   rootQueriesRoom = false,
 }: PhiCmsRegionContainerClientProps) {
@@ -160,7 +164,6 @@ export function PhiCmsRegionContainerClient({
     surface: blockRuntime.state.surface ?? null,
   };
   const [collapsed, setCollapsed] = useState(false);
-  const [collapseBarStart, setCollapseBarStart] = useState<HTMLElement | null>(null);
   usePhiShellHeaderTopRoom({
     active: regionKey === "header_top" && (pageScope != null || reveal !== "always"),
     present: inScope && resolvedVisibility !== "hidden",
@@ -298,9 +301,7 @@ export function PhiCmsRegionContainerClient({
       }}
     >
       {backgroundMotionLayer}
-      <PhiSiderContextProvider
-        value={{ collapsed: isCollapsed, collapsedWidth, collapseBarStart: collapsible ? collapseBarStart : undefined }}
-      >
+      <PhiSiderContextProvider value={{ collapsed: isCollapsed, collapsedWidth }}>
         <div
           style={{
             position: "relative",
@@ -329,11 +330,12 @@ export function PhiCmsRegionContainerClient({
               }}
             >
               {/*
-                * Where a Widget in this Sider puts something at the bar's start (the Sidebar Navigation's
-                * Brand). `display: contents` keeps it out of the bar's layout: empty, the bar is what it
-                * was; filled, its children are the bar's own flex items.
+                * The Brand at the bar's start, the button at its end. A collapsed Sider does not mount it:
+                * nothing of it stays focusable, and it takes no room while the width runs.
                 */}
-              <span ref={setCollapseBarStart} style={{ display: "contents" }} />
+              {collapseBarBrand && !collapsed ? (
+                <PhiSiderCollapseBarBrand brand={collapseBarBrand} interactive={!previewMode} />
+              ) : null}
               <PhiButtonControl
                 className="phi-sider-collapse-button"
                 type="text"

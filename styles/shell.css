@@ -776,9 +776,8 @@
   }
 
   /*
-   * A drawer does not fold, so the bar and its button are gone -- unless a Widget has put something at
-   * the bar's start (the Sidebar Navigation's Brand): then the bar stays as that Widget's row, without
-   * the button.
+   * A drawer does not fold, so the bar and its button are gone -- unless the Sider shows its Brand at the
+   * bar's start (`collapseBarBrand`): then the bar stays as the Brand's row, without the button.
    */
   [data-phi-sider-mobile="drawer"] .phi-sider-collapse-bar:not(:has(.phi-sider-collapse-bar-start)) {
     display: none !important;
@@ -975,6 +974,15 @@
   padding-inline: var(--phi-padding, 16px);
   background: var(--phi-color-bg-container);
   animation: phi-search-box-row 160ms ease-out;
+}
+
+/*
+ * The Shell lays every direct child of a Region out as a column (`.phi-shell-region > *`, above), and the row is one:
+ * it is portalled straight into the band. Without this the field and the close mark stack instead of sharing a line.
+ */
+.phi-shell-region > .phi-search-box__row {
+  flex-direction: row;
+  flex: 0 0 auto;
 }
 
 @keyframes phi-search-box-row {

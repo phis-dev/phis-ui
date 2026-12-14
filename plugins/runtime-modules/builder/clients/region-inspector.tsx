@@ -31,6 +31,8 @@ import { PhiRegionVisibilityFields } from "./region-visibility-fields";
 import { renderPhiInspectorConfigField } from "./inspector-config-field";
 import { hasPhiFlag, readPhiFlags } from "../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
+import { phiCmsRegionHasCollapseBar } from "../../../../helpers/region-collapse-bar-brand";
+import type { PhiCmsRegionKey } from "../../../../types/cms-presets";
 const PHI_GAP_SM = "var(--phi-padding-sm)";
 
 const REGION_PADDING_KEYS = [
@@ -152,6 +154,35 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
                           delete next.offsetBottom;
                         } else {
                           next.offsetBottom = patch.offsetBottom;
+                        }
+                        updateDraft({ regionConfig: next });
+                      },
+                    }) : null}
+                    {/* SHELL.md "Brand in the Sider's collapse bar": only a Collapsible Sider has a bar. */}
+                    {phiCmsRegionHasCollapseBar(selectedRegionKey as PhiCmsRegionKey, effectiveDraft.regionConfig) ? renderPhiInspectorConfigField({
+                      field: {
+                        key: "collapseBarBrand",
+                        type: "choice",
+                        label: visibilityLabels.siderBrand,
+                        description: visibilityLabels.siderBrandDescription,
+                        options: [
+                          { value: "none", label: visibilityLabels.siderBrandNone },
+                          { value: "logo", label: visibilityLabels.siderBrandLogo },
+                          { value: "wordmark", label: visibilityLabels.siderBrandWordmark },
+                          { value: "lockup", label: visibilityLabels.siderBrandLockup },
+                        ],
+                      },
+                      value: effectiveDraft.regionConfig?.collapseBarBrand ?? "none",
+                      defaultValue: "none",
+                      config: effectiveDraft.regionConfig ?? {},
+                      disabled: isPreviewMode || !onDraftChange,
+                      onChange: (patch) => {
+                        const next = { ...(effectiveDraft.regionConfig ?? {}) };
+                        // Absent is `none`: a Sider that shows nothing stores nothing.
+                        if (patch.collapseBarBrand == null || patch.collapseBarBrand === "none") {
+                          delete next.collapseBarBrand;
+                        } else {
+                          next.collapseBarBrand = patch.collapseBarBrand;
                         }
                         updateDraft({ regionConfig: next });
                       },
