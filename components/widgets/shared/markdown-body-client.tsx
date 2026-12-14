@@ -27,8 +27,10 @@ import type { PhiTableWidgetLabels } from "../label-types/table";
 import type { PhiRenderableBlockRenderMode } from "../../../types/renderable-block";
 import {
   PHI_MARKDOWN_FOLD_LEVEL,
+  resolvePhiMarkdownHeadingShift,
   splitPhiMarkdownSegments,
   type PhiMarkdownFoldSections,
+  type PhiMarkdownHeadingSize,
   type PhiMarkdownSection,
 } from "./markdown-sections";
 import type { PhiImagePresentation } from "../../media/image-presentation";
@@ -156,6 +158,8 @@ export type PhiMarkdownWidgetClientProps = PhiClientBlockBaseProps<
     list?: PhiBulletListStyle;
     /** Whether the text's `##` sections fold (`markdown-sections.ts`); absent, `none`. */
     foldSections?: PhiMarkdownFoldSections;
+    /** How much smaller the headings look (`markdown-sections.ts`); absent, `normal`. */
+    headingSize?: PhiMarkdownHeadingSize;
   }
 >;
 
@@ -256,13 +260,14 @@ function renderInlineNodes(inlines: PhiMarkdownInline[]): ReactNode[] {
  * The page's `h1` is the page frame's (CMS.md, "The page's heading"), so a text's headings stand under it:
  * `#` is an `h2` drawn at step 1, the size a top heading has always had, down to `#####` as an `h6` at step
  * 5. A text under a title of its own moves both by its `offset` -- an entry's `#` is an `h2` at step 2 under
- * its detail Page's title -- the element never past `h6`, the step never past 5.
+ * its detail Page's title -- the element never past `h6`, the step never past 5. The Widget's
+ * `headingSize` (`shift`) moves the step alone, further down, and never the element.
  */
-function resolveMarkdownHeading(block: Extract<PhiMarkdownBlock, { kind: "heading" }>) {
+function resolveMarkdownHeading(block: Extract<PhiMarkdownBlock, { kind: "heading" }>, shift = 0) {
   const offset = block.offset ?? 0;
   return {
     level: Math.min(block.level + Math.max(offset, 1), 6) as 2 | 3 | 4 | 5 | 6,
-    size: Math.min(block.level + offset, 5) as 1 | 2 | 3 | 4 | 5,
+    size: Math.min(block.level + offset + shift, 5) as 1 | 2 | 3 | 4 | 5,
   };
 }
 
@@ -273,6 +278,7 @@ function renderBlocks(
   headingStyle: CSSProperties,
   lists: PhiMarkdownListContext,
   atStart = false,
+  headingShift = 0,
 ): ReactNode[] {
   return blocks.map((block, index) => {
     const key = `${block.kind}-${index}`;
@@ -287,7 +293,7 @@ function renderBlocks(
     switch (block.kind) {
       case "heading":
         return (
-          <PhiTypographyControl presentation="title" key={key} id={block.id} {...resolveMarkdownHeading(block)} style={headingBlockStyle}>
+          <PhiTypographyControl presentation="title" key={key} id={block.id} {...resolveMarkdownHeading(block, headingShift)} style={headingBlockStyle}>
             {renderInlineNodes(block.inlines)}
           </PhiTypographyControl>
         );
@@ -310,7 +316,7 @@ function renderBlocks(
             }}
           >
             <div style={{ display: "grid", gap: 0 }}>
-              {renderBlocks(block.children, token, paragraphStyle, headingStyle, lists, true)}
+              {renderBlocks(block.children, token, paragraphStyle, headingStyle, lists, true, headingShift)}
             </div>
           </blockquote>
         );
@@ -348,6 +354,8 @@ function renderBlocks(
                     { ...paragraphStyle, marginBlockStart: 0, marginBlockEnd: 0 },
                     headingStyle,
                     { ...lists, depth: lists.depth + 1 },
+                    false,
+                    headingShift,
                   )}
                 </div>
               ),
@@ -472,6 +480,7 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
   };
 
   const lists = { style: resolvePhiBulletListStyle(config?.list), depth: 1 };
+  const headingShift = resolvePhiMarkdownHeadingShift(config?.headingSize);
 
   return (
     /*
@@ -506,16 +515,17 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
       {config?.foldSections && config.foldSections !== "none"
         ? splitPhiMarkdownSegments(blocks, PHI_MARKDOWN_FOLD_LEVEL).map((segment, index) =>
           segment.kind === "text"
-            ? <Fragment key={`text-${index}`}>{renderBlocks(segment.blocks, token, paragraphBlockStyle, headingBlockStyle, lists, index === 0)}</Fragment>
+            ? <Fragment key={`text-${index}`}>{renderBlocks(segment.blocks, token, paragraphBlockStyle, headingBlockStyle, lists, index === 0, headingShift)}</Fragment>
             : (
               <PhiMarkdownFoldedSections
                 key={`sections-${index}`}
                 sections={segment.sections}
                 accordion={config.foldSections === "accordion"}
-                renderBody={(sectionBlocks) => renderBlocks(sectionBlocks, token, paragraphBlockStyle, headingBlockStyle, lists, true)}
+                headingShift={headingShift}
+                renderBody={(sectionBlocks) => renderBlocks(sectionBlocks, token, paragraphBlockStyle, headingBlockStyle, lists, true, headingShift)}
               />
             ))
-        : renderBlocks(blocks, token, paragraphBlockStyle, headingBlockStyle, lists, true)}
+        : renderBlocks(blocks, token, paragraphBlockStyle, headingBlockStyle, lists, true, headingShift)}
     </div>
   );
 }
@@ -531,10 +541,12 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
 function PhiMarkdownFoldedSections({
   sections,
   accordion,
+  headingShift,
   renderBody,
 }: {
   sections: readonly PhiMarkdownSection[];
   accordion: boolean;
+  headingShift: number;
   renderBody: (blocks: PhiMarkdownBlock[]) => ReactNode;
 }) {
   const [openKeys, setOpenKeys] = useState<string[]>([]);
@@ -561,7 +573,7 @@ function PhiMarkdownFoldedSections({
         sections={sections.map((section) => ({
           key: section.heading.id,
           label: (
-            <PhiTypographyControl presentation="title" id={section.heading.id} {...resolveMarkdownHeading(section.heading)} style={{ margin: 0 }}>
+            <PhiTypographyControl presentation="title" id={section.heading.id} {...resolveMarkdownHeading(section.heading, headingShift)} style={{ margin: 0 }}>
               {renderInlineNodes(section.heading.inlines)}
             </PhiTypographyControl>
           ),

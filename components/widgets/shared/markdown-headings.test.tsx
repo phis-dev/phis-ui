@@ -28,8 +28,17 @@ const heading = (level: 1 | 2 | 3 | 4 | 5, text: string, offset?: number): PhiMa
   ...(offset ? { offset } : {}),
 });
 
-function draw(blocks: PhiMarkdownBlock[], foldSections?: "independent") {
-  return renderToStaticMarkup(<PhiMarkdownWidgetClient labels={{}} config={{ blocks, ...(foldSections ? { foldSections } : {}) }} />);
+function draw(
+  blocks: PhiMarkdownBlock[],
+  foldSections?: "independent" | "accordion",
+  headingSize?: "normal" | "smaller" | "small",
+) {
+  return renderToStaticMarkup(
+    <PhiMarkdownWidgetClient
+      labels={{}}
+      config={{ blocks, ...(foldSections ? { foldSections } : {}), ...(headingSize ? { headingSize } : {}) }}
+    />,
+  );
 }
 
 const opening = (html: string, id: string) => html.match(new RegExp(`<(h\\d)[^>]*id="${id}"[^>]*>`, "u"));
@@ -62,5 +71,49 @@ describe("Markdown headings under the page's h1", () => {
     expect(opening(html, "where")?.[1]).toBe("h3");
     expect(opening(html, "where")?.[0]).toContain("phi-typography--heading-2");
     expect(opening(html, "questions")?.[1]).toBe("h2");
+  });
+
+  describe("headingSize", () => {
+    const all = [heading(1, "One"), heading(2, "Two"), heading(3, "Three"), heading(5, "Five")];
+
+    it("moves only the step, one smaller, the element and the cap at 5 kept", () => {
+      const html = draw(all, undefined, "smaller");
+      expect(opening(html, "one")?.[1]).toBe("h2");
+      expect(opening(html, "one")?.[0]).toContain("phi-typography--heading-2");
+      expect(opening(html, "three")?.[1]).toBe("h4");
+      expect(opening(html, "three")?.[0]).toContain("phi-typography--heading-4");
+      expect(opening(html, "five")?.[1]).toBe("h6");
+      expect(opening(html, "five")?.[0]).toContain("phi-typography--heading-5");
+    });
+
+    it("moves two steps with small, capped at 5", () => {
+      const html = draw(all, undefined, "small");
+      expect(opening(html, "one")?.[0]).toContain("phi-typography--heading-3");
+      expect(opening(html, "three")?.[0]).toContain("phi-typography--heading-5");
+      expect(opening(html, "three")?.[1]).toBe("h4");
+    });
+
+    it("changes nothing for normal or none", () => {
+      expect(draw(all, undefined, "normal")).toBe(draw(all));
+    });
+
+    it("adds to an entry's offset, still capped at 5", () => {
+      const html = draw([heading(1, "Listed", 2), heading(3, "Deep", 2)], undefined, "smaller");
+      expect(opening(html, "listed")?.[1]).toBe("h3");
+      expect(opening(html, "listed")?.[0]).toContain("phi-typography--heading-4");
+      expect(opening(html, "deep")?.[1]).toBe("h5");
+      expect(opening(html, "deep")?.[0]).toContain("phi-typography--heading-5");
+    });
+
+    it("shifts folded questions and keeps folding at ##", () => {
+      const blocks = [heading(1, "Questions"), heading(2, "Where"), { kind: "paragraph", inlines: [{ kind: "text", text: "Here." }] } as PhiMarkdownBlock];
+      for (const fold of ["independent", "accordion"] as const) {
+        const html = draw(blocks, fold, "smaller");
+        expect(html).toContain("phi-markdown-folds");
+        expect(opening(html, "where")?.[1]).toBe("h3");
+        expect(opening(html, "where")?.[0]).toContain("phi-typography--heading-3");
+        expect(opening(html, "questions")?.[0]).toContain("phi-typography--heading-2");
+      }
+    });
   });
 });

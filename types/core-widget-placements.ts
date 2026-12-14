@@ -3,7 +3,7 @@ import type {
   PhiMarkdownImageAspectRatio,
   PhiMarkdownImageFloatWidth,
 } from "../components/widgets/shared/markdown-image-vocabulary";
-import type { PhiMarkdownFoldSections } from "../components/widgets/shared/markdown-sections";
+import type { PhiMarkdownFoldSections, PhiMarkdownHeadingSize } from "../components/widgets/shared/markdown-sections";
 import type { PhiLetterSpacingStep, PhiTextTransform } from "../components/widgets/config/text-case-vocabulary";
 import type { PhiRenderableBlockBase } from "./renderable-block";
 import type { PhiTextSource } from "../helpers/text-source";
@@ -114,6 +114,8 @@ export type PhiMarkdownWidgetPlacement = PhiWidgetPlacementBase & {
   imageAspectRatio?: PhiMarkdownImageAspectRatio;
   foldSections?: PhiMarkdownFoldSections;
   faqStructuredData?: boolean;
+  /** How large the headings look: one or two steps under the scale's own; the outline stays. Absent, `normal`. */
+  headingSize?: PhiMarkdownHeadingSize;
   textBlockSpacingBefore?: PhiSpacingScaleKey;
   textBlockSpacingAfter?: PhiSpacingScaleKey;
   headingBlockSpacingBefore?: PhiSpacingScaleKey;

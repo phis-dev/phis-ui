@@ -2,7 +2,9 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import type { PhiMarkdownImageFloat, PhiMarkdownTextAlign } from "../../../../../types/core-widget-placements";
 import {
   readPhiMarkdownFoldSections,
+  readPhiMarkdownHeadingSize,
   type PhiMarkdownFoldSections,
+  type PhiMarkdownHeadingSize,
 } from "../../../../../components/widgets/shared/markdown-sections";
 import {
   readPhiMarkdownImageAspectRatio,
@@ -74,6 +76,11 @@ export type PhiCmsMarkdownWidgetConfig = PhiCmsWidgetConfigBase & {
   foldSections?: PhiMarkdownFoldSections;
   /** With folding sections: state them as schema.org `FAQPage` data for search engines. */
   faqStructuredData?: boolean;
+  /**
+   * How large the headings look, one or two steps under the scale's own for their level; absent, `normal`.
+   * Only the look moves, never the element or the outline (`markdown-sections.ts`).
+   */
+  headingSize?: PhiMarkdownHeadingSize;
   textBlockSpacingBefore?: PhiSpacingScaleKey;
   textBlockSpacingAfter?: PhiSpacingScaleKey;
   headingBlockSpacingBefore?: PhiSpacingScaleKey;
@@ -158,6 +165,7 @@ export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>)
     imageAspectRatio: readPhiMarkdownImageAspectRatio(config.imageAspectRatio),
     foldSections: readPhiMarkdownFoldSections(config.foldSections),
     faqStructuredData: readBoolean(config.faqStructuredData),
+    headingSize: readPhiMarkdownHeadingSize(config.headingSize),
     textBlockSpacingBefore: readMarkdownSpacingKey(config.textBlockSpacingBefore),
     textBlockSpacingAfter: readMarkdownSpacingKey(config.textBlockSpacingAfter),
     headingBlockSpacingBefore: readMarkdownSpacingKey(config.headingBlockSpacingBefore),
@@ -189,6 +197,7 @@ export const PHI_MARKDOWN_WIDGET_DEFINITION = {
     revalidateSeconds: 14400,
     imageAspectRatio: "auto",
     foldSections: "none",
+    headingSize: "normal",
     textAlign: "start",
     textBlockSpacingBefore: "none",
     textBlockSpacingAfter: "sm",
@@ -264,6 +273,17 @@ export const PHI_MARKDOWN_WIDGET_DEFINITION = {
       type: "boolean",
       label: "FAQ for search engines",
       visibleWhen: { field: "foldSections", notEquals: "none" },
+    },
+    {
+      key: "headingSize",
+      type: "choice",
+      label: "Heading size",
+      description: "Changes only how large headings look, not their place in the page outline.",
+      options: [
+        { value: "normal", label: "Normal" },
+        { value: "smaller", label: "One step smaller" },
+        { value: "small", label: "Two steps smaller" },
+      ],
     },
     {
       key: "tocKey",

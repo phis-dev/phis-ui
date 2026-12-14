@@ -54,3 +54,20 @@ describe("a Markdown Widget bound to a field of the page record", () => {
     expect(await render(null)).toBeNull();
   });
 });
+
+describe("the Markdown Widget's headingSize", () => {
+  it("reads a step, and nothing as absent", () => {
+    expect(PHI_MARKDOWN_WIDGET_PLUGIN.parseConfig({ headingSize: "smaller" }).headingSize).toBe("smaller");
+    expect(PHI_MARKDOWN_WIDGET_PLUGIN.parseConfig({}).headingSize).toBeUndefined();
+  });
+
+  it("refuses a value that is no step", () => {
+    expect(() => PHI_MARKDOWN_WIDGET_PLUGIN.parseConfig({ headingSize: "tiny" })).toThrow(/headingSize/u);
+    expect(() => PHI_MARKDOWN_WIDGET_PLUGIN.parseConfig({ headingSize: 2 })).toThrow(/headingSize/u);
+  });
+
+  it("is a choice of the Inspector with a default", () => {
+    expect(PHI_MARKDOWN_WIDGET_PLUGIN.defaultConfig).toMatchObject({ headingSize: "normal" });
+  });
+});
+

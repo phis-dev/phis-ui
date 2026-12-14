@@ -1,3 +1,4 @@
+import { PhiConfigError } from "../config/strict-config-reader";
 import type { PhiMarkdownBlock, PhiMarkdownInline } from "./markdown-body-client";
 
 /*
@@ -16,6 +17,27 @@ export type PhiMarkdownFoldSections = (typeof PHI_MARKDOWN_FOLD_SECTIONS)[number
 
 export function readPhiMarkdownFoldSections(value: unknown): PhiMarkdownFoldSections | undefined {
   return PHI_MARKDOWN_FOLD_SECTIONS.find((mode) => mode === value);
+}
+
+/**
+ * How much smaller the text's headings look than the heading scale's own step for their level
+ * (`headingSize` on the Markdown Widget): `normal` none, `smaller` one step, `small` two. It moves the
+ * look only -- the element, what folds, the FAQ data and the table of contents stay the Markdown's own.
+ */
+export const PHI_MARKDOWN_HEADING_SIZES = ["normal", "smaller", "small"] as const;
+export type PhiMarkdownHeadingSize = (typeof PHI_MARKDOWN_HEADING_SIZES)[number];
+
+/** Read strictly: absent is none, any value but a step is an error. */
+export function readPhiMarkdownHeadingSize(value: unknown): PhiMarkdownHeadingSize | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  const size = PHI_MARKDOWN_HEADING_SIZES.find((step) => step === value);
+  if (!size) throw new PhiConfigError("headingSize", PHI_MARKDOWN_HEADING_SIZES.map((step) => `"${step}"`).join(", "), value);
+  return size;
+}
+
+/** The steps of the heading scale a size moves the look down by. */
+export function resolvePhiMarkdownHeadingShift(size: PhiMarkdownHeadingSize | undefined): number {
+  return size === "small" ? 2 : size === "smaller" ? 1 : 0;
 }
 
 type PhiMarkdownHeadingBlock = Extract<PhiMarkdownBlock, { kind: "heading" }>;

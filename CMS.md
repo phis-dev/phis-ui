@@ -79,6 +79,9 @@ translated. The Builder canvas and a slot Page draw none; the plain refusal copy
   (`PhiTypographyControl presentation="title"`, whose `level` is the element and `size` the step of the
   heading scale, THEME.md "Ground"); a Markdown `#` is an `h2`, and the HTML Widget reads a stored `<h1>`
   as `<h2>`.
+- A Markdown Widget's `headingSize` (`normal`, `smaller`, `small`) makes its headings look one or two
+  steps smaller, never below step 5. It moves the look only: the element, what folds under `##`, the FAQ
+  data and the table of contents stay as written, and it adds to an entry's own offset.
 - Where the design shows the title, it is shown, not announced: the Page title Widget and an entry's
   header on its own detail Page draw it at the scale's first step, as no heading and hidden from a screen
   reader, since the frame's `h1` says the same words.
