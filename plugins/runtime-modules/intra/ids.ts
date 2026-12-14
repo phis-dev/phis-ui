@@ -129,3 +129,13 @@ export const PHI_INTRA_FORM_IDS = {
 export const PHI_INTRA_FORM_HANDLER_KEYS = {
   entitlementDelivery: "site.intra.entitlement-delivery",
 } as const;
+
+/**
+ * The Credentials Page of the Internal Area: where an Add-on's Manager keeps the credentials its Add-on
+ * lets Managers manage (`ManagerMayManage`). The Admin's Page (`admin/ids.ts`) has the same Table and
+ * dialogs for Site administrators; this one offers neither Delete nor Share. Core filters what it lists.
+ */
+export const PHI_INTRA_CREDENTIALS_PAGE_PRESET_KEY = "intra-credentials-page";
+
+/** Its Table's Provider: the Admin's over the same Core routes, owned by this Module for this Area. */
+export const PHI_INTRA_CREDENTIALS_DATA_PROVIDER_KEY = createPhiSharedRuntimeDataProviderKey("tables", "intra-credentials");

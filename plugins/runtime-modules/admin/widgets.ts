@@ -1,7 +1,7 @@
 import type { PhiRuntimeModuleWidgetDefinition } from "../contracts";
 import { definePhiFirstPartyWidget } from "../contracts";
+import { PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION } from "../../../components/widgets/config/secret-instance-actions";
 import { PHI_ADMIN_RUNTIME_MODULE_ID } from "./ids";
-import { PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION } from "./widgets/secret-instance-actions/config";
 
 /**
  * The Admin base Module's one Widget: the dialogs of the Credentials page. The rest of its Settings

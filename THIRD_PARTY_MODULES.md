@@ -360,6 +360,11 @@ replace, a secret never prefilled (an empty secret says "stored" through `placeh
 the browser to Core and hands back the instance's metadata, never a value; the Add-on's server never sees
 the request. Words come as `labels` (`PhiSecretInstanceLabels`), English where left out.
 
+Who keeps the instances: a Site administrator in Admin, Settings, Credentials (all of them, with delete and
+share). A kind that carries `ManagerMayManage` can also be kept by the Managers of its Add-on, in the Internal
+Area under Settings, Credentials (create, replace, withdraw; no delete, no share). Core decides what each
+viewer sees and may do, so the Add-on declares the flag and ships no page of its own for it.
+
 #### `PhiFileDropControl`: the drop area
 
 A file dialog and, with `dropZone`, a framed area that also takes a drop. **It is the area; it uploads

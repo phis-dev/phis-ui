@@ -1,6 +1,6 @@
 "use client";
 
-import { PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION } from "./widgets/secret-instance-actions/config";
+import { PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION } from "../../../components/widgets/config/secret-instance-actions";
 import {
   createPhiAuthoringWidgetModule,
   definePhiAuthoringWidgetModuleLoader,

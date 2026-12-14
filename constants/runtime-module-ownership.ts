@@ -274,6 +274,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "options/media-storage-profiles": ["asset", "media-storage-profiles"],
   "tables/intra-entitlements": ["intra", "entitlements"],
   "tables/intra-products": ["intra", "products"],
+  "tables/intra-credentials": ["intra", "credentials"],
   "tables/media-storage-spaces": ["asset", "media-storage-spaces"],
   "options/my-groups": ["groups", "my-groups"],
   "options/user-management-grant-candidates": ["user-management", "grant-candidates"],

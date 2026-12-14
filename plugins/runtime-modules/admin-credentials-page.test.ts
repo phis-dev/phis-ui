@@ -11,8 +11,8 @@ import { compilePhiCmsActiveRouteTable, resolvePhiCmsDescriptorCatalog, resolveP
 import { PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./admin/data-providers";
 import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_ID } from "./admin/ids";
 import { PHI_ADMIN_RUNTIME_MODULE_ROUTES } from "./admin/presets";
-import { toPhiCredentialRow } from "./admin/services/credentials-table";
-import { isPhiWithdrawLabelConfirmed } from "./admin/widgets/secret-instance-actions/client";
+import { toPhiCredentialRow } from "../../components/secrets/credentials-page/table-client";
+import { isPhiWithdrawLabelConfirmed } from "../../components/secrets/credentials-page/widget-client";
 import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
 import { checkPhiPresetTables } from "../../helpers/preset-table-check";
 import { PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";

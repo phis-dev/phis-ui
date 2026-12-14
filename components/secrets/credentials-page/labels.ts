@@ -1,21 +1,29 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import {
   PHI_SECRET_INSTANCE_DEFAULT_LABELS,
   type PhiSecretInstanceLabels,
-} from "../../../../components/secrets/secret-instance-labels";
-import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_IDENTITY } from "../ids";
+} from "../secret-instance-labels";
+import type { PhiRuntimeModuleDefinition } from "../../../types/cms-plugins";
 
-/** The words of the Admin page `Credentials` and of its dialogs, in English, the Module's source language. */
-const PHI_ADMIN_CREDENTIALS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ADMIN_RUNTIME_MODULE_IDENTITY, {
-  key: `preset:${PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY}`,
+type PhiModuleIdentity = Pick<PhiRuntimeModuleDefinition, "moduleId" | "sourceLocale">;
+
+/**
+ * The words of a Credentials Page and of its dialogs, in English, the owning Module's source language. A
+ * Label Set belongs to one Module (its key carries the Module), so each Module defines its own over these.
+ */
+function defineLabelSet(identity: PhiModuleIdentity, presetKey: string) {
+  return definePhiRuntimeModuleLabelSet(identity, {
+  key: `preset:${presetKey}`,
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
     page_title: "Credentials",
     panel_title: "Credentials of the Add-ons",
     panel_description: definePhiMessageLabel("Passwords, API keys and other secrets the Add-ons use, entered here and stored encrypted. Their values are never shown again; replacing writes the whole set."),
+    intra_panel_description: definePhiMessageLabel("The credentials your Add-ons let their Managers keep, entered here and stored encrypted. Their values are never shown again; replacing writes the whole set."),
+    intra_empty_text: definePhiMessageLabel("No credentials you can manage. An Add-on lets its Managers keep the credentials it needs here."),
     table_label: "Credentials",
     column_label: "Label",
     column_kind: "Kind",
@@ -84,10 +92,11 @@ const PHI_ADMIN_CREDENTIALS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ADMIN
     error_unreadable: definePhiMessageLabel("The credential could not be processed."),
     error_network: definePhiMessageLabel("The server could not be reached."),
   },
-});
+  });
+}
 
-export async function getPhiAdminCredentialsPageLabels(options: PhiGlobalTranslatorOptions) {
-  const labels = await getPhiLabelSet(options, PHI_ADMIN_CREDENTIALS_LABEL_SET);
+async function readLabels(options: PhiGlobalTranslatorOptions, labelSet: ReturnType<typeof defineLabelSet>) {
+  const labels = await getPhiLabelSet(options, labelSet);
   const secret: PhiSecretInstanceLabels = {
     ...PHI_SECRET_INSTANCE_DEFAULT_LABELS,
     choose: labels.picker_choose,
@@ -121,6 +130,8 @@ export async function getPhiAdminCredentialsPageLabels(options: PhiGlobalTransla
     pageTitle: labels.page_title,
     panelTitle: labels.panel_title,
     panelDescription: labels.panel_description,
+    intraPanelDescription: labels.intra_panel_description,
+    intraEmptyText: labels.intra_empty_text,
     tableLabel: labels.table_label,
     columns: {
       label: labels.column_label,
@@ -174,4 +185,11 @@ export async function getPhiAdminCredentialsPageLabels(options: PhiGlobalTransla
   };
 }
 
-export type PhiAdminCredentialsWidgetLabels = Awaited<ReturnType<typeof getPhiAdminCredentialsPageLabels>>["widget"];
+/** The Credentials Page's reader for one Module: the Label Set is defined once, here, under its identity. */
+export function definePhiCredentialsPageLabels(identity: PhiModuleIdentity, presetKey: string) {
+  const labelSet = defineLabelSet(identity, presetKey);
+  return (options: PhiGlobalTranslatorOptions) => readLabels(options, labelSet);
+}
+
+export type PhiCredentialsPageLabels = Awaited<ReturnType<ReturnType<typeof definePhiCredentialsPageLabels>>>;
+export type PhiCredentialsWidgetLabels = PhiCredentialsPageLabels["widget"];

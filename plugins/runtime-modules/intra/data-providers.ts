@@ -1,6 +1,8 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
+import { PHI_CREDENTIALS_TABLE_RESOURCES } from "../../../components/secrets/credentials-page/table-resources";
 import type { PhiTableProviderFieldDefinition } from "../../../types/table-widget";
 import {
+  PHI_INTRA_CREDENTIALS_DATA_PROVIDER_KEY,
   PHI_INTRA_ENTITLEMENT_PRODUCTS_DATA_PROVIDER_KEY,
   PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
   PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS,
@@ -246,5 +248,15 @@ export const PHI_INTRA_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     authoringMode: "none",
     title: "Products of an entitlement",
     description: "The products one entitlement delivers: its own and the parts of its bundle.",
+  },
+  {
+    key: PHI_INTRA_CREDENTIALS_DATA_PROVIDER_KEY,
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Credentials",
+    description: "The credentials an Add-on lets its Managers keep (Core filters what the viewer may manage).",
+    resources: [...PHI_CREDENTIALS_TABLE_RESOURCES],
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

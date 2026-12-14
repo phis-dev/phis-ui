@@ -9,6 +9,8 @@ import { PhiCmsRegionType } from "../../../constants/phi-cms";
 import { PHI_DEFAULT_PUB_AREA_COMPOSITION_NODE_KEYS } from "../preset-contracts/pub-area";
 import type { PhiViewerAccessPolicy } from "../../../types/access";
 import {
+  PHI_INTRA_CREDENTIALS_DATA_PROVIDER_KEY,
+  PHI_INTRA_CREDENTIALS_PAGE_PRESET_KEY,
   PHI_INTRA_CUSTOMER_FILE_PAGE_PRESET_KEY,
   PHI_INTRA_PRODUCTS_PAGE_PRESET_KEY,
   PHI_INTRA_RUNTIME_MODULE_ID,
@@ -105,6 +107,36 @@ export const PHI_INTRA_RUNTIME_MODULE_ROUTES = [
       import("./trees/phi-default-intra-customer-file-page-tree")
         .then((module) => module.buildPhiDefaultIntraCustomerFilePageTree({ page, runtime })),
   }), PHI_INTRA_CUSTOMER_FILE_ACCESS),
+  /*
+   * Where an Add-on's Manager keeps the credentials its Add-on lets Managers manage (`ManagerMayManage`),
+   * under Settings beside Access. The entry states no policy of its own -- none can say "Manager of some
+   * Add-on" -- so it is shown to whoever the Area admits; Core lists and accepts only what the viewer may
+   * manage. Delete and Share stay Site administrators' (the Admin's Page).
+   */
+  buildPhiSidebarRoutePresetDescriptor({
+    area: "intra",
+    anchor: "settings",
+    ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
+    presetKey: PHI_INTRA_CREDENTIALS_PAGE_PRESET_KEY,
+    title: "Credentials",
+    path: "/settings/credentials",
+    itemKey: "@phis/ui/modules/intra/nav/intra/settings/credentials",
+    icon: "antd:lock",
+    loadTree: ({ page, runtime }) =>
+      import("../../../components/secrets/credentials-page/page-tree").then(async (module) =>
+        module.buildPhiCredentialsPageTree({
+          page,
+          runtime,
+          binding: {
+            scope: "intra",
+            ownerModuleId: PHI_INTRA_RUNTIME_MODULE_ID,
+            presetKey: PHI_INTRA_CREDENTIALS_PAGE_PRESET_KEY,
+            providerKey: PHI_INTRA_CREDENTIALS_DATA_PROVIDER_KEY,
+            widgetTypeKey: "intra-secret-instance-actions",
+            readLabels: (await import("./trees/intra-credentials-labels")).readPhiIntraCredentialsPageLabels,
+          },
+        })),
+  }),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];
 
 function withPhiNavigationAccess(

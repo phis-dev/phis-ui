@@ -1,10 +1,10 @@
 import {
   buildPhiCmsWidgetNamespacedTypeKey,
   resolvePhiCmsWidgetPluginKey,
-} from "../../../../../constants/cms-widget-types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../../../types/signals";
-import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { readRenderableBlockConfig, type PhiCmsWidgetConfigBase } from "../../../../../widget-config";
+} from "../../../constants/cms-widget-types";
+import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../types/signals";
+import type { PhiCmsWidgetPlugin } from "../../../types";
+import { readRenderableBlockConfig, type PhiCmsWidgetConfigBase } from "../../../widget-config";
 
 /**
  * The dialogs of the Credentials page: create and replace (`PhiSecretInstanceDialog`), withdraw with its
@@ -18,6 +18,13 @@ import { readRenderableBlockConfig, type PhiCmsWidgetConfigBase } from "../../..
 const TYPE_KEY = "secret-instance-actions";
 const PLUGIN_KEY = resolvePhiCmsWidgetPluginKey(TYPE_KEY);
 export const PHI_SECRET_INSTANCE_ACTIONS_WIDGET_TYPE = buildPhiCmsWidgetNamespacedTypeKey(PLUGIN_KEY, TYPE_KEY);
+/*
+ * A Widget type has one owning Module, and the Internal Area's base Module is not the Admin's, so the
+ * Credentials Page of the Internal Area has its own type over the same implementation.
+ */
+const INTRA_TYPE_KEY = "intra-secret-instance-actions";
+const INTRA_PLUGIN_KEY = resolvePhiCmsWidgetPluginKey(INTRA_TYPE_KEY);
+export const PHI_INTRA_SECRET_INSTANCE_ACTIONS_WIDGET_TYPE = buildPhiCmsWidgetNamespacedTypeKey(INTRA_PLUGIN_KEY, INTRA_TYPE_KEY);
 
 export type PhiSecretInstanceActionsWidgetConfig = PhiCmsWidgetConfigBase & {
   signalRoutes?: PhiSignalRouteSet | null;
@@ -27,10 +34,7 @@ function parseConfig(config: Record<string, unknown>): PhiSecretInstanceActionsW
   return { ...readRenderableBlockConfig(config), signalRoutes: readPhiSignalRouteSet(config.signalRoutes) };
 }
 
-export const PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION = {
-  kind: "widget",
-  pluginKey: PLUGIN_KEY,
-  typeKey: TYPE_KEY,
+const SHARED_DEFINITION = {
   slotSizePolicy: "fill-inline",
   title: "Credential dialogs",
   category: "configuration",
@@ -50,6 +54,20 @@ export const PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION = {
   },
 } satisfies Pick<
   PhiCmsWidgetPlugin<PhiSecretInstanceActionsWidgetConfig>,
-  | "kind" | "pluginKey" | "typeKey" | "slotSizePolicy" | "title" | "description"
-  | "category" | "iconFamily" | "fields" | "defaultConfig" | "parseConfig" | "runtimeSignals"
+  | "slotSizePolicy" | "title" | "description" | "category" | "iconFamily" | "fields" | "defaultConfig"
+  | "parseConfig" | "runtimeSignals"
 >;
+
+export const PHI_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION = {
+  kind: "widget",
+  pluginKey: PLUGIN_KEY,
+  typeKey: TYPE_KEY,
+  ...SHARED_DEFINITION,
+} as const satisfies Pick<PhiCmsWidgetPlugin<PhiSecretInstanceActionsWidgetConfig>, "kind" | "pluginKey" | "typeKey">;
+
+export const PHI_INTRA_SECRET_INSTANCE_ACTIONS_WIDGET_DEFINITION = {
+  kind: "widget",
+  pluginKey: INTRA_PLUGIN_KEY,
+  typeKey: INTRA_TYPE_KEY,
+  ...SHARED_DEFINITION,
+} as const satisfies Pick<PhiCmsWidgetPlugin<PhiSecretInstanceActionsWidgetConfig>, "kind" | "pluginKey" | "typeKey">;

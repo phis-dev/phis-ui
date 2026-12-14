@@ -10,7 +10,11 @@ import {
   PHI_DEFAULT_PUB_AREA_COMPOSITION_NODE_KEYS,
 } from "../preset-contracts/pub-area";
 import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
-import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_ID } from "./ids";
+import {
+  PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY,
+  PHI_ADMIN_RUNTIME_DATA_PROVIDER_KEYS,
+  PHI_ADMIN_RUNTIME_MODULE_ID,
+} from "./ids";
 
 export const PHI_ADMIN_RUNTIME_MODULE_AREA_SHELLS = [{
   ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
@@ -83,7 +87,18 @@ export const PHI_ADMIN_RUNTIME_MODULE_ROUTES = [
     itemKey: "@phis/ui/modules/admin/nav/admin/settings-credentials",
     icon: "antd:lock",
     loadTree: ({ page, runtime }) =>
-      import("./trees/phi-default-admin-credentials-page-tree")
-        .then((module) => module.buildPhiDefaultAdminCredentialsPageTree({ page, runtime })),
+      import("../../../components/secrets/credentials-page/page-tree").then(async (module) =>
+        module.buildPhiCredentialsPageTree({
+          page,
+          runtime,
+          binding: {
+            scope: "admin",
+            ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
+            presetKey: PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY,
+            providerKey: PHI_ADMIN_RUNTIME_DATA_PROVIDER_KEYS.credentials,
+            widgetTypeKey: "secret-instance-actions",
+            readLabels: (await import("./trees/admin-credentials-labels")).readPhiAdminCredentialsPageLabels,
+          },
+        })),
   }),
 ] satisfies readonly PhiCmsRoutePresetDescriptor[];

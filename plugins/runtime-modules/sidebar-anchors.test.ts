@@ -124,8 +124,10 @@ describe("the first-party sidebars", () => {
       "Customer file",
       "Product directory",
       "Conversations",
-      // User Management's Staff access page, where an Add-on's Manager hands out its levels (0.12).
+      // The Admin base Module's Credentials page, where a Manager keeps what the Add-on lets them manage,
+      // and User Management's Staff access page, where an Add-on's Manager hands out its levels (0.12).
       "Settings",
+      "  Credentials",
       "  Access",
       "Admin",
     ]);
