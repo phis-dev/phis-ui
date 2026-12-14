@@ -32,3 +32,12 @@ describe("the skip link", () => {
     expect(/\.phi-skip-link \{([^}]*)\}/u.exec(css)?.[1]).toContain("position: absolute");
   });
 });
+
+describe("the phone Search Box row", () => {
+  it("stays a row inside a Region, whose direct children the Shell lays out as columns", async () => {
+    const css = await readFile(path.join(__dirname, "../../styles/shell.css"), "utf8");
+    expect(css).toMatch(/\.phi-shell-region > \*/u);
+    const rule = /\.phi-shell-region > \.phi-search-box__row \{([^}]*)\}/u.exec(css)?.[1] ?? "";
+    expect(rule).toContain("flex-direction: row");
+  });
+});
