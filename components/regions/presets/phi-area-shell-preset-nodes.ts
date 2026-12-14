@@ -168,6 +168,9 @@ export function buildPhiAreaShellSiderLeftNodes({
           // On a phone the navigation opens from the Header's menu button, as every `sider_left` does
           // unless it says `MobileColumn` (SHELL.md "The Sider on a phone").
           flags: PhiCmsFlags.Sticky | PhiCmsFlags.FullHeight | PhiCmsFlags.Collapsible,
+          // The Site's logo and wordmark beside the collapse button, gone while the Sider is collapsed: the
+          // staff header carries no brand of its own (owner, 2026-12-14).
+          collapseBarBrand: "lockup",
           size: { width: `${resolvedShellLeftWidth}px` },
           ...(typeof shellSiderLeftOffsetTop === "number" ? { offsetTop: shellSiderLeftOffsetTop } : { offsetTop: 0 }),
         },
