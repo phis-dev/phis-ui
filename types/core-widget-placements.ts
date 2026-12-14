@@ -318,6 +318,26 @@ export type PhiCmsFormWidgetLinkConfig = {
 };
 
 /**
+ * An extra button in the submit's row that does not submit: it only says it was pressed.
+ *
+ * A press sends the Form's `command` output with the button's `key` as its text, through the routes the
+ * placement wired for `command` (SIGNALS.md). It cannot submit, reset or close the form -- those stay
+ * with their capabilities -- so "Back" in a checkout is one of these and not a Button Widget under the
+ * form. Drawn only where the placement's `submit` is `inline`, the way the submit is.
+ */
+export type PhiCmsFormWidgetActionConfig = {
+  /** What the press sends, and the button's identity in the list. Unique within the Widget. */
+  key: string;
+  /** The words, translated like the Widget's other texts. Absent, the `action`'s label. */
+  label?: string;
+  /** A common action's label and look (`PHI_COMMON_CONTROL_DEFAULT_LABELS`); its words answer where `label` is absent. */
+  action?: PhiCommonControlActionKey;
+  /** An icon name, as a Button Widget's. */
+  icon?: string;
+  variant?: PhiButtonVariant;
+};
+
+/**
  * Whether a submit is worth saying out loud, and how.
  *
  * A Form already shows what happened where it stands: an error above the fields, and a success panel
@@ -398,6 +418,8 @@ export type PhiFormWidgetPlacement = PhiWidgetPlacementBase & {
   maxFormWidth?: number | string;
   feedback?: PhiCmsFormWidgetFeedbackConfig | null;
   links?: readonly PhiCmsFormWidgetLinkConfig[];
+  /** Extra buttons beside the submit that only send `command` (`PhiCmsFormWidgetActionConfig`). */
+  actions?: readonly PhiCmsFormWidgetActionConfig[];
   /** Prepared for the Form Builder: the placement's own settings for the Form it shows. */
   formConfig?: Record<string, unknown>;
   execution?: {

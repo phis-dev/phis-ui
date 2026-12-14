@@ -17,6 +17,7 @@ import { resolvePhiFormAddonId, resolvePhiFormMediaLimits } from "./form-media-l
 import type { PhiCmsFormWidgetConfig } from "./form-widget-config";
 import { resolvePhiFormHouseMaxWidth, resolvePhiFormText } from "./form-descriptor-contract";
 import { PHI_FORM_DEFAULT_SUBMIT_LABEL } from "../../types/form-descriptor";
+import { PHI_COMMON_CONTROL_DEFAULT_LABELS } from "../widgets/label-types/common-controls";
 import {
   readPhiRuntimeConditionValue,
   type PhiRuntimeFeatureState,
@@ -145,6 +146,23 @@ export async function PhiFormWidget({
         ...(submitDescriptor?.control ? { control: submitDescriptor.control } : {}),
       }
     : null;
+  /*
+   * The extra buttons of the submit's row, with their words settled here: the placement's own, else the
+   * action's (`PHI_COMMON_CONTROL_DEFAULT_LABELS`). They are drawn only with the submit.
+   */
+  const actions = config?.submit === "inline"
+    ? (config.actions ?? []).map((action) => {
+        const common = action.action ? PHI_COMMON_CONTROL_DEFAULT_LABELS.actions[action.action] : null;
+        const variant = action.variant ?? common?.variant;
+        return {
+          key: action.key,
+          label: action.label || common?.label || action.key,
+          ...(action.icon ? { icon: action.icon } : {}),
+          ...(variant ? { variant } : {}),
+          ...(common?.danger ? { danger: true } : {}),
+        };
+      })
+    : [];
   const wrapFormUiProvider = (node: ReactNode) => {
     const frameProps: PhiFormWidgetFrameProps = {
       submit,
@@ -152,6 +170,7 @@ export async function PhiFormWidget({
       // The placement's cap, or the house measure for this Form's columns (FORMS.md, "Form Widget").
       maxFormWidth: config?.maxFormWidth ?? resolvePhiFormHouseMaxWidth(resolvedForm.definition.descriptor),
       links: resolvedLinks,
+      ...(actions.length > 0 ? { actions, signalRoutes: config?.signalRoutes?.emits ?? null } : {}),
       layout: resolvedForm.definition.descriptor.layout,
       ...(config?.controlSize ? { size: config.controlSize } : {}),
       children: node,

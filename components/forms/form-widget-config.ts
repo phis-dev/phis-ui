@@ -1,5 +1,6 @@
 import { isPhiRecord } from "../../helpers/is-record";
 import type {
+  PhiCmsFormWidgetActionConfig,
   PhiCmsFormWidgetCardConfig,
   PhiCmsFormWidgetFeedbackConfig,
   PhiCmsFormWidgetLinkConfig,
@@ -20,6 +21,10 @@ import {
 } from "../widgets/config/parser-primitives";
 import { parsePhiControlPresentationConfig } from "../widgets/config/control-signal-config";
 import type { PhiFormSize } from "./form-provider-registry";
+import { readPhiCommonControlActionKey } from "../widgets/label-types/common-controls";
+import { readPhiButtonVariant } from "../widgets/config/button-variant";
+import { readPhiControlLabel } from "../widgets/config/common-action-field";
+import { createPhiConfigReader } from "../widgets/config/strict-config-reader";
 
 /** The sizes a Form is drawn in: the Controls' vocabulary without `large` (FORMS.md, "Size"). */
 const PHI_FORM_SIZES = ["small", "medium"] as const satisfies readonly PhiFormSize[];
@@ -69,6 +74,8 @@ export type PhiCmsFormWidgetConfig = PhiCmsWidgetConfigBase & {
    */
   controlSize?: PhiFormSize;
   links: readonly PhiCmsFormWidgetLinkConfig[];
+  /** Extra buttons in the submit's row that only send `command` with their key (`PhiCmsFormWidgetActionConfig`). */
+  actions: readonly PhiCmsFormWidgetActionConfig[];
   formConfig: Record<string, unknown>;
   execution: {
     mode: "handler" | "signal";
@@ -133,6 +140,34 @@ function readPhiFormWidgetMaxFormWidth(value: unknown): number | string | null {
   return trimmed;
 }
 
+/**
+ * The extra buttons of the submit's row. Strict (`strict-config-reader.ts`): a button without a key, one
+ * with neither words nor an action, or a key used twice is an error naming it, not a button left out.
+ */
+function readPhiFormWidgetActions(value: unknown): PhiCmsFormWidgetActionConfig[] {
+  if (value === undefined || value === null) return [];
+  const reader = createPhiConfigReader({ actions: value });
+  const keys = new Set<string>();
+  return reader.list("actions", (entry) => {
+    const key = entry.string("key") ?? entry.fail("key", "a text");
+    if (keys.has(key)) entry.fail("key", "a key that is used once");
+    keys.add(key);
+    const action = entry.value("action", "a common action", (raw) =>
+      typeof raw === "string" ? readPhiCommonControlActionKey(raw) ?? undefined : undefined);
+    const label = readPhiControlLabel(entry.record.label);
+    if (!label && !action) entry.fail("label", "a text, or an action that has one");
+    const icon = entry.string("icon");
+    const variant = entry.value("variant", "a button variant", readPhiButtonVariant);
+    return {
+      key,
+      ...(label ? { label } : {}),
+      ...(action ? { action } : {}),
+      ...(icon ? { icon } : {}),
+      ...(variant ? { variant } : {}),
+    };
+  }) ?? [];
+}
+
 export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): PhiCmsFormWidgetConfig {
   // Unstated stays unstated: the descriptor's own size answers then (FORMS.md, "Size").
   const controlSize = parsePhiControlPresentationConfig(rawConfig, PHI_FORM_SIZES).controlSize;
@@ -191,6 +226,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
           }];
         })
       : [],
+    actions: readPhiFormWidgetActions(rawConfig.actions),
     formConfig: readRecord(rawConfig.formConfig),
     execution: {
       mode: execution.mode === "signal" ? "signal" : "handler",

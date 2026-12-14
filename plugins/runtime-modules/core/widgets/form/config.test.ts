@@ -129,3 +129,31 @@ describe("the Form Widget's record title", () => {
     expect(parsePhiFormWidgetConfig({}).titleFromRecord).toBeNull();
   });
 });
+
+describe("the Form Widget's actions", () => {
+  it("reads none where none are stated", () => {
+    expect(parsePhiFormWidgetConfig({}).actions).toEqual([]);
+    expect(parsePhiFormWidgetConfig({ actions: null }).actions).toEqual([]);
+  });
+
+  it("reads a button's key, words, action, icon and variant", () => {
+    expect(parsePhiFormWidgetConfig({
+      actions: [
+        { key: "back", label: "Back", icon: "left", variant: "normal" },
+        { key: "reset", action: "reset" },
+      ],
+    }).actions).toEqual([
+      { key: "back", label: "Back", icon: "left", variant: "normal" },
+      { key: "reset", action: "reset" },
+    ]);
+  });
+
+  it("refuses what it cannot read instead of leaving the button out", () => {
+    expect(() => parsePhiFormWidgetConfig({ actions: "back" })).toThrow(/actions/);
+    expect(() => parsePhiFormWidgetConfig({ actions: [{ label: "Back" }] })).toThrow(/actions\[0\]\.key/);
+    expect(() => parsePhiFormWidgetConfig({ actions: [{ key: "back" }] })).toThrow(/actions\[0\]\.label/);
+    expect(() => parsePhiFormWidgetConfig({ actions: [{ key: "back", label: "Back", action: "nope" }] })).toThrow(/action/);
+    expect(() => parsePhiFormWidgetConfig({ actions: [{ key: "back", label: "Back", variant: "huge" }] })).toThrow(/variant/);
+    expect(() => parsePhiFormWidgetConfig({ actions: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).toThrow(/actions\[1\]\.key/);
+  });
+});

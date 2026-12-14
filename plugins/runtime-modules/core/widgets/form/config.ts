@@ -9,6 +9,8 @@ import {
 } from "../../../../../components/forms/form-widget-config";
 import { PHI_FORM_RECORD_TITLE_CAPABILITY } from "../../../../../components/forms/form-record-title";
 import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
+import { PHI_BUTTON_VARIANT_FIELD_OPTIONS } from "../../../../../components/widgets/config/button-variant";
+import { createPhiCommonActionField } from "../../../../../components/widgets/config/common-action-field";
 import { PHI_COMPACT_CONTROL_SIZE_FIELD } from "../../../../../components/widgets/config/control-signal-config";
 
 export const PHI_FORM_WIDGET_DEFINITION = {
@@ -145,6 +147,29 @@ export const PHI_FORM_WIDGET_DEFINITION = {
       { value: "external", label: "External" },
     ] },
     { key: "submitOnEnter", type: "boolean", label: "Submit On Enter" },
+    /*
+     * Extra buttons in the submit's row, which only send `command` with their key (FORMS.md, "Form Widget
+     * actions"). Drawn where Submit is inline. The action field is the Command Toolbar's; picking one
+     * writes its name to the button's `key`, which is what a press sends.
+     */
+    {
+      key: "actions",
+      type: "collection",
+      presentation: "select",
+      label: "Action button",
+      itemKeyField: "key",
+      itemLabelField: "label",
+      reorderable: true,
+      visibleWhen: { field: "submit", equals: "inline" },
+      defaultItem: { key: "action", label: "Action" },
+      itemFields: [
+        createPhiCommonActionField({ signalValuePath: "key" }),
+        { key: "key", type: "string", label: "Key", required: true },
+        { key: "label", type: "string", label: "Label", emptyValue: "" },
+        { key: "icon", type: "icon", label: "Icon" },
+        { key: "variant", type: "choice", label: "Variant", options: [...PHI_BUTTON_VARIANT_FIELD_OPTIONS] },
+      ],
+    },
     // The Size every other Control's Inspector shows, without Large: a Form is drawn medium or small.
     PHI_COMPACT_CONTROL_SIZE_FIELD,
     {
@@ -202,6 +227,7 @@ export const PHI_FORM_WIDGET_DEFINITION = {
     formId: null,
     submit: "external",
     links: [],
+    actions: [],
     formConfig: {},
     execution: { mode: "handler", phase: "submit" },
     source: null,

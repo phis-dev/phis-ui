@@ -4,6 +4,7 @@ import {
   createContext,
   Fragment,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -22,6 +23,10 @@ import {
 import { PhiButtonControl } from "../controls/phi-button-control";
 import { PhiCardControl } from "../controls/phi-card-control";
 import { PhiLink } from "../navigation/phi-link";
+import { resolvePhiButtonVariantPresentation, type PhiButtonVariant } from "../widgets/config/button-variant";
+import { resolvePhiButtonIcon } from "../widgets/client/shared/phi-button-icons";
+import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../runtime/runtime-signal-identity";
+import type { PhiSignalRoute } from "../../types/signals";
 import type { PhiCmsFormWidgetCardConfig } from "../../types/core-widget-placements";
 import type { PhiFormSize } from "./form-provider-registry";
 import {
@@ -120,6 +125,21 @@ export type PhiFormWidgetLink = {
   href: string;
 };
 
+/**
+ * An extra button in the submit's row, its words already decided. Pressing it sends `command` with its
+ * `key` and does nothing to the form (`PhiCmsFormWidgetActionConfig`).
+ */
+export type PhiFormWidgetAction = {
+  key: string;
+  label: string;
+  icon?: string;
+  variant?: PhiButtonVariant;
+  danger?: boolean;
+};
+
+/** The capability a press of an action button sends on: the Form's `command` output, the key as its text. */
+const PHI_FORM_WIDGET_ACTION_CAPABILITY = "command";
+
 export type PhiFormWidgetFrameProps = {
   /** The submit the Widget draws, or null where the placement keeps it external. */
   submit?: PhiFormWidgetSubmit | null;
@@ -147,6 +167,14 @@ export type PhiFormWidgetFrameProps = {
    * by the slot frame, above everything here.
    */
   maxFormWidth?: number | string | null;
+  /**
+   * The extra buttons of the submit's row, drawn only where there is a submit. With a label column they
+   * stand in it, left of the submit; where the layout has none, directly left of it; in the narrowest
+   * step under it.
+   */
+  actions?: readonly PhiFormWidgetAction[];
+  /** The Widget's emit routes, where a press of an action is sent along `command`'s. */
+  signalRoutes?: readonly PhiSignalRoute[] | null;
   /** The ways out it offers, drawn in the same column as the submit. */
   links?: readonly PhiFormWidgetLink[];
   /**
@@ -193,7 +221,7 @@ function resolvePhiFormBoxChrome(card: PhiCmsFormWidgetCardConfig | null | undef
  * column a Form Layout decides -- that column is a custom property both of them read.
  */
 export function PhiFormWidgetFrame(
-  { submit, card, maxFormWidth, links, layout, size: statedSize, children }: PhiFormWidgetFrameProps,
+  { submit, card, maxFormWidth, links, actions, signalRoutes, layout, size: statedSize, children }: PhiFormWidgetFrameProps,
 ) {
   // The Form's own size, by the same precedence its fields are drawn in: the placement's, else the descriptor's.
   const size = statedSize ?? layout?.size ?? "medium";
@@ -226,10 +254,84 @@ export function PhiFormWidgetFrame(
     ]));
   }, [resolvedLayout, submitControl]);
 
+  const signalIdentity = usePhiSignalIdentity();
+  const emitSignal = usePhiSignalEmitter(signalIdentity.sender);
+  const pressAction = useCallback((key: string) => {
+    emitPhiSignalCapability(emitSignal, signalRoutes, PHI_FORM_WIDGET_ACTION_CAPABILITY, key);
+  }, [emitSignal, signalRoutes]);
+
+  /*
+   * Where the extra buttons stand, per width, written as custom properties on the one row they share
+   * with the submit (`styles/layout.css`). The row is the submit's own grid, so a label column or a
+   * control range a descriptor names are read from the same tracks the submit stands on:
+   *
+   * - the narrowest step is one column: the submit on top, the buttons under it;
+   * - where the submit starts after track 1 -- a label column -- the buttons take the tracks left of it;
+   * - where it starts at track 1 -- labels above their fields -- the row becomes two columns that fit
+   *   their content, the buttons first, so they stand directly left of the submit.
+   */
+  const hasActions = actions != null && actions.length > 0;
+  const actionsLayout = useMemo(() => {
+    if (!hasActions) return undefined;
+    const properties: Record<string, string> = {};
+    for (const mode of PHI_FORM_RESPONSIVE_MODES) {
+      const columnsProperty = `${PHI_FORM_ACTIONS_COLUMNS_PROPERTY}-${mode}`;
+      const submitColumn = String(submitColumns?.[columnsProperty] ?? actionsColumns[columnsProperty]);
+      const start = submitColumn.split(" / ")[0]!.trim();
+      let extraColumns: string;
+      let extraRow = "1";
+      let template = "repeat(24, minmax(0, 1fr))";
+      let justify = "flex-start";
+      if (mode === "compact") {
+        extraColumns = "1 / 25";
+        extraRow = "2";
+      } else if (start === "1") {
+        extraColumns = "1 / 2";
+        template = "max-content minmax(0, 1fr)";
+        properties[columnsProperty] = "2 / 3";
+      } else {
+        extraColumns = `1 / ${start}`;
+        justify = layout?.labelAlign === "end" ? "flex-end" : "flex-start";
+      }
+      properties[`--phi-form-actions-extra-${mode}`] = extraColumns;
+      properties[`--phi-form-actions-extra-row-${mode}`] = extraRow;
+      properties[`--phi-form-actions-template-${mode}`] = template;
+      properties[`--phi-form-actions-extra-justify-${mode}`] = justify;
+    }
+    return properties;
+  }, [actionsColumns, hasActions, layout?.labelAlign, submitColumns]);
+
+  const extraButtons = hasActions && actions ? (
+    <div
+      className="phi-form-cell phi-form-cell--extras"
+      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: PHI_SPACE.sm, paddingInlineEnd: PHI_SPACE.sm }}
+    >
+      {actions.map((action) => (
+        <PhiButtonControl
+          key={action.key}
+          size={size}
+          label={action.label}
+          {...resolvePhiButtonVariantPresentation(action.variant)}
+          {...(action.danger ? { danger: true } : {})}
+          {...(action.icon ? { icon: resolvePhiButtonIcon(action.icon) as Exclude<ReactNode, string> } : {})}
+          onClick={() => pressAction(action.key)}
+        />
+      ))}
+    </div>
+  ) : null;
+
   const submitButton = submit && registration ? (
-    <div className="phi-form-descriptor-actions" style={submitColumns as CSSProperties | undefined}>
+    <div
+      className={`phi-form-descriptor-actions${extraButtons ? " phi-form-descriptor-actions--extras" : ""}`}
+      style={{
+        ...submitColumns,
+        ...actionsLayout,
+        ...(extraButtons ? { rowGap: size === "small" ? PHI_SPACE.xs : PHI_SPACE.sm } : {}),
+      } as CSSProperties | undefined}
+    >
+      {extraButtons}
       <div
-        className="phi-form-cell phi-form-cell--control"
+        className="phi-form-cell phi-form-cell--control phi-form-cell--submit"
         style={{ display: "flex", justifyContent: resolveSubmitJustification(submit.align) }}
       >
         <PhiButtonControl

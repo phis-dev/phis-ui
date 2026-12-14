@@ -1346,6 +1346,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 | `card` | `{ presentation, title, padding }` or absent. The box the Widget draws around the Form, its submit and its links: `card` on a Page of its own, `panel` for the smaller inset of chrome, `wash` for a ground without a frame. Required for a Form Widget in a bare Page Layout. |
 | `feedback` | `{ mode, successText? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing -- a text, or a text with values of the answer in it (below). Set, it moves the answer out of the Form rather than adding one. |
 | `links` | `[{ key, href, requiresFeature? }]`, drawn below the submit. The text is `actions.<key>Label` of the Form's label set; a link whose `requiresFeature` is not published by an active Module is left out. |
+| `actions` | `[{ key, label?, action?, icon?, variant? }]`, extra buttons in the submit's row, drawn only where `submit` is `inline`. A press sends the Form's `command` output (`activate`, `string`) with the button's `key` as its text through the routes wired for `command`, and does nothing to the Form: it cannot submit, reset or close. `label` is translated like the Widget's other texts (a Preset states `textSource: "preset"`); without it the `action`'s label (a common action of the Command Toolbar) stands. Keys are unique and a button needs a label or an action; a wrong entry is an error, not a button left out. Position: in the label column left of the submit when the form has one (aligned as its labels are); where the labels stand above their fields, directly left of the submit; in the narrowest step (under 377) under the submit. Same size as the submit. Routes cannot filter on a value, so a receiver of several buttons reads the key. |
 | `formConfig` | Placement config: `initialValues`, `initialValuesFromQuery`, values read by `config` text, and values an `optionsProvider` reads (see [Fields](#fields)). |
 | `execution` | `{ mode: "handler" \| "signal", phase: "submit" \| "confirm" }`, default `handler` / `submit`. |
 | `source` | Optional Table or Collection Provider binding `{ providerKey, resourceKey, params }` whose resource declares `recordRead: true`. |
@@ -1426,6 +1427,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 - The Widget-drawn submit and Enter are senders on the same submit path, not other paths. Buttons outside
   the Form (a sibling Layout, an Overlay footer, a toolbar) reach the Widget through its `submit` and
   `reset` inputs. A Form-internal Button is only a field-local command and cannot submit, reset, or close.
+  The Widget's `actions` buttons are the same: they only send `command` with their key.
   A Form does not detect whether it stands in an Overlay and adds nothing to Layout or Overlay chrome.
 - Every Form is bound to a Form Controller, and that Controller answers a command by sending it on to the
   Form it belongs to -- same channel, same action, addressed to the Widget. The binding applies those
@@ -1555,7 +1557,7 @@ Outputs (`runtimeSignals.emits`):
 | `stateChange` | `change` | `json` `form-state`: `{ dirty, valid }` |
 | `submitValues` | `change` | `json` `form-values` |
 | `resetValues` | `activate` | `json` `form-values` |
-| `command` | `activate` | `string` |
+| `command` | `activate` | `string`; sent by the `actions` buttons with the pressed button's `key` |
 | `cancel` | `close` | `none` |
 | `conditionStateRequest` | `reload` | `none` |
 | `valuesRequest` | `reload` | `none`; sent once on mount, answered with `valuesSet` |

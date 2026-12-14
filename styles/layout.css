@@ -413,6 +413,26 @@
 }
 
 /*
+ * The extra buttons of the Form Widget's submit row (FORMS.md, "Form Widget actions"). They share the
+ * submit's grid, and the Widget writes per width where each of the two stands: the submit row 1 on its
+ * tracks, the buttons under it in the narrowest step, in the label column left of it where the form has
+ * one, and in a first column that fits them where it has not (`phi-form-widget-frame.tsx`).
+ */
+.phi-form-descriptor-actions--extras {
+  grid-template-columns: var(--phi-form-actions-template-compact, repeat(24, minmax(0, 1fr)));
+}
+
+.phi-form-descriptor-actions--extras > .phi-form-cell--submit {
+  grid-row: 1;
+}
+
+.phi-form-descriptor-actions--extras > .phi-form-cell.phi-form-cell--extras {
+  grid-row: var(--phi-form-actions-extra-row-compact, 2);
+  grid-column: var(--phi-form-actions-extra-compact, 1 / -1);
+  justify-content: var(--phi-form-actions-extra-justify-compact, flex-start);
+}
+
+/*
  * A field whose value is several labelled parts (the address) stands on the whole row and lays the same
  * twenty-four tracks over it, so each part is a row of the template: its label in the layout's label
  * range, its input in the control range, beside or above it as every other field's is. The Form writes
@@ -494,6 +514,16 @@
     grid-column: var(--phi-form-actions-columns-medium);
   }
 
+  .phi-form-descriptor-actions--extras {
+    grid-template-columns: var(--phi-form-actions-template-medium, repeat(24, minmax(0, 1fr)));
+  }
+
+  .phi-form-descriptor-actions--extras > .phi-form-cell.phi-form-cell--extras {
+    grid-row: var(--phi-form-actions-extra-row-medium, 1);
+    grid-column: var(--phi-form-actions-extra-medium, 1 / -1);
+    justify-content: var(--phi-form-actions-extra-justify-medium, flex-start);
+  }
+
   .phi-form-part--label {
     grid-column: var(--phi-form-part-label-columns-medium, 1 / -1);
     min-height: var(--phi-form-part-label-height-medium, auto);
@@ -522,6 +552,16 @@
 
   .phi-form-descriptor-actions > .phi-form-cell {
     grid-column: var(--phi-form-actions-columns-wide);
+  }
+
+  .phi-form-descriptor-actions--extras {
+    grid-template-columns: var(--phi-form-actions-template-wide, repeat(24, minmax(0, 1fr)));
+  }
+
+  .phi-form-descriptor-actions--extras > .phi-form-cell.phi-form-cell--extras {
+    grid-row: var(--phi-form-actions-extra-row-wide, 1);
+    grid-column: var(--phi-form-actions-extra-wide, 1 / -1);
+    justify-content: var(--phi-form-actions-extra-justify-wide, flex-start);
   }
 
   .phi-form-part--label {
@@ -579,6 +619,16 @@
 
   .phi-form-descriptor-actions > .phi-form-cell {
     grid-column: var(--phi-form-actions-columns-spacious);
+  }
+
+  .phi-form-descriptor-actions--extras {
+    grid-template-columns: var(--phi-form-actions-template-spacious, repeat(24, minmax(0, 1fr)));
+  }
+
+  .phi-form-descriptor-actions--extras > .phi-form-cell.phi-form-cell--extras {
+    grid-row: var(--phi-form-actions-extra-row-spacious, 1);
+    grid-column: var(--phi-form-actions-extra-spacious, 1 / -1);
+    justify-content: var(--phi-form-actions-extra-justify-spacious, flex-start);
   }
 
   .phi-form-part--label {
