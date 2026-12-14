@@ -1614,5 +1614,8 @@ The Runtime Module verifier must eventually enforce at least:
   files, and a Widget missing from the authoring one fails nowhere until somebody opens a page that
   places it -- then only as a Builder diagnostic, a long way from the edit that caused it.
   `scripts/validate-authoring-catalog.mjs` compares them and runs with the other module checks.
+- an installed package's `package.json#phis` and Server contributions as a Site build composes them:
+  `checkPhiModulePackage` (`@phis/ui/module/package-check`) runs the projection and the descriptor
+  compiler over them in the package's own tests (THIRD_PARTY_MODULES.md, "Checking a Module package").
 
 Until every check is automated, review and migration work must treat these rules as binding manually.

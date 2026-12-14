@@ -381,6 +381,12 @@
       "types": "./module-page-check.ts",
       "default": "./module-page-check.ts"
     },
+    "./module/package-check": {
+      "import": "./module-package-check.ts",
+      "require": "./module-package-check.ts",
+      "types": "./module-package-check.ts",
+      "default": "./module-package-check.ts"
+    },
     "./module/references": {
       "import": "./module-references.ts",
       "require": "./module-references.ts",

@@ -334,6 +334,14 @@ const PHI_ASSEMBLY_DOOR_PATTERNS = [
   /^\.\/cms\/plugins\/[a-z]+$/u, // an Area's plugin catalog
 ];
 const PHI_SITE_DOORS = new Set(["./shells", "./root", "./cms", "./cms/root-layout"]);
+/*
+ * Doors a Module package opens only in its own tests, under Node, and never from code it ships: they put
+ * phis-ui's Areas together the way a Site build does to ask what it would refuse, so they reach every
+ * Module, Node and the stylesheets the Builder's Client workspaces import. The door brings the
+ * declarations those stylesheets need itself (`/// <reference types="next" />`), so a package that
+ * typechecks its tests compiles it as it is.
+ */
+const PHI_VERIFY_DOORS = new Set(["./module/package-check"]);
 // Doors for server code and the Next app, which run on Node and may say so.
 const PHI_SERVER_DOORS = new Set([
   "./shells",
@@ -420,14 +428,15 @@ for (const [door, value] of Object.entries(packageManifest.exports as Record<str
       }
     }
   }
-  const assembles = door in PHI_ASSEMBLY_DOORS || PHI_ASSEMBLY_DOOR_PATTERNS.some((pattern) => pattern.test(door));
+  const assembles = door in PHI_ASSEMBLY_DOORS || PHI_VERIFY_DOORS.has(door) ||
+    PHI_ASSEMBLY_DOOR_PATTERNS.some((pattern) => pattern.test(door));
   if (reachedModule && !assembles) {
     problems.push(
       `${door} reaches a Module or a catalog (${reachedModule}); a Module importing it would compile ` +
         "them. Re-export from somewhere module-free, or name the door as one that assembles Modules.",
     );
   }
-  const forServer = PHI_SERVER_DOORS.has(door) ||
+  const forServer = PHI_SERVER_DOORS.has(door) || PHI_VERIFY_DOORS.has(door) ||
     PHI_SERVER_DOOR_PATTERNS.some((pattern) => pattern.test(door));
   if (reachedNode && !forServer) {
     problems.push(
@@ -435,7 +444,7 @@ for (const [door, value] of Object.entries(packageManifest.exports as Record<str
         "Move the shape it needs into types/, or name the door as one that serves the server.",
     );
   }
-  const forSites = PHI_SITE_DOORS.has(door) || PHI_SITE_DOOR_PATTERN.test(door);
+  const forSites = PHI_SITE_DOORS.has(door) || PHI_VERIFY_DOORS.has(door) || PHI_SITE_DOOR_PATTERN.test(door);
   if (reachedStylesheet && !forSites) {
     problems.push(
       `${door} reaches a stylesheet (${reachedStylesheet}); a Module importing it would need CSS ` +

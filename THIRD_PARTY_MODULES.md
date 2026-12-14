@@ -2574,6 +2574,55 @@ describe("every preset tree keeps the tree contract", () => {
   Client of the Module's own draws Media tiles, and no Form beside the Collection adds to it: adding is
   the Collection's `add` ([COLLECTIONS.md](./COLLECTIONS.md#one-collection-view-for-every-source-shipped-renderers-first)).
 
+### Checking a Module package
+
+`checkPhiModulePackage({ packageJson, contributions })` (`@phis/ui/module/package-check`, a door of its
+own: verify-time tooling, like `module/page-check`) asks in the package's own tests what a Site build asks
+of it only when the Site is built. `packageJson` is the package's parsed `package.json`; `contributions`
+is what its `./server` door exports as `phiModuleServerContributions`. It runs the Site build's own code,
+nothing written for it:
+
+- `package.json#phis` is read as `phis module` reads it: a `phis` key, every Module with a `moduleId`, a
+  `category` and `eligibleAreas` of known, unique Areas;
+- the contributions are placed as the generated projection places them: every declared Module has a
+  contribution and every contribution is declared, and no route, shell, Overlay, Form or navigation entry
+  addresses an Area its Module's `eligibleAreas` leave out;
+- the package goes into the catalog of every Area its Modules serve, built as that Area's host builds it
+  beside phis-ui's own Modules, and into the Builder's, which holds every Area; each is compiled by the
+  descriptor compiler. That is where a navigation `itemKey` without a namespace (`"domains.account"`
+  instead of `"@acme/domains/modules/domains/nav/account"`), a route path that is not normalized, a preset
+  key used twice, a navigation reference to a route of another Area, a shell for an Area other than Public
+  or App ([6c](#6c-a-public-or-app-shell-a-site-package-brings)), Dashboard cards outside the Module's
+  Areas, a controllerless Module with nothing of its own in one of its Areas, and the rest of the catalog's
+  rules are refused.
+
+It returns the findings, each with its `message` and the `areas` whose catalog refused it (`builder` is
+the Builder's; empty when it was refused before any catalog). A catalog stops at its first fault, so fix
+one and run again. An empty list is what a Site accepts of the package beside phis-ui's own Modules; an
+address or a key another installed package contests is seen only by the Site. It does not check the
+preset trees (the [page checks](#checking-a-page-preset) do), the Client and Authoring doors, or that a
+`moduleId` belongs to the package's name (`phis module check` does).
+
+```ts
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { checkPhiModulePackage } from "@phis/ui/module/package-check";
+
+import { phiModuleServerContributions } from "../server";
+
+const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+
+describe("a Site build accepts the package", () => {
+  it("keeps package.json#phis and the descriptor compiler's rules", () => {
+    const findings = checkPhiModulePackage({ packageJson, contributions: phiModuleServerContributions });
+    expect(findings.map((finding) => `[${finding.areas.join(", ")}] ${finding.message}`)).toEqual([]);
+  });
+});
+```
+
 ## 6c. A Public or App shell a Site package brings
 
 A Site package may bring the frame its Pages stand in: the Header, Siders and Footer of Public or App,
@@ -3278,6 +3327,9 @@ for the provider and still discloses the page it comes from.
 - No registry is populated by import side effects or mutable module globals.
 - No database value is passed to an unrestricted dynamic import.
 - Every persisted identity and provider key is package-namespaced and stable.
+- The package's tests run `checkPhiModulePackage` over its `package.json` and Server contributions with no
+  finding: navigation item keys namespaced, routes and shells only in Areas `package.json#phis` admits,
+  every declared Module contributed ([Checking a Module package](#checking-a-module-package)).
 - A preset names bundled `antd:` icons or its own Module's `module:` icons, registered with
   `definePhiModuleIcons` and named with `createPhiModuleIconName`; never `iconify:`, `asset:` or another
   package's Module icon ([8d](#8d-icons-a-module-brings)).
@@ -3318,6 +3370,9 @@ Run the package's own checks:
 pnpm typecheck
 pnpm build
 ```
+
+Its tests include `checkPhiModulePackage` ([Checking a Module package](#checking-a-module-package)), so
+what the Site build would refuse of `package.json#phis` and the Server contributions fails there first.
 
 A package may add its own script; `@phis/example` has `pnpm verify`, which checks that its catalog
 contributions resolve. Then, against a Site:

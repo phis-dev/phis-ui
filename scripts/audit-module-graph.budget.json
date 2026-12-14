@@ -141,6 +141,10 @@
       "runtimeBytes": 55100,
       "clientBytes": 0
     },
+    "./module/package-check": {
+      "runtimeBytes": 7338699,
+      "clientBytes": 2883126
+    },
     "./module/page-check": {
       "runtimeBytes": 601321,
       "clientBytes": 0
