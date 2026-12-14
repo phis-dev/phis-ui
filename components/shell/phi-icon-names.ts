@@ -55,8 +55,6 @@ export const PHI_ANTD_ICON_NAMES: Readonly<Record<string, PhiAntdIconKey>> = {
   "github-outlined": "GithubOutlined",
   windows: "WindowsOutlined",
   "windows-outlined": "WindowsOutlined",
-  linux: "LinuxOutlined",
-  "linux-outlined": "LinuxOutlined",
   apartment: "ApartmentOutlined",
   "apartment-outlined": "ApartmentOutlined",
   api: "ApiOutlined",
