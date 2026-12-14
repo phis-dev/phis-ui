@@ -32,6 +32,17 @@ export const PHI_BILLING_RUNTIME_MODULE_ROUTES = [
     path: "/billing",
     itemKey: "@phis/ui/modules/billing/nav/app/billing",
     icon: "antd:file-text",
+    /* Among the App's Quick Links too (owner, 2026-12-14); the Site orders the Modules' entries in the Builder. */
+    navigation: [{
+      navKey: "app:footer",
+      parentItemKey: null,
+      item: {
+        itemKey: "@phis/ui/modules/billing/nav/app/footer/billing",
+        label: { defaultMessage: "Invoices" },
+        icon: "antd:file-text",
+        routePresetKey: PHI_BILLING_PAGE_PRESET_KEYS.appDocuments,
+      },
+    }],
     loadTree: ({ page, runtime }) =>
       import("./trees/app-documents-page-tree")
         .then((module) => module.buildPhiBillingAppDocumentsPageTree({ page, runtime })),
