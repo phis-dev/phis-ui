@@ -96,18 +96,36 @@ export async function preparePhiBuilderPreviewRuntime(input: {
   targetArea: PhiDeveloperBuilderArea;
   runtimeModuleCatalog: PhiRuntimeModuleCatalog;
   activeModuleIds: ReadonlySet<PhiRuntimeModuleId>;
+  /**
+   * The title the previewed Page answers `runtime.page.title` with, for a view that has no Page of the
+   * target Area to preview (the Shells workspace): without it the Page Title Widget of a previewed Shell
+   * would show the title of the Builder's own Page. Absent keeps `runtime.page` as it is, which is right
+   * where the caller already stands for the previewed Page (the Pages workspace).
+   */
+  pageTitle?: string | null;
 }): Promise<PhiBuilderPreviewRuntime> {
+  const { pageTitle, ...rest } = input;
   try {
     const [modulesConfig, landingSelection] = await Promise.all([
       buildPhiBuilderRuntimeModulesConfigForArea(input.runtime, input.targetArea, input.runtimeModuleCatalog),
       buildPhiBuilderAreaLandingSelection(input.runtime, input.targetArea, input.runtimeModuleCatalog),
     ]);
+    const built = buildPhiBuilderPreviewRuntime({
+      ...rest,
+      publicRoutePaths: modulesConfig.publicRoutePaths,
+      landingSelection,
+    });
     return {
-      runtime: buildPhiBuilderPreviewRuntime({
-        ...input,
-        publicRoutePaths: modulesConfig.publicRoutePaths,
-        landingSelection,
-      }),
+      runtime: pageTitle
+        ? {
+          ...built,
+          page: {
+            ...(built.page ?? { path: "", pageType: 0, titleMsgId: null, descriptionMsgId: null }),
+            title: pageTitle,
+            titleMsgId: null,
+          },
+        }
+        : built,
       error: null,
     };
   } catch (error) {

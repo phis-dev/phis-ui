@@ -36,6 +36,7 @@ import {
   formatPhiHistoryTooltip,
   type PhiHistoryLabels,
 } from "../../../../components/widgets/label-types/history";
+import type { PhiThemeSelectLabels } from "../../../../components/widgets/label-types/theme-select";
 
 import {
   phiThemeHistory,
@@ -241,11 +242,14 @@ export function PhiThemeControllerRuntime({
   runtime,
   config,
   setOptions,
+  selectLabels,
   historyLabels,
 }: {
   runtime: PhiBlockRuntime;
   config: PhiThemeRuntimeControllerConfig;
   setOptions: readonly PhiControlOption[];
+  /** What the Site entries of the Set select say, in the reader's language. */
+  selectLabels: PhiThemeSelectLabels;
   /** What an undo or redo, and the toolbar's tooltips, say about a Theme edit. */
   historyLabels: PhiHistoryLabels;
 }) {
@@ -334,6 +338,7 @@ export function PhiThemeControllerRuntime({
           ? { theme: current.published, revisionId: current.publishedRevisionId }
           : null,
         draft: hasDraft() ? { theme: siteThemeRef.current, revisionId: current.revisionId } : null,
+        labels: selectLabels,
       }),
       ...setOptions,
     ];
@@ -343,7 +348,7 @@ export function PhiThemeControllerRuntime({
     }
     sentSelectOptionsRef.current = serialized;
     emitThemeSelectOptions(dispatchSignal, options, correlationId);
-  }, [dispatchSignal, hasDraft, setOptions, siteKey]);
+  }, [dispatchSignal, hasDraft, selectLabels, setOptions, siteKey]);
 
   /*
    * Every draft states the Set it was derived from. A Theme that never named one gets the core Set on

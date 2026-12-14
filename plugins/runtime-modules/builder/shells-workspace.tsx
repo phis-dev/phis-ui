@@ -29,6 +29,7 @@ import {
 } from "../../../helpers/cms-scope-search-params";
 import { getPhiBuilderChromeWidgetLabels } from "../../../components/widgets/label-sets/builder-chrome";
 import { getPhiRegionWidgetLabels } from "../../../components/widgets/label-sets/region";
+import { getPhiBuilderModulesPageLabels } from "../../../components/widgets/label-sets/builder-modules";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 export async function PhiDeveloperBuilderShellsWorkspaceWidget({
@@ -50,11 +51,12 @@ export async function PhiDeveloperBuilderShellsWorkspaceWidget({
   const targetArea: PhiDeveloperBuilderArea = snapshotArea != null && isPhiBuilderAreaKey(snapshotArea)
     ? snapshotArea
     : resolvePhiBuilderCurrentStructureArea(runtime);
-  const [structureShellDrafts, moduleIds, chromeLabels, regionLabels] = await Promise.all([
+  const [structureShellDrafts, moduleIds, chromeLabels, regionLabels, areaLabels] = await Promise.all([
     buildPhiBuilderStructureShellDraftsForArea(runtime, targetArea, registry.runtimeModuleCatalog),
     buildPhiBuilderRuntimeModuleIdsForArea(runtime, targetArea, registry.runtimeModuleCatalog),
     getPhiBuilderChromeWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
     getPhiRegionWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
+    getPhiBuilderModulesPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime)).then((labels) => labels.areas),
   ]);
   const requestedModuleIds = normalizePhiBuilderRuntimeModuleIdsSearchParam(
     runtime.request?.searchParams?.[PHI_BUILDER_RUNTIME_MODULES_SEARCH_PARAM],
@@ -95,6 +97,8 @@ export async function PhiDeveloperBuilderShellsWorkspaceWidget({
               targetArea,
               runtimeModuleCatalog: registry.runtimeModuleCatalog,
               activeModuleIds: sandbox.moduleSet.activeModuleIds,
+              // A Shell is no Page: the Page Title Widget of the previewed Shell names the Area, not "Shells".
+              pageTitle: areaLabels[targetArea],
             }),
             registry: sandbox.registry,
           })}

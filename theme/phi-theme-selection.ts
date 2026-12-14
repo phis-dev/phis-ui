@@ -2,6 +2,7 @@ import { isPhiRecord } from "../helpers/is-record";
 import type { PhiControlOption } from "../components/controls/phi-control-options";
 import { PHI_CORE_THEME_SET_KEY, PHI_CORE_THEME_SETS, type PhiThemeSetBlock } from "./phi-theme-blocks";
 import { PHI_DEFAULT_THEME_PRESET_KEY } from "./phi-theme-presets";
+import { PHI_THEME_SELECT_DEFAULT_LABELS, type PhiThemeSelectLabels } from "../components/widgets/label-types/theme-select";
 
 const PHI_SITE_THEME_SELECTION_PREFIX = "site:";
 
@@ -111,8 +112,6 @@ export function ensurePhiThemeDerivation<T extends { derivedFrom?: PhiThemeDeriv
   return { ...theme, derivedFrom: resolvePhiThemeDerivation(null) };
 }
 
-export const PHI_THEME_SELECT_SITE_GROUP = "Site";
-export const PHI_THEME_SELECT_SETS_GROUP = "Sets";
 
 /**
  * The Published and the Draft entry, the Set each was derived from in its description.
@@ -124,8 +123,11 @@ export function buildPhiSiteThemeSelectOptions({
   siteKey,
   published,
   draft,
+  labels = PHI_THEME_SELECT_DEFAULT_LABELS,
 }: {
   siteKey: string;
+  /** The words the entries say, in the reader's language; the English source where the caller has none. */
+  labels?: PhiThemeSelectLabels;
   published: {
     theme: { derivedFrom?: unknown } | null | undefined;
     revisionId: number | null;
@@ -136,24 +138,24 @@ export function buildPhiSiteThemeSelectOptions({
   } | null;
 }): PhiControlOption[] {
   const describe = (entry: { theme: { derivedFrom?: unknown } | null | undefined; revisionId: number | null }, unsaved: string) =>
-    `${entry.revisionId != null ? `Revision #${entry.revisionId}` : unsaved} · Derived from ${resolvePhiThemeDerivation(entry.theme).set.title}`;
+    `${entry.revisionId != null ? `${labels.revision} #${entry.revisionId}` : unsaved} · ${labels.derivedFrom} ${resolvePhiThemeDerivation(entry.theme).set.title}`;
 
   return [
     {
       value: createPhiSiteThemeSelectionValue(siteKey, "published"),
-      label: "Published",
-      group: PHI_THEME_SELECT_SITE_GROUP,
+      label: labels.published,
+      group: labels.groupSite,
       ...(published
-        ? { description: describe(published, "Published") }
-        : { disabled: true, description: "Not published yet" }),
+        ? { description: describe(published, labels.published) }
+        : { disabled: true, description: labels.notPublishedYet }),
     },
     {
       value: createPhiSiteThemeSelectionValue(siteKey, "draft"),
-      label: "Draft",
-      group: PHI_THEME_SELECT_SITE_GROUP,
+      label: labels.draft,
+      group: labels.groupSite,
       ...(draft
-        ? { description: describe(draft, "Unsaved") }
-        : { disabled: true, description: "No changes to the published Theme" }),
+        ? { description: describe(draft, labels.unsaved) }
+        : { disabled: true, description: labels.noChanges }),
     },
   ];
 }

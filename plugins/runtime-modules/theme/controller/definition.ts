@@ -9,6 +9,7 @@ import { PHI_THEME_CONTROLLER_KEY,
   PHI_THEME_CONTROLLER_PLUGIN_KEY } from "./address";
 import { PHI_THEME_SIGNAL_CHANNELS } from "./signals";
 import type { PhiHistoryLabels } from "../../../../components/widgets/label-types/history";
+import type { PhiThemeSelectLabels } from "../../../../components/widgets/label-types/theme-select";
 
 /**
  * Whom the Controller states its history into: the undo and redo commands of the Page that shows them.
@@ -28,6 +29,8 @@ export type PhiThemeRuntimeControllerConfig = {
  */
 export type PhiThemeRuntimeControllerPreload = {
   setOptions: PhiControlOption[];
+  /** What the Set select's Site entries say about themselves, which the Controller states again as the Theme changes. */
+  selectLabels: PhiThemeSelectLabels;
   /** What the Theme history says about its steps, in the author's language. */
   historyLabels: PhiHistoryLabels;
 };

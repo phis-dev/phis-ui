@@ -14,13 +14,14 @@ import {
 export const PHI_THEME_RUNTIME_CONTROLLER_PLUGIN = {
   ...PHI_THEME_RUNTIME_CONTROLLER_DEFINITION,
   renderController: ({ runtime, config, preloadData }) => {
-    if (!preloadData?.setOptions || !preloadData.historyLabels) {
-      throw new Error("Theme controller preload is missing its Set options or its history labels.");
+    if (!preloadData?.setOptions || !preloadData.selectLabels || !preloadData.historyLabels) {
+      throw new Error("Theme controller preload is missing its Set options, its select labels or its history labels.");
     }
     return createElement(PhiThemeControllerRuntime, {
       runtime,
       config,
       setOptions: preloadData.setOptions,
+      selectLabels: preloadData.selectLabels,
       historyLabels: preloadData.historyLabels,
     });
   },

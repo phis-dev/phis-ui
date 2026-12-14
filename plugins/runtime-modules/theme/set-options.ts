@@ -1,6 +1,9 @@
 import type { PhiControlOption } from "../../../components/controls/phi-control-options";
 import { PHI_CORE_THEME_SETS } from "../../../theme/phi-theme-blocks";
-import { PHI_THEME_SELECT_SETS_GROUP } from "../../../theme/phi-theme-selection";
+import {
+  PHI_THEME_SELECT_DEFAULT_LABELS,
+  type PhiThemeSelectLabels,
+} from "../../../components/widgets/label-types/theme-select";
 import type { PhiCmsCompiledDescriptorCatalog } from "../../../types/cms-module-descriptors";
 
 /**
@@ -18,7 +21,10 @@ import type { PhiCmsCompiledDescriptorCatalog } from "../../../types/cms-module-
  * preload did not -- and the difference showed the moment a save re-rendered the tree: every Module's
  * Set that the Controller had put into the select dropped out of it again.
  */
-export function buildPhiThemeSetSelectOptions(catalog: PhiCmsCompiledDescriptorCatalog): PhiControlOption[] {
+export function buildPhiThemeSetSelectOptions(
+  catalog: PhiCmsCompiledDescriptorCatalog,
+  labels: Pick<PhiThemeSelectLabels, "groupSets"> = PHI_THEME_SELECT_DEFAULT_LABELS,
+): PhiControlOption[] {
   const contributed = [...catalog.themeBlockByKey.values()]
     .map(({ descriptor }) => descriptor)
     .filter((descriptor) =>
@@ -31,13 +37,13 @@ export function buildPhiThemeSetSelectOptions(catalog: PhiCmsCompiledDescriptorC
       value: set.key,
       label: set.title,
       description: set.description,
-      group: PHI_THEME_SELECT_SETS_GROUP,
+      group: labels.groupSets,
     })),
     ...contributed.map((descriptor) => ({
       value: descriptor.blockKey,
       label: descriptor.title,
       description: descriptor.description,
-      group: PHI_THEME_SELECT_SETS_GROUP,
+      group: labels.groupSets,
     })),
   ];
 }

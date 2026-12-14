@@ -181,4 +181,25 @@ describe("the Builder preview runtime", () => {
     expect(prepared.error?.message).toBe("Area config read failed");
     expect(maybeGetPhiRequestNavigationContext("public")).toBeNull();
   }));
+
+  it("answers the page title of a Shell preview with the given title, not the Builder Page's", () => inRequest(async () => {
+    await prepareServedBuilderArea();
+    const withPage = { ...builderRuntime, page: { path: "/builder/phis/ui/shells", pageType: 0, title: "Shells", titleMsgId: 7 } };
+    const prepared = await preparePhiBuilderPreviewRuntime({
+      runtime: withPage,
+      targetArea: "public",
+      runtimeModuleCatalog: catalog,
+      activeModuleIds: await activeModuleIdsFor("public"),
+      pageTitle: "Public",
+    });
+    expect(prepared.runtime?.page).toMatchObject({ title: "Public", titleMsgId: null, path: "/builder/phis/ui/shells" });
+    // Without a title the runtime's own Page stays, as the Pages workspace has it.
+    const kept = await preparePhiBuilderPreviewRuntime({
+      runtime: withPage,
+      targetArea: "public",
+      runtimeModuleCatalog: catalog,
+      activeModuleIds: await activeModuleIdsFor("public"),
+    });
+    expect(kept.runtime?.page?.title).toBe("Shells");
+  }));
 });

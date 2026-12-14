@@ -34,6 +34,7 @@ import { PHI_THEME_SIGNAL_CHANNELS } from "../controller/signals";
 import { PHI_THEME_RUNTIME_MODULE_ID } from "../ids";
 import { buildPhiThemeSetSelectOptions } from "../set-options";
 import { PHI_THEME_PAGE_LAYOUT_IDS, PHI_THEME_PAGE_WIDGET_IDS } from "../page-ids";
+import { getPhiThemeSelectLabels } from "../../../../components/widgets/label-sets/theme-select";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 /**
@@ -183,7 +184,11 @@ export async function buildPhiDefaultBuilderThemePageTree({
   registry: PhiCmsCompiledDescriptorCatalog;
 }): Promise<PhiResolvedCmsPageTree> {
   const nodes = createPhiCmsPresetNodes(page);
-  const labels = await getPhiBuilderChromeWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
+  const [labels, selectLabels] = await Promise.all([
+    getPhiBuilderChromeWidgetLabels(labelOptions),
+    getPhiThemeSelectLabels(labelOptions),
+  ]);
   const themeToolbarId = createPhiCommandToolbarId(
     PHI_THEME_RUNTIME_MODULE_ID,
     PHI_THEME_PAGE_PRESET_KEY,
@@ -453,8 +458,9 @@ export async function buildPhiDefaultBuilderThemePageTree({
                   revisionId: runtime.site.themeRevision.workingDraftRevisionId,
                 }
                 : null,
+              labels: selectLabels,
             }),
-            ...buildPhiThemeSetSelectOptions(registry),
+            ...buildPhiThemeSetSelectOptions(registry, selectLabels),
           ],
         },
       }),

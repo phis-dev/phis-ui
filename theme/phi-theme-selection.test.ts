@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildPhiSiteThemeSelectOptions,
   createPhiSiteThemeSelectionValue,
-  PHI_THEME_SELECT_SITE_GROUP,
   readPhiSiteThemeSelectionState,
   resolvePhiThemeSelectionValue,
 } from "./phi-theme-selection";
@@ -36,7 +35,7 @@ describe("site theme selection", () => {
     });
 
     expect(options.map((option) => option.label)).toEqual(["Published", "Draft"]);
-    expect(options.every((option) => option.group === PHI_THEME_SELECT_SITE_GROUP)).toBe(true);
+    expect(options.every((option) => option.group === "Site")).toBe(true);
     expect(options[0]).toMatchObject({ description: "Revision #7 · Derived from Alpenglow" });
     expect(options[0]?.disabled).toBeUndefined();
     expect(options[1]).toMatchObject({ disabled: true });
@@ -51,5 +50,30 @@ describe("site theme selection", () => {
 
     expect(published).toMatchObject({ disabled: true, description: "Not published yet" });
     expect(draft).toMatchObject({ description: "Unsaved · Derived from Alpenglow" });
+  });
+
+  it("says every word in the reader's language when given its labels", () => {
+    const labels = {
+      groupSite: "Seite",
+      groupSets: "Sets",
+      published: "Veröffentlicht",
+      draft: "Entwurf",
+      notPublishedYet: "Noch nicht veröffentlicht",
+      noChanges: "Keine Änderungen",
+      revision: "Revision",
+      unsaved: "Ungespeichert",
+      derivedFrom: "Abgeleitet von",
+    };
+    const [published, draft] = buildPhiSiteThemeSelectOptions({
+      siteKey: "demo",
+      published: { theme: { derivedFrom }, revisionId: 7 },
+      draft: { theme: { derivedFrom }, revisionId: null },
+      labels,
+    });
+    expect(published).toMatchObject({ label: "Veröffentlicht", group: "Seite", description: "Revision #7 · Abgeleitet von Alpenglow" });
+    expect(draft).toMatchObject({ label: "Entwurf", group: "Seite", description: "Ungespeichert · Abgeleitet von Alpenglow" });
+    const [none, noDraft] = buildPhiSiteThemeSelectOptions({ siteKey: "demo", published: null, draft: null, labels });
+    expect(none).toMatchObject({ disabled: true, description: "Noch nicht veröffentlicht" });
+    expect(noDraft).toMatchObject({ disabled: true, description: "Keine Änderungen" });
   });
 });
