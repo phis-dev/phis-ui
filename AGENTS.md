@@ -232,10 +232,14 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
   adopted in its place; both point at `PhiEntryListControl`.
 - Icons are drawn with `PhiIcon` by name. Only `components/shell/phi-antd-icon.tsx` imports
   `@ant-design/icons`: it loads each icon where it is drawn and maps the house's names onto it. An icon
-  that is missing is added there, never imported beside the code that needs it; the validator refuses
-  any other import of the package. A Module package does not grow that registry: it registers its own
-  icons on its definition and names them `module:<moduleId>/<name>`
-  ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#8d-icons-a-module-brings)).
+  that phis-ui's own code needs and that is missing is added there, never imported beside the code that
+  needs it; the validator refuses any other import of the package. An icon a Module, Add-on or Site
+  package needs is never added there -- not even one Ant Design has, not "because it is small": the
+  package registers it on its own definition (`definePhiModuleIcons`, an `@ant-design/icons-svg` drawing
+  copied in) and names it `module:<moduleId>/<name>`
+  ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#8d-icons-a-module-brings)). The registry is not the
+  whole of what `PhiIcon` draws: it also resolves `module:*`, `iconify:*` and `asset:*`. A missing
+  `antd:` name is no reason to touch phis-ui.
 - Shell and Region infrastructure in the RSC path stays plain React and HTML and imports no Ant Design
   module that needs client context.
 - Use the Layout and slot contracts as they are. Do not add wrapper `<div>` layers, alignment shims, or

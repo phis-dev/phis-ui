@@ -9,7 +9,8 @@ import { PHI_MODULE_ICON_NAMESPACE } from "../../constants/module-identity";
 import type { PhiAntdIconKey } from "./phi-antd-icon";
 
 /**
- * The names `PhiIcon` resolves to an Ant Design icon, bare or after `antd:`.
+ * The names `PhiIcon` resolves to an Ant Design icon, bare or after `antd:`. Grown only for phis-ui's own
+ * code: a package's icon is registered by the package (`definePhiModuleIcons`; see `phi-antd-icon.tsx`).
  *
  * The navigation and management names (`dashboard`, `team`, `translation`, ...) used to sit in a second,
  * separately loaded registry; with every icon its own chunk there is nothing left to keep apart.

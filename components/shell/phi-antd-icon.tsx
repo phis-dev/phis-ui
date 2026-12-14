@@ -21,6 +21,12 @@ import type { IconDefinition } from "@ant-design/icons-svg/lib/types";
  *
  * Literal imports, not a template: a computed specifier would make the bundler emit every icon the
  * package has.
+ *
+ * Only icons phis-ui's own Widgets, Controls and presets draw belong here. An icon a Module, Add-on or
+ * Site package needs -- an operating system's logo for a download, a product's mark -- is registered by
+ * that package (`definePhiModuleIcons`, `module:<moduleId>/<name>`; AGENTS.md "Icons", MODULES.md,
+ * THIRD_PARTY_MODULES.md 8d), even where Ant Design has it. This list is one of four sources of
+ * `PhiIcon`, beside `module:*`, `iconify:*` and `asset:*`: a name missing here is not a missing icon.
  */
 const PHI_ANTD_ICON_LOADERS = {
   AlignCenterOutlined: () => import("@ant-design/icons-svg/es/asn/AlignCenterOutlined"),
