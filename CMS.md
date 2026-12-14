@@ -65,6 +65,24 @@ the registry's, not the definition's:
   node-local diagnostic ([MODULES.md](./MODULES.md#render-modes-and-diagnostics)).
 
 
+## The page's heading
+
+Every page has one `h1`, and the page frame draws it: `PhiCmsPageRenderer`
+(`components/cms/phi-cms-page-renderer.tsx`), which every Page, a revision preview and an error page
+render through, puts the Page's title in the reader's language (`runtime.page.title`, a record's title on
+a record route) at the start of the content, visually hidden (`.phi-visually-hidden`, `styles/root.css`).
+No title, no `h1`. An error page's title is its code, so its `h1` is the title of its `result` Widget,
+translated. The Builder canvas and a slot Page draw none; the plain refusal copy
+(`phi-cms-error-fallback.tsx`) and the global error page are documents of their own and keep theirs.
+
+- Nothing in a page's content draws an `h1`. A heading a Widget draws is `h2` to `h6`
+  (`PhiTypographyControl presentation="title"`, whose `level` is the element and `size` the step of the
+  heading scale, THEME.md "Ground"); a Markdown `#` is an `h2`, and the HTML Widget reads a stored `<h1>`
+  as `<h2>`.
+- Where the design shows the title, it is shown, not announced: the Page title Widget and an entry's
+  header on its own detail Page draw it at the scale's first step, as no heading and hidden from a screen
+  reader, since the frame's `h1` says the same words.
+
 ## The Area's Module selection
 
 An Area stores two things apart, each with its own drafts and publishes (phis-server `DB.md`):

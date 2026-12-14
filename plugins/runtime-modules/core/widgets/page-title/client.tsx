@@ -5,7 +5,10 @@ import { useState } from "react";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import { resolvePhiPageTitleSignalValue } from "../../../../../components/widgets/signals/page-title-signals";
 import { createPhiCoreRuntimeControllerAddress } from "../../../../../components/runtime/core-runtime-controller-address";
-import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
+import {
+  PhiTypographyControl,
+  resolvePhiTypographyHeadingClassName,
+} from "../../../../../components/controls/phi-typography-control";
 import type { PhiPageTitleWidgetDisplay } from "./config";
 
 export type PhiPageTitleWidgetClientProps = {
@@ -60,9 +63,18 @@ export function PhiPageTitleWidgetClient({
     receiver: "broadcast",
   });
 
+  /*
+   * Shown, never announced: the page frame's `h1` says the same words (CMS.md, "The page's heading"), so
+   * this is no heading of its own and a screen reader does not read the title twice.
+   */
   if (display === "heading") {
     return (
-      <PhiTypographyControl presentation="title" level={1} style={{ margin: 0, textAlign: "center" }}>
+      <PhiTypographyControl
+        presentation="paragraph"
+        aria-hidden
+        className={resolvePhiTypographyHeadingClassName(1)}
+        style={{ margin: 0, textAlign: "center" }}
+      >
         {title}
       </PhiTypographyControl>
     );
@@ -70,6 +82,7 @@ export function PhiPageTitleWidgetClient({
 
   return (
     <div
+      aria-hidden
       style={{
         fontSize: "1.25rem",
         fontWeight: 600,

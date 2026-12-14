@@ -144,7 +144,7 @@ function resolvePhiHtmlWidgetBlockType(selection: BaseSelection | null): PhiHtml
 
   if ($isHeadingNode(topLevelNode)) {
     const tag = topLevelNode.getTag();
-    return tag === "h1" || tag === "h2" || tag === "h3" ? tag : "paragraph";
+    return tag === "h2" || tag === "h3" ? tag : "paragraph";
   }
 
   if ($isQuoteNode(topLevelNode)) {

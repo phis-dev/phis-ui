@@ -14,13 +14,32 @@ export type PhiCmsPageRendererProps = {
   runtime: PhiBlockRuntime;
   stackGap?: PhiCmsLayoutRendererProps["stackGap"];
   registry: PhiResolvedRuntimeRenderRegistry;
+  /**
+   * The words of the page's `h1`, where they are not the Page's title: an error page's, whose title is
+   * its code (`phi-cms-error-page.tsx`). Absent, the Page's title in the reader's language.
+   */
+  heading?: string | null;
 };
+
+/**
+ * The page's one `h1`: its title, for a screen reader and a search engine, and seen by nobody.
+ *
+ * A page shows its title where its design puts it -- a Page title Widget, an entry's header, the Shell's
+ * header bar -- and some pages show none; a heading a Widget draws is an `h2` or below. The outline every
+ * page starts from is drawn here, the same on all of them (CMS.md, "The page's heading"). No title, no
+ * `h1`: an empty heading names nothing.
+ */
+function PhiCmsPageHeading({ text }: { text: string | null | undefined }) {
+  const heading = text?.trim();
+  return heading ? <h1 className="phi-visually-hidden">{heading}</h1> : null;
+}
 
 export async function PhiCmsPageRenderer({
   tree,
   runtime,
   stackGap = 0,
   registry,
+  heading,
 }: PhiCmsPageRendererProps) {
   const contentRegionBlock = (
     <PhiCmsLayoutRenderer
@@ -43,6 +62,7 @@ export async function PhiCmsPageRenderer({
         gap: stackGap,
       }}
     >
+      <PhiCmsPageHeading text={heading ?? runtime.page?.title} />
       {contentRegionBlock}
       <PhiCmsOverlayRenderer
         tree={tree}

@@ -18,7 +18,6 @@ type HtmlNode = {
 const SEMANTIC_HTML_BLOCKS = new Set([
   "p",
   "div",
-  "h1",
   "h2",
   "h3",
   "h4",

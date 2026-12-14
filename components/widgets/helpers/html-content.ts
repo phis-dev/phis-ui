@@ -8,7 +8,6 @@ const PHI_HTML_WIDGET_ALLOWED_TAGS = [
   "br",
   "code",
   "em",
-  "h1",
   "h2",
   "h3",
   "img",
@@ -23,6 +22,13 @@ const PHI_HTML_WIDGET_ALLOWED_TAGS = [
   "u",
   "ul",
 ] as const;
+
+/**
+ * A heading in a text is an `h2` or an `h3`: the page frame draws the page's one `h1` (CMS.md, "The page's
+ * heading"). An `<h1>` written before that, or arriving from an external source, is read as the `h2` it
+ * now is rather than dropped -- its words stay, one step under the page's title.
+ */
+const PHI_HTML_WIDGET_TRANSFORMED_TAGS = { h1: "h2" };
 
 const PHI_HTML_WIDGET_ALLOWED_ATTRIBUTES = {
   "*": ["style"],
@@ -64,6 +70,7 @@ export function sanitizePhiHtmlWidgetMarkup(
   const sanitized = trimPhiHtmlWidgetTrailingEmptyBlocks(
     sanitizeHtml(value, {
     allowedTags: [...PHI_HTML_WIDGET_ALLOWED_TAGS],
+    transformTags: PHI_HTML_WIDGET_TRANSFORMED_TAGS,
     allowedAttributes: PHI_HTML_WIDGET_ALLOWED_ATTRIBUTES,
     allowedStyles: {
       "*": {

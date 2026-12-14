@@ -23,6 +23,23 @@ body {
   font-family: var(--phi-font-family, system-ui, sans-serif);
 }
 
+/*
+ * Read by a screen reader and seen by nobody: out of the flow and clipped to nothing, the way the skip
+ * link waits for its focus (`styles/shell.css`). The page frame's `h1` stands so (CMS.md, "The page's
+ * heading"), its words shown where the page shows them.
+ */
+.phi-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .phi-color-widget-popup.ant-popover .ant-popover-content {
   padding: 0;
 }

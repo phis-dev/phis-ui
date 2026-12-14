@@ -22,6 +22,15 @@ describe("a refusal route's deferred page", () => {
     expect(load).toHaveBeenCalledWith(404);
   });
 
+  // The plain copy carries an `h1` of its own; the Site's page brings the page frame's, and never both.
+  it("shows one h1, the plain copy's until the Site's page replaces it", async () => {
+    const load = vi.fn(async () => <h1 className="phi-visually-hidden">Nicht gefunden</h1>);
+    const { container } = render(<PhiCmsDeferredErrorPage code={404} load={load} />);
+    expect([...container.querySelectorAll("h1")].map((heading) => heading.textContent)).toEqual(["Not found"]);
+    await waitFor(() => expect(container.querySelectorAll("h1")[0]?.textContent).toBe("Nicht gefunden"));
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+  });
+
   it("keeps the plain copy where the Site has no page or the Action fails", async () => {
     const empty = vi.fn(async () => null);
     render(<PhiCmsDeferredErrorPage code={403} load={empty} />);

@@ -59,49 +59,82 @@ div.phi-typography,
   margin-bottom: 1em;
 }
 
-h1.phi-typography, .phi-typography h1,
-h2.phi-typography, .phi-typography h2,
-h3.phi-typography, .phi-typography h3,
-h4.phi-typography, .phi-typography h4,
-h5.phi-typography, .phi-typography h5 {
+/*
+ * A title by its step on the Theme's heading scale, not by its element: the Control names the step in
+ * `phi-typography--heading-N` (`PhiTypographyTitleProps`), so an `h2` may be drawn at step 1 -- a Markdown
+ * `#` is -- and an `h6` at step 5. Two classes, so a heading inside another typography element still
+ * takes its own step over the element rules below. Every step in the heading colour, as Ant Design draws
+ * all five; step 5 is the size of `sm` and set apart by weight.
+ */
+.phi-typography.phi-typography--heading-1,
+.phi-typography.phi-typography--heading-2,
+.phi-typography.phi-typography--heading-3,
+.phi-typography.phi-typography--heading-4,
+.phi-typography.phi-typography--heading-5 {
   margin-bottom: 0.5em;
   color: var(--phi-color-text-heading);
   font-weight: var(--phi-font-weight-strong);
 }
 
-h1.phi-typography, .phi-typography h1 {
+.phi-typography.phi-typography--heading-1 {
   font-size: var(--phi-font-size-heading-1);
   line-height: var(--phi-line-height-heading-1);
 }
 
-h2.phi-typography, .phi-typography h2 {
+.phi-typography.phi-typography--heading-2 {
   font-size: var(--phi-font-size-heading-2);
   line-height: var(--phi-line-height-heading-2);
 }
 
-h3.phi-typography, .phi-typography h3 {
+.phi-typography.phi-typography--heading-3 {
   font-size: var(--phi-font-size-heading-3);
   line-height: var(--phi-line-height-heading-3);
 }
 
-h4.phi-typography, .phi-typography h4 {
+.phi-typography.phi-typography--heading-4 {
   font-size: var(--phi-font-size-heading-4);
   line-height: var(--phi-line-height-heading-4);
 }
 
-/* The same size as `h4` (`theme/phi-tokens.ts`); the colour is what sets it below. */
-h5.phi-typography, .phi-typography h5 {
+.phi-typography.phi-typography--heading-5 {
   font-size: var(--phi-font-size-heading-5);
   line-height: var(--phi-line-height-heading-5);
-  color: var(--phi-color-text-secondary);
 }
 
-.phi-typography + h1.phi-typography,
-.phi-typography + h2.phi-typography,
-.phi-typography + h3.phi-typography,
-.phi-typography + h4.phi-typography,
-.phi-typography + h5.phi-typography,
-.phi-typography :is(div, ul, li, p, h1, h2, h3, h4, h5) + :is(h1, h2, h3, h4, h5) {
+/* A heading written into a typography element rather than drawn by the Control: by its element. */
+.phi-typography :is(h1, h2, h3, h4, h5, h6) {
+  margin-bottom: 0.5em;
+  color: var(--phi-color-text-heading);
+  font-weight: var(--phi-font-weight-strong);
+}
+
+.phi-typography h1 {
+  font-size: var(--phi-font-size-heading-1);
+  line-height: var(--phi-line-height-heading-1);
+}
+
+.phi-typography h2 {
+  font-size: var(--phi-font-size-heading-2);
+  line-height: var(--phi-line-height-heading-2);
+}
+
+.phi-typography h3 {
+  font-size: var(--phi-font-size-heading-3);
+  line-height: var(--phi-line-height-heading-3);
+}
+
+.phi-typography h4 {
+  font-size: var(--phi-font-size-heading-4);
+  line-height: var(--phi-line-height-heading-4);
+}
+
+.phi-typography :is(h5, h6) {
+  font-size: var(--phi-font-size-heading-5);
+  line-height: var(--phi-line-height-heading-5);
+}
+
+.phi-typography + :is(h1, h2, h3, h4, h5, h6).phi-typography,
+.phi-typography :is(div, ul, li, p, h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) {
   margin-top: 1.2em;
 }
 

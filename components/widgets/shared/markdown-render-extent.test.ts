@@ -42,16 +42,23 @@ describe("resolveMarkdownRenderData extent", () => {
 });
 
 describe("resolveMarkdownRenderData headingOffset", () => {
-  // An entry's text stands under the entry's title, so `#` is a section of it rather than a second title.
-  it("moves every heading down by the offset and stops at h5", async () => {
+  const headings = (data: Awaited<ReturnType<typeof resolveMarkdownRenderData>>) => "blocks" in data
+    ? data.blocks.flatMap((block) => (block.kind === "heading" ? [[block.level, block.offset]] : []))
+    : [];
+
+  // The level stays the Markdown's own -- what folds and what a TOC lists; the offset rides beside it.
+  it("keeps the Markdown's level and stamps an entry's offset beside it", async () => {
     const data = await resolveMarkdownRenderData({
       sourceMode: "inline",
-      markdown: "# One\n\n## Two\n\n##### Five",
+      markdown: "# One\n\n## Two\n\n###### Six",
       headingOffset: 1,
     });
-    const levels = "blocks" in data
-      ? data.blocks.flatMap((block) => (block.kind === "heading" ? [block.level] : []))
-      : [];
-    expect(levels).toEqual([2, 3, 5]);
+    expect(headings(data)).toEqual([[1, 1], [2, 1], [5, 1]]);
+    expect("headings" in data && data.headings.map((heading) => heading.level)).toEqual([1, 2, 5]);
+  });
+
+  it("stamps no offset on a Markdown Widget's text", async () => {
+    const data = await resolveMarkdownRenderData({ sourceMode: "inline", markdown: "# One\n\n## Two" });
+    expect(headings(data)).toEqual([[1, undefined], [2, undefined]]);
   });
 });

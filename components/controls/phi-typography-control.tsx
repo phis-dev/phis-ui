@@ -27,9 +27,45 @@ import type { TitleProps } from "antd/es/typography/Title";
  */
 export type PhiTypographyControlProps =
   | ({ presentation?: "text" } & TextProps)
-  | ({ presentation: "title" } & TitleProps)
+  | ({ presentation: "title" } & PhiTypographyTitleProps)
   | ({ presentation: "paragraph" } & ParagraphProps)
   | ({ presentation: "link" } & LinkProps);
+
+/** A step of the Theme's heading scale (`--phi-font-size-heading-N`): 1 the largest, 5 the smallest. */
+export type PhiTypographyTitleSize = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * A heading in a page's content: `h2` to `h6`, never `h1`.
+ *
+ * Every page has one `h1`, and the page frame draws it from the Page's title (CMS.md, "The page's
+ * heading"); a heading a Widget draws stands under it. `level` is the element -- the outline a screen
+ * reader walks -- and `size` the step of the scale it is drawn at. Without `size` an element looks as the
+ * same number always has: `h2` at step 2, `h3` at 3, `h4` at 4, `h5` and `h6` at 5. A Markdown `#` is an
+ * `h2` at step 1 (`markdown-body-client.tsx`).
+ *
+ * Copying, ellipsis and inline editing are not offered on a heading: they are what Ant Design's own
+ * Typography does (`phi-typography-control-adapter.tsx`), and its `Title` draws `h1` to `h5` by its own
+ * size rules, so it could neither draw an `h6` nor set a size apart from the element.
+ */
+export type PhiTypographyTitleProps = Omit<TitleProps, "level" | "copyable" | "ellipsis" | "editable"> & {
+  level?: 2 | 3 | 4 | 5 | 6;
+  size?: PhiTypographyTitleSize;
+};
+
+/**
+ * The class that draws a step of the heading scale, for a text that looks like a heading and is none: a
+ * page's title shown where the page frame's `h1` already says it (the Page title Widget, an entry's
+ * header). Set beside `phi-typography`, which a `paragraph` presentation carries.
+ */
+export function resolvePhiTypographyHeadingClassName(size: PhiTypographyTitleSize) {
+  return `phi-typography--heading-${size}`;
+}
+
+/** The step an element is drawn at where its caller names none. */
+function resolveTitleSize(level: number, size: number | undefined): PhiTypographyTitleSize {
+  if (size !== undefined && size >= 1 && size <= 5) return size as PhiTypographyTitleSize;
+  return Math.min(Math.max(level, 1), 5) as PhiTypographyTitleSize;
+}
 
 const PhiTypographyControlAdapter = lazy(() =>
   import("./phi-typography-control-adapter")
@@ -79,6 +115,7 @@ function PhiTypographyElement(props: PhiTypographyControlProps) {
     ellipsis: _ellipsis,
     editable: _editable,
     level,
+    size,
     ...rest
   } = props as PhiTypographyControlProps & PhiTypographyDecorations & {
     type?: string;
@@ -87,11 +124,13 @@ function PhiTypographyElement(props: PhiTypographyControlProps) {
     ellipsis?: unknown;
     editable?: unknown;
     level?: number;
+    size?: number;
     className?: string;
     children?: ReactNode;
   };
+  const titleLevel = level !== undefined && level >= 2 && level <= 6 ? level : 2;
   const tag = presentation === "title"
-    ? `h${level && level >= 1 && level <= 5 ? level : 1}`
+    ? `h${titleLevel}`
     : presentation === "paragraph"
       ? "div"
       : presentation === "link"
@@ -100,6 +139,7 @@ function PhiTypographyElement(props: PhiTypographyControlProps) {
   const classes = [
     "phi-typography",
     presentation === "link" ? "phi-typography--link" : null,
+    presentation === "title" ? resolvePhiTypographyHeadingClassName(resolveTitleSize(titleLevel, size)) : null,
     type ? `phi-typography--${type}` : null,
     disabled ? "phi-typography--disabled" : null,
     className ?? null,
@@ -119,7 +159,8 @@ function PhiTypographyElement(props: PhiTypographyControlProps) {
 
 export function PhiTypographyControl(props: PhiTypographyControlProps) {
   const special = props as { copyable?: unknown; ellipsis?: unknown; editable?: unknown };
-  if (!special.copyable && !special.ellipsis && !special.editable) {
+  // A heading never goes to the primitive (`PhiTypographyTitleProps`), whatever a cast let through.
+  if (props.presentation === "title" || (!special.copyable && !special.ellipsis && !special.editable)) {
     return <PhiTypographyElement {...props} />;
   }
   return (

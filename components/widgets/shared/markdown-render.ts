@@ -85,8 +85,11 @@ export type PhiMarkdownSourceConfig = {
    */
   extent?: "document" | "first-paragraph";
   /**
-   * How many levels a heading moves down. A text that stands under a title of its own -- an entry under its
-   * header -- starts at `h2`, so `#` does not draw a second title of the same size. The level stops at 5.
+   * How many levels a heading moves down, element and size together, for a text that stands under a title
+   * of its own: an entry's text under its title, `#` an `h2` at step 2 under a detail Page's `h1`, an `h3`
+   * at step 3 under a list's `h2`. Set by the code that draws such a text, never authored; a Markdown
+   * Widget's text has none and stands one element under the page's `h1` (`markdown-body-client.tsx`).
+   * The heading's `level` stays the Markdown's own.
    */
   headingOffset?: number;
   /** What every picture in the text does, unless its own address says otherwise (`markdown-image-vocabulary.ts`). */
@@ -128,6 +131,7 @@ type MarkdownMapContext = {
   headings: PhiMarkdownTocHeading[];
   headingIdCounts: Map<string, number>;
   headingIdPrefix: string | null;
+  /** Stamped on every heading as its `offset` (`PhiMarkdownSourceConfig.headingOffset`). */
   headingOffset: number;
 };
 
@@ -550,7 +554,8 @@ function mapBlockNodes(
 
     switch (node.type) {
       case "heading": {
-        const level = Math.min(Math.max((node.depth ?? 1) + context.headingOffset, 1), 5) as 1 | 2 | 3 | 4 | 5;
+        // The Markdown's own level: what folds, what a table of contents lists (`markdown-sections.ts`).
+        const level = Math.min(Math.max(node.depth ?? 1, 1), 5) as 1 | 2 | 3 | 4 | 5;
         const inlines = inlineMap.get(node) ?? mapInlineNodes(node.children);
         const text = getInlineText(inlines).trim();
         const id = resolveMarkdownHeadingId(text, context);
@@ -560,6 +565,7 @@ function mapBlockNodes(
           id,
           level,
           inlines,
+          ...(context.headingOffset > 0 ? { offset: context.headingOffset } : {}),
         });
         break;
       }

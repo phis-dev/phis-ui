@@ -32,8 +32,9 @@ export function PhiTypographyControlAdapter(props: PhiTypographyControlProps) {
    * legible -- a `presentation` that appears only on a heading says something, where one on every line
    * would say nothing.
    */
+  // A heading is drawn by the Control itself and never reaches here (`PhiTypographyTitleProps`).
   if (props.presentation === "title") {
-    return <Typography.Title {...withoutPresentation(props)} />;
+    return null;
   }
   if (props.presentation === "paragraph") {
     return <Typography.Paragraph {...withoutPresentation(props)} />;

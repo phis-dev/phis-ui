@@ -32,11 +32,6 @@ export type PhiEntryHeaderWidgetConfig = PhiCmsWidgetConfigBase & {
   entry: PhiRuntimeDataProviderBinding;
   /** Which parts show (`constants/content-entry-parts.ts`). */
   show: number;
-  /**
-   * How high the title stands. `h1` on the entry's own Page, where it is the Page's title; `h2` where a
-   * Site places the header under a heading of its own. Spelled as the Card spells its heading level.
-   */
-  titleLevel: "h1" | "h2";
   align: "start" | "center";
 };
 
@@ -46,7 +41,6 @@ export function normalizePhiEntryHeaderWidgetConfig(config: unknown): PhiEntryHe
     ...readRenderableBlockConfig(raw),
     entry: readPhiContentEntryRecordBinding(raw.entry),
     show: readPhiContentEntryParts(raw.show, PHI_ENTRY_HEADER_PARTS, PHI_ENTRY_HEADER_DEFAULT_PARTS),
-    titleLevel: raw.titleLevel === "h2" ? "h2" : "h1",
     align: raw.align === "center" ? "center" : "start",
   };
 }
@@ -70,12 +64,6 @@ export const PHI_ENTRY_HEADER_WIDGET_DEFINITION = {
       label: "Entry",
     },
     { key: "show", type: "flags", label: "Show", options: phiContentEntryPartOptions(PHI_ENTRY_HEADER_PARTS) },
-    {
-      key: "titleLevel",
-      type: "choice",
-      label: "Title level",
-      options: [{ value: "h1", label: "Page title (h1)" }, { value: "h2", label: "Section (h2)" }],
-    },
     {
       key: "align",
       type: "choice",

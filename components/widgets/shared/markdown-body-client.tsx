@@ -26,7 +26,7 @@ import { PHI_TABLE_PROVIDER_REFUSED_CODE } from "../client/shared/phi-table-prov
 import type { PhiTableWidgetLabels } from "../label-types/table";
 import type { PhiRenderableBlockRenderMode } from "../../../types/renderable-block";
 import {
-  resolvePhiMarkdownFoldLevel,
+  PHI_MARKDOWN_FOLD_LEVEL,
   splitPhiMarkdownSegments,
   type PhiMarkdownFoldSections,
   type PhiMarkdownSection,
@@ -75,7 +75,18 @@ export type PhiMarkdownFigure = {
 };
 
 export type PhiMarkdownBlock =
-  | { kind: "heading"; id: string; level: 1 | 2 | 3 | 4 | 5; inlines: PhiMarkdownInline[] }
+  | {
+      kind: "heading";
+      id: string;
+      /** The Markdown's own level, 1 for `#`: what folds and what a table of contents lists. */
+      level: 1 | 2 | 3 | 4 | 5;
+      inlines: PhiMarkdownInline[];
+      /**
+       * How far the text stands under a title of its own -- an entry's -- which moves the element and the
+       * size together (`markdown-render.ts`). Absent in a Markdown Widget's text (`resolveMarkdownHeading`).
+       */
+      offset?: number;
+    }
   | { kind: "paragraph"; inlines: PhiMarkdownInline[] }
   | { kind: "blockquote"; children: PhiMarkdownBlock[] }
   | { kind: "list"; ordered: boolean; start?: number; items: PhiMarkdownBlock[][] }
@@ -145,8 +156,6 @@ export type PhiMarkdownWidgetClientProps = PhiClientBlockBaseProps<
     list?: PhiBulletListStyle;
     /** Whether the text's `##` sections fold (`markdown-sections.ts`); absent, `none`. */
     foldSections?: PhiMarkdownFoldSections;
-    /** How far the text's headings moved down, which moves the level that folds with them. */
-    headingOffset?: number;
   }
 >;
 
@@ -241,6 +250,22 @@ function renderInlineNodes(inlines: PhiMarkdownInline[]): ReactNode[] {
   });
 }
 
+/**
+ * A heading's element and the step of the heading scale it is drawn at.
+ *
+ * The page's `h1` is the page frame's (CMS.md, "The page's heading"), so a text's headings stand under it:
+ * `#` is an `h2` drawn at step 1, the size a top heading has always had, down to `#####` as an `h6` at step
+ * 5. A text under a title of its own moves both by its `offset` -- an entry's `#` is an `h2` at step 2 under
+ * its detail Page's title -- the element never past `h6`, the step never past 5.
+ */
+function resolveMarkdownHeading(block: Extract<PhiMarkdownBlock, { kind: "heading" }>) {
+  const offset = block.offset ?? 0;
+  return {
+    level: Math.min(block.level + Math.max(offset, 1), 6) as 2 | 3 | 4 | 5 | 6,
+    size: Math.min(block.level + offset, 5) as 1 | 2 | 3 | 4 | 5,
+  };
+}
+
 function renderBlocks(
   blocks: PhiMarkdownBlock[],
   token: PhiConfig["token"],
@@ -262,7 +287,7 @@ function renderBlocks(
     switch (block.kind) {
       case "heading":
         return (
-          <PhiTypographyControl presentation="title" key={key} id={block.id} level={block.level} style={headingBlockStyle}>
+          <PhiTypographyControl presentation="title" key={key} id={block.id} {...resolveMarkdownHeading(block)} style={headingBlockStyle}>
             {renderInlineNodes(block.inlines)}
           </PhiTypographyControl>
         );
@@ -479,7 +504,7 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
         </PhiTypographyControl>
       ) : null}
       {config?.foldSections && config.foldSections !== "none"
-        ? splitPhiMarkdownSegments(blocks, resolvePhiMarkdownFoldLevel(config.headingOffset)).map((segment, index) =>
+        ? splitPhiMarkdownSegments(blocks, PHI_MARKDOWN_FOLD_LEVEL).map((segment, index) =>
           segment.kind === "text"
             ? <Fragment key={`text-${index}`}>{renderBlocks(segment.blocks, token, paragraphBlockStyle, headingBlockStyle, lists, index === 0)}</Fragment>
             : (
@@ -536,7 +561,7 @@ function PhiMarkdownFoldedSections({
         sections={sections.map((section) => ({
           key: section.heading.id,
           label: (
-            <PhiTypographyControl presentation="title" id={section.heading.id} level={section.heading.level} style={{ margin: 0 }}>
+            <PhiTypographyControl presentation="title" id={section.heading.id} {...resolveMarkdownHeading(section.heading)} style={{ margin: 0 }}>
               {renderInlineNodes(section.heading.inlines)}
             </PhiTypographyControl>
           ),

@@ -3,7 +3,7 @@ import { trBulk, trBulkForLocale } from "../../../../../server-helpers/translate
 import type { PhiNoLabels, PhiServerBlockBaseProps } from "../../../../../types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { resolveMarkdownRenderData, type PhiMarkdownTableEmbedResolver } from "../../../../../components/widgets/shared/markdown-render";
-import { buildPhiMarkdownFaqStructuredData, resolvePhiMarkdownFoldLevel } from "../../../../../components/widgets/shared/markdown-sections";
+import { buildPhiMarkdownFaqStructuredData, PHI_MARKDOWN_FOLD_LEVEL } from "../../../../../components/widgets/shared/markdown-sections";
 import type { PhiCmsMarkdownWidgetConfig } from "./config";
 
 export type PhiMarkdownWidgetProps = PhiServerBlockBaseProps<
@@ -50,7 +50,7 @@ export async function PhiMarkdownWidget({
    * run, and its `<` escaped so no answer can close the element it stands in.
    */
   const faq = config?.faqStructuredData && config.foldSections && config.foldSections !== "none"
-    ? buildPhiMarkdownFaqStructuredData(renderData.blocks, resolvePhiMarkdownFoldLevel(config.headingOffset))
+    ? buildPhiMarkdownFaqStructuredData(renderData.blocks, PHI_MARKDOWN_FOLD_LEVEL)
     : null;
 
   return (

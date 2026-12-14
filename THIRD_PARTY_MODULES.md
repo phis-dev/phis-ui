@@ -237,7 +237,7 @@ reach for first:
 | `PhiButtonControl` | A button. |
 | `PhiNumberControl` | A numeric field, with the unit shown inside it. |
 | `PhiTextControl` | A text field; `presentation` picks the shape, such as a textarea. |
-| `PhiTypographyControl` | Text, headings, paragraphs and links; `PhiTextControl` is the input, not this. |
+| `PhiTypographyControl` | Text, headings, paragraphs and links; `PhiTextControl` is the input, not this. A heading's `level` is its element, `2`-`6`; `size` the step of the heading scale it is drawn at, by default the same number. |
 | `PhiTagControl` | A coloured mark: `color`, a Theme `gradient`, `variant`, optional `closable`. |
 | `PhiToolbarControl` | A row of commands, compact (joined into one group) by default. |
 | `PhiCompactGroupControl` | Any Controls joined into one group with shared edges: a number field and its button. |
@@ -565,7 +565,10 @@ and row actions, with no client Widget of its own.
    places the labels: beside the field from 377px of Form width, above it only below that
    (`PHI_FORM_DEFAULT_LAYOUT`). A dialog drawn by hand never gets that, which is why its labels stack.
 4. **The page carries no heading of its own.** A staff Area's header bar already shows the Page title as
-   a caption; a `page-title` Widget on the page would show it twice.
+   a caption; a `page-title` Widget on the page would show it twice. Nothing a Module draws is an `h1`:
+   the page frame draws the page's one from its title (CMS.md, "The page's heading"). A heading in your
+   content is `h2`-`h6` -- `PhiTypographyControl presentation="title"` with `level` and, where it should
+   look larger or smaller than its element, `size` -- and a Markdown `#` is an `h2`.
 5. **An icon is a name**, by the one rule every icon name follows: a short name is the Ant Design name
    from `PHI_ANTD_ICON_NAMES` (`plus`, `edit`, `delete`, `reload`), there are no aliases, and an unknown
    name draws nothing ([MODULES.md](./MODULES.md), "Presets, paths, and navigation").

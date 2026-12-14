@@ -345,11 +345,17 @@ file (THREADS.md section 10) leave open:
   `site_page_revisions.tree_json` and drop `variantVersion` from the `config` of every
   `.../widgets/card` node.
 
+- **Markdown `headingOffset` and Entry header `titleLevel` sweep, per installation.** Both fields are gone
+  (the page frame draws the page's `h1`, CMS.md "The page's heading"); the Widgets' readers skip unknown keys,
+  so stored values are harmless and read by nothing: walk `site_area_revisions.tree_json` and
+  `site_page_revisions.tree_json` and drop `headingOffset` from every `.../widgets/markdown` node's `config`
+  and `titleLevel` from every `.../widgets/entry-header` node's.
+
 - **Page title `display` sweep on each installation, with the release that brings it.** The Page title
-  Widget is a heading (`h1`) unless its config says `display: "label"`, and stored Area revisions still
-  hold the Shell header's title with `config: {}`: walk `site_area_revisions.tree_json` and give every
-  `.../widgets/page-title` node without `display` the value `"label"`. Done on dev (9 revisions); prod
-  `phis_prod` has 13 waiting. Remove this entry once prod is swept.
+  Widget draws the title at heading size unless its config says `display: "label"`, and stored Area
+  revisions still hold the Shell header's title with `config: {}`: walk `site_area_revisions.tree_json`
+  and give every `.../widgets/page-title` node without `display` the value `"label"`. Done on dev
+  (9 revisions); prod `phis_prod` has 13 waiting. Remove this entry once prod is swept.
 
 - **CMS backup/restore and portable transfer.** Exact backup/restore that preserves canonical CMS instance
   ids and DB sequences; portable export/import into a target Draft with central id allocation and atomic

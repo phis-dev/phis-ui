@@ -243,8 +243,8 @@ sparse: readers normalize absent values.
   caller passes `markExternal` -- Markdown, Simple Text and a link cell do, a button, a logo or a picture
   link does not -- and the address goes over the web (`http`, `https`, `//`); mail and phone links are
   never marked. Brand tab: Style, "External Links".
-- `typography?: { headings?: "body" | "serif" | "display" }` -- the font slot `h1` to `h3` take
-  (`theme/phi-theme-typography.ts`). Absent means `body`. A non-body choice sets `--phi-font-heading` on the
+- `typography?: { headings?: "body" | "serif" | "display" }` -- the font slot the first three steps of
+  the heading scale take, whatever their element (`theme/phi-theme-typography.ts`, `styles/layout.css`). Absent means `body`. A non-body choice sets `--phi-font-heading` on the
   root; a slot without a family falls back to the body font.
 - `components?: Record<string, Record<string, unknown>>` -- Ant Design component overrides, merged per
   component over the shared component defaults, never replacing the whole object.
@@ -403,8 +403,11 @@ Ant Design's algorithm derives the rest, except the type scale: every size is se
 (`theme/phi-tokens.ts`) -- `xs = 9`, `sm = 13`, `base = 16`, `lg = 21`, `xl = 26`, `xxl = 34`,
 `display = 55` -- each with a line height of its size plus 8 px. The ladder is phi from the body size 16,
 the browser's own: `sm`, `lg`, `xxl` and `display` are the Fibonacci sizes around it, `xl` is 16 x phi, and
-`xs` keeps the 9 a counter or a superscript needs. Body text is `base`, 16. Headings `h1`-`h5` are 34, 26,
-21, 16, 13; `h4` and `h5` sit at the body and `sm` sizes and are set apart by weight and colour. `sm`-`xl` and the headings are Ant Design
+`xs` keeps the 9 a counter or a superscript needs. Body text is `base`, 16. The heading scale's steps 1-5
+are 34, 26, 21, 16, 13; steps 4 and 5 sit at the body and `sm` sizes and are set apart by weight. A step
+is not an element: the page frame draws the page's only `h1` (CMS.md, "The page's heading"), a heading in
+the content is `h2`-`h6`, and `PhiTypographyControl` draws its `level` at the step `size` names, by
+default the same number (`h6` at 5); a Markdown `#` is an `h2` at step 1. `sm`-`xl` and the headings are Ant Design
 tokens and may be overridden in `style.token`; `xs`, `xxl` and `display` have no token and are fixed until v1. Size tokens are numeric values such as `padding = 21`. Components are the shared
 component defaults merged per component with `theme.components`, the Button shadow steps, and the Control
 shape tokens.

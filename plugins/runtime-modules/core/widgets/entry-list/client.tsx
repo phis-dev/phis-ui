@@ -5,7 +5,10 @@ import { PhiDividerControl } from "../../../../../components/controls/phi-divide
 import { PhiEmptyControl } from "../../../../../components/controls/phi-empty-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
-import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
+import {
+  PhiTypographyControl,
+  resolvePhiTypographyHeadingClassName,
+} from "../../../../../components/controls/phi-typography-control";
 import { PhiLink } from "../../../../../components/navigation/phi-link";
 import {
   PhiMarkdownWidgetClient,
@@ -175,33 +178,47 @@ function PhiEntryByline({ entry, parts }: { entry: PhiEntryListEntryView; parts:
  * where the column is too narrow for both it wraps under the tags. The tags lead, as what the entry is filed
  * under. The title is a link where the entry has a detail Page to lead to, which on that Page itself it
  * does not.
+ *
+ * `title` says what the title is: a heading of the list (`level`, and the `size` it is drawn at), or the
+ * page's own title shown again (`page`) -- on the entry's detail Page, where the page frame's `h1` already
+ * says it (CMS.md, "The page's heading"). That one is drawn at the heading scale's first step and is no
+ * heading, hidden from a screen reader so the title is not read twice.
  */
 export function PhiEntryMeta({
   entry,
   parts,
-  titleLevel = 3,
+  title = { level: 3 },
   byline = "above",
   align = "start",
 }: {
   entry: PhiEntryListEntryView;
   parts: number;
-  titleLevel?: 1 | 2 | 3;
+  title?: { level: 2 | 3; size?: 1 } | "page";
   byline?: "above" | "below" | "beside";
   align?: "start" | "center";
 }) {
   const show = (part: number) => (parts & part) !== 0;
   const bylineNode = <PhiEntryByline entry={entry} parts={parts} />;
-  const titleNode = show(PhiContentEntryPart.Title) ? (
-    <PhiTypographyControl
-      presentation="title"
-      level={titleLevel}
-      style={{ margin: 0, ...(align === "center" ? { textAlign: "center" } : {}) }}
-    >
-      {entry.detail
-        ? <PhiLink href={entry.detail.href} external={entry.detail.external}>{entry.title}</PhiLink>
-        : entry.title}
-    </PhiTypographyControl>
-  ) : null;
+  const titleStyle = { margin: 0, ...(align === "center" ? { textAlign: "center" as const } : {}) };
+  const titleText = entry.detail
+    ? <PhiLink href={entry.detail.href} external={entry.detail.external}>{entry.title}</PhiLink>
+    : entry.title;
+  const titleNode = !show(PhiContentEntryPart.Title)
+    ? null
+    : title === "page" ? (
+      <PhiTypographyControl
+        presentation="paragraph"
+        aria-hidden
+        className={resolvePhiTypographyHeadingClassName(1)}
+        style={titleStyle}
+      >
+        {titleText}
+      </PhiTypographyControl>
+    ) : (
+      <PhiTypographyControl presentation="title" level={title.level} size={title.size} style={titleStyle}>
+        {titleText}
+      </PhiTypographyControl>
+    );
   const tagsNode = show(PhiContentEntryPart.Tags) && entry.tags.length > 0 ? <PhiEntryTags tags={entry.tags} /> : null;
   return (
     <PhiFlexControl vertical gap={PHI_SPACE.xs} align={align === "center" ? "center" : undefined}>
@@ -280,7 +297,7 @@ function PhiEntryArticle({
   return (
     <article>
       <PhiFlexControl vertical gap={PHI_SPACE.xs}>
-        <PhiEntryMeta entry={entry} parts={parts & ENTRY_META_PARTS} titleLevel={2} byline="beside" />
+        <PhiEntryMeta entry={entry} parts={parts & ENTRY_META_PARTS} title={{ level: 2 }} byline="beside" />
         <PhiEntryBody entry={entry} parts={parts & ENTRY_BODY_PARTS} labels={labels} />
       </PhiFlexControl>
     </article>

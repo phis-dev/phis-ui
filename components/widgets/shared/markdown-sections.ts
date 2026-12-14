@@ -2,8 +2,8 @@ import type { PhiMarkdownBlock, PhiMarkdownInline } from "./markdown-body-client
 
 /*
  * A Markdown text read as sections that fold (`foldSections` on the Markdown Widget): every heading of the
- * text's second level -- `##` as written, moved down with the text's `headingOffset` -- opens a section
- * that runs to the next heading of that level or above. What stands before the first one, and what follows
+ * text's second level -- `##` as written, whatever element it is drawn as -- opens a section that runs to
+ * the next heading of that level or above. What stands before the first one, and what follows
  * a heading above the level, stays open text. The FAQ case: a question is a `##`, its answer what follows.
  *
  * Pure, and apart from the Client half, because both halves read it: the Client draws the sections, the
@@ -26,10 +26,8 @@ export type PhiMarkdownSegment =
   | { kind: "text"; blocks: PhiMarkdownBlock[] }
   | { kind: "sections"; sections: PhiMarkdownSection[] };
 
-/** The level that folds: `##` as written, after the text's own offset; a heading never goes below 5. */
-export function resolvePhiMarkdownFoldLevel(headingOffset: number | undefined) {
-  return Math.min(5, 2 + Math.max(0, headingOffset ?? 0));
-}
+/** The level that folds: `##` as written (a heading's `level` is the Markdown's own). */
+export const PHI_MARKDOWN_FOLD_LEVEL = 2;
 
 /** The text in order: open runs of blocks, and runs of sections that fold. */
 export function splitPhiMarkdownSegments(blocks: readonly PhiMarkdownBlock[], level: number): PhiMarkdownSegment[] {

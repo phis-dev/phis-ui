@@ -77,6 +77,13 @@ list in `config.relatedTo`, each `{ providerKey: contentEntry, params: { kind, s
 slug written in by the tree. A Site placing them on a Page of its own picks the kind and address in the
 Inspector.
 
+The entry's title is the detail Page's title, and the page frame draws it as the page's `h1` (CMS.md,
+"The page's heading"). `entry-header` shows it at the heading scale's first step, as no heading and hidden
+from a screen reader; where its title is not the Page's -- a header on a Site's own Page -- it is an `h2`
+at that size. The text's headings stand under the title: `#` is an `h2` on the detail Page and an `h3`
+under a stacked list's `h2` entry titles, each drawn at the step of its element (`headingOffset` in
+`markdown-render.ts`, set by the code, never authored).
+
 The record Provider and the tree loader both read through `loadPhiContentEntryPage`, which asks Core's
 `/api/v1/entries/<kind>/<slug>?include=related` once per request: the options are built in that one place,
 because the request memo only shares an answer between callers that ask the same question.

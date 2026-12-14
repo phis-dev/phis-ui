@@ -192,12 +192,21 @@
 /*
  * A page's headings take the font slot the Theme names for them (theme/phi-theme-typography.ts).
  *
- * `h1` to `h3` only: those are the page's headings, and nothing in the Builder or Admin interfaces uses
- * them. Wrapped in `:where` so a widget that sets its own family still wins. And no fallback in the
- * `var()`: a Theme that leaves headings on the body font sets no variable, the declaration is invalid at
- * computed-value time, and an inherited property then simply inherits -- the body font, unchanged.
+ * By the step a heading is drawn at, not by its element: steps 1 to 3 of the heading scale
+ * (`phi-typography--heading-N`, `PhiTypographyControl`), wherever the element stands in the outline -- a
+ * Markdown `#` is an `h2` at step 1, `###` an `h4` at step 3. The HTML Widget's own headings are written
+ * as elements, `h2` and `h3`, and take it by those. Wrapped in `:where` so a widget that sets its own
+ * family still wins. And no fallback in the `var()`: a Theme that leaves headings on the body font sets no
+ * variable, the declaration is invalid at computed-value time, and an inherited property then simply
+ * inherits -- the body font, unchanged.
  */
-:where(h1, h2, h3) {
+:where(
+  .phi-typography--heading-1,
+  .phi-typography--heading-2,
+  .phi-typography--heading-3,
+  .phi-html-widget__content :is(h2, h3),
+  .phi-html-widget-editor__content :is(h2, h3)
+) {
   font-family: var(--phi-font-heading);
 }
 

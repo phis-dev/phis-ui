@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PhiMarkdownBlock } from "./markdown-body-client";
-import { buildPhiMarkdownFaqStructuredData, resolvePhiMarkdownFoldLevel, splitPhiMarkdownSegments } from "./markdown-sections";
+import { buildPhiMarkdownFaqStructuredData, PHI_MARKDOWN_FOLD_LEVEL, splitPhiMarkdownSegments } from "./markdown-sections";
 
 const heading = (level: 1 | 2 | 3, text: string): PhiMarkdownBlock => ({ kind: "heading", id: text.toLowerCase().replace(/\W+/gu, "-"), level, inlines: [{ kind: "text", text }] });
 const paragraph = (text: string): PhiMarkdownBlock => ({ kind: "paragraph", inlines: [{ kind: "text", text }] });
@@ -20,10 +20,9 @@ const faq: PhiMarkdownBlock[] = [
 ];
 
 describe("Markdown sections that fold", () => {
-  it("folds the text's ## headings, moved with its heading offset", () => {
-    expect(resolvePhiMarkdownFoldLevel(undefined)).toBe(2);
-    expect(resolvePhiMarkdownFoldLevel(1)).toBe(3);
-    expect(resolvePhiMarkdownFoldLevel(9)).toBe(5);
+  // A heading's level is the Markdown's own, whatever element it is drawn as: `##` folds.
+  it("folds the text's ## headings", () => {
+    expect(PHI_MARKDOWN_FOLD_LEVEL).toBe(2);
   });
 
   it("keeps the text before, a deeper heading inside, and a higher heading after open", () => {

@@ -59,10 +59,17 @@ export async function PhiEntryHeaderWidget({ config, runtime, registry, widgetId
     body: "teaser",
   });
 
+  /*
+   * On the entry's detail Page its title is the Page's (`content-entry-public-page-trees.ts`), and the page
+   * frame's `h1` already says it; a header a Site places on a Page of its own stands under that Page's
+   * title instead. Told apart by the words, which is what a reader would hear twice.
+   */
+  const pageTitle = view.title.trim() !== "" && view.title.trim() === runtime.page?.title?.trim();
+
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiCmsWidgetType.EntryHeader}
-      componentProps={{ entry: view, parts: settings.show, titleLevel: settings.titleLevel, align: settings.align }}
+      componentProps={{ entry: view, parts: settings.show, pageTitle, align: settings.align }}
     />
   );
 }

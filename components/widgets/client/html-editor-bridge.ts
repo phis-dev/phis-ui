@@ -2,7 +2,11 @@
 
 import type { PhiCmsInstanceId } from "../../../types/cms-instance-id";
 
-export type PhiHtmlWidgetBlockType = "paragraph" | "h1" | "h2" | "h3" | "quote" | "bullet" | "number";
+/**
+ * The blocks a text is written in. No `h1`: the page frame draws the page's one (CMS.md, "The page's
+ * heading"), and a stored `<h1>` is read as `<h2>` (`html-content.ts`).
+ */
+export type PhiHtmlWidgetBlockType = "paragraph" | "h2" | "h3" | "quote" | "bullet" | "number";
 
 export type PhiHtmlWidgetTextFormat = "bold" | "italic" | "underline" | "strikethrough" | "code";
 

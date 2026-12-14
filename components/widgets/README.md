@@ -467,7 +467,8 @@ record's source text instead of its localized version.
   in pixels, before the heading and at the top. `iconFramed: false` draws the icon without its ground: its
   box is the icon itself, with no colour, shadow or corner, and the `icon` hover effect leaves it alone;
   absent is framed. `iconBackground` has nothing to colour then and the Inspector hides it.
-  The heading's tag is `headingLevel` (`h2`, `h3` default, `h4`), its size the `variant` (`default`,
+  The heading's tag is `headingLevel` (`h2`, `h3` default, `h4`; never `h1`, the page frame's, CMS.md
+  "The page's heading"), its size the `variant` (`default`,
   `compact`, `featured`, which is size and nothing else); a `stat` body draws the label as that heading and
   the figure beneath it. `textAlign` is `start`, `center` or `end`. `linkTarget` makes the whole card the
   link -- one anchor, the heading's, reaching over the box -- and `actionLinkTarget` with `actionLabel` adds

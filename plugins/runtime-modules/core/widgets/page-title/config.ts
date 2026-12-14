@@ -3,11 +3,12 @@ import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { createPhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
 
 /**
- * How the title stands.
+ * How the title is shown.
  *
- * `heading` is the Page's own heading: its one `h1`, on the type scale, wrapping, centred. `label` is the
- * title as a caption in a bar -- the Shell's header -- where a heading would give the page a second `h1`
- * and the bar a line break.
+ * `heading` looks like the Page's heading: the largest step of the heading scale, wrapping, centred.
+ * `label` is the title as a caption in a bar -- the Shell's header -- where that size would break the
+ * bar's line. Neither is a heading: the page frame draws the page's one `h1` from the same title (CMS.md,
+ * "The page's heading"), and this Widget only shows it, hidden from a screen reader.
  */
 export const PHI_PAGE_TITLE_WIDGET_DISPLAYS = ["heading", "label"] as const;
 export type PhiPageTitleWidgetDisplay = (typeof PHI_PAGE_TITLE_WIDGET_DISPLAYS)[number];
@@ -28,7 +29,7 @@ export const PHI_PAGE_TITLE_WIDGET_DEFINITION = {
   slotSizePolicy: "intrinsic",
   title: "Page title",
   category: "content",
-  description: "Displays the current localized CMS page title from runtime metadata.",
+  description: "Shows the current localized page title. Display only: the page's heading (h1) is drawn by the page itself.",
   iconFamily: "basic",
   fields: [
     {

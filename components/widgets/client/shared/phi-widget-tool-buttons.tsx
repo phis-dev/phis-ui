@@ -280,7 +280,6 @@ export function PhiWidgetTypographyToolButton({
 
 const PHI_HTML_WIDGET_BLOCK_OPTIONS: Array<{ value: PhiHtmlWidgetBlockType; label: string }> = [
   { value: "paragraph", label: "P" },
-  { value: "h1", label: "H1" },
   { value: "h2", label: "H2" },
   { value: "h3", label: "H3" },
   { value: "bullet", label: "UL" },

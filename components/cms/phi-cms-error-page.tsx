@@ -22,6 +22,10 @@ import { collectPhiRuntimeModuleClientUse } from "../runtime/runtime-module-clie
 import { isPhiStaticCmsSiteBridge } from "../../server-helpers/static-render";
 import { PhiCmsErrorFallback } from "./phi-cms-error-fallback";
 import { logRuntimeEvent } from "../../net/log";
+import { PhiCmsWidgetType } from "../../constants/cms-widget-types";
+import type { PhiBlockRuntime } from "../../types";
+import type { PhiResolvedCmsRenderableTree } from "../../types/cms";
+import type { PhiResolvedRuntimeRenderRegistry } from "../../plugins/runtime-modules/contracts";
 
 export type PhiCmsErrorPageProps = {
   code: PhiCmsErrorCode;
@@ -37,6 +41,32 @@ export type PhiCmsErrorPageProps = {
    */
   locale?: string;
 };
+
+/**
+ * The error page's `h1`: what its result says happened -- "Not found" -- in the reader's language.
+ *
+ * The Page's title is its code (`phi-default-pub-error-page-tree.ts`), and "404" names nothing a screen
+ * reader could announce as the page. The first result Widget's title, translated as the render translates
+ * it (`server-helpers/cms-widget-texts.ts`), so the render's own pass finds it answered. A Site's error
+ * page without a result keeps its title.
+ */
+async function resolvePhiCmsErrorPageHeading(
+  tree: PhiResolvedCmsRenderableTree,
+  registry: PhiResolvedRuntimeRenderRegistry,
+  runtime: PhiBlockRuntime,
+): Promise<string | null> {
+  const result = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Result);
+  const title = typeof result?.config.title === "string" ? result.config.title.trim() : "";
+  if (!result || !title) return null;
+  const { translatePhiWidgetConfigTexts } = await import("../../server-helpers/cms-widget-texts");
+  const translated = (await translatePhiWidgetConfigTexts([{
+    id: result.id,
+    flags: result.flags,
+    config: result.config,
+    definition: registry.runtimeWidgetPluginsByType.get(result.widgetType),
+  }], runtime)).get(result.id)?.title;
+  return typeof translated === "string" && translated.trim() ? translated.trim() : title;
+}
 
 export function isPhiCmsErrorCode(value: string | number | null | undefined): value is PhiCmsErrorCode {
   return parsePhiCmsErrorCode(value) != null;
@@ -109,6 +139,8 @@ export async function PhiCmsErrorPage({ code, cmsBridge, area, locale: staticLoc
     trees: [resolvedRequest.page],
   });
 
+  const heading = await resolvePhiCmsErrorPageHeading(resolvedRequest.page, runtimeRegistry, resolvedRequest.runtime);
+
   // The error Page opens the Client doors of what it holds, as any Page does (`PhiCmsPageRuntimeHosts`).
   const clientModuleIds = collectPhiRuntimeModuleClientUse({
     trees: [resolvedRequest.page],
@@ -125,6 +157,7 @@ export async function PhiCmsErrorPage({ code, cmsBridge, area, locale: staticLoc
           tree={resolvedRequest.page}
           runtime={resolvedRequest.runtime}
           registry={runtimeRegistry}
+          heading={heading}
         />
       </PhiRuntimeModuleDataProviderHost>
     </PhiRuntimeModuleClientDoors>
