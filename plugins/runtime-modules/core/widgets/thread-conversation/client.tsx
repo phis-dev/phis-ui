@@ -26,6 +26,7 @@ import { PhiFlexControl } from "../../../../../components/controls/phi-flex-cont
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
 import { PhiThreadAttachments } from "./attachments";
+import { readPhiThreadAuthorName } from "./author-name";
 import { offersPhiMessageTranslation } from "./message-language";
 
 export type PhiThreadConversationWidgetClientProps = PhiClientBlockBaseProps<
@@ -774,26 +775,6 @@ function readParticipantNames(detail: PhisThreadDetail, labels: PhiThreadConvers
     .filter((name) => name.length > 0);
 }
 
-function readAuthorName(
-  author: PhisThreadMessage["author"],
-  labels: PhiThreadConversationLabels,
-) {
-  if (author.kind === "user") {
-    return author.user.displayName ?? labels.unnamedAuthorLabel;
-  }
-  if (author.kind === "integration") {
-    /*
-     * The outside name, with the provider shown beside it rather than woven into a sentence.
-     *
-     * An integration is not dressed up as a person: what is relayed says whose words these were and
-     * which system they came through, and keeping the two apart avoids composing "X on Y" in a word
-     * order that only holds in English.
-     */
-    return author.externalName ?? author.providerId;
-  }
-  return labels.systemAuthorLabel;
-}
-
 function PhiThreadMessageRow({
   message,
   labels,
@@ -824,7 +805,7 @@ function PhiThreadMessageRow({
   return (
     <PhiFlexControl vertical gap={4}>
       <PhiFlexControl align="center" gap="small" wrap>
-        <PhiTypographyControl strong>{readAuthorName(message.author, labels)}</PhiTypographyControl>
+        <PhiTypographyControl strong>{readPhiThreadAuthorName(message, labels)}</PhiTypographyControl>
         {message.author.kind === "integration" ? (
           <PhiTagControl>{message.author.providerId}</PhiTagControl>
         ) : null}

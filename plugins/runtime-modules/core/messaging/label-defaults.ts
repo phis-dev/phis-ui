@@ -26,6 +26,7 @@ export type PhiThreadConversationLabels = {
   withheldText: string;
   systemAuthorLabel: string;
   unnamedAuthorLabel: string;
+  removedAuthorLabel: string;
   feedback: {
     errorTitle: string;
     errorGeneric: string;
@@ -77,6 +78,7 @@ export const PHI_THREAD_CONVERSATION_DEFAULT_LABELS: PhiThreadConversationLabels
   withheldText: "This message is not shown to you.",
   systemAuthorLabel: "System",
   unnamedAuthorLabel: "Someone",
+  removedAuthorLabel: "Deleted account",
   feedback: {
     errorTitle: "That did not work",
     errorGeneric: "The conversation could not be loaded.",

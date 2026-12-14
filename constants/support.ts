@@ -9,6 +9,7 @@ export {
   PhisSupportClosePolicy,
   PhisSupportQueueFlag,
   PhisSupportTicketChannel,
+  PhisSupportTicketEventFlag,
   PhisSupportTicketPriority,
   PhisSupportTicketSeverity,
   PhisSupportTicketStatus,

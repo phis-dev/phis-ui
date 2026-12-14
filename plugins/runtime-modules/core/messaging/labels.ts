@@ -73,6 +73,8 @@ const PHI_THREAD_CONVERSATION_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_COR
     system_author_label: D.systemAuthorLabel,
     /* A projection carries a display name or nothing; nothing is still somebody. */
     unnamed_author_label: D.unnamedAuthorLabel,
+    /* The author's account was deleted: not nobody (`system_author_label`) and not an unnamed person. */
+    removed_author_label: D.removedAuthorLabel,
     error_title: D.feedback.errorTitle,
     error_generic: definePhiMessageLabel(D.feedback.errorGeneric),
     error_network: definePhiMessageLabel(D.feedback.errorNetwork),
@@ -159,6 +161,7 @@ export async function getPhiThreadConversationLabels(
     withheldText: labels.withheld_text,
     systemAuthorLabel: labels.system_author_label,
     unnamedAuthorLabel: labels.unnamed_author_label,
+    removedAuthorLabel: labels.removed_author_label,
     feedback: {
       errorTitle: labels.error_title,
       errorGeneric: labels.error_generic,
