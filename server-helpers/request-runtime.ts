@@ -30,6 +30,12 @@ type PhiRequestRuntimeStore = {
     /** What the Area answers and where: every link to a Module Page is read off this, never the catalog. */
     routeTable: PhiCmsActiveRouteTable;
   }>;
+  /**
+   * The Areas in `navigationByArea` that a Builder preview prepared beside the one being served
+   * (`setPhiRequestPreviewNavigationContext`). Kept apart so a preview can never replace what the
+   * request itself set up.
+   */
+  previewAreas: Set<PhiCmsAreaKey>;
 };
 
 function createPhiRequestRuntimeStore(): PhiRequestRuntimeStore {
@@ -37,6 +43,7 @@ function createPhiRequestRuntimeStore(): PhiRequestRuntimeStore {
     runtime: null,
     viewerCookieHeader: "",
     navigationByArea: new Map(),
+    previewAreas: new Set(),
   };
 }
 
@@ -80,6 +87,7 @@ export function capturePhiRequestRuntimeStore(): PhiCapturedRequestRuntime {
     runtime: store.runtime,
     viewerCookieHeader: store.viewerCookieHeader,
     navigationByArea: new Map(store.navigationByArea),
+    previewAreas: new Set(store.previewAreas),
   };
 }
 
@@ -89,6 +97,9 @@ export function restorePhiRequestRuntimeStore(captured: PhiCapturedRequestRuntim
   store.viewerCookieHeader = captured.viewerCookieHeader;
   for (const [area, context] of captured.navigationByArea) {
     store.navigationByArea.set(area, context);
+  }
+  for (const area of captured.previewAreas) {
+    store.previewAreas.add(area);
   }
 }
 
@@ -121,6 +132,36 @@ export function setPhiRequestNavigationContext(
   const store = getPhiRequestRuntimeStore();
   const context = { catalog, activeModuleIds, routeTable };
   store.navigationByArea.set(area, context);
+  store.previewAreas.delete(area);
+  return context;
+}
+
+/**
+ * A second Area's navigation context, for the Builder's Preview tab and nothing else.
+ *
+ * One Area is prepared per request -- the one being served -- and every page request keeps it that way.
+ * The Builder's Shells and Pages workspaces render, in their Preview tab, another Area's structure as
+ * its visitors see it, and the navigation, search and locale Widgets there ask for that Area's context
+ * like on the live Area. `preparePhiBuilderPreviewRuntime` (`plugins/runtime-modules/builder/
+ * preview-runtime.server.ts`) is the one caller: it sets it while the Preview tab renders, never for the
+ * rest of a Builder view and never on any other page. It cannot replace the context of the Area the
+ * request serves: the Builder keeps its own navigation, whatever Area it previews.
+ */
+export function setPhiRequestPreviewNavigationContext(
+  area: PhiCmsAreaKey,
+  catalog: PhiCmsCompiledDescriptorCatalog,
+  activeModuleIds: ReadonlySet<PhiRuntimeModuleId>,
+  routeTable: PhiCmsActiveRouteTable,
+) {
+  const store = getPhiRequestRuntimeStore();
+  if (store.navigationByArea.has(area) && !store.previewAreas.has(area)) {
+    throw new Error(
+      `Area "${area}" is the Area this request serves; a Builder preview cannot replace its navigation context.`,
+    );
+  }
+  const context = { catalog, activeModuleIds, routeTable };
+  store.navigationByArea.set(area, context);
+  store.previewAreas.add(area);
   return context;
 }
 

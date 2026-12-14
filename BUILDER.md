@@ -687,6 +687,36 @@ Preview rendering boundary:
 - draft synchronization into the server preview is an explicit transport concern and must use a documented route, action, or persistence path
 - do not use a second widget preview registry as the long-term contract
 
+Preview runtime -- the target Area as its visitors see it:
+
+- The Preview tab of `/builder/phis/ui/shells` and `/builder/phis/ui/pages` renders with a runtime scoped
+  to the target Area, not with the Builder's own: `area` is the target Area and `authUiProvider` that
+  Area's projection (`preparePhiBuilderPreviewRuntime` in
+  `plugins/runtime-modules/builder/preview-runtime.server.ts`). Header and Sidebar Navigation, Quick Links,
+  the Locale switch and the search box then answer as on the live Area, and stay non-interactive as every
+  preview Widget does.
+- Those Widgets read the Area's navigation context, which a page request prepares for the one Area it
+  serves. The Builder request prepares the target Area's beside its own, explicitly and only for the
+  preview: `buildPhiBuilderServerPreviewRegions` starts the preparation once when there is a preview
+  snapshot -- an Editor view prepares nothing -- and the request store takes it through
+  `setPhiRequestPreviewNavigationContext` (`server-helpers/request-runtime.ts`), which refuses to replace
+  the context of the Area the request serves. The Builder keeps its own navigation and chrome; previewing
+  the Builder Area itself reads the Builder's served context. No other page prepares a second Area.
+- What it is prepared from is what the preview shows, not what is live: the active Modules are the
+  snapshot's selection as the canvas sandbox resolves it (Platform, base and `activation: "always"`
+  Modules included), and the route table is compiled from them with the Area's config as the Builder
+  reads it -- the open draft first, then what is published -- for the assigned Public addresses and the
+  accepted application for `/`. Both reads are the Builder's request-cached Area read, so the preparation
+  asks Core nothing of its own.
+- Navigation entries come from the published Navigation, as a visitor of the Area is served them. A
+  Navigation draft is previewed from the Navigation workspace (`navRevision`), the same split the Shells
+  and Pages `Live preview` keeps. The Editor canvas instead shows the Navigation draft this session
+  loaded (`canvas.resolveNavigation`), so the two tabs can differ while a Navigation draft is open.
+- The viewer stays the Builder user, the same viewer the canvas sandbox filters the previewed trees for:
+  member-only entries and nodes show as this user would see them on the live Area.
+- A target Area whose context cannot be prepared is not drawn empty: every Region of the preview shows
+  the error in its place, and the Editor tab keeps working.
+
 Field rows:
 
 - every Inspector field is a row of two columns: its words on the left in the shared label column

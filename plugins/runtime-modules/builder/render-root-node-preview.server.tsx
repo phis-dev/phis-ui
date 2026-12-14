@@ -10,6 +10,7 @@ import type {
 } from "../../../types/cms";
 import type { PhiCmsInstanceId } from "../../../types/cms-instance-id";
 import { PhiCmsLayoutRenderer } from "../../../components/cms/phi-cms-layout-renderer";
+import { PhiCmsRenderDiagnostic } from "../../../components/cms/phi-cms-render-diagnostic";
 import { PhiSlotChildFrame } from "../../../plugins/runtime/phi-slot-child-frame";
 import { resolvePhiCmsRegionType } from "../../../helpers/cms-region-keys";
 import {
@@ -31,6 +32,7 @@ import {
 import { buildPhiBuilderRootNodeRenderableTree } from "./root-node-renderable-tree";
 import { normalizePhiPaddingWidgetConfig } from "../../../types/cms-config";
 import { resolvePhiPaddingStyle } from "../../../components/layouts/phi-layout-contract";
+import type { PhiBuilderPreviewRuntime } from "./preview-runtime.server";
 
 type PhiBuilderRootNodePreviewInput = PhiBuilderRootNodeDraft;
 
@@ -51,9 +53,16 @@ type PhiBuilderPreviewSnapshotNodes = {
   contentWidgets: readonly PhiCmsContentWidgetNode[];
 };
 
+/**
+ * The runtime a Region preview renders with: one given as it is, or the target Area's runtime the
+ * Shells and Pages workspaces prepare for their Preview tab (`preview-runtime.server.ts`), awaited by
+ * each Region and drawn as the error in its place where it could not be prepared.
+ */
+type PhiBuilderPreviewRuntimeSource = PhiBlockRuntime | Promise<PhiBuilderPreviewRuntime>;
+
 type PhiBuilderRootNodeServerPreviewProps = {
   rootNode: PhiBuilderRootNodePreviewInput;
-  runtime: PhiBlockRuntime;
+  runtime: PhiBuilderPreviewRuntimeSource;
   regionType?: number;
   regionKey?: string;
   registry: PhiCmsRuntimeRenderRegistry;
@@ -191,7 +200,7 @@ export function PhiBuilderRegionServerPreview({
   snapshot: PhiBuilderPreviewSnapshot | null;
   draft?: PhiBuilderPreviewRegionDraft | null;
   regionKey: string;
-  runtime: PhiBlockRuntime;
+  runtime: PhiBuilderPreviewRuntimeSource;
   registry: PhiCmsRuntimeRenderRegistry;
 }) {
   const area = snapshot?.area || "public";
@@ -221,18 +230,26 @@ export function PhiBuilderRegionServerPreview({
   );
 }
 
+/**
+ * The Preview tab's Regions, rendered as the target Area's visitors see them.
+ *
+ * `prepareRuntime` is started here and only here, once, when there is a snapshot to preview -- an Editor
+ * view prepares nothing -- and every Region renders with what it settles to: the target Area's runtime,
+ * whose navigation context it set up in this request, or the error, drawn in each Region's place.
+ */
 export function buildPhiBuilderServerPreviewRegions({
   snapshot,
-  runtime,
+  prepareRuntime,
   registry,
 }: {
   snapshot: PhiBuilderPreviewSnapshot | null;
-  runtime: PhiBlockRuntime;
+  prepareRuntime: () => Promise<PhiBuilderPreviewRuntime>;
   registry: PhiCmsRuntimeRenderRegistry;
 }): Partial<Record<PhiBuilderServerPreviewRegionKey, ReactNode>> {
   if (!snapshot) {
     return {};
   }
+  const runtime = prepareRuntime();
 
   const regionKeys: PhiBuilderServerPreviewRegionKey[] = [
     "header_top",
@@ -270,6 +287,20 @@ async function PhiBuilderRootNodeServerPreview({
   extraPreviewNodes,
 }: PhiBuilderRootNodeServerPreviewProps): Promise<ReactNode> {
   const rootSlotChildKind = rootNode.kind === "widget" ? "widget" : "layout";
+  const prepared = "then" in runtime ? await runtime : { runtime, error: null };
+  if (prepared.error) {
+    return (
+      <PhiCmsRenderDiagnostic
+        issue={{
+          code: "render-failed",
+          kind: rootSlotChildKind,
+          type: rootNode.typeKey,
+          blockId: rootNode.id ?? null,
+          detail: prepared.error.message,
+        }}
+      />
+    );
+  }
   const rootGeometry = resolvePhiRenderableBlockGeometry(normalizePhiBuilderRootNodeDraft(rootNode).rootNodeGeometry);
   const tree = buildPreviewTree(rootNode, regionType, regionConfig);
 
@@ -320,7 +351,7 @@ async function PhiBuilderRootNodeServerPreview({
               regionType,
             })),
           }}
-          runtime={runtime}
+          runtime={prepared.runtime}
           regionTypes={[regionType]}
           stackGap={0}
           registry={registry}

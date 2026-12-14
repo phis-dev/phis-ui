@@ -12,6 +12,7 @@ import {
   buildPhiBuilderPreviewRenderableTrees,
   buildPhiBuilderServerPreviewRegions,
 } from "./render-root-node-preview.server";
+import { preparePhiBuilderPreviewRuntime } from "./preview-runtime.server";
 import type { PhiDeveloperBuilderArea } from "./developer-workspace-types";
 import { PhiDeveloperBuilderPagesWorkspaceWidgetClient } from "./clients/pages-workspace";
 import { resolvePhiPageRecordSampleBinding } from "../../../server-helpers/record-samples";
@@ -136,7 +137,12 @@ export async function PhiDeveloperBuilderPagesWorkspaceWidget({
           pageMetaPageKey={previewPageKey}
           serverPreviewRegions={buildPhiBuilderServerPreviewRegions({
             snapshot,
-            runtime: previewRuntime,
+            prepareRuntime: () => preparePhiBuilderPreviewRuntime({
+              runtime: previewRuntime,
+              targetArea: previewArea,
+              runtimeModuleCatalog: registry.runtimeModuleCatalog,
+              activeModuleIds: sandbox.moduleSet.activeModuleIds,
+            }),
             registry: sandbox.registry,
           })}
           previewRegionDrafts={(snapshot?.regionDrafts ?? null) as Record<string, PhiBuilderPreviewRegionDraft> | null}

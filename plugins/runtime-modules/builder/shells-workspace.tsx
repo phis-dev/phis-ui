@@ -9,6 +9,7 @@ import {
   buildPhiBuilderPreviewRenderableTrees,
   buildPhiBuilderServerPreviewRegions,
 } from "./render-root-node-preview.server";
+import { preparePhiBuilderPreviewRuntime } from "./preview-runtime.server";
 import { loadPhiBuilderPreviewSnapshot } from "./preview-store";
 import { PHI_BUILDER_PREVIEW_SEARCH_PARAM } from "./preview-transport";
 import { PhiDeveloperBuilderShellsWorkspaceWidgetClient } from "./clients/shells-workspace";
@@ -89,7 +90,12 @@ export async function PhiDeveloperBuilderShellsWorkspaceWidget({
           shellTheme={runtime.site.theme?.shell}
           serverPreviewRegions={buildPhiBuilderServerPreviewRegions({
             snapshot,
-            runtime,
+            prepareRuntime: () => preparePhiBuilderPreviewRuntime({
+              runtime,
+              targetArea,
+              runtimeModuleCatalog: registry.runtimeModuleCatalog,
+              activeModuleIds: sandbox.moduleSet.activeModuleIds,
+            }),
             registry: sandbox.registry,
           })}
           structureShellDrafts={structureShellDrafts}
