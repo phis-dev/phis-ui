@@ -70,7 +70,7 @@ function defineLabelSet(identity: PhiModuleIdentity, presetKey: string) {
     share_close: "Close",
     share_with: "Shared with",
     picker_choose: "Choose a credential",
-    picker_new: "New credential…",
+    picker_new: "New",
     dialog_create_title: "New credential",
     dialog_replace_title: "Replace credential",
     dialog_label: "Label",

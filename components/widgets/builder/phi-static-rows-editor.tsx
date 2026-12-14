@@ -376,8 +376,8 @@ export function PhiStaticRowsToolButton<TRow extends PhiStaticRowsRecord>({
         onDismiss={discardEditor}
         alert={error ? { level: "error", showIcon: true, title: error } : null}
         actions={[
-          { key: "cancel", label: labels.cancel, onClick: discardEditor },
-          { key: "apply", label: labels.apply, type: "primary", onClick: applyEditor },
+          { key: "cancel", label: labels.cancel, action: "cancel", onClick: discardEditor },
+          { key: "apply", label: labels.apply, action: "apply", onClick: applyEditor },
         ]}
       >
         {/*

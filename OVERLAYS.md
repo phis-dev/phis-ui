@@ -158,8 +158,8 @@ footer content, including action Buttons or Command Toolbars. Ant Design default
 Drawer-only `extra` content are renderer details and must not form separate persisted paths.
 
 The canonical `actions` Footer is an ordinary explicit Flex Layout with end alignment, vertical centering,
-responsive wrapping, `xs` gap, `xs` block padding, `base` inline padding, full width, transparent
-background, and no border. These values come from one Core creation preset so later Theme resolution can
+responsive wrapping, `xs` gap, the inset [Padding ownership](#padding-ownership) gives (`xs` above, below
+and on the right, `base` on the left), full width, transparent background, and no border. These values come from one Core creation preset so later Theme resolution can
 replace the standard presentation without changing Overlay topology. The Theme never creates business
 buttons, routes, commands, or Controller behavior. A preset normally places one labeled, medium
 `PhiCommandToolbarWidget` in the first slot, but may use further normal slots for Buttons or additional
@@ -670,8 +670,14 @@ Those render `PhiDialogControl` (`components/controls/phi-dialog-control.tsx`), 
 counterpart of the Body and Footer Layouts and exists for exactly the reason
 [Padding ownership](#padding-ownership) gives: a hand-assembled body has no padding owner, so the spacing
 gets typed in by hand and answers to nothing. It takes a title, an optional alert, the subject, and the
-Footer's actions, and it renders the same shape the tree produces -- Body one `base` apart and one `base`
-in from every edge, actions anchored right, `xs` apart, `xs` from the fold and `base` from the sides.
+Footer's actions, and it renders the same shape `dialog` on `createPhiCmsPresetNodes` produces: the Body on
+the Theme's wash, one `base` in from every edge, its children the Theme's Layout gap apart; the Footer with
+the inset [Padding ownership](#padding-ownership) gives (`xs` above, below and on the right, `base` on the
+left), its actions anchored right as the Command Toolbar draws them -- one compact group of labelled medium
+buttons. Both paths read those values from `helpers/dialog-chrome.ts`. The Footer is
+`PhiDialogActionsControl`, exported on its own; an action's `action` (`cancel`, `save`, `apply`) gives the
+button that part's icon and look, as a Command Toolbar button's `action` does, and a stated `icon` or
+`type` wins.
 
 The boundary is therefore: **has this thing a place in a tree?** If a preset could declare it, the preset
 declares it and the answer is an Overlay node. If the only thing that could own it is a Control, the

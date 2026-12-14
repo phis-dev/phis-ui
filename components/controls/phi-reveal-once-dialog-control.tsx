@@ -64,7 +64,7 @@ export function PhiRevealOnceDialogControl({
       title={title}
       alert={failed ? { level: "warning", showIcon: true, title: words.copyFailed } : null}
       actions={[
-        { key: "close", label: words.close, onClick: close },
+        { key: "close", label: words.close, action: "cancel", onClick: close },
         {
           key: "copy",
           label: words.copyAndClose,

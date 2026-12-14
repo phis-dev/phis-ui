@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PHI_CORE_THEME_PRESET_PLUGINS } from "../../theme/phi-theme-presets";
@@ -63,6 +63,24 @@ describe("PhiSecretInstancePicker", () => {
     await waitFor(() => expect(view.container.textContent).toContain("Unused"));
     const [path] = fetchMock.mock.calls[0] as unknown as [string];
     expect(path).toBe("/api/site/admin/secrets/instances?addon=%40phis%2Fdomains&kind=registrar.ionos");
+  });
+
+  it("lists only the instances that exist, and creates one from the New button beside the select", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ instances: [INSTANCE] }), { status: 200 })));
+    const view = mount({ addonId: "@phis/domains", kind: "registrar.ionos", value: INSTANCE.id, onChange: () => undefined });
+    await waitFor(() => expect(view.container.textContent).toContain("Unused"));
+    const select = view.container.querySelector<HTMLElement>(".ant-select")!;
+    fireEvent.mouseDown(select.querySelector<HTMLElement>("input") ?? select);
+    await waitFor(() => expect(document.querySelectorAll(".ant-select-item-option").length).toBeGreaterThan(0));
+    const entries = [...document.querySelectorAll(".ant-select-item-option")].map((option) => option.textContent);
+    expect(entries).toEqual([expect.stringContaining("IONOS main")]);
+
+    const create = view.getByRole("button", { name: "New credential" });
+    expect(create.textContent).toBe("New");
+    // Beside the select, in the same row.
+    expect(create.closest(".ant-flex")).toBe(select.closest(".ant-flex"));
+    fireEvent.click(create);
+    await waitFor(() => expect(document.querySelector("[data-phi-modal-body-content]")).not.toBeNull());
   });
 
   it("says so, and asks Core nothing, where the Form has no Add-on or the field no kind", () => {

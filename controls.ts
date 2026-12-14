@@ -142,6 +142,12 @@ export type {
   PhiDialogControlAction,
   PhiDialogControlProps,
 } from "./components/controls/phi-dialog-control";
+/*
+ * The footer `PhiDialogControl` draws, on its own: the row of buttons a tree dialog's footer draws, for a
+ * row of a dialog's answers that has to look like one without the Dialog around it.
+ */
+export { PhiDialogActionsControl } from "./components/controls/phi-dialog-actions-control";
+export type { PhiDialogActionsControlProps } from "./components/controls/phi-dialog-actions-control";
 export { PHI_SLIDER_TOOLTIP_MODES } from "./components/controls/phi-slider-control-contract";
 export type { PhiSliderTooltipMode } from "./components/controls/phi-slider-control-contract";
 export { PhiSelectControl } from "./components/controls/phi-select-control";

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhisSecretInstanceInfo } from "@phis/contracts/addon";
 
+import { PHI_SPACE } from "../../theme/antd-css-var-contract";
 import type { PhiControlSize } from "../../types/control";
 import {
   listPhiSecretInstances,
@@ -15,15 +16,14 @@ import {
   fillPhiSecretInstanceText,
   type PhiSecretInstanceLabels,
 } from "../secrets/secret-instance-labels";
+import { PhiIcon } from "../shell/phi-icon";
+import { PhiButtonControl } from "./phi-button-control";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiFlexControl } from "./phi-flex-control";
 import { PhiSecretInstanceDialog } from "./phi-secret-instance-dialog";
 import { PhiSelectControl, type PhiSelectControlProps } from "./phi-select-control";
 import { PhiTagControl } from "./phi-tag-control";
 import { PhiTypographyControl } from "./phi-typography-control";
-
-/** The value of the "New credential..." entry: no instance id is a lowercase UUID, so it cannot meet one. */
-const NEW_CREDENTIAL_VALUE = "\u0000new";
 
 const STATUS_COLORS: Readonly<Record<PhiSecretInstanceStatus, string>> = {
   active: "success",
@@ -53,10 +53,11 @@ export type PhiSecretInstancePickerProps = {
 };
 
 /**
- * The instances of one kind an Add-on may use, as a select of "label, version, state", with "New
- * credential..." as its last entry: that opens `PhiSecretInstanceDialog`, and what it creates is chosen
- * at once. The picker reads and writes Core's routes under `/api/site/admin/secrets` and holds metadata
- * only; the value it hands on is an instance id, never a secret. A withdrawn instance is listed and cannot
+ * The instances of one kind an Add-on may use, as a select of "label, version, state", with a New button
+ * beside it: that opens `PhiSecretInstanceDialog`, and what it creates is chosen at once. The list holds
+ * only instances that exist -- an entry that opened a dialog was a choice that chose nothing. The picker
+ * reads and writes Core's routes under `/api/site/admin/secrets` and holds metadata only; the value it
+ * hands on is an instance id, never a secret. A withdrawn instance is listed and cannot
  * be chosen. What the signed-in person may see is Core's to decide: the list is what Core answers.
  */
 export function PhiSecretInstancePicker({
@@ -104,25 +105,14 @@ export function PhiSecretInstancePicker({
     status === "active" ? labels.statusActive : status === "withdrawn" ? labels.statusWithdrawn : labels.statusUnused,
   [labels]);
 
-  const options = useMemo<PhiControlOption<string>[]>(() => [
-    ...(instances ?? []).map((instance) => ({
-      value: instance.id,
-      label: `${instance.label} · ${fillPhiSecretInstanceText(labels.version, String(instance.version))} · ${statusLabel(readPhiSecretInstanceStatus(instance))}`,
-      disabled: instance.state === "withdrawn",
-    })),
-    {
-      value: NEW_CREDENTIAL_VALUE,
-      label: labels.newCredential,
-      separator: "before",
-    },
-  ], [instances, labels, statusLabel]);
+  const options = useMemo<PhiControlOption<string>[]>(() => (instances ?? []).map((instance) => ({
+    value: instance.id,
+    label: `${instance.label} · ${fillPhiSecretInstanceText(labels.version, String(instance.version))} · ${statusLabel(readPhiSecretInstanceStatus(instance))}`,
+    disabled: instance.state === "withdrawn",
+  })), [instances, labels, statusLabel]);
 
   const chosen = value ? instances?.find((instance) => instance.id === value) ?? null : null;
   const handleChange = useCallback((next: string | undefined | null) => {
-    if (next === NEW_CREDENTIAL_VALUE) {
-      setDialogOpen(true);
-      return;
-    }
     if (!next) {
       onChange(null);
       return;
@@ -135,7 +125,7 @@ export function PhiSecretInstancePicker({
 
   return (
     <PhiFlexControl vertical gap={4} style={{ width: "100%", minWidth: 0 }}>
-      <PhiFlexControl align="center" gap={8} style={{ width: "100%", minWidth: 0 }}>
+      <PhiFlexControl align="center" gap={PHI_SPACE.xs} style={{ width: "100%", minWidth: 0 }}>
         <PhiSelectControl
           id={id}
           ariaLabel={ariaLabel}
@@ -148,6 +138,15 @@ export function PhiSecretInstancePicker({
           getPopupContainer={getPopupContainer}
           style={{ flex: 1, minWidth: 0 }}
           onChange={handleChange as (next: string) => void}
+        />
+        {/* The Select's size, so the two stand as one row of controls. */}
+        <PhiButtonControl
+          label={labels.newCredential}
+          ariaLabel={labels.createTitle}
+          icon={<PhiIcon name="plus" size="inherit" />}
+          size={size}
+          disabled={disabled}
+          onClick={() => setDialogOpen(true)}
         />
         {chosen ? (
           <PhiTagControl color={STATUS_COLORS[readPhiSecretInstanceStatus(chosen)]}>

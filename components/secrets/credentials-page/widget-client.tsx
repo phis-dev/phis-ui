@@ -144,7 +144,7 @@ function WithdrawDialog({
       onDismiss={onClose}
       alert={error ? { level: "error", showIcon: true, title: error } : null}
       actions={[
-        { key: "cancel", label: labels.cancel, onClick: onClose },
+        { key: "cancel", label: labels.cancel, action: "cancel", onClick: onClose },
         { key: "withdraw", label: labels.withdrawOk, type: "primary", danger: true, disabled: !confirmed, loading: busy, onClick: () => void submit() },
       ]}
     >
@@ -206,7 +206,7 @@ function ShareDialog({
       mountPolicy="remount"
       onDismiss={onClose}
       alert={error ? { level: "error", showIcon: true, title: error } : null}
-      actions={[{ key: "close", label: labels.shareClose, onClick: onClose }]}
+      actions={[{ key: "close", label: labels.shareClose, action: "cancel", onClick: onClose }]}
     >
       <PhiTypographyControl type="secondary">{labels.shareText}</PhiTypographyControl>
       <PhiTypographyControl strong>{labels.shareWith}</PhiTypographyControl>

@@ -1,9 +1,8 @@
 import type { PhiFormDescriptor } from "@phis/contracts/forms";
 
 import { resolvePhiFormColumnStep } from "../components/forms/form-descriptor-contract";
-import { PHI_SPACE } from "../theme/antd-css-var-contract";
 import { PHI_CONTAINER_BREAKPOINT_REGION } from "../theme/phi-container-breakpoints";
-import { PHI_SURFACE_WASH } from "./surface-presets";
+import { PHI_DIALOG_ACTIONS_TOOLBAR, PHI_DIALOG_BODY } from "./dialog-chrome";
 import { PHI_LAYOUT } from "../theme/phi-tokens";
 
 /*
@@ -14,7 +13,8 @@ import { PHI_LAYOUT } from "../theme/phi-tokens";
  * its body and its buttons were not, so thirty dialogs drew four different bodies and three different
  * button rows. These are the other two halves of that contract. `dialog` on `createPhiCmsPresetNodes`
  * builds every dialog from them, and the descriptor compiler checks a tree against them; no preset spreads
- * them into a node of its own (`scripts/validate-dialog-builder.mjs`).
+ * them into a node of its own (`scripts/validate-dialog-builder.mjs`). Their values are the ones a dialog
+ * built in code draws as well (`helpers/dialog-chrome.ts`), so the two paths are one look.
  *
  * - The body is the zone's ground: the Theme's wash, the base step in from the edge and the small step
  *   between what stands in it. It has no corner of its own -- the Modal has the one there is
@@ -31,25 +31,28 @@ import { PHI_LAYOUT } from "../theme/phi-tokens";
  *   without a second value.
  */
 
-/** The body Layout's config: a vertical Flex with the `panel` creation preset under it. */
+/**
+ * The body Layout's config: a vertical Flex with the `panel` creation preset under it. Its ground and inset
+ * are the ones `PhiDialogControl` draws in code (`PHI_DIALOG_BODY`).
+ */
 export const PHI_DIALOG_BODY_CONFIG = {
   margin: 0,
-  padding: PHI_SPACE.base,
-  surface: PHI_SURFACE_WASH,
+  ...PHI_DIALOG_BODY,
 } as const;
 
 /** The body of a dialog whose content runs to its edges: the dialog's ground, without the inset. */
 export const PHI_DIALOG_BLEED_BODY_CONFIG = {
   margin: 0,
   padding: 0,
-  surface: PHI_SURFACE_WASH,
+  surface: PHI_DIALOG_BODY.surface,
 } as const;
 
-/** The Command Toolbar in the footer, less its key, buttons and routes. */
+/**
+ * The Command Toolbar in the footer, less its key, buttons and routes: the toolbar `PhiDialogActionsControl`
+ * draws in code (`PHI_DIALOG_ACTIONS_TOOLBAR`).
+ */
 export const PHI_DIALOG_COMMANDS_CONFIG = {
-  compact: true,
-  showLabels: true,
-  controlSize: "medium",
+  ...PHI_DIALOG_ACTIONS_TOOLBAR,
 } as const;
 
 /**

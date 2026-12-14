@@ -4,6 +4,7 @@ import { PHI_RENDERABLE_BLOCK_DEFAULT_ANCHOR } from "./renderable-block-defaults
 import { isPhiRecord } from "./is-record";
 import { PHI_SEQUENCE_DEFAULT_DURATION_MS, PHI_SEQUENCE_DEFAULT_EASING } from "./motion";
 import { PHI_SURFACE_CARD } from "./surface-presets";
+import { PHI_DIALOG_ACTIONS_GAP, PHI_DIALOG_ACTIONS_PADDING } from "./dialog-chrome";
 import { PHI_GRID_LAYOUT_DEFAULT_COLUMNS } from "../components/layouts/phi-grid-contract";
 import { PHI_MASONRY_LAYOUT_DEFAULT_COLUMNS } from "../components/layouts/phi-masonry-contract";
 
@@ -59,18 +60,19 @@ const PHI_FLEX_LAYOUT_PANEL_PRESET = {
     paddingBottom: 0,
     paddingLeft: PHI_SPACE.base,
 } as const;
+/*
+ * A dialog's footer. Its inset and gap are the ones `PhiDialogActionsControl` draws in code
+ * (`helpers/dialog-chrome.ts`), so a dialog looks the same whichever way it was built.
+ */
 const PHI_FLEX_LAYOUT_OVERLAY_ACTIONS_PRESET = {
     distribution: "anchor",
     anchor: { horizontal: "right", vertical: "middle" },
-    gap: PHI_SPACE.xs,
+    gap: PHI_DIALOG_ACTIONS_GAP,
     verticalSeparators: false,
     separatorBeforeFirst: false,
     separatorSpan: "75%",
     wrap: true,
-    paddingTop: PHI_SPACE.xs,
-    paddingRight: PHI_SPACE.xs,
-    paddingBottom: PHI_SPACE.xs,
-    paddingLeft: PHI_SPACE.base,
+    ...PHI_DIALOG_ACTIONS_PADDING,
     width: "100%",
 } as const;
 

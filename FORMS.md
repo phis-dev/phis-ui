@@ -984,7 +984,7 @@ plan dialog and saved with the listing in one submit.
   swatch shows the Control's default colour, as the Inspector's colour field does.
 - `secret-instance` is one operator-managed credential of the Add-on the Form belongs to
   (`PhiSecretInstancePicker`, `secret-instance-form-control.tsx`): a select of the Site's instances of one
-  kind -- label, version and state -- with "New credential..." as its last entry, which opens Core's
+  kind -- label, version and state -- with a New button beside it, which opens Core's
   `PhiSecretInstanceDialog`; what it creates is chosen at once. The value is the instance id (a UUID
   string, `null` for none; `readPhiSecretInstanceFieldValue`), `valueType` `string`. `config.kind` names the
   kind as the manifest declares it (`secretKinds[].key`) and is the only config key, read strictly

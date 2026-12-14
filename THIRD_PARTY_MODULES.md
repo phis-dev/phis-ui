@@ -244,13 +244,14 @@ reach for first:
 | `PhiEntryListControl` | A short list of things, one per line: a title, a line about it, a state and one action; it says its own empty state. Not for rows that page. |
 | `PhiAmountListControl` | Lines and sums whose amounts stand in one right-aligned column with equal-width digits: a cart, a checkout, an order, a receipt. Display only ([below](#phiamountlistcontrol-amounts-in-one-column)). |
 | `PhiFileDropControl` | A file dialog and a drop area, nothing more: it hands you the files, it uploads nothing ([below](#phifiledropcontrol-the-drop-area)). |
-| `PhiSecretInstancePicker` | A select of the Add-on's operator-managed credentials of one kind (label, version, state) with "New credential..."; its value is an instance id ([below](#phisecretinstancepicker-operator-managed-credentials)). |
+| `PhiSecretInstancePicker` | A select of the Add-on's operator-managed credentials of one kind (label, version, state) with a New button beside it; its value is an instance id ([below](#phisecretinstancepicker-operator-managed-credentials)). |
 | `PhiSecretInstanceDialog` | Core's create/replace dialog for a credential, its fields generated from the kind; posts browser to Core and hands back metadata only. |
 | `PhiPlacementMatrixControl` | A 3 by 3 matrix that picks one of the nine anchor placements (`value`, `onChange`). |
 | `PhiFlexControl` | Arranges the parts inside one leaf. Several Widgets side by side are Layout slots, not this. |
 | `PhiCardControl` | A bordered box with an optional heading bar, on the Theme's inset and corner. |
 | `PhiEmptyControl` | The "nothing here" state; never Ant Design's `Empty`. |
-| `PhiDialogControl` | A dialog built in code. A dialog around a tree of Widgets is an Overlay ([Dialogs](#dialogs)). |
+| `PhiDialogControl` | A dialog built in code. A dialog around a tree of Widgets is an Overlay ([Dialogs](#dialogs)). An action's `action` (`cancel`, `save`, `apply`) gives it that part's icon and look, as in a tree dialog's footer. |
+| `PhiDialogActionsControl` | The footer `PhiDialogControl` draws, on its own: the tree dialog's row of buttons. |
 | `PhiSelectControl`, `PhiSegmentedControl`, `PhiSwitchControl` | Choosing and switching. |
 | `PhiImageControl` | A picture, resolved as the Image and Card Widgets resolve it. |
 | `PhiSkeletonControl`, `PhiAlertControl` | Loading and inline feedback. |
@@ -284,7 +285,7 @@ beside them):
   `PhiRibbonWrapControl` (a band on a box's corner), `PhiQrCodeControl`, `PhiSeriesChartControl` (figures
   over time as lines), `PhiCollapseControl` and `PhiAccordionControl` (sections that fold; a Page's own
   folding sections are the Collapsible Layout).
-- Dialogs and forms: `PhiDialogControl`, `PhiFormControl`.
+- Dialogs and forms: `PhiDialogControl`, `PhiDialogActionsControl`, `PhiFormControl`.
 - Data: `PhiTableControl`, `PhiTreeControl`, `PhiTreeActionButton`, `PhiCollectionLayoutControl`,
   `PhiCollectionHeaderControl`, `PhiCollectionViewControl`, `PhiMediaPickerControl`,
   `PhiMediaAssetTileControl` (its `asset` is `PhiMediaAssetTileControlAsset`, the fields a tile reads,
@@ -353,7 +354,7 @@ code, with `PhiSecretInstancePicker` from `@phis/ui/controls`:
 ```
 
 It lists the instances Core shows the caller (label, version, state; a withdrawn one cannot be chosen) and
-ends with "New credential...", which opens `PhiSecretInstanceDialog` (also exported, `mode` `create` or
+has a New button beside it, which opens `PhiSecretInstanceDialog` (also exported, `mode` `create` or
 `replace`). The dialog's fields are generated from the kind: secrets as password inputs, `Multiline` ones
 as text areas the browser neither completes nor spell-checks, Public fields as plain inputs prefilled on a
 replace, a secret never prefilled (an empty secret says "stored" through `placeholderWhen`). It posts from

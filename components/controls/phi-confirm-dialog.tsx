@@ -84,6 +84,7 @@ export function usePhiConfirmDialog() {
         {
           key: "cancel",
           label: request.cancelLabel ?? "Cancel",
+          action: "cancel",
           disabled: confirming,
           onClick: cancel,
         },

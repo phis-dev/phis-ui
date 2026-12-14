@@ -167,10 +167,11 @@ export function PhiSecretInstanceDialog({
       onDismiss={onClose}
       alert={alertTitle ? { level: "error", showIcon: true, title: alertTitle } : null}
       actions={[
-        { key: "cancel", label: labels.cancel, onClick: onClose },
+        { key: "cancel", label: labels.cancel, action: "cancel", onClick: onClose },
         {
           key: "save",
           label: mode === "create" ? labels.save : labels.replaceSave,
+          action: "save",
           type: "primary",
           disabled: !view,
           loading: submitting,

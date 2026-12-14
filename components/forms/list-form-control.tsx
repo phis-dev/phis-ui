@@ -258,8 +258,8 @@ export function PhiListFormControl({
         maxSize={geometry.maxSize}
         onDismiss={closeEntry}
         actions={[
-          { key: "cancel", label: text("cancel"), onClick: closeEntry },
-          { key: "apply", label: text("apply"), type: "primary", onClick: () => formRef.current?.submit() },
+          { key: "cancel", label: text("cancel"), action: "cancel", onClick: closeEntry },
+          { key: "apply", label: text("apply"), action: "apply", onClick: () => formRef.current?.submit() },
         ]}
       >
         {editing === undefined ? null : (

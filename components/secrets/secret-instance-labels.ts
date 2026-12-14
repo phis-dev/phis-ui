@@ -9,7 +9,7 @@
 export type PhiSecretInstanceLabels = {
   /** The picker's placeholder while nothing is chosen. */
   choose: string;
-  /** The picker's action that opens the dialog to create one. */
+  /** The picker's button beside the select that opens the dialog to create one. */
   newCredential: string;
   loading: string;
   loadFailed: string;
@@ -57,7 +57,7 @@ export type PhiSecretInstanceLabels = {
 
 export const PHI_SECRET_INSTANCE_DEFAULT_LABELS: PhiSecretInstanceLabels = {
   choose: "Choose a credential",
-  newCredential: "New credential…",
+  newCredential: "New",
   loading: "Loading credentials…",
   loadFailed: "The credentials could not be loaded.",
   empty: "No credentials yet.",
