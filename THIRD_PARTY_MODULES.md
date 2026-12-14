@@ -3020,7 +3020,17 @@ Module selection (Builder, Modules) switches it on.
 
 A preset or a Widget config names an icon for `PhiIcon`. The bundled `antd:` set covers what the house
 uses; a mark it lacks is the Module's to bring, not the core registry's to grow. A Module registers its
-icons on its **definition**, as plain data it bundles itself -- not on the Client door:
+icons on its **definition**, as plain data it bundles itself -- not on the Client door.
+
+**Never by changing phis-ui.** An `antd:` name that is missing is not a missing icon, and not a reason to
+add a line to `components/shell/phi-antd-icon.tsx` or `phi-icon-names.ts` -- not for an icon Ant Design
+has, not because it is one line, not "for other packages too". That registry is grown only for phis-ui's
+own Widgets and Controls. `PhiIcon` draws from four sources: the bundled `antd:` set, the active Modules'
+`module:` icons, `iconify:` and `asset:` (the last two a Builder's choice, refused in presets). An
+operating system's logo for a download, a product's mark, a brand's sign: the package that needs it
+registers it here. (2026-12-14: a Linux logo for `@phis/releases` was added to the core registry and
+taken back; the Module registers it.)
+
 
 ```ts
 // icons.ts
@@ -3268,6 +3278,9 @@ for the provider and still discloses the page it comes from.
 - A preset names bundled `antd:` icons or its own Module's `module:` icons, registered with
   `definePhiModuleIcons` and named with `createPhiModuleIconName`; never `iconify:`, `asset:` or another
   package's Module icon ([8d](#8d-icons-a-module-brings)).
+- An icon the Module needs and the `antd:` set lacks is registered by the Module (`definePhiModuleIcons`),
+  even where Ant Design has it; the Module never asks phis-ui's icon registry to grow for it
+  ([8d](#8d-icons-a-module-brings)).
 - A preset names distances, colour roles and corners through `PHI_SPACE`, `PHI_COLOR` and `PHI_RADIUS`
   from `@phis/ui/theme`; it never spells out an adapter property such as `var(--phi-padding-lg)`.
 - Controller fields and the `Controller` Client are either complete as one group or absent as one group.

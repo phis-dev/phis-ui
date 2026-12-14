@@ -1119,7 +1119,8 @@ it, and drawn in `currentColor`, so it follows the theme. Where the bundled set 
 Module needs, the Module registers its own: `icons` on its definition (`definePhiModuleIcons`), plain
 drawings or an `@ant-design/icons-svg` definition, named `module:<moduleId>/<name>`
 (`createPhiModuleIconName`). The core registry (`components/shell/phi-antd-icon.tsx`) is not grown for
-one Module's sake. A Module icon reaches the browser with the Area's active Modules and resolves only
+a Module's sake -- not even for an icon Ant Design has: a package's icon is the package's to register, and
+a missing `antd:` name is never a reason to change phis-ui. A Module icon reaches the browser with the Area's active Modules and resolves only
 where its Module is active -- live a name whose Module is not there draws nothing, in the Builder it is
 flagged -- so a preset names its own Module's icons, never another package's
 ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#8d-icons-a-module-brings)).
