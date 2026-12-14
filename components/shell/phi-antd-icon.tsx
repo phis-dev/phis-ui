@@ -86,6 +86,7 @@ const PHI_ANTD_ICON_LOADERS = {
   LayoutOutlined: () => import("@ant-design/icons-svg/es/asn/LayoutOutlined"),
   LeftOutlined: () => import("@ant-design/icons-svg/es/asn/LeftOutlined"),
   LinkOutlined: () => import("@ant-design/icons-svg/es/asn/LinkOutlined"),
+  LinuxOutlined: () => import("@ant-design/icons-svg/es/asn/LinuxOutlined"),
   LoginOutlined: () => import("@ant-design/icons-svg/es/asn/LoginOutlined"),
   LockOutlined: () => import("@ant-design/icons-svg/es/asn/LockOutlined"),
   LogoutOutlined: () => import("@ant-design/icons-svg/es/asn/LogoutOutlined"),
