@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { PhiAccessViewer } from "../../../../types/access";
+import { PHI_BUILDER_AREA_KEYS } from "../../../../constants/cms-areas";
 
 import { usePhiConfirmDialog } from "../../../../components/controls/phi-confirm-dialog";
 import {
@@ -239,8 +240,13 @@ export function usePhiBuilderDraftCommandController({
      * Asked side by side, and a failed read is the command's failure: taking it for "no draft" told the
      * author there was nothing to publish while a draft stood.
      */
+    /*
+     * Every Area the Builder edits, not the Areas whose preset sources this client happened to load:
+     * those are the ones opened in this session, so a draft saved for App or Intra from the Modules page
+     * was never asked about and "nothing to publish" came back while it stood.
+     */
     const asked = await Promise.all(
-      Object.keys(state.areaPresetSourcesByArea).map((area) => getPhiDeveloperBuilderModulesDraftAllocation({
+      PHI_BUILDER_AREA_KEYS.map((area) => getPhiDeveloperBuilderModulesDraftAllocation({
         area: area as PhiDeveloperBuilderArea,
       }).then((allocation) => allocation ? area as PhiDeveloperBuilderArea : null)),
     );
