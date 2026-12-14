@@ -14,6 +14,10 @@ export function createPhiBillingRuntimeModuleServerAreaContribution() {
       forms: PHI_BILLING_RUNTIME_MODULE_FORMS,
       routes: PHI_BILLING_RUNTIME_MODULE_ROUTES,
       uiProvider: true,
+      dashboardCards: {
+        areas: ["app"],
+        load: () => import("./cards").then((module) => module.PHI_BILLING_RUNTIME_MODULE_DASHBOARD_CARDS),
+      },
       load: () => import("./module").then((module) => module.PHI_BILLING_RUNTIME_MODULE),
     },
   });
