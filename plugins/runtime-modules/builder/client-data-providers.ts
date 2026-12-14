@@ -11,6 +11,16 @@ export const PHI_BUILDER_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
         .PhiBuilderPagesOptionsProviderClient,
   },
   {
+    key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.builderAreas,
+    ownerModuleId: PHI_BUILDER_RUNTIME_MODULE_ID,
+    loadLive: async () =>
+      (await import("./options-providers"))
+        .PhiBuilderAreasOptionsProviderClient,
+    loadAuthoring: async () =>
+      (await import("./options-providers"))
+        .PhiBuilderAreasOptionsProviderClient,
+  },
+  {
     key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.areaRootRoute,
     ownerModuleId: PHI_BUILDER_RUNTIME_MODULE_ID,
     loadLive: async () =>

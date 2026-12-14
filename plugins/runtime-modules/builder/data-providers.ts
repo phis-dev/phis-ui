@@ -26,6 +26,15 @@ export const PHI_BUILDER_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     description: "Builder page catalog choices for the active target area.",
   },
   {
+    key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.builderAreas,
+    ownerModuleId: PHI_BUILDER_RUNTIME_MODULE_ID,
+    kind: "options",
+    executionMode: "static",
+    authoringMode: "read",
+    title: "Builder areas",
+    description: "The Areas the Builder edits, from the Area registry in its order and words.",
+  },
+  {
     key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.areaRootRoute,
     ownerModuleId: PHI_BUILDER_RUNTIME_MODULE_ID,
     kind: "options",

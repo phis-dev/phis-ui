@@ -251,6 +251,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "options/core-site-locales": ["core", "site-locales"],
   "options/core-site-members": ["core", "site-members"],
   "options/core-installed-addons": ["core", "installed-addons"],
+  "options/builder-areas": ["builder", "areas"],
   "options/builder-area-root-route": ["builder", "area-root-route"],
   "options/builder-landing-page": ["builder", "landing-page"],
   "options/builder-collection-item-renderers": ["builder", "collection-item-renderers"],

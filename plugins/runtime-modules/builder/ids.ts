@@ -21,6 +21,7 @@ export const PHI_BUILDER_RUNTIME_MODULE_IDENTITY = {
 export const PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS = {
   forms: PHI_AUTHORING_OPTION_PROVIDER_KEYS.forms,
   builderPages: PHI_AUTHORING_OPTION_PROVIDER_KEYS.pages,
+  builderAreas: createPhiSharedRuntimeDataProviderKey("options", "builder-areas"),
   areaRootRoute: createPhiSharedRuntimeDataProviderKey("options", "builder-area-root-route"),
   landingPage: createPhiSharedRuntimeDataProviderKey("options", "builder-landing-page"),
   builderNavigationSets: PHI_AUTHORING_OPTION_PROVIDER_KEYS.navigationSets,

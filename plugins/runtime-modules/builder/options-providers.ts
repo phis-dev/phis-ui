@@ -1,7 +1,7 @@
 "use client";
 
 import { PHI_WORKSPACE_CATALOG_SCOPE } from "../../../components/workspace/catalog-store";
-import { resolvePhiBuilderAreaAsCmsArea } from "../../../constants/cms-areas";
+import { PHI_BUILDER_AREA_OPTIONS, resolvePhiBuilderAreaAsCmsArea } from "../../../constants/cms-areas";
 import {
   isPhiRuntimeAreaBaseModuleId,
   resolvePhiRuntimeAreaDefinition,
@@ -17,6 +17,7 @@ import {
 import {
   readPhiControlOptionsProviderParam,
   createPhiControlOptionsProviderClient,
+  createPhiStaticControlOptionsProviderClient,
   type PhiResolvedControlOptions,
   type PhiControlOptionsProviderContext,
 } from "../../../components/controls/phi-options-provider";
@@ -403,6 +404,12 @@ export const PhiBuilderCollectionItemRenderersOptionsProviderClient = createPhiC
   key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.collectionItemRenderers,
   ...builderProviderStore,
   resolve: resolveCollectionItemRendererOptions,
+});
+
+/** The registry's Areas in its order and words, so a new Area is offered without anybody copying it. */
+export const PhiBuilderAreasOptionsProviderClient = createPhiStaticControlOptionsProviderClient({
+  key: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.builderAreas,
+  resolve: () => ({ options: PHI_BUILDER_AREA_OPTIONS.map((option) => ({ ...option })) }),
 });
 
 export const PhiBuilderPagesOptionsProviderClient = createPhiControlOptionsProviderClient({
