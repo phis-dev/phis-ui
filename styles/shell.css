@@ -775,7 +775,16 @@
     backdrop-filter: none !important;
   }
 
-  [data-phi-sider-mobile="drawer"] .phi-sider-collapse-bar {
+  /*
+   * A drawer does not fold, so the bar and its button are gone -- unless a Widget has put something at
+   * the bar's start (the Sidebar Navigation's Brand): then the bar stays as that Widget's row, without
+   * the button.
+   */
+  [data-phi-sider-mobile="drawer"] .phi-sider-collapse-bar:not(:has(.phi-sider-collapse-bar-start)) {
+    display: none !important;
+  }
+
+  [data-phi-sider-mobile="drawer"] .phi-sider-collapse-button {
     display: none !important;
   }
 

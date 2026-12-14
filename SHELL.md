@@ -535,6 +535,12 @@ as the button's name. The Header Navigation's button keeps its width wherever it
 - **Siders.** A Sider's `<aside>` is named ("Sidebar", "Secondary sidebar"), translated once per Layout
   render where a Sider is drawn (`PhiCmsRegionShellInput.landmarkLabel`); two unnamed complementary
   landmarks cannot be told apart.
+- **Brand in the Sider's top row.** The Sidebar Navigation Widget's `brand` (`none` by default, or `logo`,
+  `wordmark`, `lockup`, the Brand Widget's modes) draws the Site's Brand at the start of the Sider's
+  collapse bar, the collapse button at its end, linked like the Brand Widget. The Widget portals into the
+  bar's start (`PhiSiderContext.collapseBarStart`); a Sider that does not fold has no bar, so the Brand is a
+  row of the Widget's own. A collapsed Sider unmounts it (nothing stays focusable); in the phone drawer the
+  bar stays for it, without the button.
 - **Site navigation.** The Sidebar Navigation Widget's menu stands in a `<nav>` named "Site navigation",
   translated by its server half; the Builder's preview of it stands in none.
 

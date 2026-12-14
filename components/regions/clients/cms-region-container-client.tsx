@@ -160,6 +160,7 @@ export function PhiCmsRegionContainerClient({
     surface: blockRuntime.state.surface ?? null,
   };
   const [collapsed, setCollapsed] = useState(false);
+  const [collapseBarStart, setCollapseBarStart] = useState<HTMLElement | null>(null);
   usePhiShellHeaderTopRoom({
     active: regionKey === "header_top" && (pageScope != null || reveal !== "always"),
     present: inScope && resolvedVisibility !== "hidden",
@@ -297,7 +298,9 @@ export function PhiCmsRegionContainerClient({
       }}
     >
       {backgroundMotionLayer}
-      <PhiSiderContextProvider value={{ collapsed: isCollapsed, collapsedWidth }}>
+      <PhiSiderContextProvider
+        value={{ collapsed: isCollapsed, collapsedWidth, collapseBarStart: collapsible ? collapseBarStart : undefined }}
+      >
         <div
           style={{
             position: "relative",
@@ -325,7 +328,14 @@ export function PhiCmsRegionContainerClient({
                 zIndex: 1,
               }}
             >
+              {/*
+                * Where a Widget in this Sider puts something at the bar's start (the Sidebar Navigation's
+                * Brand). `display: contents` keeps it out of the bar's layout: empty, the bar is what it
+                * was; filled, its children are the bar's own flex items.
+                */}
+              <span ref={setCollapseBarStart} style={{ display: "contents" }} />
               <PhiButtonControl
+                className="phi-sider-collapse-button"
                 type="text"
                 ariaLabel={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                 icon={
