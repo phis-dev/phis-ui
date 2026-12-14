@@ -55,8 +55,10 @@ export type PhiSidebarAreaKey = keyof typeof PHI_SIDEBAR_AREA_ROUTE_DEFAULTS;
  * and the Area decides where that is. `settings` is the Area's Settings container, and an entry there
  * takes the Area's policy for who sees Settings entries.
  *
- * The entry's label is the Page's title, and it names the route by its preset key. Further entries for
- * the same Page -- one in the account menu, say -- follow it unchanged.
+ * The entry's label is the Page's title, and it names the route by its preset key; `navLabel` gives the
+ * entry shorter words where the title is too long for a sidebar line (owner, 2026-12-14: "Invoices" for
+ * the page "Invoices and receipts"). Further entries for the same Page -- one in the account menu, say --
+ * follow it unchanged.
  */
 export function buildPhiSidebarRoutePresetDescriptor({
   area,
@@ -65,6 +67,7 @@ export function buildPhiSidebarRoutePresetDescriptor({
   presetKey,
   presetVersion,
   title,
+  navLabel,
   path,
   itemKey,
   icon,
@@ -78,6 +81,8 @@ export function buildPhiSidebarRoutePresetDescriptor({
   /** Only where the Page is not built on the Area's own page tree; see the Area table. */
   presetVersion?: number;
   title: string;
+  /** The sidebar entry's words where they are shorter than the Page's title. */
+  navLabel?: string;
   path: string;
   itemKey: string;
   icon: string;
@@ -100,7 +105,7 @@ export function buildPhiSidebarRoutePresetDescriptor({
       item: {
         itemKey,
         ...(accessPolicy ? { accessPolicy } : {}),
-        label: { defaultMessage: title },
+        label: { defaultMessage: navLabel ?? title },
         icon,
         routePresetKey: presetKey,
       },

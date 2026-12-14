@@ -27,6 +27,8 @@ export const PHI_BILLING_RUNTIME_MODULE_ROUTES = [
     ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID,
     presetKey: PHI_BILLING_PAGE_PRESET_KEYS.appDocuments,
     title: "Invoices and receipts",
+    /* The sidebar line says Invoices: the receipts are understood, and the whole title ran into an ellipsis (owner, 2026-12-14). */
+    navLabel: "Invoices",
     path: "/billing",
     itemKey: "@phis/ui/modules/billing/nav/app/billing",
     icon: "antd:file-text",

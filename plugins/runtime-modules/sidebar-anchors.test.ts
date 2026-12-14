@@ -79,7 +79,7 @@ describe("the first-party sidebars", () => {
     ]);
     expect(sidebarOf("app")).toEqual([
       "Dashboard",
-      "Invoices and receipts",
+      "Invoices",
       "Groups",
       "Conversations",
       "Settings",
