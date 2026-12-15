@@ -13,9 +13,13 @@
  * `next/headers` along. The first-party Modules import `server-helpers/cms-link-targets` by its path.
  *
  * Turning an answer into an address is `resolvePhiLinkHref` from `@phis/ui/references`, as for `links`.
+ *
+ * Signing in is the one Page every Module links to, so it has a resolver of its own: `resolvePhiLoginHref`
+ * answers the address the Site gave the login Page, `withPhiLoginNext` (`@phis/ui/helpers`) adds the way back.
  */
 
 import "server-only";
 
 export { resolvePhiLinkTargetReferences } from "./server-helpers/cms-link-targets";
 export type { PhiLinkTargetReference } from "./helpers/link-target";
+export { resolvePhiLoginHref } from "./server-helpers/login-link";

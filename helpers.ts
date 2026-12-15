@@ -2,6 +2,7 @@ export * from "./helpers/cms-config-serialization";
 export * from "./helpers/flags";
 export * from "./helpers/layout-padding-field";
 export * from "./helpers/locale";
+export * from "./helpers/login-href";
 export * from "./helpers/site-locale-config";
 export {
   applyPhiLayoutDefaults,
