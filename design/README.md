@@ -15,6 +15,9 @@ into the matching contract document, and open work is tracked in [TODOS.md](../T
   an out-of-process worker; and what the Video Widget must not burn in while it grows a second source.
 - [MODULE_DISTRIBUTION.md](./MODULE_DISTRIBUTION.md) -- distributing compiled and commercial Modules and
   acquiring them from a configured source.
+- [ONE_TREE_RENDERING.md](./ONE_TREE_RENDERING.md) -- one rendering tree for Public pages instead of a static and a
+  dynamic one, with Next 16 Cache Components; why a query-only change reloads the document today. Direction,
+  a spike first.
 - [OVERLAY_AUTHORING.md](./OVERLAY_AUTHORING.md) -- authoring Modal and Drawer Overlays in Builder.
 - [RECORD_TEMPLATES.md](./RECORD_TEMPLATES.md) -- a page for one record of many (a product, a content
   entry) laid out once in the Builder: the preset's page record, field bindings, Builder preview with a
