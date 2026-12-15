@@ -97,6 +97,22 @@ render without cookies -- the search index, the sitemap -- finds no such record 
 - **A Module route** under the Public Area is a Page like any other and follows the same rules.
 - **Route handlers (`/api/...`) are never static** and are not affected.
 
+### Query state on Public pages
+
+- **`router.push` and `<Link>` with a changed query make a full page load for a guest.** The page without a
+  query is the static tree, the page with one the dynamic tree, and the two have different root layouts
+  (`(static)/static-render/...` and `(site)`); Next cannot move between root layouts softly, so it loads the
+  document again and every bit of client state is gone.
+- **Keep query state with `window.history.pushState` / `replaceState`.** No request is made, the page stays
+  in the static tree, `useSearchParams` updates, and Back and Forward work. Only a reload with the query
+  renders dynamically.
+- **A Widget whose look depends on the query reads `useSearchParams` in the client** and does not rely on a
+  server render with the query.
+
+Known side effect: in the static tree the providers and the shell sit in the catch-all `[...path]`, so a guest
+loses the shell state (drawer, menus, the search field's text) with every change of page. Signed-in viewers
+are in the dynamic tree and keep it.
+
 ### Add-ons
 
 An Add-on's routes are not rendered statically. What an Add-on stores does not move the marker, so a
