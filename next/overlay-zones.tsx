@@ -13,17 +13,20 @@ import { materializePhiOverlayRuntimeControllerSettings } from "../components/ru
 import { PhiRuntimeControllerServerHost } from "../components/runtime/runtime-controller-server-host";
 import { resolvePhiRuntimeControllerDefinitions } from "../plugins/runtime-modules/resolver";
 import { capturePhiRequestRuntimeStore, runInPhiRequestScope } from "../server-helpers/request-runtime";
+import { isPhiRequestOfAnotherBuild } from "../server-helpers/site-build-id";
 import { PhiRestoredRequestRuntime } from "../components/runtime/phi-restored-request-runtime";
 import type { PhiCmsLoadedOverlayZones, PhiCmsOverlayZonesRequest } from "../types/cms-overlay-zones";
 import type { PhiSiteAreaBridgeLoader } from "../gateway/site-area-bridges";
+import type { PhiDeploymentSkew } from "../types/deployment-skew";
 
 function isOverlayZonesRequest(value: unknown): value is PhiCmsOverlayZonesRequest {
   if (typeof value !== "object" || value === null) return false;
-  const { area, root, path, overlayId } = value as Record<string, unknown>;
+  const { area, root, path, overlayId, build } = value as Record<string, unknown>;
   return isPhiCmsAreaKey(area) &&
     typeof root === "string" && root.length > 0 &&
     (path === null || (Array.isArray(path) && path.every((segment) => typeof segment === "string"))) &&
-    typeof overlayId === "string" && overlayId.length > 0;
+    typeof overlayId === "string" && overlayId.length > 0 &&
+    typeof build === "string";
 }
 
 /**
@@ -34,13 +37,18 @@ function isOverlayZonesRequest(value: unknown): value is PhiCmsOverlayZonesReque
  * Area's own access guard runs first, as it does for the page. Anything that does not resolve answers
  * null, and the container says it could not load rather than standing empty.
  *
+ * A request from a page of another build is answered `{ skew: true }` before anything is rendered: the
+ * zones would name this build's Client modules, and Next hands them to that page all the same
+ * (NEXT_INTEGRATION.md, "Versions side by side"). The container loads its page again.
+ *
  * The Site wraps this in a `"use server"` function, because only the Site holds its Area bridges
  * (`src/runtime-modules/overlay-zones.ts`, written by the scaffold).
  */
 export async function loadPhiCmsOverlayZones(
   loadBridge: PhiSiteAreaBridgeLoader,
   request: unknown,
-): Promise<PhiCmsLoadedOverlayZones | null> {
+): Promise<PhiCmsLoadedOverlayZones | PhiDeploymentSkew | null> {
+  if (isPhiRequestOfAnotherBuild(request)) return { skew: true };
   return runInPhiRequestScope(() => renderOverlayZones(loadBridge, request));
 }
 

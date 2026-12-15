@@ -24,6 +24,7 @@ import {
 import { hasRenderableRegionRoot } from "./phi-cms-region-helpers";
 import { loadPhiCmsAreaRenderControllers, loadPhiCmsAreaRenderScope } from "./phi-cms-area-render-scope";
 import { hasPhiCmsRevisionPreview } from "../../server-helpers/cms-root";
+import { getPhiSiteBuildId } from "../../server-helpers/site-build-id";
 import { performPhiCmsPageRedirect, resolvePhiCmsPageRedirect } from "./phi-cms-page-redirect";
 import { rememberPhiAreaRootDoor } from "../../gateway/area-root-door";
 import { PhiHardForward } from "./phi-hard-forward";
@@ -329,7 +330,13 @@ export async function PhiCmsAreaBoundary({
                   runtime={runtime}
                   registry={scope.runtimeRegistry}
                   signalScope="area"
-                  deferredOrigin={{ area: runtime.area, root, path: path ?? pagePath ?? null }}
+                  deferredOrigin={{
+                    area: runtime.area,
+                    root,
+                    path: path ?? pagePath ?? null,
+                    // The build this page belongs to; an instance on another answers it with nothing rendered.
+                    build: getPhiSiteBuildId(),
+                  }}
                 />
               ) : null}
             </PhiRuntimeModuleDataProviderHost>

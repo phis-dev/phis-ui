@@ -522,13 +522,6 @@ the `release.json` beside the server (`phis update`). No token and no call to Co
 must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
 checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (phis docs/CLI.md, "Several instances of a Site on one host").
 
-While a rollout runs, instances on two releases answer one browser. Next turns a navigation whose payload
-names another build into a document load by itself. A Server Action the answering release does not know
-(`UnrecognizedActionError`) is the one case it only reports; `reloadOnPhiDeploymentSkew`
-(`helpers/deployment-skew.ts`) loads such a page again, once a minute per tab at most, where an Action is
-called (the deferred Overlay zones). Every release of a Site is built with one Server Actions key
-(`phis update`), so an Action that did not change keeps its id across releases and needs no reload.
-
 Asset bytes need no route of their own. Every delivery address this package builds is
 `/api/site/media/{id}/content|variants|subsets`, which the Site's `/api/site` proxy already forwards, and
 `images.localPatterns` admits exactly that prefix. A Site mounting a shorter public media address would be
@@ -537,6 +530,50 @@ mounting a second thing to keep pointing at Core.
 The Skeleton may adapt a Next route parameter name or provide route-specific logging labels and user
 agents. Such adapters must remain transport-only and must not interpret CMS, role, module, or locale
 semantics. A Module installation must not change this entrypoint shape.
+
+## Versions side by side
+
+While a rollout runs, instances on two releases answer one browser (phis docs/CLI.md, "Several instances
+of a Site on one host"). A page loaded from release A loads A's chunks; whatever reaches it from an
+instance on B must not name B's.
+
+What Next 16.5 does by itself:
+
+- **Navigation.** A route payload names the build that rendered it, and the router compares it with its
+  own (`fetch-server-response.js`, `segment-cache/cache.js`): another build turns the navigation into a
+  document load. Nothing to do.
+- **A Server Action the answering build does not know.** The server answers `x-nextjs-action-not-found`,
+  and the client throws `UnrecognizedActionError` (`server-action-reducer.js`). Every release of a Site is
+  built with one Server Actions key (`phis update`), so an Action that did not change keeps its id across
+  releases and is found; one that changed or went is not.
+- **A Server Action the answering build does know.** Next compares the build here too, but drops only the
+  route payload of a redirect or revalidation (`response.t`); the Action's result (`response.a`) reaches
+  the caller whatever build answered. It is decoded before the caller sees it, so a result that is rendered
+  -- Client references into B's chunks -- has the page load B's modules beside A's: duplicate contexts,
+  modules A never had.
+- **Its own skew protection** -- `deploymentId`, the `x-deployment-id` request header it then sends with
+  every Action and navigation, `x-nextjs-deployment-id` on navigation answers -- is for a host that routes
+  each request to the deployment it names. Next's own server reads none of it, compares nothing for an
+  Action, and `deploymentId` replaces the `BUILD_ID` Next writes with a constant (`build/index.js`), which
+  `phis update` and the search index read as the build's identity. A Site sets none of it.
+
+So the Actions that render carry the page's build themselves: an Overlay's deferred zones
+(`loadPhiCmsOverlayZones`, `PhiCmsOverlayZonesRequest.build`) and the root error page
+(`renderPhiCmsRootErrorPage`, `PhiCmsRootErrorPageRequest.build`). The build is Next's `BUILD_ID`
+(`server-helpers/site-build-id.ts`), read once per process -- the same id in a page rendered while
+`next build` ran (Next writes the file before it renders any) and in the process serving that build.
+`release.json` is no source for it: `phis update` writes it after the build, and only for Sites it built.
+A production build without the file fails rather than name a build of its own; outside one (`next dev`,
+tests) each process names its own, so a tab left open across a restart of the development server is
+loaded again once and never after.
+
+An instance whose build is not the one a request names answers `{ "skew": true }` (`PhiDeploymentSkew`)
+before rendering anything, so the answer names no Client module. `reloadOnPhiDeploymentSkew`
+(`helpers/deployment-skew.ts`) takes that answer or an `UnrecognizedActionError` and loads the page again,
+once a minute per tab at most; a second time within the minute the Overlay shows that the page is out of
+date and the error page keeps its plain copy, so a rollout that has not reached every instance yet does
+not turn into a loop. Without session storage it cannot tell, and reloads nothing. An Action that answers
+data only, nothing rendered, needs no build: what it returns means the same to both releases.
 
 ## Patchability
 

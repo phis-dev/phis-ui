@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { PhiCmsAreaKey } from "../constants/cms-areas";
 import type { PhiCmsInstanceId } from "./cms-instance-id";
+import type { PhiDeploymentSkew } from "./deployment-skew";
 
 /**
  * What a closed Overlay asks for the first time it opens: its zones, rendered on the server.
@@ -18,6 +19,11 @@ export type PhiCmsOverlayZonesRequest = {
   /** The path segments the Area Boundary resolved, when it was given some. */
   path: string[] | null;
   overlayId: PhiCmsInstanceId;
+  /**
+   * The build that rendered the page (`getPhiSiteBuildId`). An instance on another build renders nothing
+   * for it and answers `PhiDeploymentSkew` (NEXT_INTEGRATION.md, "Versions side by side").
+   */
+  build: string;
 };
 
 export type PhiCmsOverlayZones = {
@@ -40,4 +46,4 @@ export type PhiCmsLoadedOverlayZones = PhiCmsOverlayZones & {
 /** The Server Action a Site provides, named by the root layout and handed to every Overlay. */
 export type PhiCmsOverlayZonesLoader = (
   request: PhiCmsOverlayZonesRequest,
-) => Promise<PhiCmsLoadedOverlayZones | null>;
+) => Promise<PhiCmsLoadedOverlayZones | PhiDeploymentSkew | null>;

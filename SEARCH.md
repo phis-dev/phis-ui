@@ -67,7 +67,8 @@ push the page down on a phone. So the box can stand as a magnifier:
   the Site rewrites the set, and nothing else does. The build is Next's `BUILD_ID`
   (`server-helpers/site-build-id.ts`): what a document contains depends on the code that builds it
   (this package, the Site package, Modules), so every rollout writes each set once and no number is kept
-  by hand. Without that file (`next dev`) the process makes its own id, so every start writes again.
+  by hand. Outside a production build (`next dev`) the process makes its own id, so every start writes
+  again; a production build without the file fails.
   Several processes noticing one publish produce one write.
 - An Area is indexed by the process that hosts it: the Area host registers its Bridge when it is created
   (`next/areas/public.ts`, `next/areas/app.ts`).

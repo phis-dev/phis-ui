@@ -28,6 +28,7 @@ import { isPhiCmsGatewayAuthError } from "../gateway/errors";
 import { loadPhiCmsRootRequest } from "../server-helpers/cms-root";
 import type { PhiCmsSiteBridge } from "../types/cms-plugins";
 import { toPhiStaticCmsSiteBridge } from "../server-helpers/static-render";
+import { getPhiSiteBuildId } from "../server-helpers/site-build-id";
 
 type PhiNextStaticAreaLayoutProps = {
   children: React.ReactNode;
@@ -241,7 +242,7 @@ export function createPhiNextRootErrorPage(
    * root, and the moment before the Site's page arrives -- on a page that answers almost no request.
    */
   return function PhiNextRootErrorPage() {
-    return <PhiCmsDeferredErrorPage code={code} load={loadErrorPage} />;
+    return <PhiCmsDeferredErrorPage code={code} build={getPhiSiteBuildId()} load={loadErrorPage} />;
   };
 }
 

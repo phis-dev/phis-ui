@@ -34,7 +34,7 @@ import { PhiModalControl } from "../controls/phi-modal-control";
 import { PhiDrawerControl } from "../controls/phi-drawer-control";
 import { PhiAlertControl } from "../controls/phi-alert-control";
 import { usePhiOverlayZonesLoaderIfAny } from "./phi-overlay-zones-loader";
-import { reloadOnPhiDeploymentSkew } from "../../helpers/deployment-skew";
+import { isPhiDeploymentSkew, reloadOnPhiDeploymentSkew } from "../../helpers/deployment-skew";
 import { PhiDialogHeaderTabsProvider } from "./phi-dialog-header-tabs-context";
 import { PhiDialogBodyProvider } from "./phi-dialog-body-context";
 import { usePhiOverlayTitle } from "./phi-overlay-title";
@@ -224,6 +224,16 @@ export function PhiOverlayContainerClient({
     let cancelled = false;
     loadZones(deferredZones).then((zones) => {
       if (cancelled) return;
+      if (isPhiDeploymentSkew(zones)) {
+        // A page of one release, answered by an instance on another: it rendered nothing for this page.
+        if (reloadOnPhiDeploymentSkew(zones)) return;
+        console.error(`Overlay ${overlayId} belongs to another release of the Site than the one that answered.`);
+        setLoadedZones({
+          key: deferredZonesKey,
+          failure: "This page is out of date. Load it again.",
+        });
+        return;
+      }
       if (!zones) {
         // The server answered, and the answer is that this viewer has no such Overlay to see here.
         console.error(`Overlay ${overlayId} could not be rendered for this viewer.`);
