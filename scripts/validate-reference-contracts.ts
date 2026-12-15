@@ -264,17 +264,21 @@ const referenceRequests: ReferenceRequestBody[] = [];
 const originalFetch = globalThis.fetch;
 
 /*
- * The resolver takes the Site's phis-server credentials from config/site-runtime.json in the working
- * directory, as a Site does. This script runs in the package, which has no such file, so it stands one up
- * for as long as it runs. The fetch stub below never contacts the address.
+ * The resolver takes the Site's phis-server credentials as a Site does: the API base from
+ * config/site-runtime.json in the working directory, the Site's key from the systemd credential its unit
+ * loads ($CREDENTIALS_DIRECTORY/phis-site-credential). This script runs in the package, which has
+ * neither, so it stands both up for as long as it runs. The fetch stub below never contacts the address.
  */
 const packageRoot = process.cwd();
 const credentialsRoot = mkdtempSync(path.join(os.tmpdir(), "phis-reference-contracts-"));
 mkdirSync(path.join(credentialsRoot, "config"));
 writeFileSync(path.join(credentialsRoot, "config", "site-runtime.json"), JSON.stringify({
   site: { key: "reference-contracts" },
-  phis: { apiBaseUrl: "http://phi.test", internalToken: "internal" },
+  phis: { apiBaseUrl: "http://phi.test" },
 }));
+mkdirSync(path.join(credentialsRoot, "credentials"));
+writeFileSync(path.join(credentialsRoot, "credentials", "phis-site-credential"), "phisk_reference-contracts");
+process.env.CREDENTIALS_DIRECTORY = path.join(credentialsRoot, "credentials");
 process.chdir(credentialsRoot);
 process.on("exit", () => {
   process.chdir(packageRoot);

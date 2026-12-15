@@ -25,7 +25,7 @@ function nodeBuiltin<TModule>(id: string): TModule {
 }
 
 /** The credential name the Site's unit loads its key under (`LoadCredential=phis-site-credential:<file>`). */
-export const PHI_SITE_CREDENTIAL_NAME = "phis-site-credential";
+const PHI_SITE_CREDENTIAL_NAME = "phis-site-credential";
 
 /**
  * How this Site reaches phis-server: the API base and the Site's own transport key.
