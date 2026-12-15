@@ -34,6 +34,7 @@ import { PhiModalControl } from "../controls/phi-modal-control";
 import { PhiDrawerControl } from "../controls/phi-drawer-control";
 import { PhiAlertControl } from "../controls/phi-alert-control";
 import { usePhiOverlayZonesLoaderIfAny } from "./phi-overlay-zones-loader";
+import { reloadOnPhiDeploymentSkew } from "../../helpers/deployment-skew";
 import { PhiDialogHeaderTabsProvider } from "./phi-dialog-header-tabs-context";
 import { PhiDialogBodyProvider } from "./phi-dialog-body-context";
 import { usePhiOverlayTitle } from "./phi-overlay-title";
@@ -235,6 +236,8 @@ export function PhiOverlayContainerClient({
       setLoadedZones({ key: deferredZonesKey, zones });
     }, (error: unknown) => {
       if (cancelled) return;
+      // A page of one release, answered by an instance on another that no longer has this Action.
+      if (reloadOnPhiDeploymentSkew(error)) return;
       console.error(`Overlay ${overlayId} could not be loaded.`, error);
       setLoadedZones({
         key: deferredZonesKey,

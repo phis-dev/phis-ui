@@ -513,6 +513,22 @@ being when the Theme is saved ([THEME.md](./THEME.md#signet)). The rewrite stand
 the Site's own at one of those three paths: a Site that keeps its own `favicon.ico` in `public/` or `app/`
 is shadowed by it.
 
+The Site's readiness is one of those paths as well: `GET /api/site/ready` (`gateway/ready-route.ts`) answers
+`200 { "ready": true, "instance": <n> | null, "release": "<release id>" | null }`, or `503` with
+`"ready": false` while the process is drained -- `phis site drain` left the file `drain` in its unit's
+`RuntimeDirectory` (`$RUNTIME_DIRECTORY`), which systemd removes when the process stops -- or cannot read
+its transport key. `instance` is `PHIS_SITE_INSTANCE` from the template unit, `release` the `releaseId` of
+the `release.json` beside the server (`phis update`). No token and no call to Core: an unreachable Core
+must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
+checks probe it; a rollout script waits on it (phis docs/CLI.md, "Several instances of a Site on one host").
+
+While a rollout runs, instances on two releases answer one browser. Next turns a navigation whose payload
+names another build into a document load by itself. A Server Action the answering release does not know
+(`UnrecognizedActionError`) is the one case it only reports; `reloadOnPhiDeploymentSkew`
+(`helpers/deployment-skew.ts`) loads such a page again, once a minute per tab at most, where an Action is
+called (the deferred Overlay zones). Every release of a Site is built with one Server Actions key
+(`phis update`), so an Action that did not change keeps its id across releases and needs no reload.
+
 Asset bytes need no route of their own. Every delivery address this package builds is
 `/api/site/media/{id}/content|variants|subsets`, which the Site's `/api/site` proxy already forwards, and
 `images.localPatterns` admits exactly that prefix. A Site mounting a shorter public media address would be

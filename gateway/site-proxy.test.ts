@@ -55,6 +55,10 @@ vi.mock("./link-targets-route", () => ({
 vi.mock("./signet-route", () => ({
   buildPhiSignetRouteHandler: () => async () => new Response("signet", { status: 200 }),
 }));
+
+vi.mock("./ready-route", () => ({
+  buildPhiSiteReadyRouteHandler: () => async () => new Response("ready", { status: 200 }),
+}));
 /*
  * The CMS write check reads the Widgets' parsers from the Area's catalog; its own rules are the strict
  * reader's and the Table validator's to pin. Here only the door matters: a refusal stops the write before
@@ -133,6 +137,7 @@ describe("buildPhiSiteProxyHandlers", () => {
     ["dashboard-cards", "GET"],
     ["link-targets", "POST"],
     ["signet", "GET"],
+    ["ready", "GET"],
   ] as const)("answers /%s from the Site on %s", async (segment, method) => {
     const response = await handlers[method](request, at(segment));
     expect(await response.text()).toBe(segment);

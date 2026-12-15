@@ -29,7 +29,8 @@ export type BuildPhiSiteProxyHandlersOptions = {
  * link targets of rows a browser loaded for the page it stands on (`gateway/link-targets-route.ts`); and
  * `signet` delivers the Theme's Signet as a picture, the address the document head and `/favicon.ico` lead
  * to (`gateway/signet-route.ts`). All seven read the Site's own Module catalogs, which phi-server
- * deliberately knows nothing about.
+ * deliberately knows nothing about. `ready` is this process's own readiness, for a balancer and a rollout
+ * (`gateway/ready-route.ts`): only the process can say whether it is drained, and Core is not asked.
  *
  * They are one segment each and matched exactly, so nothing deeper is captured by accident: an Asset
  * under `/api/site/media/...` goes upstream as it always did. It is also why `dashboard-cards` names
@@ -43,6 +44,7 @@ const LOCALLY_ANSWERED = [
   "page-references",
   "link-targets",
   "signet",
+  "ready",
 ] as const;
 
 type PhiLocallyAnsweredPath = (typeof LOCALLY_ANSWERED)[number];
@@ -90,6 +92,10 @@ async function buildLocallyAnsweredHandlers(
   if (answered === "link-targets") {
     const { buildPhiLinkTargetsRouteHandler } = await import("./link-targets-route");
     return { POST: buildPhiLinkTargetsRouteHandler({ loadAreaBridge }) };
+  }
+  if (answered === "ready") {
+    const { buildPhiSiteReadyRouteHandler } = await import("./ready-route");
+    return { GET: buildPhiSiteReadyRouteHandler() };
   }
   if (answered === "signet") {
     const { buildPhiSignetRouteHandler } = await import("./signet-route");
