@@ -68,7 +68,7 @@ const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
 const themeState = resolvePhiRootThemeState({ siteTheme, fonts: {}, presets: PHI_CORE_THEME_PRESET_PLUGINS });
 
-function mount(initialValues: Record<string, unknown> = {}) {
+function mount(initialValues: Record<string, unknown> = {}, submitOnEnter = false) {
   const onSubmit = vi.fn();
   const onCommand = vi.fn();
   const onValidationFailed = vi.fn();
@@ -92,7 +92,7 @@ function mount(initialValues: Record<string, unknown> = {}) {
           descriptor={DESCRIPTOR}
           labels={{}}
           initialValues={initialValues}
-          submitOnEnter={false}
+          submitOnEnter={submitOnEnter}
           onSubmit={onSubmit}
           onCommand={onCommand}
           onValidationFailed={onValidationFailed}
@@ -107,6 +107,15 @@ async function press(name: string) {
   const target = await screen.findByRole("button", { name });
   await act(async () => { fireEvent.click(target); });
   return target;
+}
+
+/** Enter on a focused button as a browser does it: the key's own press is a click, unless the Form took the key. */
+async function enterOn(target: HTMLElement) {
+  await act(async () => {
+    target.focus();
+    const proceeded = fireEvent.keyDown(target, { key: "Enter" });
+    if (proceeded) fireEvent.click(target);
+  });
 }
 
 afterEach(cleanup);
@@ -177,6 +186,37 @@ describe("the button field", () => {
     expect(onSubmit.mock.calls[0]![0]).toEqual({ title: "Later" });
   });
 
+  it("is pressed by Enter on itself, and Enter there does not submit the Form", async () => {
+    const { onSubmit, onCommand } = mount({ title: "Hello" }, true);
+    await enterOn(await screen.findByRole("button", { name: "Choose Pro" }));
+    expect(onCommand.mock.calls).toEqual([["plan=pro"]]);
+    expect(onSubmit).not.toHaveBeenCalled();
+    await enterOn(await screen.findByRole("button", { name: "Save and publish" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]![0]).toEqual({ title: "Hello", intent: "publish" });
+    // Enter in a field still submits, with no button's answer.
+    await act(async () => { fireEvent.keyDown(await screen.findByRole("textbox"), { key: "Enter" }); });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1]![0]).toEqual({ title: "Hello" });
+  });
+
+  it("takes focus to the first field that failed after a refused submit button", async () => {
+    const { onValidationFailed } = mount();
+    const save = await press("Save");
+    await waitFor(() => expect(onValidationFailed).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox")));
+    expect(document.activeElement).not.toBe(save);
+  });
+
+  it("is described by its label and its description, and named by its words alone", async () => {
+    const { view } = mount();
+    const preview = await screen.findByRole("button", { name: "Preview" });
+    const ids = preview.getAttribute("aria-describedby")!.split(" ");
+    expect(ids.map((id) => view.container.querySelector(`#${CSS.escape(id)}`)?.textContent)).toEqual(["Look", "Opens a preview."]);
+    // No label and no description: nothing to describe it by.
+    expect((await screen.findByRole("button", { name: "Choose Pro" })).hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("is disabled where its condition holds", async () => {
     mount({ title: "locked" });
     const publish = await screen.findByRole("button", { name: "Save and publish" });
@@ -196,12 +236,24 @@ describe("the button field", () => {
         { key: "note", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text, visibleWhen: { source: "form", valuePath: "go", operator: "truthy" } },
         button("other", "signal", undefined, "Other", { sizing: { mode: "fixed", width: 200 } }),
         button("help", "signal", undefined, "Help", { description: literal("Opens the help.") }),
+        {
+          key: "city",
+          fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
+          placeholderWhen: { when: { source: "form", valuePath: "go", operator: "truthy" }, text: literal("Anywhere") },
+        } as PhiFormFieldDescriptor,
+        {
+          key: "plan2",
+          fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+          options: [{ value: "a", label: literal("A"), disabledWhen: { source: "form", valuePath: "go", operator: "truthy" } }],
+        } as PhiFormFieldDescriptor,
       ],
     })).toEqual([
       expect.stringContaining('Field "go": Config field "config.variant" expects a button variant'),
       'Field "note": visibleWhen reads "go", a button, which holds no value.',
       expect.stringContaining('Field "other":'),
       'Field "help" is a button with a description and no label, which the description stands beside.',
+      'Field "city": placeholderWhen reads "go", a button, which holds no value.',
+      'Field "plan2": options[0].disabledWhen reads "go", a button, which holds no value.',
     ]);
   });
 });

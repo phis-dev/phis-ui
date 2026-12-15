@@ -520,7 +520,7 @@ The Site's readiness is one of those paths as well: `GET /api/site/ready` (`gate
 its transport key. `instance` is `PHIS_SITE_INSTANCE` from the template unit, `release` the `releaseId` of
 the `release.json` beside the server (`phis update`). No token and no call to Core: an unreachable Core
 must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
-checks probe it; a rollout script waits on it (phis docs/CLI.md, "Several instances of a Site on one host").
+checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (phis docs/CLI.md, "Several instances of a Site on one host").
 
 While a rollout runs, instances on two releases answer one browser. Next turns a navigation whose payload
 names another build into a document load by itself. A Server Action the answering release does not know

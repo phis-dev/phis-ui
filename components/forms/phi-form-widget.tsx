@@ -156,7 +156,8 @@ export async function PhiFormWidget({
         const variant = action.variant ?? common?.variant;
         return {
           key: action.key,
-          label: action.label || common?.label || action.key,
+          // `readPhiFormWidgetActions` refuses an action with neither words nor a common action.
+          label: action.label || common!.label,
           ...(action.icon ? { icon: action.icon } : {}),
           ...(variant ? { variant } : {}),
           ...(common?.danger ? { danger: true } : {}),

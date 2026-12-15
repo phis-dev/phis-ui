@@ -70,6 +70,10 @@ export const PHI_FORM_SMALL_GAP_STEP: Readonly<Record<PhiSpacingToken, PhiSpacin
   xxl: "xl",
 };
 
+/**
+ * Whether Enter in a Form submits it. Not on a button or a link, which Enter activates itself: the key
+ * is that control's press, and a Form submitted over it would answer a question nobody asked.
+ */
 export function shouldPhiFormSubmitOnKeyDown(input: {
   key: string;
   defaultPrevented: boolean;
@@ -77,13 +81,15 @@ export function shouldPhiFormSubmitOnKeyDown(input: {
   multiline: boolean;
   contentEditable: boolean;
   managedKeyboardScope: boolean;
+  activatesItself: boolean;
 }) {
   return input.key === "Enter" &&
     !input.defaultPrevented &&
     !input.isComposing &&
     !input.multiline &&
     !input.contentEditable &&
-    !input.managedKeyboardScope;
+    !input.managedKeyboardScope &&
+    !input.activatesItself;
 }
 
 /**

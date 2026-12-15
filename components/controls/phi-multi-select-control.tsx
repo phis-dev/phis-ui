@@ -81,7 +81,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
    * a `style.width` (also "100%") or `style.minWidth` of its own takes the place of it. `min(..., 100cqw)`
    * keeps the floor inside a narrow container. Not `100%`: a percentage in `min-width` cannot be resolved
    * against a parent that is as wide as this box (a filter in a header row), so it counted as 0 there and
-   * the box stayed as narrow as its arrow. `cqw` is the nearest container's width, the viewport's without one.
+   * the box stayed as narrow as its arrow. `cqw` is the nearest container's width, the viewport's without one: in a Form, the field's cell (`.phi-form-cell--control`, styles/layout.css), not the Form that holds every column.
    */
   const floorWidth = usePhiSelectContentWidth({
     enabled: style?.width === undefined && style?.minWidth === undefined,

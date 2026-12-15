@@ -1795,9 +1795,10 @@ PhiFormWidget
 - Active input values stay in the Form's local state; keystrokes are not broadcast. Cross-Widget
   lifecycle goes through the signals above.
 - Enter in a single-line field submits through the same path as a submit input. It does not submit in a
-  multi-line or content-editable field, during IME composition, or inside a scope that handles the key
-  itself (grid, tree, open select or picker dropdown, or an element marked
-  `data-phi-form-keyboard-scope`).
+  multi-line or content-editable field, during IME composition, on a button or a link (Enter on a focused
+  `button` field is that button's own press: a signal button sends its word, a submit button submits with
+  its answer), or inside a scope that handles the key itself (grid, tree, open select or picker dropdown,
+  or an element marked `data-phi-form-keyboard-scope`).
 - `@phis/ui/forms` exports the definition helpers, descriptor helpers, provider keys and registries,
   `PhiFormControl`, the first-party descriptors (`PHI_LOGIN_FORM_DESCRIPTOR`,
   `PHI_CONTACT_FORM_DESCRIPTOR`, and others), `PHI_SHARED_FORM_IDS`, the Form controller definition and

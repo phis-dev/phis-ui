@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -52,6 +54,12 @@ describe("the Multi Select's minimum width", () => {
 
   it("floors at the compact control width, capped by its container", () => {
     expect(renderStyled({})).toContain("min-width:min(max(calc(6ch + 26px + 1.25em), 144px), 100cqw)");
+  });
+
+  it("is capped by its field's cell in a Form, which is a container of its own", () => {
+    // Without it the nearest container is the Form, as wide as all its columns, and the floor overran a narrow cell.
+    expect(readFileSync(path.join(__dirname, "../../styles/layout.css"), "utf8"))
+      .toMatch(/\.phi-form-cell--control\[data-phi-form-field\]\s*\{\s*container-type: inline-size;/u);
   });
 
   it("follows a long placeholder", () => {

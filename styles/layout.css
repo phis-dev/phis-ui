@@ -384,8 +384,18 @@
   font-size: var(--phi-form-cell-label-font-size, inherit);
 }
 
+/*
+ * A field's cell is a container of its own, so a Control's `100cqw` (the Multi Select's floor) is the
+ * width of its cell and not of the whole Form, which is the nearest container otherwise and is wider
+ * than any one column. Field cells only: the submit row's cells may stand on tracks sized by their content,
+ * which a size container would collapse.
+ */
 .phi-form-cell--control {
   max-width: 100%;
+}
+
+.phi-form-cell--control[data-phi-form-field] {
+  container-type: inline-size;
 }
 
 /*

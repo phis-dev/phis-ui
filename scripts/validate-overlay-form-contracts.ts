@@ -84,12 +84,14 @@ const submitKey = {
   multiline: false,
   contentEditable: false,
   managedKeyboardScope: false,
+  activatesItself: false,
 };
 assert.equal(shouldPhiFormSubmitOnKeyDown(submitKey), true);
 assert.equal(shouldPhiFormSubmitOnKeyDown({ ...submitKey, key: "Escape" }), false);
 assert.equal(shouldPhiFormSubmitOnKeyDown({ ...submitKey, isComposing: true }), false);
 assert.equal(shouldPhiFormSubmitOnKeyDown({ ...submitKey, multiline: true }), false);
 assert.equal(shouldPhiFormSubmitOnKeyDown({ ...submitKey, managedKeyboardScope: true }), false);
+assert.equal(shouldPhiFormSubmitOnKeyDown({ ...submitKey, activatesItself: true }), false);
 assert.deepEqual(
   [PHI_FORM_FIELD_PROVIDER_KEYS.table, PHI_FORM_FIELD_PROVIDER_KEYS.tree].map((key) =>
     PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS.find((provider) => provider.key === key)?.valueType),

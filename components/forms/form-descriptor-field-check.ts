@@ -106,6 +106,8 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
         for (const condition of collectPhiRuntimeValueConditions(placeholderWhen.when)) {
           if (condition.source === "form" && (condition.valuePath.split(".")[0] ?? "") === field.key) {
             findings.push(`${where}: placeholderWhen reads the field itself; a placeholder shows only while it is empty.`);
+          } else if (condition.source === "form" && buttonKeys.has(condition.valuePath.split(".")[0] ?? "")) {
+            findings.push(`${where}: placeholderWhen reads "${condition.valuePath}", a button, which holds no value.`);
           } else if (condition.source === "form" && !keys.has(condition.valuePath.split(".")[0] ?? "")) {
             findings.push(`${where}: placeholderWhen reads "${condition.valuePath}", which is no field of its Form.`);
           }
@@ -114,7 +116,12 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    for (const [name, expression] of [["visibleWhen", field.visibleWhen], ["disabledWhen", field.disabledWhen]] as const) {
+    const conditions: [string, Parameters<typeof collectPhiRuntimeValueConditions>[0]][] = [
+      ["visibleWhen", field.visibleWhen],
+      ["disabledWhen", field.disabledWhen],
+      ...(field.options ?? []).map((option, index): [string, Parameters<typeof collectPhiRuntimeValueConditions>[0]] => [`options[${index}].disabledWhen`, option.disabledWhen]),
+    ];
+    for (const [name, expression] of conditions) {
       for (const condition of collectPhiRuntimeValueConditions(expression)) {
         const read = condition.source === "form" ? (condition.valuePath.split(".")[0] ?? "") : null;
         if (read !== null && buttonKeys.has(read)) {

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 import { PhiButtonControl } from "../controls/phi-button-control";
+import { usePhiFormFieldAria } from "../controls/phi-labeled-control";
 import { resolvePhiButtonVariantPresentation } from "../widgets/config/button-variant";
 import { resolvePhiButtonIcon } from "../widgets/client/shared/phi-button-icons";
 import { readPhiFormButtonFieldConfig } from "./button-field";
@@ -20,6 +21,8 @@ import { readPhiFormButtonFieldConfig } from "./button-field";
  *
  * Its description stands beside its label, as every field's does (`checkPhiFormDescriptorFields` refuses
  * one on a button without a label), so the button itself draws no tooltip and opens no floating layer.
+ * Its name stays its own words; the label and the description reach it as its description
+ * (`aria-describedby`), which the Form hands down.
  */
 export function PhiButtonFormControl({
   field,
@@ -29,10 +32,12 @@ export function PhiButtonFormControl({
   onPress,
 }: PhiFormFieldProviderProps) {
   const { icon, variant } = readPhiFormButtonFieldConfig(field.config);
+  const describedBy = usePhiFormFieldAria()?.describedBy;
   return (
     <PhiButtonControl
       htmlType="button"
       label={controlLabel}
+      ariaDescribedBy={describedBy}
       size={size}
       disabled={disabled}
       {...resolvePhiButtonVariantPresentation(variant)}

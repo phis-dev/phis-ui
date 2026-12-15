@@ -35,6 +35,8 @@ export type PhiButtonControlProps = {
   ariaPressed?: boolean;
   /** Whether what the Button opens is open: a menu button's `aria-expanded`. */
   ariaExpanded?: boolean;
+  /** The ids of the elements that describe the Button, space separated: its `aria-describedby`. */
+  ariaDescribedBy?: string;
   /**
    * Renders the button as a link rather than a command.
    *
@@ -129,6 +131,7 @@ export function PhiButtonControl({
   ariaLabel,
   ariaPressed,
   ariaExpanded,
+  ariaDescribedBy,
   href,
   newTab,
   external,
@@ -180,6 +183,7 @@ export function PhiButtonControl({
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
       aria-expanded={ariaExpanded}
+      aria-describedby={ariaDescribedBy}
       type={gradientVars ? "primary" : glass ? "default" : type}
       shape={shape}
       danger={danger}

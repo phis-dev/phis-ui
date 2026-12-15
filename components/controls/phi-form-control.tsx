@@ -791,7 +791,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
    */
   const submitHoldsRef = useRef(new Map<string, { reason: string; onRefused?: () => void }>());
   const rootRef = useRef<HTMLDivElement | null>(null);
-  // Whether the submit under way was asked for by Enter in one of this Form's fields.
+  // Whether the submit under way was asked for by Enter in one of this Form's fields, or by a submit button among them.
   const submittedByEnterRef = useRef(false);
   /*
    * The submit button whose press started the submit under way (FORMS.md, "Buttons among the fields"):
@@ -805,13 +805,15 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
       return;
     }
     pressedButtonRef.current = field;
+    // The button just pressed is in the Form, and the person is not typing in a field: a refusal takes them to the first error.
+    submittedByEnterRef.current = true;
     form.submit();
   };
 
   /*
    * A submit that fails takes the person to the first field that failed (WCAG 3.3.1): the sentence is
    * under that field, and the field is described by it, so landing there reads both. Only where the
-   * submit was asked for -- a button outside the fields, a dialog's footer, Enter in a field -- and not
+   * submit was asked for -- a button outside the fields or a submit button among them, a dialog's footer, Enter in a field -- and not
    * while somebody is in a field of this Form: a placement that submits on every change (a Settings
    * panel) would otherwise pull the cursor out of the field being typed in and into another one.
    */
@@ -1112,6 +1114,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
           multiline: target.tagName === "TEXTAREA",
           contentEditable: target.isContentEditable,
           managedKeyboardScope: Boolean(target.closest("[data-phi-form-keyboard-scope], [role='grid'], [role='tree'], .ant-select-dropdown, .ant-picker-dropdown")),
+          activatesItself: target.matches("button, [role='button'], a[href]"),
         })) {
           return;
         }
@@ -1230,7 +1233,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
          * among the fields"). A press goes to `pressButton`.
          */
         if (isPhiFormButtonField(field)) {
-          const buttonLabelId = `${formDomName}_button${descriptor.fields.indexOf(field)}_label`;
+          const buttonDomId = `${formDomName}_button${descriptor.fields.indexOf(field)}`;
+          const buttonLabelId = `${buttonDomId}_label`;
+          const buttonDescriptionId = providerDescription ? `${buttonDomId}_description` : undefined;
+          // The button is named by its own words; what stands beside it describes it.
+          const buttonDescribedBy = [labelText != null ? buttonLabelId : undefined, buttonDescriptionId].filter(Boolean).join(" ") || undefined;
           return (
             <Fragment key={cellKey}>
               {labelText != null ? (
@@ -1249,17 +1256,20 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                 </div>
               ) : null}
               <div className="phi-form-cell phi-form-cell--control" data-phi-form-field={field.key} style={cellProperties("control")}>
-                <provider.Control
-                  field={field}
-                  label={labelText}
-                  description={providerDescription}
-                  controlLabel={resolvePhiFormText(field.controlLabel!, labels, formConfig)}
-                  labels={labels}
-                  formConfig={formConfig}
-                  size={size}
-                  disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
-                  onPress={() => pressButton(field)}
-                />
+                {buttonDescriptionId ? <span id={buttonDescriptionId} hidden>{providerDescription}</span> : null}
+                <PhiFormFieldAriaProvider value={{ describedBy: buttonDescribedBy, invalid: false, required: false }}>
+                  <provider.Control
+                    field={field}
+                    label={labelText}
+                    description={providerDescription}
+                    controlLabel={resolvePhiFormText(field.controlLabel!, labels, formConfig)}
+                    labels={labels}
+                    formConfig={formConfig}
+                    size={size}
+                    disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
+                    onPress={() => pressButton(field)}
+                  />
+                </PhiFormFieldAriaProvider>
               </div>
             </Fragment>
           );
