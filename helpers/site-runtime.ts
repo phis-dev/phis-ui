@@ -12,7 +12,6 @@ export type PhiSiteRuntimeConfig = {
   };
   phis: {
     apiBaseUrl: string;
-    internalToken: string;
   };
   network?: {
     internalApiTimeoutMs?: number;
@@ -84,7 +83,6 @@ export function readPhiSiteRuntimeConfigSync(): PhiSiteRuntimeConfig {
     },
     phis: {
       apiBaseUrl: asTrimmedString(phis.apiBaseUrl).replace(/\/$/, ""),
-      internalToken: asTrimmedString(phis.internalToken),
     },
     network: {
       internalApiTimeoutMs: asPositiveNumber(network.internalApiTimeoutMs, DEFAULT_TIMEOUT_MS),

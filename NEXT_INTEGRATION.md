@@ -21,8 +21,12 @@ with [THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md).
 
 The Site Skeleton owns only deployment and App Router registration:
 
-- `config/site-runtime.json`, read once per Site process: a changed Site key, API base or internal token
-  takes effect when the Site restarts, and tooling that rewrites the file restarts the Site's services;
+- `config/site-runtime.json`, read once per Site process: a changed Site key or API base takes effect when
+  the Site restarts, and tooling that rewrites the file restarts the Site's services. It holds no token
+  (`phis.internalToken` is refused);
+- the Site's transport key, from its systemd credential only: `$CREDENTIALS_DIRECTORY/phis-site-credential`,
+  loaded by the unit (`LoadCredential=phis-site-credential:<file>`, `phis site config systemd`) and read once
+  per process (`helpers/phis-server-credentials.ts`). It opens this Site's routes in Core and no other's;
 - the physical Next.js `app` directory and its required parallel-route directories;
 - `dynamic`, `runtime`, and statically analyzable route configuration exports;
 - thin API and proxy entrypoints;
