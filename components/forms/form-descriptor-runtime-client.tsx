@@ -621,6 +621,8 @@ export function PhiFormDescriptorRuntimeClient({
           submitCorrelationRef.current = null;
         }}
         onStateChange={(state) => emitCapability("stateChange", state, submitCorrelationRef.current)}
+        // A signal button's word, on the same `command` output the Widget's `actions` send theirs.
+        onCommand={(command) => emitCapability("command", command)}
         onSubmit={async (values) => {
           runtimeBinding.publishSnapshot();
           setError(null);

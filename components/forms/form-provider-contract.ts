@@ -7,6 +7,8 @@ import type {
 import { createPhiModuleScopedKey } from "../../constants/runtime-module-ownership";
 import { PhiMediaKind } from "../../constants/media";
 import { PHIS_PAYMENT_CURRENCY_EXPONENTS } from "@phis/contracts/payments";
+import type { PHI_FORM_BUTTON_FIELD_PROVIDER_KEY } from "@phis/contracts/forms";
+import { PHI_BUTTON_VARIANT_FIELD_OPTIONS } from "../widgets/config/button-variant";
 import { PHI_FORM_UPLOAD_FIELD_PROVIDER_KEY } from "./upload-field-keys";
 import { PHI_FORM_TABLE_FIELD_PROVIDER_KEY } from "./table-field-keys";
 import { PHI_FORM_LIST_FIELD_PROVIDER_KEY } from "./list-field-keys";
@@ -60,6 +62,8 @@ export const PHI_FORM_FIELD_PROVIDER_KEYS = {
   list: PHI_FORM_LIST_FIELD_PROVIDER_KEY,
   time: createPhiSharedFormProviderKey("field", "time"),
   display: createPhiSharedFormProviderKey("field", "display"),
+  // The contract's own spelling, `PHI_FORM_BUTTON_FIELD_PROVIDER_KEY`: what a button carries is its to say.
+  button: createPhiSharedFormProviderKey("field", "button") as typeof PHI_FORM_BUTTON_FIELD_PROVIDER_KEY,
 } as const;
 
 /**
@@ -573,6 +577,22 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
           { value: "datetime", label: "Date and time" },
         ] as { value: string; label: string }[],
       },
+    ],
+  },
+  /*
+   * A button among the fields (`PhiFormButtonDescriptor` of `@phis/contracts/forms`): what a press does and
+   * the value it carries are the descriptor's `button`, its words its `controlLabel`; it holds no value of
+   * its own, and only the pressed submit button adds `{ [key]: value }` to a submit. `string`, the kind of
+   * that answer. The settings are how it looks (`button-field.ts`).
+   */
+  {
+    key: PHI_FORM_FIELD_PROVIDER_KEYS.button,
+    title: "Button",
+    valueType: "string",
+    presentation: "control",
+    settingsFields: [
+      { key: "icon", type: "icon", label: "Icon" },
+      { key: "variant", type: "choice", label: "Variant", options: [...PHI_BUTTON_VARIANT_FIELD_OPTIONS] },
     ],
   },
 ] as const satisfies readonly PhiSharedFormFieldTypeDescriptor[];

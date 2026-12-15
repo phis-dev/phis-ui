@@ -118,6 +118,7 @@ const FIXTURES: Readonly<Record<string, Partial<PhiFormFieldProviderProps>>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.datetime]: { value: "2026-11-26T10:00:00.000Z" },
   [PHI_FORM_FIELD_PROVIDER_KEYS.date]: { value: "2026-11-26" },
   [PHI_FORM_FIELD_PROVIDER_KEYS.time]: { value: "08:30" },
+  [PHI_FORM_FIELD_PROVIDER_KEYS.button]: { controlLabel: "Apply", field: { button: { kind: "signal" } } as never },
   [PHI_FORM_FIELD_PROVIDER_KEYS.linkTarget]: { value: { kind: "external", href: "https://example.com" } },
   [PHI_FORM_FIELD_PROVIDER_KEYS.money]: { value: { currency: "CHF", minor: "100" }, field: { config: { currency: "CHF" } } as never },
   [PHI_FORM_FIELD_PROVIDER_KEYS.country]: { value: "CH" },
@@ -442,12 +443,14 @@ const NAMED_OTHERWISE: Readonly<Record<string, string>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "aria-label, the field's label on the swatch",
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part's own label (PhiFormFieldPart)",
   [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "nothing: it shows a value and takes no input",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.button]: "its own words, the controlLabel",
 };
 
 const NOT_DESCRIBED: Readonly<Record<string, string>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the swatch is the colour picker's own trigger",
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part says what is wrong with it under itself",
   [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "it shows a value and takes no input",
+  [PHI_FORM_FIELD_PROVIDER_KEYS.button]: "it holds no value a message could be about; its description is the (i) beside its label",
 };
 
 describe("every field is named and described by its Form field", () => {

@@ -37,6 +37,8 @@ const PHI_FORM_FIELD_TYPES_WITHOUT_WIDTH: ReadonlySet<string> = new Set([
   KEYS.flags,
   KEYS.hidden,
   KEYS.honeypot,
+  // As wide as its words and icon, like the Form's own submit.
+  KEYS.button,
   // Its parts are rows of the Form's own tracks (`PhiFormFieldParts`); a width would pull them off them.
   KEYS.address,
 ]);

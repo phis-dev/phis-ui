@@ -50,6 +50,11 @@ export type PhiFormFieldProviderProps = {
   value?: unknown;
   checked?: boolean;
   onChange?: (...args: unknown[]) => void;
+  /**
+   * A press of a `button` field, the one field that holds no value (FORMS.md, "Buttons among the fields"):
+   * the Form decides what it does from the descriptor's `button`. Handed to that field type alone.
+   */
+  onPress?: () => void;
   disabled?: boolean;
   readOnly?: boolean;
   /**

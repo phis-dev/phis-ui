@@ -577,7 +577,7 @@ holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
 | `country`, `cascader`, `slider`, `dimension` | Up to 377 (`contentMaxNarrow`). |
 | `text`, `email`, `url`, `link-target` | Up to 610 (`contentMax`); an e-mail address runs as long as a text (owner, 2026-12-10). |
 | `textarea`, `list`, `table`, `tree`, `upload`, `display` | Up to the reading measure, 754 (`readingMax`). |
-| `checkbox`, `switch`, `checkbox-group`, `flags`, `segmented`, `hidden`, `honeypot`, `address` | Unchanged. An address's parts stand on the Form's own tracks (`PhiFormFieldParts`). |
+| `checkbox`, `switch`, `checkbox-group`, `flags`, `segmented`, `hidden`, `honeypot`, `address`, `button` | Unchanged. An address's parts stand on the Form's own tracks (`PhiFormFieldParts`); a button is as wide as its words, like the submit. |
 | A Module's field type | Unchanged: only its Module knows what its Control draws. It may state `sizing`. |
 
 - **A maximum, not a width.** Below it the Control still fills its column. And only where the Form has
@@ -663,8 +663,85 @@ group, the switch, a slider's handle (WCAG 2.2 AA; audit 2026-12-09, findings 1 
 - The date and datetime fields carry all of it on the picker's input (also a range picker's):
   `PhiDatePickerControl` hands the field's description, invalid and required state to the calendar adapter
   as `ariaDescribedBy`, `ariaInvalid` and `ariaRequired`; an explicit prop wins over the Form field.
+- A `button` field is a `<button type="button">` named by its own words, its `controlLabel`; it is no Form
+  Item and has no messages, and its `label`, where it has one, is a caption in the label column, not its
+  name ([Buttons among the fields](#buttons-among-the-fields)).
 - Held by `components/forms/form-field-accessibility.test.tsx` and, over every registered field type,
   `plugins/runtime-modules/form-field-size.test.tsx` ("every field is named and described").
+
+### Buttons among the fields
+
+A button may stand among a Form's fields -- between two of them, in a group under a heading, beside an
+input -- and not only in the submit's row, where the Form Widget's `actions` stand ([Form Widget](#form-widget)). It is a field
+of Core's type `button` (`PHI_FORM_FIELD_PROVIDER_KEYS.button`, the contract's
+`PHI_FORM_BUTTON_FIELD_PROVIDER_KEY`, `@phis/ui/modules/core/form-field/button`), after HTML's
+`<button name value>`: `key` is the name, and the descriptor's `button` (`PhiFormButtonDescriptor` of
+`@phis/contracts/forms`, owner 2026-12-15) says what a press does and the value it carries.
+
+```ts
+{ key: "title", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text, label: label("title", "Title") },
+{
+  key: "intent",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.button,
+  controlLabel: label("save", "Save"),
+  button: { kind: "submit", value: "save" },
+},
+{
+  key: "intent",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.button,
+  controlLabel: label("publish", "Save and publish"),
+  button: { kind: "submit", value: "publish" },
+  config: { variant: "primary", icon: "SendOutlined" },
+  placement: { control: { medium: { start: 17, end: 25 } } },
+},
+{
+  key: "preview",
+  fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.button,
+  controlLabel: label("preview", "Preview"),
+  button: { kind: "signal" },
+},
+```
+
+- **`kind: "signal"`** sends the Form's `command` output (`activate`, `string`) through the routes wired
+  for it, as the Widget's `actions` do, and does nothing to the Form: no submit, no reset. The text is the
+  button's word, `phiFormButtonCommand`: its key, or `key=value` where it states a value (`preview`,
+  `plan=pro`). The command channel's receiver lists the words it answers (SIGNALS.md); buttons sharing a
+  key are told apart after the `=`, which a button's key may not hold. `PhiFormControl` hands the word to
+  its `onCommand`; the Form Widget sends it. A Form drawn without `onCommand` has nowhere to send it.
+- **`kind: "submit"`** submits the Form, by the same path as the Widget's submit and Enter: validated
+  first, refused as any submit is. The pressed button's answer, `{ [key]: value }` (`phiFormButtonAnswer`),
+  goes with the values; every other button adds nothing -- not its key, not an empty value. A submit
+  started any other way (the Widget's submit, Enter, the `submit` input) carries no button's answer, and
+  a press validation refused leaves none behind for the next one. A submit button states its `value`: it
+  is what the handler reads, and an empty one reads as no answer.
+- **Where the answer stands.** Among the values, at the top under the button's key, like every field's
+  ([Request shape](#request-shape)): the body a handler receives, `{ "title": "Hello", "intent": "publish" }`.
+  Not beside the values in the relay's request: the relay reads `{ formId, phase, area, values }` and sends
+  `values` on, so a place of its own would need a relay and a handler contract for what HTML already puts
+  in the form data, and a `{key}` segment of `upstreamPath` can name a button as it names any field. In
+  `signal` execution the answer is in `submitValues` the same way. A handler that reads it names the key
+  like any other field; one whose route refuses fields it does not name refuses a Form with a button it
+  does not know, as it would a field.
+- **Words and look.** The button's words are its `controlLabel`, required, translated like every Form
+  text. `label` is optional and stands in the label column like any field's, a caption beside the button
+  and not its name; `description` stands beside that label as the `(i)`, so a button with a description
+  needs a label (`checkPhiFormDescriptorFields`). `config.icon` (an icon name, as a Button Widget's) and
+  `config.variant` (`normal`, `primary`, `dashed`, `subtle`, `link`, `gradient`, `glass`, as the `actions`
+  take) are its look, read strictly (`components/forms/button-field.ts`); its field type declares them as
+  its `settingsFields`. It is drawn in the Form's size, as wide as its words (`PhiButtonFormControl`).
+- **Placement and conditions** are a field's: `placement`, `heading`, `visibleWhen`, `disabledWhen`. A
+  button stands on the control tracks by default, under the inputs as the submit does; beside an input it
+  takes a range of its own. It is disabled while the Form submits, as every field is.
+- **It holds no value.** `parsePhiFormDescriptor` refuses `initialValue`, `defaultValue`, `validation`,
+  `derive`, `options`, `optionsProvider`, `emptyOption`, `keys`, `fields`, `placeholder`,
+  `placeholderWhen`, `autoComplete`, `whenEmpty`, `readOnly` and `translatable` beside it, `button` on any
+  other field type and none on this one, a button in a list's entries, and a key another field holds or
+  lies inside. Buttons may share a key and differ in their value; two with the same key and value are
+  refused. `checkPhiFormDescriptorFields` refuses a condition that reads a button, which holds nothing, and
+  `sizing` on it.
+- **Why `type="button"` and not `submit`.** A submit button inside the form element is pressed by Enter in
+  any single-line field -- the browser's implicit submission -- which would put its answer into a submit
+  nobody pressed it for and bypass the placement's `submitOnEnter`. The Form submits on the press instead.
 
 ### Compound Table and Tree values
 
@@ -782,7 +859,7 @@ plan dialog and saved with the listing in one submit.
 - Core field providers: `text`, `email`, `password`, `textarea`, `hidden`, `honeypot`, `checkbox`,
   `select`, `url`, `tel`, `otp`, `number`, `slider`, `multi-select`, `checkbox-group`, `datetime`, `date`, `time`,
   `switch`, `segmented`, `cascader`, `table`, `tree`, `storage-size`, `upload`, `link-target`, `dimension`,
-  `color`, `secret-instance`, `money`, `country`, `address`, `flags`, `list`, `display`. The Asset Module
+  `color`, `secret-instance`, `money`, `country`, `address`, `flags`, `list`, `display`, `button`. The Asset Module
   owns `media-asset` (below); it is not part of the shared registry.
 - A `select` field may be emptied when its `config.allowClear` is `true`, for a choice whose empty answer
   means something ("the Site's own language"), and takes a typed value beside its options when its
@@ -828,6 +905,7 @@ plan dialog and saved with the listing in one submit.
   all the same, so `titleFromRecord` may name it ([Form Widget](#form-widget)). It validates nothing: a rule
   on it is refused where the Form is made. A `text` field with `config.disabled` or the Form's `readOnly`
   is not this: it is shown and sent -- every field of a Form is, a disabled one too.
+- `button` is a button among the fields and holds no value; see [Buttons among the fields](#buttons-among-the-fields).
 - `storage-size` is a byte count shown in megabytes. The value the form carries is bytes at every
   moment -- the Control converts on the way in and on the way out (`components/forms/storage-size.ts`),
   so a handler, a validator and an API payload see the unit a limit is stored and enforced in, and a
@@ -1426,8 +1504,9 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   gateway. A signal-mode Form may have no `submitHandlerKey`.
 - The Widget-drawn submit and Enter are senders on the same submit path, not other paths. Buttons outside
   the Form (a sibling Layout, an Overlay footer, a toolbar) reach the Widget through its `submit` and
-  `reset` inputs. A Form-internal Button is only a field-local command and cannot submit, reset, or close.
-  The Widget's `actions` buttons are the same: they only send `command` with their key.
+  `reset` inputs. A button inside the Form cannot reset or close: the Widget's `actions` buttons and a
+  `button` field of kind `signal` only send `command` with their word, and a `button` field of kind
+  `submit` is one more sender on the same submit path ([Buttons among the fields](#buttons-among-the-fields)).
   A Form does not detect whether it stands in an Overlay and adds nothing to Layout or Overlay chrome.
 - Every Form is bound to a Form Controller, and that Controller answers a command by sending it on to the
   Form it belongs to -- same channel, same action, addressed to the Widget. The binding applies those
@@ -1557,7 +1636,7 @@ Outputs (`runtimeSignals.emits`):
 | `stateChange` | `change` | `json` `form-state`: `{ dirty, valid }` |
 | `submitValues` | `change` | `json` `form-values` |
 | `resetValues` | `activate` | `json` `form-values` |
-| `command` | `activate` | `string`; sent by the `actions` buttons with the pressed button's `key` |
+| `command` | `activate` | `string`; sent by the `actions` buttons with the pressed button's `key`, and by a `signal` button field with its word, `key` or `key=value` |
 | `cancel` | `close` | `none` |
 | `conditionStateRequest` | `reload` | `none` |
 | `valuesRequest` | `reload` | `none`; sent once on mount, answered with `valuesSet` |

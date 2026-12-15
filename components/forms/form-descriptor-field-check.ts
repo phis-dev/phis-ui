@@ -1,4 +1,4 @@
-import type { PhiFormDescriptor } from "@phis/contracts/forms";
+import { isPhiFormButtonField, type PhiFormDescriptor } from "@phis/contracts/forms";
 
 import { readPhiFlagsFieldConfig } from "./flags-field";
 import { readPhiMoneyFieldConfig } from "./money-field";
@@ -10,6 +10,7 @@ import {
   readPhiFormTimeFieldConfig,
 } from "./temporal-field";
 import { readPhiFormDisplayFieldConfig } from "./display-field";
+import { readPhiFormButtonFieldConfig } from "./button-field";
 import { readPhiFormFieldSizing } from "./form-field-width";
 import { collectPhiRuntimeValueConditions } from "../../types/runtime-condition";
 import { readPhiFormPlaceholderWhen } from "./placeholder-when";
@@ -35,7 +36,10 @@ import { readPhiFormPlaceholderWhen } from "./placeholder-when";
  * - a `date` or `datetime` field's `calendarAdapterKey`, an adapter key (`readPhiFormCalendarFieldConfig`), and a `datetime` field's
  *   `timeZone`, a zone `Intl` knows -- whether
  *   an active Module registers that adapter is the Area's to know; a `time` field's `seconds`; a `display`
- *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit.
+ *   field's `format`, and no validation on it: it sends nothing, so a rule would only stop the submit;
+ *   a `button` field's look (`readPhiFormButtonFieldConfig`), a description only beside a label, and no
+ *   condition reading a button, which
+ *   holds no value -- that it holds none of the rest is the contract parser's (`parsePhiFormDescriptor`).
  * - any field's `placeholderWhen` (`readPhiFormPlaceholderWhen`, FORMS.md "Placeholders that follow a value"):
  *   a condition and a Form text, reading other fields of the same Form;
  * - any field's own width, `sizing` (`readPhiFormFieldSizing`, FORMS.md "Control widths"): the
@@ -55,6 +59,7 @@ const DERIVED_TEXT_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
 export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor, "fields">, within = ""): string[] {
   const findings: string[] = [];
   const keys = new Set(descriptor.fields.map((field) => field.key));
+  const buttonKeys = new Set(descriptor.fields.filter(isPhiFormButtonField).map((field) => field.key));
   for (const field of descriptor.fields) {
     const where = `Field "${within}${field.key}"`;
     if (field.fields && CORE_FIELD_PROVIDER_KEYS.has(field.fieldProviderKey) &&
@@ -88,6 +93,9 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.display) {
         readPhiFormDisplayFieldConfig(field.config);
         if (field.validation?.length) findings.push(`${where} is a display field, which sends nothing and validates nothing.`);
+      } else if (field.fieldProviderKey === PHI_FORM_FIELD_PROVIDER_KEYS.button) {
+        readPhiFormButtonFieldConfig(field.config);
+        if (field.description && !field.label) findings.push(`${where} is a button with a description and no label, which the description stands beside.`);
       }
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
@@ -105,6 +113,14 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       }
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    for (const [name, expression] of [["visibleWhen", field.visibleWhen], ["disabledWhen", field.disabledWhen]] as const) {
+      for (const condition of collectPhiRuntimeValueConditions(expression)) {
+        const read = condition.source === "form" ? (condition.valuePath.split(".")[0] ?? "") : null;
+        if (read !== null && buttonKeys.has(read)) {
+          findings.push(`${where}: ${name} reads "${condition.valuePath}", a button, which holds no value.`);
+        }
+      }
     }
     try {
       readPhiFormFieldSizing(field);

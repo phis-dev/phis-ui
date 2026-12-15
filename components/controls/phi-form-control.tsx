@@ -27,6 +27,12 @@ import type {
   PhiFormFieldDescriptor,
 } from "../../types/form-descriptor";
 import { PHI_FORM_GRID_TRACKS } from "../../types/form-descriptor";
+import {
+  isPhiFormButtonField,
+  phiFormButtonAnswer,
+  phiFormButtonCommand,
+  type PhiFormButtonFieldDescriptor,
+} from "@phis/contracts/forms";
 import type { PhiSpacingToken } from "../../types/spacing";
 import {
   collectPhiRuntimeValueConditions,
@@ -136,12 +142,28 @@ export type PhiFormControlProps = {
     allValues: Record<string, unknown>,
   ) => void;
   onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
+  /**
+   * Told the word of a pressed `signal` button field (`phiFormButtonCommand`: its key, or `key=value`),
+   * for the placement to send on the Form's `command` output (FORMS.md, "Buttons among the fields"). A
+   * Form drawn without it has nowhere to send one, and such a press does nothing.
+   */
+  onCommand?: (command: string) => void;
   onSubmittingChange?: (submitting: boolean) => void;
   onValidationFailed?: (value: { valid: false; errors: Record<string, readonly string[]> }) => void;
   onFormReady?: (form: PhiFormControlFormInstance) => void;
   onStateChange?: (state: { dirty: boolean; valid: boolean }) => void;
   onBlurCapture?: () => void;
 };
+
+/*
+ * Where a field's cells stand in the placement worked out for the Form: its key, which no two fields
+ * share -- except buttons, which may share one and differ in their value (`PhiFormButtonDescriptor`).
+ * A button's place is its key and value under a segment no field's key can hold: `parsePhiFormDescriptor`
+ * refuses a field whose key lies inside a button's.
+ */
+function phiFormFieldCellKey(field: PhiFormFieldDescriptor) {
+  return isPhiFormButtonField(field) ? `${field.key}.\u0000${field.button.value ?? ""}` : field.key;
+}
 
 /** The id Ant Design gives a Form Item's control: the form's name and the field's key, joined by `_`. */
 function resolvePhiFormFieldDomId(formDomName: string, fieldKey: string) {
@@ -637,6 +659,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   form: providedForm,
   onValuesChange,
   onSubmit,
+  onCommand,
   onSubmittingChange,
   onValidationFailed,
   onFormReady,
@@ -770,6 +793,20 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   const rootRef = useRef<HTMLDivElement | null>(null);
   // Whether the submit under way was asked for by Enter in one of this Form's fields.
   const submittedByEnterRef = useRef(false);
+  /*
+   * The submit button whose press started the submit under way (FORMS.md, "Buttons among the fields"):
+   * its answer, and no other button's, goes with the values. Taken by the submit it started or dropped by
+   * the validation that refused it, so a later submit by any other way carries none.
+   */
+  const pressedButtonRef = useRef<PhiFormButtonFieldDescriptor | null>(null);
+  const pressButton = (field: PhiFormButtonFieldDescriptor) => {
+    if (field.button.kind === "signal") {
+      onCommand?.(phiFormButtonCommand(field));
+      return;
+    }
+    pressedButtonRef.current = field;
+    form.submit();
+  };
 
   /*
    * A submit that fails takes the person to the first field that failed (WCAG 3.3.1): the sentence is
@@ -793,6 +830,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   }
 
   async function submit(values: Record<string, unknown>) {
+    const pressed = pressedButtonRef.current;
+    pressedButtonRef.current = null;
     const holds = [...submitHoldsRef.current];
     if (holds.length > 0) {
       form.setFields(holds.flatMap(([name, { reason, onRefused }]) => onRefused ? [] : [{ name, errors: [reason] }]));
@@ -814,10 +853,17 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         const held = form.getFieldValue(key);
         return held === undefined ? [] : [[key, held]];
       }));
-      // A field that only shows a value is never part of what is sent (`display`).
+      /*
+       * A field that only shows a value is never part of what is sent (`display`); a button only as the
+       * one pressed, with its answer (`phiFormButtonAnswer`).
+       */
       await onSubmit(omitPhiFormDisplayFields(descriptor.fields, fillPhiFormNullWhenEmptyFields(
         descriptor.fields,
-        omitPhiFormEmptyOptionFields(descriptor.fields, { ...kept, ...values }),
+        omitPhiFormEmptyOptionFields(descriptor.fields, {
+          ...kept,
+          ...values,
+          ...(pressed ? phiFormButtonAnswer(pressed) : {}),
+        }),
       )));
     } finally {
       setSubmitting(false);
@@ -826,6 +872,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   }
 
   const validationFailed: NonNullable<FormProps<Record<string, unknown>>["onFinishFailed"]> = ({ errorFields }) => {
+    pressedButtonRef.current = null;
     const errors = Object.fromEntries(errorFields.flatMap(({ name, errors: messages }) => {
       const fieldKey = String(name[0] ?? "");
       return fieldKey && messages.length > 0 ? [[fieldKey, messages]] : [];
@@ -980,16 +1027,17 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
     const inFlow = renderedFields.filter((field) =>
       unavailableKeys.has(field.key) ||
       activeRegistry.fieldTypesByKey.get(field.fieldProviderKey)?.presentation === "control");
-    return inFlow.length === 0 ? null : inFlow[inFlow.length - 1].key;
+    return inFlow.length === 0 ? null : phiFormFieldCellKey(inFlow[inFlow.length - 1]);
   }, [activeRegistry, renderedFields, unavailableKeys]);
 
   const placementByMode = useMemo(() => {
     const entries = renderedFields.map((field) => ({
-      key: field.key,
+      key: phiFormFieldCellKey(field),
       placement: resolveFieldPlacement(field),
       inFlow: unavailableKeys.has(field.key) ||
         activeRegistry.fieldTypesByKey.get(field.fieldProviderKey)?.presentation === "control",
-      hasLabel: field.label != null && field.controlLabel == null,
+      // A button's words are on it, so its `label` is the label column's, as any field's.
+      hasLabel: field.label != null && (field.controlLabel == null || isPhiFormButtonField(field)),
     }));
     return Object.fromEntries(PHI_FORM_RESPONSIVE_MODES.map((mode) =>
       [mode, resolvePhiFormGridPlacement(layout, entries, mode)])) as Record<
@@ -1078,9 +1126,10 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         const provider = activeRegistry.fieldTypesByKey.get(
           field.fieldProviderKey,
         );
+        const cellKey = phiFormFieldCellKey(field);
         const cellProperties = (part: "label" | "control") => Object.fromEntries(
           PHI_FORM_RESPONSIVE_MODES.flatMap((mode) => {
-            const placed = placementByMode[mode].placements.get(field.key);
+            const placed = placementByMode[mode].placements.get(cellKey);
             if (!placed) return [];
             const range = part === "label" ? placed.label : placed.control;
             const followsLayout = phiFormFieldFollowsLayoutColumns({
@@ -1096,7 +1145,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                 : phiFormControlGridColumn(range, followsLayout)],
               [`--phi-form-cell-gap-${mode}`, part === "label"
                 ? (placed.stacked ? `calc(var(--phi-form-row-gap-${mode}) / 4)` : "0px")
-                : field.key === lastInFlowFieldKey ? "0px" : `var(--phi-form-row-gap-${mode})`],
+                : cellKey === lastInFlowFieldKey ? "0px" : `var(--phi-form-row-gap-${mode})`],
               [`--phi-form-label-slot-height-${mode}`, placed.stacked
                 ? "auto"
                 : "var(--phi-form-label-min-height)"],
@@ -1174,6 +1223,48 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
               controllers: conditionControllerStates,
             })
           : "not-matched";
+
+        /*
+         * A button holds no value, so it is no Form Item: its label, where it has one, in the label column
+         * as any field's, and the button in the control cell, named by its own words (FORMS.md, "Buttons
+         * among the fields"). A press goes to `pressButton`.
+         */
+        if (isPhiFormButtonField(field)) {
+          const buttonLabelId = `${formDomName}_button${descriptor.fields.indexOf(field)}_label`;
+          return (
+            <Fragment key={cellKey}>
+              {labelText != null ? (
+                <div
+                  className="phi-form-cell phi-form-cell--label"
+                  style={{
+                    ...cellProperties("label"),
+                    justifyContent: layout.labelAlign === "end" ? "flex-end" : "flex-start",
+                    color: token.colorTextHeading,
+                    textAlign: layout.labelAlign === "end" ? "end" : "start",
+                  }}
+                >
+                  <PhiFormFieldLabelText required={false}>
+                    {renderLabel(field, labelText, buttonLabelId, labels, formConfig)}
+                  </PhiFormFieldLabelText>
+                </div>
+              ) : null}
+              <div className="phi-form-cell phi-form-cell--control" data-phi-form-field={field.key} style={cellProperties("control")}>
+                <provider.Control
+                  field={field}
+                  label={labelText}
+                  description={providerDescription}
+                  controlLabel={resolvePhiFormText(field.controlLabel!, labels, formConfig)}
+                  labels={labels}
+                  formConfig={formConfig}
+                  size={size}
+                  disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
+                  onPress={() => pressButton(field)}
+                />
+              </div>
+            </Fragment>
+          );
+        }
+
         const placeholderWhen = readPhiFormPlaceholderWhen(field);
         const placeholderText = placeholderWhen &&
           evaluatePhiRuntimeConditionExpression(placeholderWhen.when, {
