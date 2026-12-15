@@ -78,8 +78,10 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
   /*
    * An empty box would collapse to its arrow. It keeps at least its placeholder's width (and never less
    * than a compact control, as a single Select), as a floor only: tags widen it up to `maxWidth`, and
-   * a `style.width` (also "100%") or `style.minWidth` of its own takes the place of it. `min(..., 100%)`
-   * keeps the floor inside a narrow container.
+   * a `style.width` (also "100%") or `style.minWidth` of its own takes the place of it. `min(..., 100cqw)`
+   * keeps the floor inside a narrow container. Not `100%`: a percentage in `min-width` cannot be resolved
+   * against a parent that is as wide as this box (a filter in a header row), so it counted as 0 there and
+   * the box stayed as narrow as its arrow. `cqw` is the nearest container's width, the viewport's without one.
    */
   const floorWidth = usePhiSelectContentWidth({
     enabled: style?.width === undefined && style?.minWidth === undefined,
@@ -87,7 +89,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
     placeholder,
     size,
   });
-  const boxStyle = floorWidth ? { minWidth: `min(${floorWidth}, 100%)`, ...style } : style;
+  const boxStyle = floorWidth ? { minWidth: `min(${floorWidth}, 100cqw)`, ...style } : style;
   const control = (
     <Select
       id={id}

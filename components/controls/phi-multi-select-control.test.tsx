@@ -51,7 +51,7 @@ describe("the Multi Select's minimum width", () => {
   );
 
   it("floors at the compact control width, capped by its container", () => {
-    expect(renderStyled({})).toContain("min-width:min(max(calc(6ch + 26px + 1.25em), 144px), 100%)");
+    expect(renderStyled({})).toContain("min-width:min(max(calc(6ch + 26px + 1.25em), 144px), 100cqw)");
   });
 
   it("follows a long placeholder", () => {

@@ -170,6 +170,8 @@ export async function buildPhiBillingAppDocumentsPageTree({
                 multiple: true,
                 label: documents.filterKind,
                 options: Object.entries(documents.kinds).map(([value, label]) => ({ value, label })),
+                // The person comes for the invoices; the other kinds are one clear of the choice away.
+                defaultValue: ["invoice"],
               },
               {
                 key: "year",
