@@ -263,6 +263,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
                 key: "state",
                 fieldKey: "state",
                 title: labels.columns.state,
+                description: labels.columns.stateHint,
                 renderer: "badge",
                 valueMap: labels.states,
                 tagColorMap: stateColors,
