@@ -1,6 +1,6 @@
 "use client";
 
-import { PhisBillingNumberSeriesFlag, type PhisBillingNumberSeries } from "@phis/contracts/billing";
+import { PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY, PhisBillingNumberSeriesFlag, type PhisBillingNumberSeries } from "@phis/contracts/billing";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
@@ -39,7 +39,9 @@ function isSeries(value: unknown): value is PhisBillingNumberSeries {
 
 /**
  * One series as the Table, its record and its Forms read it: Core's fields, its bits as the yes/no a
- * condition reads and as one state, and `replaces` -- its id under the name the replacing Form submits.
+ * condition reads and as one state, `replaces` -- its id under the name the replacing Form submits -- and
+ * `numbers`, what the Table shows it numbering: its kinds, or `customer` for the customer number series,
+ * which names no kinds (`kinds` stays as Core has it, for the Forms to send back).
  */
 export function toPhiBillingSeriesRow(series: PhisBillingNumberSeries): Record<string, unknown> {
   const closed = (series.flags & PhisBillingNumberSeriesFlag.Closed) !== 0;
@@ -53,6 +55,7 @@ export function toPhiBillingSeriesRow(series: PhisBillingNumberSeries): Record<s
     reset: series.reset,
     next: series.next,
     kinds: [...series.kinds],
+    numbers: series.key === PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY ? [PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY] : [...series.kinds],
     sources: [...series.sources],
     state: closed ? "closed" : used ? "used" : "open",
     used,

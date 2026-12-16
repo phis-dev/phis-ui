@@ -423,7 +423,9 @@ describe("a number series row", () => {
       createdAt: "2026-11-27T10:00:00.000Z",
       closedAt: null,
     });
-    expect(row).toMatchObject({ state: "used", used: true, closed: false, replaces: "s1" });
+    expect(row).toMatchObject({ state: "used", used: true, closed: false, replaces: "s1", kinds: ["invoice"], numbers: ["invoice"] });
+    // The customer number series names no kinds; the Table shows it numbering customers.
+    expect(toPhiBillingSeriesRow({ ...row, key: "customer", kinds: [], sources: [] } as never)).toMatchObject({ kinds: [], numbers: ["customer"] });
     expect(toPhiBillingSeriesRow({ ...row, kinds: [], sources: [], flags: PhisBillingNumberSeriesFlag.Closed | PhisBillingNumberSeriesFlag.Used } as never))
       .toMatchObject({ state: "closed", closed: true });
   });

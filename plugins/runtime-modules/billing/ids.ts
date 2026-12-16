@@ -118,6 +118,7 @@ export const PHI_BILLING_FORM_IDS = {
   seriesCreate: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-create"),
   seriesEdit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-edit"),
   seriesReplace: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-replace"),
+  seriesCustomerCreate: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/series-customer-create"),
   settlementRecord: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/settlement-record"),
   writeOff: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "billing/write-off"),
 } as const;

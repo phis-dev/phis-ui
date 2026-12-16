@@ -355,10 +355,12 @@ export const PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "reset", title: "Reset", type: "enum", options: [{ value: "none", label: "Never" }, { value: "yearly", label: "Every year" }] },
           { key: "next", title: "Next number", type: "string" },
           { key: "kinds", title: "Kinds", type: "json" },
+          // What the Table shows it numbering: its kinds, or `customer` for the customer number series.
+          { key: "numbers", title: "Numbers", type: "json" },
           { key: "sources", title: "Allowed Add-ons", type: "json" },
           { key: "state", title: "State", type: "enum", options: [{ value: "open", label: "Open" }, { value: "used", label: "In use" }, { value: "closed", label: "Closed" }] },
           // `PhisBillingNumberSeriesFlag` as the yes/no a condition reads.
-          { key: "used", title: "Has numbered a document", type: "boolean" },
+          { key: "used", title: "Has numbered a document or a person", type: "boolean" },
           { key: "closed", title: "Closed", type: "boolean" },
           { key: "createdAt", title: "Created", type: "datetime" },
           { key: "closedAt", title: "Closed at", type: "datetime" },

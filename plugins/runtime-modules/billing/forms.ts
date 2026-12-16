@@ -5,6 +5,7 @@ import {
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
+import { PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY } from "@phis/contracts/billing";
 import { phiFormLabel as label, phiFormRequired as required } from "../../../components/forms/form-descriptor-text";
 import {
   PHI_BILLING_FORM_IDS,
@@ -27,7 +28,10 @@ const keyField = (fixed: boolean): PhiFormFieldDescriptor => ({
   key: "key",
   fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,
   label: label("fields.key", "Key"),
-  description: label("fields.keyHint", "What an issuing Add-on names: invoice, credit-note, reminder. At most one open series per key."),
+  description: label(
+    "fields.keyHint",
+    "What an issuing Add-on names: invoice, credit-note, reminder; customer is the site's customer numbers. At most one open series per key.",
+  ),
   ...(fixed ? { config: FIXED } : {
     validation: [
       ...required("fields.keyRequired", "A key is required."),
@@ -48,17 +52,24 @@ const LABEL_FIELD: PhiFormFieldDescriptor = {
   validation: required("fields.labelRequired", "A label is required."),
 };
 
+/*
+ * Not required here: the customer number series (key `customer`) names none, every other series at least
+ * one. Core says which on save, in the words of the rule broken.
+ */
 const KINDS_FIELD: PhiFormFieldDescriptor = {
   key: "kinds",
   fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.multiSelect,
   label: label("fields.kinds", "Kinds"),
-  description: label("fields.kindsHint", "The documents numbered from it. Once it has numbered one, kinds can only be added."),
+  description: label(
+    "fields.kindsHint",
+    "The documents numbered from it, at least one; none for the customer numbers. Once it has numbered one, kinds can only be added.",
+  ),
+  initialValue: [],
   options: [
     { value: "invoice", label: label("kinds.invoice", "Invoice") },
     { value: "credit-note", label: label("kinds.creditNote", "Credit note") },
     { value: "reminder", label: label("kinds.reminder", "Reminder") },
   ],
-  validation: required("fields.kindsRequired", "Choose at least one kind."),
 };
 
 const templateField = (fixed: boolean): PhiFormFieldDescriptor => ({
@@ -124,6 +135,31 @@ const NEXT_RECORD_FIELD: PhiFormFieldDescriptor = {
 };
 
 const hidden = (key: string): PhiFormFieldDescriptor => ({ key, fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden });
+
+/** The customer numbers' next number: the same preview, said of a person. */
+const CUSTOMER_NEXT_PREVIEW_FIELD: PhiFormFieldDescriptor = {
+  ...NEXT_PREVIEW_FIELD,
+  description: label("fields.customerNextHint", "What the next person without a customer number would be given now. Nothing is reserved."),
+};
+
+/**
+ * The site's customer number series (`POST /api/site/accounting/billing-series` with the key `customer`):
+ * label, template and reset, and the number it would give first. It numbers people, not documents -- no
+ * kinds, no Add-ons -- and every member is given a number from it once, kept for good. Core refuses it
+ * where one is open already; that one is replaced instead.
+ */
+const SERIES_CUSTOMER_CREATE_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_BILLING_FORM_IDS.seriesCustomerCreate,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    { ...hidden("key"), initialValue: PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY },
+    { ...LABEL_FIELD, initialValue: "Customer numbers" },
+    templateField(false),
+    { ...resetField(false), initialValue: "yearly" },
+    CUSTOMER_NEXT_PREVIEW_FIELD,
+  ],
+};
 
 /**
  * A new series (`POST /api/site/accounting/billing-series`): its key, label, kinds, template, reset and
@@ -305,6 +341,8 @@ export const PHI_BILLING_RUNTIME_MODULE_FORMS = [
     "Change a number series", "A number series' label, kinds and allowed Add-ons; its key, template and reset stay."),
   form(PHI_BILLING_FORM_IDS.seriesReplace, SERIES_REPLACE_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.seriesReplace,
     "Replace a number series", "A new series under the same key with a template of its own; the one it replaces is closed."),
+  form(PHI_BILLING_FORM_IDS.seriesCustomerCreate, SERIES_CUSTOMER_CREATE_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.seriesCreate,
+    "Add the customer numbers", "The site's customer number series: label, template and reset; every member is numbered from it once."),
   form(PHI_BILLING_FORM_IDS.settlementRecord, SETTLEMENT_RECORD_DESCRIPTOR, PHI_BILLING_FORM_HANDLER_KEYS.settlementRecord,
     "Record a payment", "Money received for a merchant's billing document by hand: the day, the amount, the method and the reference.",
     ["billing", "settlement"], loadDocumentLabels),

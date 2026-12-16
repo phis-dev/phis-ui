@@ -238,7 +238,7 @@ describe("the Billing Module", () => {
 
   it("lets a Manager of Accounting who is an Accountant edit the settings and the number series as the Admin does", async () => {
     const series = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, PhiBaseRole.Accountant, 15);
-    expect(series.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "edit", "replace"]);
+    expect(series.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "createCustomer", "edit", "replace"]);
     const settings = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSettings, PhiBaseRole.Accountant, 15);
     const modes = settings.contentWidgets.filter((entry) => entry.widgetType === PhiCmsWidgetType.Table)
       .map((widget) => (widget.config as { features: { editing?: { mode: string } } }).features.editing?.mode);
@@ -247,10 +247,21 @@ describe("the Billing Module", () => {
 
   it("adds, changes and replaces a series in dialogs of its Forms, and closes one after asking", async () => {
     const tree = await loadTree(PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries, PhiBaseRole.Admin);
-    expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "edit", "replace"]);
+    expect(tree.overlays.map((overlay) => (overlay.config as { openActionKey?: string }).openActionKey)).toEqual(["create", "createCustomer", "edit", "replace"]);
     const forms = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Form)
       .map((widget) => (widget.config as { formId: string }).formId);
-    expect(forms).toEqual([PHI_BILLING_FORM_IDS.seriesCreate, PHI_BILLING_FORM_IDS.seriesEdit, PHI_BILLING_FORM_IDS.seriesReplace]);
+    expect(forms).toEqual([
+      PHI_BILLING_FORM_IDS.seriesCreate, PHI_BILLING_FORM_IDS.seriesCustomerCreate, PHI_BILLING_FORM_IDS.seriesEdit, PHI_BILLING_FORM_IDS.seriesReplace,
+    ]);
+    // The customer numbers are added in a dialog of their own, under the key `customer`, with the next number previewed.
+    const customer = PHI_BILLING_RUNTIME_MODULE_FORMS.find((form) => form.formId === PHI_BILLING_FORM_IDS.seriesCustomerCreate)!;
+    expect(customer.descriptor.fields.map((field) => [field.key, field.initialValue])).toEqual([
+      ["key", "customer"], ["label", "Customer numbers"], ["template", undefined], ["reset", "yearly"], ["next", undefined],
+    ]);
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const config = table.config as { features: { actions: { toolbar: { key: string }[] } }; presentation: { columns: { key: string; fieldKey: string }[] } };
+    expect(config.features.actions.toolbar.map((action) => action.key)).toEqual(["create", "createCustomer"]);
+    expect(config.presentation.columns.find((column) => column.key === "kinds")!.fieldKey).toBe("numbers");
     expect(checkPhiPresetForms(PHI_BILLING_RUNTIME_MODULE_FORMS)).toEqual([]);
   });
 

@@ -39,7 +39,7 @@ export function toPhiCustomerFilePersonRow(person: Record<string, unknown>) {
   return {
     userId: person.userId,
     displayName: text(person.displayName),
-    // Core's `person.customerNumber`, for every reader of the file; empty on a Site without a prefix.
+    // Core's `person.customerNumber`, for every reader of the file; empty where none was given.
     customerNumber: text(person.customerNumber),
     fullName: name ? [text(name.firstName), text(name.lastName)].filter(Boolean).join(" ") : "",
     companyName: name ? text(name.companyName) : "",

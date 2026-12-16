@@ -35,6 +35,7 @@ const PRESET_KEY = PHI_BILLING_PAGE_PRESET_KEYS.accountingSeries;
 const IDS = createPhiPresetCmsInstanceIdMap({ domain: "page", ownerModuleId: PHI_BILLING_RUNTIME_MODULE_ID, presetKey: PRESET_KEY }, [
   "widgetSeriesTable",
   "overlaySeriesCreate",
+  "overlaySeriesCustomerCreate",
   "overlaySeriesEdit",
   "overlaySeriesEditForm",
   "overlaySeriesReplace",
@@ -67,6 +68,9 @@ function tableActionRoute(routeKey: string, receiver: string) {
  * descriptor fields as wide as that Form needs.
  *
  * - Add (toolbar): a new series, with the number its template would give first, as Core answers it.
+ * - Customer numbers (toolbar): the site's customer number series (key `customer`), which numbers every
+ *   member once instead of documents; its row shows "Customer numbers" as what it numbers, and it is edited
+ *   and replaced in the same dialogs, without kinds and Add-ons.
  * - Edit (row): label, kinds and allowed Add-ons; key, template and reset are shown and stay -- a series
  *   numbers by them for good.
  * - Replace (row): a new series under the same key with a template and reset of its own; Core closes the
@@ -187,7 +191,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
               { key: "template", fieldKey: "template", title: labels.columns.template, renderer: "code", sizing: { mode: "content" } },
               { key: "reset", fieldKey: "reset", title: labels.columns.reset, valueMap: labels.resets, sizing: { mode: "content" } },
               { key: "next", fieldKey: "next", title: labels.columns.next, renderer: "code", sizing: { mode: "content" } },
-              { key: "kinds", fieldKey: "kinds", title: labels.columns.kinds, renderer: "tags", valueMap: labels.kinds, sizing: { mode: "fill", minWidth: 128 } },
+              { key: "kinds", fieldKey: "numbers", title: labels.columns.kinds, renderer: "tags", valueMap: labels.kinds, sizing: { mode: "fill", minWidth: 128 } },
               { key: "sources", fieldKey: "sources", title: labels.columns.sources, renderer: "tags", valueLabelsProvider: PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER, sizing: { mode: "fill", minWidth: 128 } },
               {
                 key: "state",
@@ -210,6 +214,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
             actions: {
               toolbar: [
                 { key: "create", label: labels.actions.add, icon: "plus", display: "icon", mode: "primary", execution: "signal" },
+                { key: "createCustomer", label: labels.actions.addCustomer, icon: "plus", display: "icon-label", execution: "signal" },
               ],
               row: [
                 {
@@ -249,6 +254,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
             // One announcement, every dialog and Form listening; each decides by the action's key.
             emits: [
               tableActionRoute("billing-series-table-open-create", IDS.overlaySeriesCreate),
+              tableActionRoute("billing-series-table-open-create-customer", IDS.overlaySeriesCustomerCreate),
               tableActionRoute("billing-series-table-open-edit", IDS.overlaySeriesEdit),
               tableActionRoute("billing-series-table-record-edit", IDS.overlaySeriesEditForm),
               tableActionRoute("billing-series-table-open-replace", IDS.overlaySeriesReplace),
@@ -269,6 +275,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
     }],
     overlays: [
       dialog("overlaySeriesCreate", labels.dialogs.create, "create", PHI_BILLING_FORM_IDS.seriesCreate, null),
+      dialog("overlaySeriesCustomerCreate", labels.dialogs.createCustomer, "createCustomer", PHI_BILLING_FORM_IDS.seriesCustomerCreate, null),
       dialog("overlaySeriesEdit", labels.dialogs.edit, "edit", PHI_BILLING_FORM_IDS.seriesEdit, IDS.overlaySeriesEditForm),
       dialog("overlaySeriesReplace", labels.dialogs.replace, "replace", PHI_BILLING_FORM_IDS.seriesReplace, IDS.overlaySeriesReplaceForm),
     ],

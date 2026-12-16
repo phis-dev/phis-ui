@@ -194,6 +194,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "forms/billing/series-create": ["billing", "series-create"],
   "forms/billing/series-edit": ["billing", "series-edit"],
   "forms/billing/series-replace": ["billing", "series-replace"],
+  "forms/billing/series-customer-create": ["billing", "series-customer-create"],
   "forms/billing/settlement-record": ["billing", "settlement-record"],
   "forms/billing/write-off": ["billing", "write-off"],
   "forms/intra/entitlement-delivery": ["intra", "entitlement-delivery"],
