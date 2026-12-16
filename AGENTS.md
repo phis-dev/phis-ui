@@ -155,6 +155,9 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
     source, Client barrel import or duplicate file, on a Client reaching `server-only`, and on a package
     entry's graph growing past a small headroom. Intended growth is recorded with
     `pnpm audit:graph --update-budget` and said why in the commit.
+    After every release the budget is brought up to date with `pnpm audit:graph --update-budget` and the growth
+    is said why in that commit, so the headroom does not fill up over many commits. A new entry edge that a
+    leaf module avoids (a constant imported from a file that pulls a parser) is cut, not recorded.
   - Beside it, two size budgets measured on a Site: `pnpm audit:public-bundle` holds the Public browser
     bundle a production build serves -- the summary line of phis-site-skeleton's `pnpm bundle:check:public`,
     piped in -- to `scripts/audit-public-bundle.budget.json` (the last measurement plus the three-day drift
