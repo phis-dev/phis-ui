@@ -38,12 +38,12 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     log_label: "access log",
     column_addon: "Add-on",
     column_fields: "Reads",
-    column_background: "Asks in the background",
+    column_background: "Background",
     column_fields_description: definePhiMessageLabel(
       "What it reads while somebody acts through it -- a customer at checkout, staff at an order -- and only what that person may see. Nothing outside this list, on any road.",
     ),
     column_background_description: definePhiMessageLabel(
-      "What it asks to read with nobody acting, in a job or an event. It reads none of it until granted here.",
+      "What it asks to read in the background, with nobody acting -- in a job or an event. It reads none of it until granted here.",
     ),
     column_awaiting_description: definePhiMessageLabel(
       "Asked in the background but not granted yet: grant what is asked to allow it.",
