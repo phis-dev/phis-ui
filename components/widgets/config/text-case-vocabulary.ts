@@ -4,15 +4,13 @@
  *
  * Steps, not lengths: `wide` is the eyebrow's spacing, `wider` the step above it for a label in larger type.
  */
+import { PHI_LETTER_SPACING_STEPS, type PhiLetterSpacingStep } from "./letter-spacing-steps";
+
+export { PHI_LETTER_SPACING_STEPS, type PhiLetterSpacingStep };
+
 export const PHI_TEXT_TRANSFORMS = ["none", "uppercase"] as const;
 export type PhiTextTransform = (typeof PHI_TEXT_TRANSFORMS)[number];
 
-export const PHI_LETTER_SPACING_STEPS = {
-  normal: "normal",
-  wide: "0.04em",
-  wider: "0.08em",
-} as const;
-export type PhiLetterSpacingStep = keyof typeof PHI_LETTER_SPACING_STEPS;
 
 export function readPhiTextTransform(value: unknown): PhiTextTransform | undefined {
   return (PHI_TEXT_TRANSFORMS as readonly unknown[]).includes(value) ? (value as PhiTextTransform) : undefined;

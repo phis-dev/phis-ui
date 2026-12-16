@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { PHI_LETTER_SPACING_STEPS } from "../config/text-case-vocabulary";
+import { PHI_LETTER_SPACING_STEPS } from "../config/letter-spacing-steps";
 
 /**
  * How an eyebrow is set: the small capitals a label stands in above a heading -- a Card's, a Markdown
