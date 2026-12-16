@@ -162,6 +162,14 @@ describe("breadcrumb: a trail a Module's Provider states", () => {
     });
   });
 
+  it("keeps the whole trail in the structured data with showCurrent false", async () => {
+    const full = parts(await render() as never)[0]!.props.dangerouslySetInnerHTML as { __html: string };
+    const hidden = parts(await render({ config: { showCurrent: false } }) as never);
+    expect((hidden[0]!.props.dangerouslySetInnerHTML as { __html: string }).__html).toBe(full.__html);
+    expect(JSON.parse(full.__html).itemListElement).toHaveLength(4);
+    expect((hidden[1]!.props as { componentProps: { trail: unknown[] } }).componentProps.trail).toHaveLength(4);
+  });
+
   it("escapes what would close the script, and states nothing outside Public or without an absolute base", async () => {
     recordSource.mockResolvedValue({ status: "ok", record: [{ label: "</script><b>", target: null }] });
     const [script] = parts(await render() as never);

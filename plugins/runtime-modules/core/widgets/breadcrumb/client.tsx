@@ -34,6 +34,24 @@ export type PhiBreadcrumbTrailStepView = { label: string; href: string | null };
 
 export function PhiBreadcrumbWidget({ config, runtime, pagePath, linkedFolderPaths, pageTitle, trail }: PhiBreadcrumbWidgetProps) {
   const pathname = usePhiPathname();
+  const items = buildPhiBreadcrumbItems({ config, runtime, pathname, pagePath, linkedFolderPaths, pageTitle, trail });
+
+  return (
+    <PhiFlexControl align={config?.align ?? "center"} justify={config?.justify ?? "flex-start"} gap={12} wrap="wrap">
+      <PhiBreadcrumbControl items={items} separator={config?.separator} />
+    </PhiFlexControl>
+  );
+}
+
+/**
+ * The items the trail draws: the root and the Area, then the steps of the trail or the Page's path. With
+ * `showCurrent: false` the last of those steps -- the Page or record itself -- is left out; the root and the
+ * Area stay, and the structured data (`buildPhiBreadcrumbStructuredData`) is written from the full trail.
+ */
+export function buildPhiBreadcrumbItems({ config, runtime, pathname, pagePath, linkedFolderPaths, pageTitle, trail }: Pick<
+  PhiBreadcrumbWidgetProps,
+  "config" | "runtime" | "pagePath" | "linkedFolderPaths" | "pageTitle" | "trail"
+> & { pathname: string }): PhiBreadcrumbControlItem[] {
   const head = [
     { title: config?.rootLabel?.trim() || runtime?.site.name?.trim() || runtime?.site.key || "Site" },
     config?.showArea === false ? null : { title: runtime?.area ?? "area" },
@@ -49,12 +67,8 @@ export function PhiBreadcrumbWidget({ config, runtime, pagePath, linkedFolderPat
       ? [{ title: config?.pathLabel?.trim() || pathname || "/" }]
       : buildPhiBreadcrumbPathItems(pathname, pagePath, linkedFolderPaths ?? [], pageTitle);
   }
-
-  return (
-    <PhiFlexControl align={config?.align ?? "center"} justify={config?.justify ?? "flex-start"} gap={12} wrap="wrap">
-      <PhiBreadcrumbControl items={[...head, ...tail]} separator={config?.separator} />
-    </PhiFlexControl>
-  );
+  if (config?.showCurrent === false) tail = tail.slice(0, -1);
+  return [...head, ...tail];
 }
 
 /**

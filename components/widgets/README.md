@@ -429,6 +429,11 @@ record's source text instead of its localized version.
   title, the Editor canvas the segment. `pathLabel` replaces all the segments by one fixed text
   of its own. A folder segment is a link only when its folder address resolves to a Page; the last one, the
   Page itself, is never a link (`plugins/runtime-modules/core/widgets/breadcrumb/`).
+- **`showCurrent`** (default `true`). Off, the Breadcrumb leaves out its last step, the Page or record the Page is
+  about -- for both sources: the last path item (`source: "page"`, the title or last segment, or a fixed
+  `pathLabel`) or the last step of the Provider's trail. The root and the Area stay, and where nothing else
+  follows they are all that is drawn. Only the drawing changes: the `BreadcrumbList` JSON-LD always keeps the
+  full trail. A non-boolean value is an error (strict reader).
 - **A trail a Module states.** With `source: "provider"` the Breadcrumb draws, after the root and the Area,
   the steps a `record` Provider answers instead of the path segments; the Provider is the binding in
   `trail` (`{ providerKey, params }`, any record Provider, chosen in the Inspector). Its answer is a

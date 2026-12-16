@@ -19,6 +19,8 @@ export type PhiCmsBreadcrumbWidgetConfig = PhiCmsWidgetConfigBase & {
   rootLabel?: string;
   showArea?: boolean;
   showPath?: boolean;
+  /** Off: the trail leaves out its last step, the Page or record itself. Default on. Structured data keeps it. */
+  showCurrent?: boolean;
   pathLabel?: string;
   separator?: string;
   align?: "flex-start" | "center" | "flex-end";
@@ -35,7 +37,8 @@ function parsePhiCmsBreadcrumbWidgetConfig(
   if (config.trail != null && !trail) {
     reader.fail("trail", "a record binding", config.trail);
   }
-  return { ...(config as PhiCmsBreadcrumbWidgetConfig), source, trail };
+  const showCurrent = reader.boolean("showCurrent") ?? true;
+  return { ...(config as PhiCmsBreadcrumbWidgetConfig), source, trail, showCurrent };
 }
 
 export const PHI_BREADCRUMB_WIDGET_DEFINITION = {
@@ -71,6 +74,12 @@ export const PHI_BREADCRUMB_WIDGET_DEFINITION = {
     { key: "showArea", type: "boolean", label: "Show Area" },
     { key: "showPath", type: "boolean", label: "Show Path", visibleWhen: { field: "source", notEquals: "provider" } },
     { key: "pathLabel", type: "string", label: "Path Label", visibleWhen: { field: "source", notEquals: "provider" } },
+    {
+      key: "showCurrent",
+      type: "boolean",
+      label: "Show the current page",
+      description: "Off: the trail ends at the step above; search engines still get the full trail.",
+    },
     { key: "separator", type: "string", label: "Separator character" },
   ],
   parseConfig: parsePhiCmsBreadcrumbWidgetConfig,
