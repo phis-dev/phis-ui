@@ -190,18 +190,32 @@
 }
 
 /*
+ * A block whose `visibility` is `hidden` takes no part in the layout (BUILDER.md, "Renderable Block
+ * Contract"). The frame says so with `hidden`, but the `display` above is an author rule and beats the
+ * user agent's `[hidden]`, so the frame is taken out here -- and brought back the moment a Signal makes
+ * the block visible again, the attribute being gone. The Builder's canvas (`editor`) keeps it drawn, so a
+ * block set to hidden can still be found and selected there.
+ */
+.phi-slot-child[hidden]:not([data-phi-block-render-mode="editor"]) {
+  display: none;
+}
+
+/*
  * A live Flex slot whose child draws nothing at the moment is not in the row or column, and neither is
  * the gap around it (LAYOUTING.md, "Slots"): a frame with nothing in it -- a Widget whose server half
  * answered `null`, a client half that draws nothing yet -- or a node whose condition does not hold in
- * the browser. Only for as long as that is so: the frame that gets something to draw, and the gate that
- * a Signal opens, bring the slot back with its gap. A frame that paints a Surface stays.
+ * the browser, or a frame whose block `visibility` is `hidden`. Only for as long as that is so: the
+ * frame that gets something to draw, and the gate or block that a Signal opens, bring the slot back
+ * with its gap. A frame that paints a Surface stays.
  *
  * Only the Flex row and column mark their slots (`data-phi-flex-slot`, live alone), so the Builder, a
  * Preview, the Grid, Masonry, Carousel, Stack and Collapsible keep theirs. One `:has()` per selector
  * rather than a list inside one. `!important` because the slot's `display` is inline.
  */
 [data-phi-flex-slot]:has(> .phi-slot-child[data-phi-block-render-mode="live"]:not([data-phi-slot-child-surface]):empty),
+[data-phi-flex-slot]:has(> .phi-slot-child[hidden][data-phi-block-render-mode="live"]),
 [data-phi-flex-slot]:has(> [data-phi-visibility-gate="hidden"]),
+[data-phi-flex-slot]:has(> [data-phi-visibility-gate="shown"] > .phi-slot-child[hidden][data-phi-block-render-mode="live"]),
 [data-phi-flex-slot]:has(> [data-phi-visibility-gate="shown"] > .phi-slot-child[data-phi-block-render-mode="live"]:not([data-phi-slot-child-surface]):empty) {
   display: none !important;
 }

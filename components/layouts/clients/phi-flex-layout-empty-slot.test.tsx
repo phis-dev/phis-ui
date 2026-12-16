@@ -109,7 +109,7 @@ function renderColumn(renderMode: "live" | "preview") {
 
 describe("a live Flex slot whose child draws nothing", () => {
   it("has selectors to match: the rule is in the stylesheet", () => {
-    expect(takenOutSelectors).toHaveLength(3);
+    expect(takenOutSelectors).toHaveLength(5);
   });
 
   it("is out while its frame is empty and back once the frame draws something", () => {
@@ -136,6 +136,32 @@ describe("a live Flex slot whose child draws nothing", () => {
     await act(async () => listeners.forEach((listener) => listener(conditionState(false))));
     expect(gate.getAttribute("data-phi-visibility-gate")).toBe("hidden");
     expect(isTakenOut(slots[2]!)).toBe(true);
+  });
+
+  it("is out while its block is hidden, also by Signal, and back once it is shown", () => {
+    const slots = renderColumn("live");
+    const hiddenFrame = slots[0]!.firstElementChild as HTMLElement;
+    expect(isTakenOut(slots[0]!)).toBe(false);
+    hiddenFrame.setAttribute("hidden", "");
+    expect(isTakenOut(slots[0]!)).toBe(true);
+    hiddenFrame.removeAttribute("hidden");
+    expect(isTakenOut(slots[0]!)).toBe(false);
+  });
+
+  it("takes a hidden frame out itself, except in the Builder canvas", () => {
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].find(([, selector]) => selector!.trim().startsWith(".phi-slot-child[hidden]"));
+    expect(rule?.[2]).toMatch(/display:\s*none/u);
+    expect(rule?.[1]).toContain(':not([data-phi-block-render-mode="editor"])');
+    const live = document.createElement("div");
+    live.className = "phi-slot-child";
+    live.setAttribute("hidden", "");
+    live.setAttribute("data-phi-block-render-mode", "live");
+    expect(live.matches(rule![1]!.trim())).toBe(true);
+    live.setAttribute("data-phi-block-render-mode", "editor");
+    expect(live.matches(rule![1]!.trim())).toBe(false);
+    live.setAttribute("data-phi-block-render-mode", "live");
+    live.removeAttribute("hidden");
+    expect(live.matches(rule![1]!.trim())).toBe(false);
   });
 
   it("stays where its frame paints a Surface", () => {

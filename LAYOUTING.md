@@ -525,9 +525,11 @@ composition, not alternate Layout kinds.
     its node rendered either way.
 
   A frame that paints a Surface (`data-phi-slot-child-surface`) stays, and so does one holding an Effect
-  observer's marker. A frame hidden by its block `visibility` keeps its slot and gap, and so does a
-  Layout whose Widgets all draw nothing: it is drawn with its own frame, padding and Surface. The
-  Builder, a Preview, and the Grid, Masonry, Carousel, Stack and Collapsible keep every slot.
+  observer's marker. A frame hidden by its block `visibility` (`hidden`, also by a Signal) is out too,
+  gap included (`display: none` on the frame, and on its Flex slot via `[hidden]`), and back when the
+  block is shown again; `collapsed` keeps its slot and gap. A Layout whose Widgets all draw nothing
+  stays: it is drawn with its own frame, padding and Surface. The Builder canvas keeps a hidden block
+  drawn so it can be found and selected; the Builder, a Preview, and the Grid, Masonry, Carousel, Stack and Collapsible keep every slot.
 - A Layout in the editor draws exactly one insert affordance, at the next free `slotIndex`, and draws it
   itself. There is no insert between the items: the base layout offered one after every slot, which made
   the count grow with the children and turned an empty trailing entry of the slots array into a position

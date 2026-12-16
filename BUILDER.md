@@ -800,7 +800,7 @@ Renderable block contract:
 - `renderMode` is transient render-path context and is not controlled through runtime signals
 - `visibility` values are `hidden`, `collapsed`, and `visible`
 - `enabled: false` means the block remains present but should not accept interaction
-- `hidden` means no layout participation
+- `hidden` means no layout participation: a live or previewed frame is `display: none` (`styles/layout.css`), its Flex slot and gap with it; the Builder canvas keeps it drawn so it can be selected
 - `collapsed` means reduced participation with a collapsed size hint
 - `visible` means normal layout participation
 - block commands are the standard renderable-block channels in
