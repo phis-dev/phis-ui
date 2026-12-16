@@ -930,7 +930,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
         key: "page-meta-commands",
         buttons: [
           { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save", variant: "primary" },
         ],
         signalRoutes: {
           emits: [{

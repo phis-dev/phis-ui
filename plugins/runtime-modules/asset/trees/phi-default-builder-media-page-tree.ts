@@ -119,7 +119,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
           { key: "reset", emits: [{ capabilityId: "command", value: "reset" }], action: "reset" },
           { key: "clear", emits: [{ capabilityId: "command", value: "clear" }], action: "clear" },
           { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-          { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], action: "apply" },
+          { key: "apply", emits: [{ capabilityId: "command", value: "apply" }], action: "apply", variant: "primary" },
         ],
         signalRoutes: {
           emits: [{
@@ -181,7 +181,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
         key: "media-folder-create-commands",
         buttons: [
           { key: "cancel", emits: [{ capabilityId: "command", value: "cancel" }], action: "cancel" },
-          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
+          { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save", variant: "primary" },
         ],
         signalRoutes: {
           emits: [{
