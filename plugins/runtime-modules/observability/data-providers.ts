@@ -49,6 +49,21 @@ export const PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         { key: "recordLimit", title: "Record limit", type: "number" },
       ],
       recordRead: true,
+    }, {
+      // One account, read for the small dialog on a log line (Core's `GET /api/site/admin/users?userId=`); never listed.
+      resourceKey: "users",
+      title: "Accounts",
+      rowIdentityPath: "id",
+      fields: [
+        { key: "id", title: "ID", type: "string", required: true },
+        { key: "name", title: "Name", type: "string" },
+        { key: "email", title: "Email", type: "string" },
+        { key: "companyName", title: "Company", type: "string" },
+        { key: "status", title: "Status", type: "string" },
+        { key: "roles", title: "Roles", type: "json" },
+      ],
+      query: { search: false, sorting: "none", pagination: "none" },
+      recordRead: true,
     }],
   },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

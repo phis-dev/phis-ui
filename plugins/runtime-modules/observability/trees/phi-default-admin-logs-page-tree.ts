@@ -10,7 +10,11 @@ import { getPhiAdminLogsPageLabels } from "./admin-logs-label-set";
 import { getPhiObservabilityLogsWidgetLabels } from "../../../../components/widgets/label-sets/observability-logs";
 import { PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { canPhiViewerAccess, PHI_VIEWER_ACCESS_SITE_ADMIN } from "../../../../types/access";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+
+/** The cell action a log line's User cell sends, and what the account dialog listens for. */
+const PHI_ADMIN_LOGS_USER_ACTION_KEY = "user";
 
 const SYNTHETIC_ADMIN_LOGS_REGION_IDS = {
   regionContent: -441,
@@ -22,6 +26,7 @@ const SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap({
   presetKey: "admin-logs-page",
 }, [
   "layoutDetail",
+  "layoutUser",
 ]);
 
 const SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap({
@@ -30,6 +35,7 @@ const SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap({
   presetKey: "admin-logs-page",
 }, [
   "overlayDetail",
+  "overlayUser",
 ]);
 
 const SYNTHETIC_ADMIN_LOGS_WIDGET_IDS = createPhiPresetCmsInstanceIdMap({
@@ -39,6 +45,7 @@ const SYNTHETIC_ADMIN_LOGS_WIDGET_IDS = createPhiPresetCmsInstanceIdMap({
 }, [
   "widgetTable",
   "widgetDetail",
+  "widgetUser",
 ]);
 
 export async function buildPhiDefaultAdminLogsPageTree({
@@ -100,17 +107,61 @@ export async function buildPhiDefaultAdminLogsPageTree({
     },
   });
 
+  /*
+   * The small read-only account dialog a log line's User cell opens. Core's route for it is for Site
+   * administrators only while a Maintainer reads the logs too, so for a Maintainer the tree has neither the
+   * dialog nor the button: the number stays text.
+   */
+  const showUser = canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_SITE_ADMIN);
+  const userDialog = showUser
+    ? nodes.dialog({
+        id: SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser,
+        bodyLayoutNodeId: SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS.layoutUser,
+        sortOrder: 1,
+        label: "observability user modal",
+        body: { label: "observability user modal content", config: { anchor: { horizontal: "left", vertical: "top" } } },
+        config: {
+          title: widgetLabels.user.title,
+          size: { width: 480 },
+          mountPolicy: "lazy-keep",
+          openActionKey: PHI_ADMIN_LOGS_USER_ACTION_KEY,
+          signalRoutes: {
+            emits: [{
+              routeKey: "admin-logs-user-modal-open-change",
+              capabilityId: "openChange",
+              scope: "page",
+              channel: "state",
+              action: "change",
+              valueType: "boolean",
+              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
+            }],
+            listens: [{
+              routeKey: "admin-logs-user-modal-open",
+              capabilityId: "open",
+              scope: "page",
+              channel: "action",
+              action: "activate",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser),
+            }],
+          },
+        },
+      })
+    : null;
+
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
     pageMeta: {
       title: { msgId: 0, source: "Logs", value: labels.pageTitle },
       description: { msgId: 0, source: "Inspect site-scoped runtime logs from the current site process.", value: labels.pageDescription },
     },
-    overlays: [detailDialog.overlay],
+    overlays: [detailDialog.overlay, ...(userDialog ? [userDialog.overlay] : [])],
     regions: [scaffold.region],
     layoutNodes: [
       scaffold.layoutNode,
       ...detailDialog.layouts,
+      ...(userDialog?.layouts ?? []),
     ],
     contentWidgets: [
       nodes.widget({
@@ -148,7 +199,13 @@ export async function buildPhiDefaultAdminLogsPageTree({
               { key: "service", fieldKey: "service", title: widgetLabels.columns.service, renderer: "badge", sizing: { mode: "content" } },
               { key: "event", fieldKey: "event", title: widgetLabels.columns.event, renderer: "code", sizing: { mode: "content" } },
               { key: "area", fieldKey: "area", title: widgetLabels.columns.area, sizing: { mode: "content" } },
-              { key: "userId", fieldKey: "userId", title: widgetLabels.columns.user, sizing: { mode: "content" } },
+              {
+                key: "userId",
+                fieldKey: "userId",
+                title: widgetLabels.columns.user,
+                sizing: { mode: "content" },
+                ...(showUser ? { cellAction: { actionKey: PHI_ADMIN_LOGS_USER_ACTION_KEY, identityFieldKey: "userId" } } : {}),
+              },
               { key: "requestId", fieldKey: "requestId", title: widgetLabels.columns.requestId, sizing: { mode: "content" } },
               { key: "message", fieldKey: "message", title: widgetLabels.columns.message, sizing: { mode: "fill", minWidth: 320 } },
             ],
@@ -245,7 +302,27 @@ export async function buildPhiDefaultAdminLogsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail),
-            }],
+            }, ...(showUser
+              ? [{
+                  routeKey: "admin-logs-table-open-user-record",
+                  capabilityId: "actionActivate",
+                  scope: "page" as const,
+                  channel: "action" as const,
+                  action: "activate" as const,
+                  valueType: "json" as const,
+                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
+                }, {
+                  routeKey: "admin-logs-table-open-user-overlay",
+                  capabilityId: "actionActivate",
+                  scope: "page" as const,
+                  channel: "action" as const,
+                  action: "activate" as const,
+                  valueType: "json" as const,
+                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser),
+                }]
+              : [])],
           },
         },
       }),
@@ -286,6 +363,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
               { key: "service", fieldKey: "service", label: widgetLabels.columns.service, renderer: "badge" },
               { key: "event", fieldKey: "event", label: widgetLabels.columns.event, renderer: "code" },
               { key: "area", fieldKey: "area", label: widgetLabels.columns.area },
+              { key: "userId", fieldKey: "userId", label: widgetLabels.columns.user },
               { key: "method", fieldKey: "method", label: widgetLabels.detail.method },
               { key: "path", fieldKey: "path", label: widgetLabels.detail.path },
               { key: "status", fieldKey: "status", label: widgetLabels.detail.status },
@@ -316,6 +394,64 @@ export async function buildPhiDefaultAdminLogsPageTree({
           },
         },
       }),
+      ...(showUser
+        ? [nodes.widget({
+            id: SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser,
+            parentLayoutNodeId: SYNTHETIC_ADMIN_LOGS_LAYOUT_IDS.layoutUser,
+            typeKey: "record",
+            slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+            sortOrder: 0,
+            // The Module's Label Set, translated already.
+            flags: PhiCmsFlags.NoTranslate,
+            label: "observability user record",
+            config: {
+              source: {
+                providerKey: PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_KEYS.table,
+                resourceKey: "users",
+              },
+              openActionKey: PHI_ADMIN_LOGS_USER_ACTION_KEY,
+              presentation: {
+                appearance: "list",
+                columns: 1,
+                fields: [
+                  { key: "name", fieldKey: "name", label: widgetLabels.user.name },
+                  { key: "email", fieldKey: "email", label: widgetLabels.user.email, renderer: "email" },
+                  { key: "companyName", fieldKey: "companyName", label: widgetLabels.user.company },
+                  {
+                    key: "status",
+                    fieldKey: "status",
+                    label: widgetLabels.user.status,
+                    renderer: "badge",
+                    valueMap: widgetLabels.user.statusOptions,
+                    tagColorMap: { active: "success", blocked: "warning", deleted: "default", forbidden: "error" },
+                  },
+                  { key: "roles", fieldKey: "roles", label: widgetLabels.user.roles, renderer: "tags" },
+                  { key: "id", fieldKey: "id", label: widgetLabels.user.number },
+                ],
+              },
+              signalRoutes: {
+                listens: [{
+                  routeKey: "admin-logs-user-record-open",
+                  capabilityId: "recordOpen",
+                  scope: "page",
+                  channel: "action",
+                  action: "activate",
+                  valueType: "json",
+                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
+                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
+                }, {
+                  routeKey: "admin-logs-user-modal-closed",
+                  capabilityId: "close",
+                  scope: "page",
+                  channel: "state",
+                  action: "change",
+                  valueType: "boolean",
+                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
+                }],
+              },
+            },
+          })]
+        : []),
     ],
   };
 }

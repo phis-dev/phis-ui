@@ -74,11 +74,52 @@ async function loadRows({
   };
 }
 
+/*
+ * The account a log line names, from Core's own route (`GET /api/site/admin/users?userId=`, Site
+ * administrators only). A gone account and a viewer Core refuses are answers, not failures: they come back
+ * as a record whose `status` says so, drawn through the placement's `valueMap` in the reader's language,
+ * because this client holds no words of its own.
+ */
+async function readUser(rowIdentity: string | number, signal: AbortSignal | undefined) {
+  const id = String(rowIdentity).trim();
+  if (!/^[1-9]\d*$/u.test(id)) {
+    throw new PhiTableProviderError("record-not-found", "A valid user number is required.");
+  }
+  const response = await fetch(
+    `/api/site/admin/users?${new URLSearchParams({ userId: id }).toString()}`,
+    createPhiTableProviderRequestInit(signal),
+  );
+  if (response.status === 404) return { id, status: "deleted" };
+  if (response.status === 401 || response.status === 403) return { id, status: "forbidden" };
+  const payload = await response.json().catch(() => null) as { user?: unknown; error?: unknown } | null;
+  const user = payload?.user;
+  if (!response.ok || !isPhiRecord(user)) {
+    throw new PhiTableProviderError(
+      "record-read-failed",
+      typeof payload?.error === "string" ? payload.error : `User request failed with status ${response.status}.`,
+    );
+  }
+  const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+  const displayName = text(user.displayName);
+  const name = displayName || [text(user.firstName), text(user.lastName)].filter(Boolean).join(" ");
+  return {
+    id,
+    name: name || null,
+    email: text(user.email) || null,
+    companyName: text(user.companyName) || null,
+    status: user.enabled === false ? "blocked" : "active",
+    roles: Array.isArray(user.effectiveRoleTags)
+      ? user.effectiveRoleTags.filter((tag): tag is string => typeof tag === "string")
+      : [],
+  };
+}
+
 async function readRecord({
   resourceKey,
   rowIdentity,
   signal,
 }: PhiTableProviderRecordRequest) {
+  if (resourceKey === "users" && rowIdentity != null) return readUser(rowIdentity, signal);
   if (resourceKey !== "logs" || rowIdentity == null) {
     throw new PhiTableProviderError("record-not-found", "A valid Observability log identity is required.");
   }
