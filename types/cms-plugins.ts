@@ -434,6 +434,18 @@ export type PhiCmsConfigField =
     })
   | (PhiCmsConfigFieldBase & {
       /**
+       * A Table's ground, `presentation.surface` of the Table Widget (TABLES.md "Surface"): one of the
+       * Theme's own ground (the key left out), none (`null`), the wash, or a colour with its opacity. A
+       * stored Surface that is none of these is shown as `other` and kept. `options` names the five in the
+       * order of `PHI_TABLE_SURFACE_CHOICES` and is translated with the field.
+       */
+      type: "table-surface";
+      options: PhiControlOption<"theme" | "none" | "wash" | "color" | "other">[];
+      /** What the colour beside the choice is called. */
+      colorLabel: string;
+    })
+  | (PhiCmsConfigFieldBase & {
+      /**
        * A Background Overlay (`PhiBackgroundOverlay`, `components/widgets/config/background.ts`) edited
        * alone, for a Widget that draws one over something of its own, such as the Card over its picture.
        * `key` holds the Overlay; absent or `null` is no Overlay, and choosing "none" removes the key.

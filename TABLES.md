@@ -346,8 +346,16 @@ Row hover and row selection keep their fills: they answer the pointer and are no
 shadow or a picture is a box around the Table, not its ground, and is refused as a config error; a Table
 that wants one stands in a Layout or a Widget slot that draws it. The outer frame stays
 `presentation.borders` (`bordered`), and neither key reaches the Widget's header or tools. A Table in an
-inspector is lines only and takes the one template for it (BUILDER.md "Tables in an inspector"). There is
-no Inspector field for the key yet: the Surface Control offers looks a Table cannot draw.
+inspector is lines only and takes the one template for it (BUILDER.md "Tables in an inspector"). 
+
+The Table Widget's Inspector has a field for the key, "Background" (`table-surface`): the Surface Control
+offers looks a Table cannot draw, so the field offers the four grounds a Table can. Theme leaves
+`presentation.surface` out; None stores `null`; Wash stores `PHI_SURFACE_WASH`'s values (nothing stores a
+preset's name); Color stores `{ "background": { "base": { "kind": "color", "color": <colour with its opacity> } } }`,
+chosen in the colour Control, and is always drawable. A stored Surface that is none of these -- a Preset's, a
+hand-written one -- shows as "Preset" and is kept as it is until another ground is chosen
+(`components/tables/phi-table-surface-choice.ts`). A Form table field's `surface` has no Inspector: its config
+is edited as JSON, so the field is not offered there.
 
 ### Footer and summary
 

@@ -1332,6 +1332,20 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
     { key: "presentation.header", type: "boolean", label: "Header" },
     { key: "presentation.stickyHeader", type: "boolean", label: "Sticky Header" },
     { key: "presentation.borders", type: "boolean", label: "Borders" },
+    {
+      key: "presentation.surface",
+      type: "table-surface",
+      label: "Background",
+      description: "The ground the table stands on. Theme is the table's own.",
+      colorLabel: "Color",
+      options: [
+        { value: "theme", label: "Theme" },
+        { value: "none", label: "None" },
+        { value: "wash", label: "Wash" },
+        { value: "color", label: "Color" },
+        { value: "other", label: "Preset" },
+      ],
+    },
     { key: "presentation.row.striped", type: "boolean", label: "Striped Rows" },
     {
       key: "features.actions.rowLayout",

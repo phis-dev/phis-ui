@@ -725,6 +725,10 @@ Field rows:
 - a field the Inspector can describe is a `PhiCmsConfigField` drawn by `renderPhiInspectorConfigField`, which
   adds the required mark and the description hint; a field it cannot -- a Page tree, a link target -- is
   handed to `renderPhiInspectorSettingsRow`. A switch takes `renderPhiInspectorSwitchRow`.
+- a `table-surface` field edits a Table's `presentation.surface` as one choice of Theme (key left out), None
+  (`null`), Wash (`PHI_SURFACE_WASH`'s values) or Color (one ground colour with its opacity), the colour beside
+  the choice. A stored Surface that is none of them reads as `other`, is labelled and is not rewritten; its
+  option labels and `colorLabel` are translated with the field (TABLES.md "Surface").
 - a `background-overlay` field edits one Background Overlay (`PhiBackgroundOverlay`) stored under its `key`,
   for a Widget that draws one over something of its own (the Card over its picture). It is the
   `PhiBackgroundControl` with `base={false}`, so only the Overlay section shows, titled by the Background

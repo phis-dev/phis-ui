@@ -26,13 +26,14 @@ vi.mock("../../runtime/runtime-module-render-client-manifest", () => ({
 
 import { PhiCmsFlags } from "../../../constants/phi-cms";
 import { PhiCmsRegionContainerClient } from "./cms-region-container-client";
+import type { PhiSiderCollapseBarBrandData } from "./sider-collapse-bar-brand";
 
 afterEach(cleanup);
 
 const brand = { mode: "lockup", inset: "base", home: { href: "/en", newTab: false, external: false }, logoAlt: "Logo" } as const;
 const runtime = { siteKey: "s", publicUrl: null, defaultLang: "en", area: "app", pageKey: null };
 
-function sider(props: { collapseBarBrand?: typeof brand; flags?: number; previewMode?: boolean; regionKey?: "sider_left" | "sider_right" } = {}) {
+function sider(props: { collapseBarBrand?: PhiSiderCollapseBarBrandData; flags?: number; previewMode?: boolean; regionKey?: "sider_left" | "sider_right" } = {}) {
   const { flags = PhiCmsFlags.Sticky | PhiCmsFlags.FullHeight | PhiCmsFlags.Collapsible, regionKey = "sider_left", ...rest } = props;
   return render(
     <PhiCmsRegionContainerClient

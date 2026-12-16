@@ -93,6 +93,14 @@ function mapPhiConfigFieldText(
     };
   }
 
+  if (mapped.type === "table-surface") {
+    return {
+      ...mapped,
+      options: mapped.options.map((option) => mapPhiControlOptionText(option, mapText)),
+      colorLabel: mapOptionalText(mapped.colorLabel, mapText) ?? mapped.colorLabel,
+    };
+  }
+
   if (mapped.type === "collection") {
     return {
       ...mapped,

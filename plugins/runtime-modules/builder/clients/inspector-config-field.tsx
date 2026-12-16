@@ -1,6 +1,10 @@
 "use client";
 
 import { Fragment, createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  readPhiTableSurfaceChoice,
+  writePhiTableSurfaceChoice,
+} from "../../../../components/tables/phi-table-surface-choice";
 import { PhiBackgroundControl, type PhiBackgroundControlProps } from "../../../../components/controls/phi-background-control";
 import { readPhiDotPath, splitPhiDotPath, writePhiDotPath } from "../../../../helpers/dot-path";
 import { PhiCheckboxGroupControl } from "../../../../components/controls/phi-checkbox-group-control";
@@ -1598,6 +1602,43 @@ function renderPhiInspectorConfigFieldBody({
         storeThemeRoles
         onChange={(nextValue) => onChange?.({ [field.key]: nextValue || undefined })}
       />,
+    );
+  }
+
+  /*
+   * A Table's ground: one choice, and the colour (with its opacity) where `color` is chosen. A Surface that
+   * is none of the four is shown as `other` and kept; choosing a ground replaces it.
+   */
+  if (field.type === "table-surface") {
+    const state = readPhiTableSurfaceChoice(value);
+    const options = field.options.filter((option) => option.value !== "other" || state.choice === "other");
+    return renderPhiInspectorConfigFieldBlock(
+      field,
+      <PhiFlexControl vertical gap={8} style={{ width: "100%", minWidth: 0 }}>
+        <PhiSelectControl<string>
+          options={options}
+          value={state.choice}
+          disabled={disabled || !onChange}
+          style={{ width: "100%" }}
+          onChange={(next) => {
+            if (next === "other") return;
+            onChange?.({ [field.key]: writePhiTableSurfaceChoice(next as "theme" | "none" | "wash" | "color", state.color) });
+          }}
+        />
+        {state.choice === "color" ? renderPhiInspectorSettingsRow(
+          field.colorLabel,
+          <PhiColorFieldControl
+            value={state.color}
+            disabled={disabled || !onChange}
+            mode="single"
+            placement="left"
+            labels={colorPickerLabels}
+            storeThemeRoles
+            onChange={(nextValue) => onChange?.({ [field.key]: writePhiTableSurfaceChoice("color", nextValue || undefined) })}
+          />,
+          `${field.key}.color`,
+        ) : null}
+      </PhiFlexControl>,
     );
   }
 
