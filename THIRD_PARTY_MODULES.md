@@ -2497,7 +2497,9 @@ the compiler refuses, and the Page answers 500. The rules: every node carries a 
 (`createPhiPresetCmsInstanceIdMap`), none twice; every parent, Region root, Overlay root and Page root is
 in the tree; the base page layout node is the canonical one; an Overlay's actions Footer is the canonical
 Flex preset; an Overlay states its geometry as the block's pairs, never as `width` or one bare length; a
-modal's body and actions are the dialog's (`PHI_DIALOG_BODY_CONFIG`, `PHI_DIALOG_COMMANDS_CONFIG`); and a
+modal's body and actions are the dialog's (`PHI_DIALOG_BODY_CONFIG`, `PHI_DIALOG_COMMANDS_CONFIG`); a modal's
+actions Footer has exactly one button with `variant: "primary"` (a footer of `cancel`/`close` actions alone is
+exempt); and a
 modal at `size: { width: PHI_DIALOG_WIDTH }` holds no Form -- neither only Forms of one column nor one of
 columns ([Dialogs](#dialogs)); a Form's or a record Widget's `titleFromRecord` has a `source`, is routed to an
 Overlay that hears it on `title`, and on a Form names one of the Form's fields. `page` is the Page row the test handed `loadTree`: a tree whose Page or Regions

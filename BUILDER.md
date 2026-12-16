@@ -1039,7 +1039,9 @@ The builder must support a clear change lifecycle.
 - `Save` and `Publish` are plain buttons, not primary ones (the `save` and `publish` common actions in
   `components/widgets/label-types/common-controls.ts` state no variant): they stand on every Builder
   toolbar, and a primary fill on both read too heavy there. A footer whose Save closes one decision -- the
-  Inspector's effects footer, Cancel beside Save -- states `variant: "primary"` on its own button.
+  Inspector's effects footer, Cancel beside Save -- states `variant: "primary"` on its own button. Every modal's actions Footer does: exactly one button states
+  `variant: "primary"` (Save, Apply, Confirm, Create), and `checkPhiPresetTreeContract` reports a dialog
+  without it or with two. Only a footer of dismissals alone (`action: "cancel"` or `"close"`, or buttons that emit only `close`) is exempt.
 
 ### Live preview
 

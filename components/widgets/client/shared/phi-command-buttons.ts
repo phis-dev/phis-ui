@@ -124,7 +124,8 @@ export type PhiCommandButtonsResult = {
  *
  * An action answers for a button's words; its look is only the default. Save is a plain button on a
  * Builder toolbar, and the one a dialog's footer leads with -- the footer says `variant: "primary"`
- * beside `action: "save"`, and that is what it means. The Inspector clears the variant when an action is
+ * beside `action: "save"`, and that is what it means. `checkPhiPresetTreeContract` holds every modal's
+ * footer to it: exactly one `variant: "primary"` button, unless the footer only cancels or closes. The Inspector clears the variant when an action is
  * picked, so a button authored there keeps its action's look.
  */
 export function resolvePhiCommandButtonVariant(

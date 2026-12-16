@@ -327,6 +327,51 @@ function checkDialogCommands(
       );
     }
   }
+  checkDialogPrimaryButton(overlayId, footerLayoutId, widgets, report);
+}
+
+/** The actions that only leave a dialog: a footer made of nothing else has no main button to raise. */
+const PHI_DIALOG_DISMISS_ACTIONS: ReadonlySet<unknown> = new Set(["cancel", "close"]);
+
+/** A button that only leaves the dialog: `action: "cancel" | "close"`, or no action and nothing emitted but `close`. */
+function isPhiDialogDismissButton(button: Record<string, unknown>) {
+  if (PHI_DIALOG_DISMISS_ACTIONS.has(button.action)) return true;
+  return button.action == null && Array.isArray(button.emits) && button.emits.length > 0 &&
+    button.emits.every((emit) => isPhiRecord(emit) && emit.capabilityId === "close");
+}
+
+/*
+ * A dialog's footer raises exactly one button: `variant: "primary"` on the one the dialog is for (Save,
+ * Apply, Confirm, Create). A button is raised only where the footer says so
+ * (`resolvePhiCommandButtonVariant`) -- Save on a toolbar stays plain, so nothing raises it by itself,
+ * and a dialog that forgot showed a row of equal buttons. The one exception is a footer of dismissals
+ * only (`action: "cancel"` or `"close"`, or a button that emits nothing but `close`): a Close-only information dialog has no main button.
+ */
+function checkDialogPrimaryButton(
+  overlayId: string,
+  footerLayoutId: string,
+  widgets: readonly { id: string; widgetType: string; parentLayoutNodeId: string; config: Record<string, unknown> }[],
+  report: Report,
+) {
+  const buttons: Record<string, unknown>[] = [];
+  for (const widget of widgets) {
+    if (widget.parentLayoutNodeId !== footerLayoutId || widget.widgetType !== PhiCmsWidgetType.CommandToolbar) continue;
+    if (Array.isArray(widget.config.buttons)) buttons.push(...widget.config.buttons.filter(isPhiRecord));
+  }
+  if (buttons.length === 0) return;
+  if (buttons.every(isPhiDialogDismissButton)) return;
+  const primary = buttons.filter((button) => button.variant === "primary");
+  if (primary.length === 1) return;
+  const name = (button: Record<string, unknown>) =>
+    `"${typeof button.label === "string" ? button.label : String(button.action ?? button.key)}"`;
+  report(
+    overlayId,
+    primary.length === 0
+      ? `Preset Overlay "${overlayId}" actions have no highlighted button; the main one (${buttons.map(name).join(", ")}) ` +
+        'needs `variant: "primary"`.'
+      : `Preset Overlay "${overlayId}" actions have ${primary.length} highlighted buttons (${primary.map(name).join(", ")}); ` +
+        'exactly one carries `variant: "primary"`.',
+  );
 }
 
 /** The keys an Overlay states its geometry in: the block's three pairs. */

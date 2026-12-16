@@ -411,6 +411,28 @@ describe("dialog's body, footer and stated width", () => {
     expect(dialog.widgets[0]!.flags).toBe(4);
   });
 
+  it("holds the footer to exactly one primary button, except a footer of dismissals", () => {
+    const withButtons = (buttons: Record<string, unknown>[]) => build({
+      commands: {
+        footerLayoutNodeId: ids.footer,
+        widgetId: ids.commands,
+        label: "dialog commands",
+        config: { key: "dialog-commands", buttons: buttons as never },
+      },
+    }).findings.map((finding) => finding.message);
+    const cancel = { key: "cancel", emits: [], label: "Cancel", action: "cancel" };
+    const save = { key: "save", emits: [], label: "Save", action: "save" };
+    expect(withButtons([cancel, save])).toEqual([
+      expect.stringContaining('have no highlighted button; the main one ("Cancel", "Save") needs `variant: "primary"`'),
+    ]);
+    expect(withButtons([cancel, { ...save, variant: "primary" }])).toEqual([]);
+    expect(withButtons([{ ...cancel, variant: "primary" }, { ...save, variant: "primary" }])).toEqual([
+      expect.stringContaining('2 highlighted buttons ("Cancel", "Save")'),
+    ]);
+    expect(withButtons([{ ...cancel, action: "close", label: "Close" }])).toEqual([]);
+    expect(withButtons([{ key: "close", label: "Close", emits: [{ capabilityId: "close", value: null }] }])).toEqual([]);
+  });
+
   it("states no width at `size: null`, a Form handed over or not, and keeps the rest of its config", () => {
     for (const form of [undefined, { descriptor: WIDE_TWO_COLUMNS }]) {
       const { dialog, findings } = build({

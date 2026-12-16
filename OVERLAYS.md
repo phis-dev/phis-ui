@@ -25,7 +25,9 @@ Overlay has one canonical CMS instance id and owns three named structural zones:
 
 `none` requires `footerLayoutNodeId: null`. Both `actions` and `custom` require one explicit
 `footerLayoutNodeId`. An `actions` Footer uses the canonical `overlay-actions` Flex creation preset;
-a `custom` Footer may use any compatible explicit Layout topology. There is no Footer Widget root id,
+a `custom` Footer may use any compatible explicit Layout topology. A modal's `actions` Footer raises exactly
+one button with `variant: "primary"` (nothing raises it by itself: `resolvePhiCommandButtonVariant`); only a
+footer of `action: "cancel"` / `"close"` buttons alone is exempt, and `checkPhiPresetTreeContract` reports the rest. There is no Footer Widget root id,
 Widget-parent exception, hidden action container, or synthesized Layout.
 
 Every declared zone references exactly one top-level Layout. The complete Overlay subtree uses the normal

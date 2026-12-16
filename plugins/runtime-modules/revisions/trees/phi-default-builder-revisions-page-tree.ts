@@ -141,6 +141,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
             emits: [{ capabilityId: "submit", value: null }],
             label: revisionsLabels.deleteArea.confirm,
             danger: true,
+            variant: "primary",
             // Until the Area key is typed; the Controller switches it on (`deleteAreaConfirmEnabled`).
             disabled: true,
           },
