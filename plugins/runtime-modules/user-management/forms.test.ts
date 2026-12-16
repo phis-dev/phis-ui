@@ -27,6 +27,18 @@ function disabledFor(formId: string, roles: string[]) {
   ]));
 }
 
+describe("the Admin user dialog's customer number", () => {
+  it("is shown on the edit form only, read only, and hidden where the record has none", () => {
+    const fieldOf = (formId: string) => parsePhiFormDescriptor(PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === formId)!.descriptor)
+      .fields.find((entry) => entry.key === "customerNumber");
+    expect(fieldOf(PHI_USER_MANAGEMENT_FORM_IDS.create)).toBeUndefined();
+    const field = fieldOf(PHI_USER_MANAGEMENT_FORM_IDS.edit)!;
+    expect(field.fieldProviderKey).toMatch(/\/display$/u);
+    expect(evaluatePhiRuntimeConditionExpression(field.visibleWhen!, { form: { customerNumber: "PHI-0000041" } })).toBe("matched");
+    expect(evaluatePhiRuntimeConditionExpression(field.visibleWhen!, { form: { customerNumber: null } })).not.toBe("matched");
+  });
+});
+
 describe("the Admin users forms' role options", () => {
   for (const formId of [PHI_USER_MANAGEMENT_FORM_IDS.create, PHI_USER_MANAGEMENT_FORM_IDS.edit]) {
     it(`${formId}: nothing is disabled while no role is checked`, () => {

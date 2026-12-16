@@ -187,6 +187,7 @@ async function getPhiCmsRuntimeInfo({
       preferredLocale?: string | null;
       themeMode?: string | null;
       mustChangePassword?: boolean;
+      customerNumber?: string | null;
       profile?: {
         firstName?: string | null;
         lastName?: string | null;
@@ -273,6 +274,7 @@ async function getPhiCmsRuntimeInfo({
          */
         preferredThemeMode: normalizePhiThemeModePreference(payload.user?.themeMode),
         mustChangePassword: payload.user?.mustChangePassword === true,
+        customerNumber: typeof payload.user?.customerNumber === "string" ? payload.user.customerNumber : null,
         profile: payload.user?.profile ?? null,
       },
     };

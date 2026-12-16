@@ -19,7 +19,7 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTR
     person_title: "Customer",
     person_label: "customer",
     person_picker: "Member",
-    person_picker_hint: definePhiMessageLabel("Search by name, e-mail address or telephone number."),
+    person_picker_hint: definePhiMessageLabel("Search by name, e-mail address, telephone number or customer number."),
     person_empty: definePhiMessageLabel("Choose a member to open their file."),
     own_file: definePhiMessageLabel("This is your own record; it is not shown here."),
     // "Member ID", not "Member no.": the abbreviation read as the word "no" once translated.
@@ -28,6 +28,7 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTR
     threads_footer: "%1 on page %2",
     column_display_name: "Shown as",
     column_name: "Name",
+    column_customer_number: "Customer number",
     column_company: "Company",
     column_email: "E-mail",
     column_phone: "Business phone",
@@ -145,6 +146,7 @@ export async function getPhiIntraCustomerFilePageLabels(options: PhiGlobalTransl
       columns: {
         displayName: labels.column_display_name,
         name: labels.column_name,
+        customerNumber: labels.column_customer_number,
         company: labels.column_company,
         email: labels.column_email,
         phone: labels.column_phone,

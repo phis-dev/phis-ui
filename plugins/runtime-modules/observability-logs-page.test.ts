@@ -68,7 +68,7 @@ describe("the Admin logs page and the account dialog on a User cell", () => {
       actions?: unknown[];
     };
     expect(config.source.resourceKey).toBe("users");
-    expect(config.presentation.fields.map((field) => field.key)).toEqual(["name", "email", "companyName", "status", "roles", "id"]);
+    expect(config.presentation.fields.map((field) => field.key)).toEqual(["name", "email", "companyName", "customerNumber", "status", "roles", "id"]);
     expect(config.actions ?? []).toEqual([]);
     // Words come from the Module's Label Set, none written into the tree.
     expect(config.presentation.fields.every((field) => field.label.length > 0)).toBe(true);

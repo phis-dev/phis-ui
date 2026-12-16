@@ -122,7 +122,19 @@ function descriptor(
     key: formId,
     labelSetKey: LABEL_SET_KEY,
     fields: [
-      ...(edit ? [{ key: "userId", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden }] : []),
+      ...(edit ? [
+        { key: "userId", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
+        /*
+         * The account's customer number on this Site (Core's `user.customerNumber` of `?userId=`): shown, never
+         * sent, and absent on a Site without a customer number prefix.
+         */
+        {
+          key: "customerNumber",
+          fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
+          label: label("customerNumber", "Customer number"),
+          visibleWhen: { source: "form", valuePath: "customerNumber", operator: "truthy" } as const satisfies PhiRuntimeValueCondition,
+        },
+      ] : []),
       ...identityFields.map((field) => mode === "create" && field.key === "email"
         ? { ...field, description: label("createPasswordHint", "New users receive a password-reset link.") }
         : field),

@@ -59,6 +59,7 @@ export const PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         { key: "name", title: "Name", type: "string" },
         { key: "email", title: "Email", type: "string" },
         { key: "companyName", title: "Company", type: "string" },
+        { key: "customerNumber", title: "Customer number", type: "string" },
         { key: "status", title: "Status", type: "string" },
         { key: "roles", title: "Roles", type: "json" },
       ],

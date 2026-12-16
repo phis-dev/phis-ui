@@ -284,7 +284,9 @@ describe("the customer file page", () => {
   it("reads Core's answer: the person, and the conversations without the file", () => {
     expect(buildPhiCustomerFilePath(5, new URLSearchParams({ page: "1", pageSize: "25" }))).toBe("/api/site/members/5/file?page=1&pageSize=25");
     expect(toPhiCustomerFilePersonRow({ userId: 5, displayName: "Ada", name: { firstName: "Ada", lastName: "Lovelace", companyName: null }, phone: { phone: "1", mobile: null } }))
-      .toEqual({ userId: 5, displayName: "Ada", fullName: "Ada Lovelace", companyName: "", email: "", phone: "1", mobile: "" });
+      .toEqual({ userId: 5, displayName: "Ada", customerNumber: "", fullName: "Ada Lovelace", companyName: "", email: "", phone: "1", mobile: "" });
+    // Core's customer number, for every reader of the file.
+    expect(toPhiCustomerFilePersonRow({ userId: 5, displayName: "Ada", customerNumber: "PHI-0000005" }).customerNumber).toBe("PHI-0000005");
     const answer = { fileThreadId: 9, threads: [{ id: 3, kind: PhisThreadKind.Support, status: PhisThreadStatus.Open, readerFlags: PhisThreadReaderFlag.Unread }] };
     expect(toPhiCustomerFileThreadRows(answer).map((row) => [(row as { id?: unknown }).id, row.kind, row.state]))
       .toEqual([[3, String(PhisThreadKind.Support), "unread"]]);

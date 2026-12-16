@@ -418,6 +418,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
                   { key: "name", fieldKey: "name", label: widgetLabels.user.name },
                   { key: "email", fieldKey: "email", label: widgetLabels.user.email, renderer: "email" },
                   { key: "companyName", fieldKey: "companyName", label: widgetLabels.user.company },
+                  { key: "customerNumber", fieldKey: "customerNumber", label: widgetLabels.user.customerNumber },
                   {
                     key: "status",
                     fieldKey: "status",

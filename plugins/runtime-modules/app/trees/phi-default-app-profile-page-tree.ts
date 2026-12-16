@@ -78,6 +78,8 @@ export async function buildPhiDefaultAppProfilePageTree({
            * the `site-session` handler means.
            */
           initialValues: {
+            // Shown, never sent: a display field (Core's `user.customerNumber`).
+            customerNumber: runtime.viewer.customerNumber ?? "",
             firstName: runtime.viewer.profile?.firstName ?? "",
             lastName: runtime.viewer.profile?.lastName ?? "",
             displayName: runtime.viewer.profile?.displayName ?? "",

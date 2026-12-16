@@ -590,6 +590,7 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
             columns: [
               { key: "displayName", fieldKey: "displayName", title: labels.person.columns.displayName, sizing: { mode: "content", minWidth: 120 } },
               { key: "fullName", fieldKey: "fullName", title: labels.person.columns.name, sizing: { mode: "content", minWidth: 120 } },
+              { key: "customerNumber", fieldKey: "customerNumber", title: labels.person.columns.customerNumber, sizing: { mode: "content", minWidth: 120 } },
               { key: "companyName", fieldKey: "companyName", title: labels.person.columns.company, sizing: { mode: "content", minWidth: 120 } },
               { key: "email", fieldKey: "email", title: labels.person.columns.email, renderer: "email", sizing: { mode: "fill", minWidth: 200 } },
               { key: "phone", fieldKey: "phone", title: labels.person.columns.phone, sizing: { mode: "content", minWidth: 120 } },

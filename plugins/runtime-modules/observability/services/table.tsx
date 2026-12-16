@@ -109,6 +109,7 @@ async function readUser(rowIdentity: string | number, signal: AbortSignal | unde
     name: name || null,
     email: text(user.email) || null,
     companyName: text(user.companyName) || null,
+    customerNumber: text(user.customerNumber) || null,
     status: user.enabled === false ? "blocked" : "active",
     roles: Array.isArray(user.effectiveRoleTags)
       ? user.effectiveRoleTags.filter((tag): tag is string => typeof tag === "string")

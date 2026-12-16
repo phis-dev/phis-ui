@@ -42,6 +42,7 @@ export const PHI_THREADS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         fields: [
           { key: "userId", title: "User", type: "number", required: true },
           { key: "displayName", title: "Shown as", type: "string" },
+          { key: "customerNumber", title: "Customer number", type: "string" },
           { key: "fullName", title: "Name", type: "string" },
           { key: "companyName", title: "Company", type: "string" },
           { key: "email", title: "E-mail", type: "string" },

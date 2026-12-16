@@ -59,6 +59,16 @@ const nameDescriptor: PhiFormDescriptor = {
   key: PHI_APP_FORM_IDS.profileName,
   labelSetKey: NAME_LABEL_SET_KEY,
   fields: [
+    /*
+     * The account's customer number on this Site, as Core gives it (`/api/v1/auth/me`): read only, a display
+     * field that is never sent, and absent on a Site that gives none.
+     */
+    {
+      key: "customerNumber",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
+      label: label("customerNumber", "Customer number"),
+      visibleWhen: { source: "form", valuePath: "customerNumber", operator: "truthy" },
+    },
     {
       key: "firstName",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.text,

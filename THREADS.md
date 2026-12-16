@@ -353,7 +353,9 @@ Staff's file on one member of the Site is phis-server's `GET /api/site/members/{
 holders of the Site access `accounting` or `support`: the person as the staff road of `users:v1` lets the
 actor read them (support without addresses), their file -- the thread kind `File`, opened on first asking,
 every message in it Internal -- and the threads the actor sees that the person takes part in. Core writes
-every read to the Site's access log.
+every read to the Site's access log. The person carries their customer number on the Site
+(`person.customerNumber`, the Site's prefix and the account id, empty without a prefix), shown as a column of
+the person Table; the member picker (`GET /api/site/members`) also finds a member by it.
 
 **Where.** `/customer-file` in the Internal Area (`intra-customer-file-page`, until 0.12 in Accounting), a Page of the
 Internal base Module beside the product directory, for the holders of `accounting` (Maintainer, Accountant;

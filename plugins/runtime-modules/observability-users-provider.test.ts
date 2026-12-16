@@ -22,11 +22,12 @@ describe("the Observability Provider's users record", () => {
   it("reads the account from the Core route and shapes name, status and roles", async () => {
     const fetchMock = answer(200, { user: {
       id: 42, email: "a@b.test", firstName: "Ada", lastName: "Lovelace", displayName: "", companyName: "Analytical", enabled: true,
-      effectiveRoleTags: ["admin", "maintainer"],
+      effectiveRoleTags: ["admin", "maintainer"], customerNumber: "PHI-0000042",
     } });
     vi.stubGlobal("fetch", fetchMock);
     expect(await read("42")).toEqual({
-      id: "42", name: "Ada Lovelace", email: "a@b.test", companyName: "Analytical", status: "active", roles: ["admin", "maintainer"],
+      id: "42", name: "Ada Lovelace", email: "a@b.test", companyName: "Analytical", customerNumber: "PHI-0000042", status: "active",
+      roles: ["admin", "maintainer"],
     });
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/site/admin/users?userId=42");
   });

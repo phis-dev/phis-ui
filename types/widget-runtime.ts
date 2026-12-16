@@ -98,6 +98,11 @@ export type PhiBlockRuntimeViewer = {
    * the session until it is set, and each Page shows the change in front of itself.
    */
   mustChangePassword?: boolean;
+  /**
+   * The account's customer number on this Site, as Core answers it (`user.customerNumber`: the Site's prefix
+   * and the account id); null where the Site has none. Shown read-only on the profile.
+   */
+  customerNumber?: string | null;
   profile?: {
     firstName?: string | null;
     lastName?: string | null;

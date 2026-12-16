@@ -45,7 +45,7 @@ const PROFILE_PAGE = {
   layoutConfig: {},
 } satisfies PhiCmsPageNode;
 
-async function loadTree() {
+async function loadTree(customerNumber: string | null = null) {
   return buildPhiDefaultAppProfilePageTree({
     page: PROFILE_PAGE,
     runtime: {
@@ -56,6 +56,7 @@ async function loadTree() {
         roleClaims: [],
         groupClaims: [],
         authorizationRevision: 0,
+        customerNumber,
         profile: { firstName: "Ada", lastName: "Lovelace", phone: "+41 31 000 00 00", mobile: null },
       },
     } as never,
@@ -73,6 +74,18 @@ describe("the account's numbers and addresses", () => {
     expect((phone.config.formConfig as { initialValues: unknown }).initialValues).toEqual({ phone: "+41 31 000 00 00", mobile: "" });
     const handler = PHI_APP_FORM_HANDLER_PROVIDER_DESCRIPTORS.find((entry) => entry.handlerKey === "site.app.profile-phone");
     expect(handler).toMatchObject({ method: "PATCH", upstreamPath: "/api/v1/auth/profile/phone", credentialPolicy: "site-session" });
+  });
+
+  it("shows the account's customer number above the name, read only and never sent, and nothing where the Site gives none", async () => {
+    const nameOf = async (customerNumber: string | null) => (await loadTree(customerNumber)).contentWidgets
+      .find((widget) => widget.config.formId === PHI_APP_FORM_IDS.profileName)!;
+    const initial = (widget: Awaited<ReturnType<typeof nameOf>>) => (widget.config.formConfig as { initialValues: Record<string, unknown> }).initialValues;
+    expect(initial(await nameOf("PHI-0000007")).customerNumber).toBe("PHI-0000007");
+    expect(initial(await nameOf(null)).customerNumber).toBe("");
+    const descriptor = PHI_APP_RUNTIME_MODULE_FORMS.find((form) => form.formId === PHI_APP_FORM_IDS.profileName)!.descriptor;
+    const field = descriptor.fields.find((entry) => entry.key === "customerNumber")!;
+    expect(field.fieldProviderKey).toBe(PHI_FORM_FIELD_PROVIDER_KEYS.display);
+    expect(field.visibleWhen).toEqual({ source: "form", valuePath: "customerNumber", operator: "truthy" });
   });
 
   it("holds to the preset tree contract and draws the addresses as tiles that open the change dialog", async () => {
