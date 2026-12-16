@@ -493,6 +493,11 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     secondary: reader.object("secondary", readColumnSecondary),
     // The row's own hint, read from another field of it (TABLES.md, "Columns").
     info: reader.object("info", (infoReader) => ({ fieldKey: requireString(infoReader, "fieldKey") })),
+    // A cell that is a button naming another field of the row as the identity it sends (TABLES.md, "Columns").
+    cellAction: reader.object("cellAction", (cellReader) => ({
+      actionKey: requireString(cellReader, "actionKey"),
+      identityFieldKey: requireString(cellReader, "identityFieldKey"),
+    })),
     visibleWhen: readColumnVisibleCondition(reader),
   };
 }
@@ -954,6 +959,9 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "secondary.emptyText", type: "string", label: "Second Line Empty Text", text: "label" },
         // The row's own hint beside the value, its text from another field of the row (TABLES.md, "Columns").
         { key: "info.fieldKey", type: "string", label: "Row Hint Field" },
+        // The cell as a button that sends a row action's signal for another field's value (TABLES.md, "Columns").
+        { key: "cellAction.actionKey", type: "string", label: "Cell Action Key" },
+        { key: "cellAction.identityFieldKey", type: "string", label: "Cell Action Identity Field" },
         {
           key: "tagVariant",
           type: "choice",

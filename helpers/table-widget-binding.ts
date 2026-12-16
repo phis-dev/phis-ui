@@ -129,6 +129,15 @@ export function validatePhiTableWidgetBinding(
         errors.push(`Table column "${column.key}" second line renderer is incompatible with field "${secondary.fieldKey}".`);
       }
     }
+    // The cell's button sends another field's value as the identity: a declared string or number field.
+    if (column.cellAction) {
+      const identityField = fieldsByKey.get(column.cellAction.identityFieldKey);
+      if (!identityField) {
+        errors.push(`Table column "${column.key}" cell action references undeclared field "${column.cellAction.identityFieldKey}".`);
+      } else if (identityField.type !== "string" && identityField.type !== "number") {
+        errors.push(`Table column "${column.key}" cell action field "${column.cellAction.identityFieldKey}" must be a string or number field.`);
+      }
+    }
     // The row's own hint is a text of the same row, held to the resource as the column's own field is.
     if (column.info) {
       const infoField = fieldsByKey.get(column.info.fieldKey);

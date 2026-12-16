@@ -157,21 +157,45 @@ function formatTableActionTemplate(
   return value && templateValue != null ? formatPhiTableWidgetLabel(value, templateValue) : value;
 }
 
-function renderTableValue(
+/** The identity a cell action sends: a non-empty text or a finite number, nothing else. */
+function readTableCellActionIdentity(value: unknown): PhiTableRowIdentity | null {
+  if (typeof value === "string") return value.trim() ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export function renderTableValue(
   value: unknown,
   column: PhiTableColumnDefinition,
   row: Record<string, unknown> | undefined,
   labels: PhiRenderedValueLabels,
   valueLabels?: Readonly<Record<string, string>>,
+  onCellAction?: (identity: PhiTableRowIdentity) => void,
+  size?: import("../../../../../types/control").PhiControlSize,
 ): ReactNode {
   const lead = renderPhiValueWithLead(renderPhiValueContent(value, applyPhiValueLabels(column, valueLabels), labels), {
     icon: column.iconFieldKey ? row?.[column.iconFieldKey] : undefined,
     image: column.imageFieldKey ? row?.[column.imageFieldKey] : undefined,
   });
+  // The cell as a button for the identity another field of the row holds; no such value, no button.
+  const cellIdentity = column.cellAction && row && onCellAction
+    ? readTableCellActionIdentity(readPhiTableControlValue(row, column.cellAction.identityFieldKey))
+    : null;
+  const button = cellIdentity == null ? lead : (
+    <span style={PHI_TABLE_ACTION_CLICK_GUARD_STYLE} onClick={(event) => event.stopPropagation()}>
+      <PhiButtonControl
+        size={size}
+        type="link"
+        style={PHI_TABLE_ACTION_BUTTON_STYLE}
+        ariaLabel={String(cellIdentity)}
+        label={lead}
+        onClick={() => onCellAction?.(cellIdentity)}
+      />
+    </span>
+  );
   // The row's own hint after the value, its text from another field of the row (TABLES.md, "Columns").
   const content = column.info && row
-    ? renderPhiValueWithInfo(lead, readPhiTableControlValue(row, column.info.fieldKey))
-    : lead;
+    ? renderPhiValueWithInfo(button, readPhiTableControlValue(row, column.info.fieldKey))
+    : button;
   // The second value under it, from another field of the same row (TABLES.md, "Columns").
   const secondary = column.secondary;
   return secondary && row
@@ -883,7 +907,24 @@ export function PhiTableWidgetClient({
           proposedValue,
         }).catch(() => undefined);
       } : undefined,
-      render: (value: unknown, row) => renderTableValue(value, column, row, labels, valueLabels),
+      render: (value: unknown, row) => renderTableValue(
+        value,
+        column,
+        row,
+        labels,
+        valueLabels,
+        column.cellAction
+          ? (identity) => activateAction(
+              { key: column.cellAction!.actionKey, label: column.title, execution: "signal" },
+              row,
+              [],
+              undefined,
+              undefined,
+              identity,
+            )
+          : undefined,
+        resolvedControlSize,
+      ),
     }));
     if (rowActions.length || features.rowReordering?.enabled) {
       result.push({

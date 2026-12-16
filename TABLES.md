@@ -480,6 +480,7 @@ A column may declare presentation metadata such as:
 - `emptyText`, what the cell says where the row holds no value (below)
 - `secondary`, a second value under the column's own, from another field of the row (below)
 - `info`, the row's own hint: an `(i)` after the cell's value, its text from another field of the row (below)
+- `cellAction`, the cell as a small button that opens something about another field of the row (below)
 - `tagColorMap` using only Ant Design's closed Tag status values `default`, `success`, `processing`,
   `warning`, and `error`; its preset colors `magenta`, `red`, `volcano`, `orange`, `gold`, `lime`,
   `green`, `cyan`, `blue`, `geekblue`, and `purple`; or the explicit
@@ -566,6 +567,29 @@ info: { fieldKey: "ladder" } // a declared `string` field of the same resource
 - The reader is strict: `info` that is no object, or without a `fieldKey` text, is refused. The binding
   check holds `fieldKey` to a declared `string` field of the resource ([Checked where it is made](#checked-where-it-is-made)).
   The Inspector offers `info.fieldKey`.
+
+`cellAction` makes the cell a small link-style button, for a value that names something of its own: a
+log line's `userId` opens that user (owner, 2026-12-16). Its form is the whole of it:
+
+```ts
+cellAction: { actionKey: "user", identityFieldKey: "userId" } // both texts; the field is a declared string or number field
+```
+
+- A press (Enter and Space as well, it is a real button) emits what a `signal` row action emits, the
+  `action/activate:json<table-action>` signal over the Table's `actionActivate` route, with `actionKey`,
+  `rowIdentity` the value of the row's `identityFieldKey` -- not the row's own identity -- and
+  `selectedRowIdentities` empty. A listener (a Record Widget, an Overlay) takes it by its `openActionKey`
+  as for a row action; the tree routes `actionActivate` to it. The action need not be one of `actions.row`.
+- The press stops at the button: it neither activates the row nor changes the selection.
+- Where the row's field holds no text (empty or blank) or number -- absent, `null` -- the cell shows its
+  value as before, without a button.
+- The condition under which a viewer gets the button is the placement's, not the column's: a tree built
+  per viewer adds `cellAction` for those who may (`canPhiViewerAccess`), so for the others the cell stays
+  text. No condition vocabulary of its own.
+- The reader is strict: `cellAction` that is no object, or without an `actionKey` and an
+  `identityFieldKey` text, is refused. The binding check holds `identityFieldKey` to a declared `string`
+  or `number` field of the resource ([Checked where it is made](#checked-where-it-is-made)). The Inspector
+  offers `cellAction.actionKey` and `cellAction.identityFieldKey`.
 
 ### Value labels from a Provider
 

@@ -244,6 +244,15 @@ export type PhiTableColumnDefinition = {
    * reachable by keyboard.
    */
   info?: { fieldKey: string };
+  /**
+   * The cell as a small link-style button that opens something about the row's own thing: a log line's
+   * `userId` opens that user. A press (Enter and Space as well, it is a real button) emits the same
+   * `table-action` signal a signal row action does, with `actionKey` and the row identity read from
+   * the row's field `identityFieldKey` -- not the row's own identity -- and no selected rows. It does
+   * not activate the row. Where the row's field holds no text or number the cell shows its value
+   * without a button. Who may press it is the placement's to say: it adds `cellAction` or leaves it.
+   */
+  cellAction?: { actionKey: string; identityFieldKey: string };
 };
 
 export type PhiTableColumnEditorControl =
