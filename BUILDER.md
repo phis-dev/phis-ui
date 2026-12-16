@@ -1042,6 +1042,8 @@ The builder must support a clear change lifecycle.
   Inspector's effects footer, Cancel beside Save -- states `variant: "primary"` on its own button. Every modal's actions Footer does: exactly one button states
   `variant: "primary"` (Save, Apply, Confirm, Create), and `checkPhiPresetTreeContract` reports a dialog
   without it or with two. Only a footer of dismissals alone (`action: "cancel"` or `"close"`, or buttons that emit only `close`) is exempt.
+  That one button is also what Enter presses in the open dialog -- on the Builder canvas as anywhere, where
+  its signals are live; not in the preview, and not when it is a `danger` button (OVERLAYS.md, "Footer").
 
 ### Live preview
 

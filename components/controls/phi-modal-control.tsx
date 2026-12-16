@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import type { PhiControlSize } from "../../types/control";
 import type { PhiRenderableBlockSize } from "../../types/renderable-block";
@@ -15,6 +15,11 @@ export type PhiModalControlProps = PhiOverlayControlCommonProps & PhiOverlayCont
   /** What a `size` Signal told the open Modal; each axis it names stands over the stated `size`. */
   toldSize?: PhiRenderableBlockSize | null;
   rootClassName?: string;
+  /**
+   * A key pressed inside the dialog, bubbled up from what has the focus -- after the field's own handlers
+   * have had it (`usePhiDialogPrimaryKeyDown`). A Modal only: the Drawer has no primary button.
+   */
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
 const PhiModalControlAdapter = dynamic(() =>

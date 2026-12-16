@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { PhiSignal, PhiSignalAddress, PhiSignalRoute, PhiSignalValue } from "../../../../types";
 import type { PhiCmsInstanceId } from "../../../../types/cms-instance-id";
@@ -10,6 +10,7 @@ import {
   findPhiSignalRoutesByCapabilityId,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
+import { usePhiDialogPrimaryRegistrar, type PhiDialogPrimaryState } from "../../../overlays/phi-dialog-primary";
 import { usePhiSignalListener } from "../../../runtime/runtime-signal-bus";
 import { usePhiSignalEmitter, usePhiSignalIdentity } from "../../../runtime/runtime-signal-identity";
 import { registerPhiSignalInstance } from "../../../runtime/runtime-signal-registry";
@@ -438,6 +439,35 @@ export function usePhiCommandButtons({
       badge: resolveButtonBadge(button, buttonState.badge),
     };
   });
+
+  /*
+   * A dialog footer's one primary button answers Enter for the Modal (`usePhiDialogPrimaryKeyDown`). The
+   * registration is read when the key is pressed, so what it sees is the state of that moment -- and what
+   * it presses is `activate`, the press a click makes. Toolbars with inert signals (the Builder's preview)
+   * register nothing; so does one that has no single primary button, which leaves Enter with the Form.
+   */
+  const dialogPrimary = usePhiDialogPrimaryRegistrar();
+  // The one the footer raises, as `checkPhiPresetTreeContract` counts it: stated on the button, never its action's look.
+  const primaries = buttons.filter((button) => button.variant === "primary");
+  const primaryKey = signalsEnabled && primaries.length === 1 ? primaries[0].key : null;
+  const readPrimaryRef = useRef<() => PhiDialogPrimaryState | null>(() => null);
+  useEffect(() => {
+    readPrimaryRef.current = () => {
+      const item = primaryKey == null ? undefined : items.find((candidate) => candidate.key === primaryKey);
+      return item == null || primaryKey == null ? null : {
+        disabled: item.disabled === true || resolvedDisabled,
+        loading: item.loading === true,
+        readOnly: item.readOnly === true || initialReadOnly,
+        visible: item.visible !== false,
+        danger: item.danger === true,
+        activate: () => activate(primaryKey),
+      };
+    };
+  });
+  useEffect(() => {
+    if (dialogPrimary == null || primaryKey == null) return undefined;
+    return dialogPrimary.register(() => readPrimaryRef.current());
+  }, [dialogPrimary, primaryKey]);
 
   return { key: resolvedKey, items, disabled: resolvedDisabled, activate };
 }

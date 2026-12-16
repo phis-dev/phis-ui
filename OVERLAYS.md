@@ -173,6 +173,24 @@ compact group does not wrap. A Toolbar that carries unrelated actions is the cas
 The Save a footer leads with states `variant: "primary"` beside `action: "save"`; a button's own variant
 wins over its action's look ([components/widgets/README.md](./components/widgets/README.md)).
 
+**Enter in a Modal presses its primary footer button.** The footer's Command Toolbar registers the one
+button that states `variant: "primary"` with the Modal (`usePhiDialogPrimaryKeyDown`,
+`components/overlays/phi-dialog-primary.tsx`), and the Modal's own box listens for `keydown` as it bubbles
+up from the focus -- no document listener. The press is that button's `activate`, so the same signals leave
+as from a click. It works from a positive list: Enter presses only from a single-line `input` of type text, email, number,
+password, search, tel or url, or from the dialog's own box and body (`isPhiDialogPrimaryEnterTarget`) --
+every other target (textarea, content-editable, `role="textbox"`, rich-text, code or Markdown editors,
+Select, Cascader, Picker, grid, tree, date or file input, anything unlisted) keeps Enter. Beyond that list
+it also does nothing for: a multi-line field, a content-editable or rich-text editor; a button,
+link, tab, menu item, Select, combobox or Picker (they take Enter themselves); a managed keyboard scope
+(`data-phi-form-keyboard-scope`, grid, tree, an open dropdown); IME composition; any modifier key; a
+disabled, read-only, loading or hidden primary; a primary that is `danger` (Delete and Clear are never one
+Enter away); and an event already `defaultPrevented`. Only the Modal the key was typed in answers it,
+which is the topmost one -- a stacked Modal without a primary does not pass Enter on to the one below. A
+Drawer has none of this, and neither has a footer whose toolbar has no single primary button or whose
+signals are inert (the Builder's preview). A Form in the dialog that submits on Enter has prevented the
+event before it reaches the Modal, so the save runs once (FORMS.md, `submitOnEnter`).
+
 There is no generic Overlay actions list. Actions are normal Phi
 Widgets in the Footer Layout and use their declared signal routes. A Form rendered anywhere in an Overlay
 remains an ordinary inline `PhiFormWidget`; Forms must not open a private Modal or Drawer, inject their

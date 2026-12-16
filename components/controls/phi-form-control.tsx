@@ -73,6 +73,7 @@ import {
   PHI_FORM_ROW_FULL,
   PHI_FORM_SMALL_GAP_STEP,
   resolvePhiFormText,
+  PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR,
   shouldPhiFormSubmitOnKeyDown,
   type PhiFormResponsiveMode,
 } from "../forms/form-descriptor-contract";
@@ -1113,7 +1114,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
           isComposing: event.nativeEvent.isComposing,
           multiline: target.tagName === "TEXTAREA",
           contentEditable: target.isContentEditable,
-          managedKeyboardScope: Boolean(target.closest("[data-phi-form-keyboard-scope], [role='grid'], [role='tree'], .ant-select-dropdown, .ant-picker-dropdown")),
+          managedKeyboardScope: Boolean(target.closest(PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR)),
           activatesItself: target.matches("button, [role='button'], a[href]"),
         })) {
           return;

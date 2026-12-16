@@ -68,6 +68,7 @@ export function PhiModalControlAdapter({
   onDismiss,
   afterOpenChange,
   panelRef,
+  onKeyDown,
 }: PhiModalControlProps) {
   const { token } = usePhiConfig();
   const hydrated = usePhiHydrated();
@@ -258,6 +259,7 @@ export function PhiModalControlAdapter({
           }}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={onKeyDown}
         >
           {node}
           {/*

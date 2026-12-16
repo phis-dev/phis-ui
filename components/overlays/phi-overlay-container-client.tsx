@@ -37,6 +37,7 @@ import { usePhiOverlayZonesLoaderIfAny } from "./phi-overlay-zones-loader";
 import { isPhiDeploymentSkew, reloadOnPhiDeploymentSkew } from "../../helpers/deployment-skew";
 import { PhiDialogHeaderTabsProvider } from "./phi-dialog-header-tabs-context";
 import { PhiDialogBodyProvider } from "./phi-dialog-body-context";
+import { PhiDialogPrimaryProvider, usePhiDialogPrimaryKeyDown } from "./phi-dialog-primary";
 import { usePhiOverlayTitle } from "./phi-overlay-title";
 import type {
   PhiCmsLoadedOverlayZones,
@@ -347,6 +348,8 @@ export function PhiOverlayContainerClient({
     insideWindow: open,
     hasEnteredWindow: hasOpened,
   });
+  // Enter in a Modal presses the footer's primary button; the footer registers it, the Modal's own box listens.
+  const dialogPrimary = usePhiDialogPrimaryKeyDown();
   const renderZone = (zone: ReactNode) => shouldRenderContent && zone != null ? (
     <PhiSignalIdentityProvider value={{ sender: receiver, receiver, scope: signalScope }}>
       {zone}
@@ -412,11 +415,14 @@ export function PhiOverlayContainerClient({
       title={runtimeTitle}
       header={renderZone(zones?.header)}
       body={renderZone(zones?.body == null ? null : <PhiDialogBodyProvider>{zones.body}</PhiDialogBodyProvider>)}
-      footer={renderZone(zones?.footer)}
+      footer={renderZone(zones?.footer == null ? null : (
+        <PhiDialogPrimaryProvider registrar={dialogPrimary.registrar}>{zones.footer}</PhiDialogPrimaryProvider>
+      ))}
       closable={behaviour.closable}
       keyboard={behaviour.keyboard}
       mask={behaviour.mask}
       mountPolicy={config.mountPolicy}
+      onKeyDown={dialogPrimary.onKeyDown}
       centered={behaviour.centered}
       controlSize={runtimeControlSize ?? config.controlSize}
       size={config.size}

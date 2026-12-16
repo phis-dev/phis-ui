@@ -1799,6 +1799,10 @@ PhiFormWidget
   `button` field is that button's own press: a signal button sends its word, a submit button submits with
   its answer), or inside a scope that handles the key itself (grid, tree, open select or picker dropdown,
   or an element marked `data-phi-form-keyboard-scope`).
+- In a dialog (a Modal) the same Enter also presses the footer's primary button (OVERLAYS.md). The two never
+  both act: the Form prevents the event when it submits, and the Modal skips a `defaultPrevented` event, so
+  a dialog with a Form saves once. A Form that does not submit on Enter (`submitOnEnter: false`) leaves the
+  key to the footer's primary button; a dialog that must not save on Enter has a `danger` primary or none.
 - `@phis/ui/forms` exports the definition helpers, descriptor helpers, provider keys and registries,
   `PhiFormControl`, the first-party descriptors (`PHI_LOGIN_FORM_DESCRIPTOR`,
   `PHI_CONTACT_FORM_DESCRIPTOR`, and others), `PHI_SHARED_FORM_IDS`, the Form controller definition and
