@@ -26,7 +26,7 @@
       "clientBytes": 0
     },
     "./cms": {
-      "runtimeBytes": 2269404,
+      "runtimeBytes": 2283496,
       "clientBytes": 907121
     },
     "./cms/error-page": {
@@ -66,7 +66,7 @@
       "clientBytes": 0
     },
     "./cms/root-layout": {
-      "runtimeBytes": 2065528,
+      "runtimeBytes": 2083829,
       "clientBytes": 841334
     },
     "./cms/root-page": {
@@ -74,7 +74,7 @@
       "clientBytes": 895075
     },
     "./cms/root-slot-page": {
-      "runtimeBytes": 1927437,
+      "runtimeBytes": 1941614,
       "clientBytes": 739289
     },
     "./constants": {
@@ -82,8 +82,8 @@
       "clientBytes": 0
     },
     "./controls": {
-      "runtimeBytes": 1952366,
-      "clientBytes": 1875760
+      "runtimeBytes": 1964822,
+      "clientBytes": 1888216
     },
     "./controls/config": {
       "runtimeBytes": 74143,
@@ -102,8 +102,8 @@
       "clientBytes": 0
     },
     "./forms/client": {
-      "runtimeBytes": 1392173,
-      "clientBytes": 1391520
+      "runtimeBytes": 1404629,
+      "clientBytes": 1403976
     },
     "./helpers": {
       "runtimeBytes": 439120,
@@ -118,8 +118,8 @@
       "clientBytes": 338002
     },
     "./media": {
-      "runtimeBytes": 1825489,
-      "clientBytes": 1810036
+      "runtimeBytes": 1837225,
+      "clientBytes": 1821772
     },
     "./module": {
       "runtimeBytes": 187914,
@@ -166,7 +166,7 @@
       "clientBytes": 4144
     },
     "./module/references": {
-      "runtimeBytes": 722953,
+      "runtimeBytes": 733293,
       "clientBytes": 0
     },
     "./module/site-modules": {
@@ -190,7 +190,7 @@
       "clientBytes": 0
     },
     "./next/area-route": {
-      "runtimeBytes": 2313244,
+      "runtimeBytes": 2330742,
       "clientBytes": 910818
     },
     "./next/areas/accounting": {
@@ -262,7 +262,7 @@
       "clientBytes": 84194
     },
     "./next/overlay-zones": {
-      "runtimeBytes": 1907516,
+      "runtimeBytes": 1925878,
       "clientBytes": 732182
     },
     "./next/overlay-zones-client": {
@@ -274,7 +274,7 @@
       "clientBytes": 0
     },
     "./next/root-error-page": {
-      "runtimeBytes": 2058463,
+      "runtimeBytes": 2072757,
       "clientBytes": 848059
     },
     "./next/root-route": {
@@ -282,7 +282,7 @@
       "clientBytes": 534072
     },
     "./next/route-handlers": {
-      "runtimeBytes": 1364128,
+      "runtimeBytes": 1382982,
       "clientBytes": 0
     },
     "./next/runtime-module-client-boundary": {
@@ -414,8 +414,8 @@
       "clientBytes": 0
     },
     "./widgets": {
-      "runtimeBytes": 2626697,
-      "clientBytes": 1905679
+      "runtimeBytes": 2641649,
+      "clientBytes": 1917415
     }
   }
 }
