@@ -12,6 +12,7 @@ import { checkPhiPresetTables } from "../../helpers/preset-table-check";
 import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
 import { validatePhiTableWidgetBinding } from "../../helpers/table-widget-binding";
 import { PHI_TABLE_WIDGET_DEFINITION } from "./core/widgets/table/config";
+import { PHIS_USER_FIELDS } from "@phis/contracts/users";
 import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./user-management/data-providers";
 import {
   PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS,
@@ -112,6 +113,19 @@ describe("the customer data access page", () => {
       const parsed = PHI_TABLE_WIDGET_DEFINITION.parseConfig(table.config as Record<string, unknown>);
       const resource = provider.resources!.find((entry) => entry.resourceKey === parsed.source!.resourceKey)!;
       expect(validatePhiTableWidgetBinding(parsed, resource)).toEqual([]);
+    }
+  });
+
+  it("names every users:v1 field in its tags, the customer number among them", async () => {
+    refuseCore();
+    const tree = await loadTree();
+    const addons = tree.contentWidgets.find((widget) => (widget.config.source as { resourceKey?: string } | undefined)?.resourceKey === "addons")!;
+    const columns = (addons.config as { presentation: { columns: { key: string; valueMap?: Record<string, string>; tagColorMap?: Record<string, string> }[] } }).presentation.columns;
+    for (const key of ["fields", "background", "granted", "awaiting"]) {
+      const column = columns.find((entry) => entry.key === key)!;
+      expect(Object.keys(column.valueMap!).sort()).toEqual([...PHIS_USER_FIELDS].sort());
+      expect(column.valueMap!.customerNumber).toBe("Customer number");
+      if (column.tagColorMap) expect(Object.keys(column.tagColorMap).sort()).toEqual([...PHIS_USER_FIELDS].sort());
     }
   });
 

@@ -71,6 +71,7 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     field_email: "E-mail",
     field_phone: "Telephone",
     field_address: "Addresses",
+    field_customer_number: "Customer number",
     road_staff: "Staff",
     road_self: "Self",
     road_background: "Background",
@@ -151,7 +152,10 @@ export async function getPhiAdminUsersAccessLabels(options: PhiGlobalTranslatorO
       daysInvalid: labels.retention_days_invalid,
       save: labels.retention_save,
     },
-    fields: { name: labels.field_name, email: labels.field_email, phone: labels.field_phone, address: labels.field_address },
+    fields: {
+      name: labels.field_name, email: labels.field_email, phone: labels.field_phone, address: labels.field_address,
+      customerNumber: labels.field_customer_number,
+    },
     roads: { staff: labels.road_staff, self: labels.road_self, background: labels.road_background, checkout: labels.road_checkout, shared: labels.road_shared },
     operations: {
       describe: labels.operation_describe,
