@@ -1,3 +1,5 @@
+import { PHIS_SITE_READY_PATH } from "@phis/contracts/http";
+
 import { PhiNextProxy, type PhiNextProxyHandler, type PhiNextProxyHandlers } from "../net/phi-next-proxy";
 import { clearPhiSiteReadCache } from "./site-read-cache";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
@@ -17,6 +19,9 @@ export type BuildPhiSiteProxyHandlersOptions = {
    */
   loadAreaBridge: PhiSiteAreaBridgeLoader;
 };
+
+/** The segment of the readiness route after `/api/site/`, from the path phis writes into its health checks. */
+const READY_SEGMENT = PHIS_SITE_READY_PATH.slice("/api/site/".length) as typeof PHIS_SITE_READY_PATH extends `/api/site/${infer Segment}` ? Segment : never;
 
 /**
  * The paths under `/api/site` that Core cannot answer, because the answer is in the Site.
@@ -44,7 +49,7 @@ const LOCALLY_ANSWERED = [
   "page-references",
   "link-targets",
   "signet",
-  "ready",
+  READY_SEGMENT,
 ] as const;
 
 type PhiLocallyAnsweredPath = (typeof LOCALLY_ANSWERED)[number];
@@ -93,7 +98,7 @@ async function buildLocallyAnsweredHandlers(
     const { buildPhiLinkTargetsRouteHandler } = await import("./link-targets-route");
     return { POST: buildPhiLinkTargetsRouteHandler({ loadAreaBridge }) };
   }
-  if (answered === "ready") {
+  if (answered === READY_SEGMENT) {
     const { buildPhiSiteReadyRouteHandler } = await import("./ready-route");
     return { GET: buildPhiSiteReadyRouteHandler() };
   }
