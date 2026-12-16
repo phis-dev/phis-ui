@@ -1051,6 +1051,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
     <div ref={rootRef} style={{ width: "100%", minWidth: 0 }}>
       <Form
       className="phi-form-descriptor"
+      data-phi-form-enter={submitOnEnter ? undefined : "off"}
       name={formDomName}
       form={form}
       layout="vertical"

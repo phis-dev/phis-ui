@@ -78,6 +78,9 @@ export const PHI_FORM_SMALL_GAP_STEP: Readonly<Record<PhiSpacingToken, PhiSpacin
 export const PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR =
   "[data-phi-form-keyboard-scope], [role='grid'], [role='tree'], .ant-select-dropdown, .ant-picker-dropdown";
 
+/** Marks a Form that does not submit on Enter; a dialog's primary button leaves the key to it as well. */
+export const PHI_FORM_ENTER_OFF_SELECTOR = "[data-phi-form-enter='off']";
+
 /**
  * Whether Enter in a Form submits it. Not on a button or a link, which Enter activates itself: the key
  * is that control's press, and a Form submitted over it would answer a question nobody asked.

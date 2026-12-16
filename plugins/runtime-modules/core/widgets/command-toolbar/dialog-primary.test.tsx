@@ -139,6 +139,14 @@ describe("Enter in a Modal", () => {
     expect(pressed()).toBe(0);
   });
 
+  it("does nothing inside a form that does not submit on Enter", () => {
+    const { container } = render(
+      <Dialog footer={toolbar()}><form data-phi-form-enter="off"><input /></form></Dialog>,
+    );
+    enter(container.querySelector("input")!);
+    expect(emitted).toHaveLength(0);
+  });
+
   it("does nothing in a textarea, a contenteditable, on a button or a link", () => {
     const { container } = render(
       <Dialog footer={toolbar()}>

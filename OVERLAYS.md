@@ -189,7 +189,8 @@ Enter away); and an event already `defaultPrevented`. Only the Modal the key was
 which is the topmost one -- a stacked Modal without a primary does not pass Enter on to the one below. A
 Drawer has none of this, and neither has a footer whose toolbar has no single primary button or whose
 signals are inert (the Builder's preview). A Form in the dialog that submits on Enter has prevented the
-event before it reaches the Modal, so the save runs once (FORMS.md, `submitOnEnter`).
+event before it reaches the Modal, so the save runs once (FORMS.md, `submitOnEnter`). A Form that states `submitOnEnter: false` carries
+`data-phi-form-enter="off"`, and Enter inside it presses nothing.
 
 There is no generic Overlay actions list. Actions are normal Phi
 Widgets in the Footer Layout and use their declared signal routes. A Form rendered anywhere in an Overlay

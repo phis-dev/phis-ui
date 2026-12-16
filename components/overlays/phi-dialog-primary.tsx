@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 
-import { PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR } from "../forms/form-descriptor-contract";
+import { PHI_FORM_ENTER_OFF_SELECTOR, PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR } from "../forms/form-descriptor-contract";
 
 /*
  * Enter in a Modal presses its footer's primary button.
@@ -172,7 +172,8 @@ export function usePhiDialogPrimaryKeyDown() {
       multiline: target.tagName === "TEXTAREA",
       contentEditable: (target instanceof HTMLElement && target.isContentEditable) ||
         target.closest("[contenteditable]:not([contenteditable=false])") != null,
-      managedKeyboardScope: target.closest(PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR) != null,
+      // A Form that states `submitOnEnter: false` keeps Enter, so the dialog does not press its primary either.
+      managedKeyboardScope: target.closest(`${PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR}, ${PHI_FORM_ENTER_OFF_SELECTOR}`) != null,
       activatesItself: target.closest(PHI_DIALOG_SELF_ACTIVATING_SELECTOR) != null,
       listed: isPhiDialogPrimaryEnterTarget(target, event.currentTarget),
       primary,
