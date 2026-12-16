@@ -35,14 +35,14 @@ describe("a field's Control width by its type", () => {
       .toEqual({ fitOptions: true });
   });
 
-  it("stops phone numbers and passwords at 233, compact Controls at 377, texts and e-mail addresses at 610 and what runs over lines at the reading measure", () => {
-    for (const key of [KEYS.tel, KEYS.password]) {
+  it("stops phone numbers at 233, compact Controls at 377, texts, e-mail addresses and passwords at 610 and what runs over lines at the reading measure", () => {
+    for (const key of [KEYS.tel]) {
       expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(233));
     }
     for (const key of [KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension]) {
       expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(377));
     }
-    for (const key of [KEYS.text, KEYS.email, KEYS.url, KEYS.linkTarget]) {
+    for (const key of [KEYS.text, KEYS.email, KEYS.password, KEYS.url, KEYS.linkTarget]) {
       expect(resolvePhiFormFieldWidth(field(key)), key).toEqual(max(610));
     }
     for (const key of [KEYS.textarea, KEYS.list, KEYS.table, KEYS.tree, KEYS.upload, KEYS.display]) {
@@ -51,6 +51,11 @@ describe("a field's Control width by its type", () => {
     expect(resolvePhiFormFieldWidth(field(KEYS.time))).toEqual({ width: "144px" });
     expect(resolvePhiFormFieldWidth(field(KEYS.date))).toEqual({ width: "144px" });
     expect(resolvePhiFormFieldWidth(field(KEYS.datetime))).toEqual({ width: "233px" });
+  });
+
+  it("gives a password the width of the text or e-mail field above it", () => {
+    expect(resolvePhiFormFieldWidth(field(KEYS.password))).toEqual(resolvePhiFormFieldWidth(field(KEYS.email)));
+    expect(resolvePhiFormFieldWidth(field(KEYS.password))).toEqual(resolvePhiFormFieldWidth(field(KEYS.text)));
   });
 
   it("adds nothing to a Control that already has its own width, has none, or belongs to a Module", () => {
