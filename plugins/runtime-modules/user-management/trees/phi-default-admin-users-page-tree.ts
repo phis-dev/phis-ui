@@ -375,6 +375,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
             columns: [
               { key: "enabled", fieldKey: "enabled", title: widgetLabels.columns.enabled, renderer: "switch", editor: { control: "switch" }, sizing: { mode: "content" }, sticky: "left" },
               { key: "name", fieldKey: "name", title: widgetLabels.columns.name, sortable: true, sizing: { mode: "fill" }, sticky: "left" },
+              { key: "customerNumber", fieldKey: "customerNumber", title: widgetLabels.columns.customerNumber, renderer: "code", sizing: { mode: "content" } },
               { key: "email", fieldKey: "email", title: widgetLabels.columns.email, renderer: "email", sortable: true, sizing: { mode: "content" } },
               {
                 // The account type first, then the Core roles the person holds, their own and their Teams'
@@ -590,8 +591,24 @@ export async function buildPhiDefaultAdminUsersPageTree({
             resourceKey: "users",
           } : null,
           openActionKey: "edit",
+          // "Edit user · SKE-0010225"; a record without a number (a Site without a prefix) leaves the dialog's own title.
+          ...(mode === "edit" ? {
+            titleFromRecord: {
+              template: { kind: "label", key: "editTitleWithNumber", fallback: widgetLabels.editor.editTitleWithNumber },
+              field: "customerNumber",
+            },
+          } : {}),
           signalRoutes: {
             emits: [
+              ...(mode === "edit" ? [{
+                routeKey: "admin-users-edit-record-title",
+                capabilityId: "recordTitle",
+                scope: "page" as const,
+                channel: "title",
+                action: "change" as const,
+                valueType: "string" as const,
+                receiver: createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayEdit),
+              }] : []),
               {
                 routeKey: `admin-users-${mode}-success`,
                 capabilityId: "submitSuccess",

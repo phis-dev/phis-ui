@@ -28,6 +28,11 @@ describe("a row of the Users Table", () => {
       .toEqual(["customer"]);
   });
 
+  it("hands on the customer number Core answered, and null where the Site has no prefix", () => {
+    expect(projectPhiUserManagementUserRow({ id: 9, customerNumber: "PHI-0000009", levels: [] }, words).customerNumber).toBe("PHI-0000009");
+    expect(projectPhiUserManagementUserRow({ id: 9, customerNumber: null, levels: [] }, words).customerNumber).toBeNull();
+  });
+
   it("lists the effective Core roles but Staff", () => {
     const row = projectPhiUserManagementUserRow({
       id: 10, accountType: "staff", effectiveRoleTags: ["accountant", "staff"], levels: [],

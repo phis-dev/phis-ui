@@ -45,7 +45,7 @@ const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
 const themeState = resolvePhiRootThemeState({ siteTheme, fonts: {}, presets: PHI_CORE_THEME_PRESET_PLUGINS });
 
-function mount(initialValues: Record<string, unknown>) {
+function mount(initialValues: Record<string, unknown>, descriptor: PhiFormDescriptor = DESCRIPTOR) {
   const onSubmit = vi.fn();
   const ref = createRef<PhiFormControlHandle>();
   const view = render(
@@ -64,7 +64,7 @@ function mount(initialValues: Record<string, unknown>) {
       <PhiIntlLocaleProvider locale="en" timeZone="Pacific/Honolulu" renderedAt={0}>
         <PhiFormControl
           ref={ref}
-          descriptor={DESCRIPTOR}
+          descriptor={descriptor}
           labels={{}}
           initialValues={initialValues}
           submitOnEnter={false}
@@ -101,6 +101,20 @@ describe("the display field", () => {
     const { view, submit } = mount({ rateId: "r1" });
     await waitFor(() => expect(view.container.textContent).toContain("—"));
     expect(await submit()).toEqual({ rateId: "r1", note: undefined });
+  });
+
+  it("is drawn when its visibleWhen reads a value the record gave, and absent when the record has none", async () => {
+    const shown: PhiFormDescriptor = {
+      ...DESCRIPTOR,
+      fields: [
+        { key: "customerNumber", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display, label: { kind: "literal", value: "Customer number" }, visibleWhen: { source: "form", valuePath: "customerNumber", operator: "truthy" } },
+      ],
+    };
+    const withNumber = mount({ customerNumber: "SKE-0010225" }, shown);
+    await waitFor(() => expect(withNumber.view.container.textContent).toContain("SKE-0010225"));
+    cleanup();
+    const without = mount({ customerNumber: null }, shown);
+    await waitFor(() => expect(without.view.container.textContent).not.toContain("Customer number"));
   });
 
   it("omits only display fields, and only where the values hold them", () => {

@@ -235,6 +235,8 @@ const loadLabels = createPhiFormLabelSetLoader(
     authOnlyHint: labels.editor.authOnlyHint,
     createPasswordHint: labels.editor.createPasswordHint,
     enabled: labels.columns.enabled,
+    customerNumber: labels.columns.customerNumber,
+    editTitleWithNumber: labels.editor.editTitleWithNumber,
     changePassword: labels.editor.changePassword,
     create: labels.editor.createButton,
     creating: labels.editor.creatingButton,

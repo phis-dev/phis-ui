@@ -48,6 +48,8 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             ] },
           },
           { key: "name", title: "Name", type: "string" },
+          // The Site's prefix and the account id (`PHI-0001234`); null where the Site has no prefix. Read-only.
+          { key: "customerNumber", title: "Customer number", type: "string" },
           { key: "email", title: "Email", type: "string" },
           { key: "accountType", title: "Account type", type: "string" },
           { key: "roleTags", title: "Roles", type: "json" },
