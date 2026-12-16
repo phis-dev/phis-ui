@@ -1720,7 +1720,10 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
           } : {}),
         },
       })}
-      onChange={(_, __, sorter) => {
+      onChange={(_, __, sorter, extra) => {
+        // The Table's change also fires for a page turn (and its own filters), with the sorter unchanged. Taking
+        // that as a new sort sent `onSortsChange` after the Pagination's `onChange`, which sets page 1 again.
+        if (extra.action !== "sort") return;
         if (sortingMode === "none" || !onSortsChange) return;
         const activeSorters = (Array.isArray(sorter) ? sorter : [sorter])
           .filter((entry) => entry.order && typeof entry.columnKey === "string")
