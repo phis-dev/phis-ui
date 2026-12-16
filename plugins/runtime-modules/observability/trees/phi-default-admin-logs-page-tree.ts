@@ -426,7 +426,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
                     valueMap: widgetLabels.user.statusOptions,
                     tagColorMap: { active: "success", blocked: "warning", deleted: "default", forbidden: "error" },
                   },
-                  { key: "roles", fieldKey: "roles", label: widgetLabels.user.roles, renderer: "tags" },
+                  { key: "roles", fieldKey: "roles", label: widgetLabels.user.roles, renderer: "tags", valueMap: widgetLabels.user.roles_by_value },
                   { key: "id", fieldKey: "id", label: widgetLabels.user.number },
                 ],
               },

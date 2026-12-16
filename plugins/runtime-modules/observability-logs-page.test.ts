@@ -74,6 +74,18 @@ describe("the Admin logs page and the account dialog on a User cell", () => {
     expect(config.presentation.fields.every((field) => field.label.length > 0)).toBe(true);
   });
 
+  it("names the role tags by the labels of every Core role, and leaves a tag it does not know alone", async () => {
+    const tree = await loadTree(PhiBaseRole.Admin);
+    const record = tree.contentWidgets.find((widget) => (widget.config as { openActionKey?: string }).openActionKey === "user")!;
+    const roles = (record.config as { presentation: { fields: { key: string; valueMap?: Record<string, string> }[] } })
+      .presentation.fields.find((field) => field.key === "roles")!;
+    expect(roles.valueMap).toEqual({
+      admin: "Admin", maintainer: "Maintainer", builder: "Builder", author: "Author",
+      publisher: "Publisher", supporter: "Supporter", accountant: "Accountant", staff: "Staff",
+    });
+    expect(roles.valueMap).not.toHaveProperty("something-new");
+  });
+
   it("leaves a Maintainer the number as text: no button, no dialog, no record", async () => {
     const tree = await loadTree(PhiBaseRole.Maintainer);
     const user = columnsOf(tree).presentation.columns.find((column) => column.key === "userId");

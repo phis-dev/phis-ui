@@ -1,5 +1,7 @@
 import "server-only";
 
+import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
+
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
 import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
@@ -51,6 +53,8 @@ const PHI_OBSERVABILITY_LOGS_WIDGET_LABEL_SET = definePhiLabelSet({
     user_status_active: "Active",
     user_status_blocked: "Blocked",
     user_status_deleted: "Deleted account",
+    // One per Core role, from the contract's own list, so a role added there is named here at once.
+    ...Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [`role_${option.value}`, option.label])),
     user_status_forbidden: "You may not look at this account.",
     empty_title: definePhiMessageLabel("No logs found."),
     empty_text: definePhiMessageLabel("Adjust the filters or extend the time window."),
@@ -114,6 +118,11 @@ export async function getPhiObservabilityLogsWidgetLabels(options: PhiGlobalTran
       status: labels.user_status,
       roles: labels.user_roles,
       number: labels.user_number,
+      // Role tags by their stored value; a tag not in the list stays as Core sent it.
+      roles_by_value: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
+        option.value,
+        (labels as Record<string, string>)[`role_${option.value}`] ?? option.label,
+      ])) as Record<string, string>,
       statusOptions: {
         active: labels.user_status_active,
         blocked: labels.user_status_blocked,
