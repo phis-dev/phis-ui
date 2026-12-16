@@ -198,24 +198,24 @@
       "clientBytes": 480882
     },
     "./next/areas/accounting-client": {
-      "runtimeBytes": 5260022,
-      "clientBytes": 5260022
+      "runtimeBytes": 5288611,
+      "clientBytes": 5288611
     },
     "./next/areas/admin": {
       "runtimeBytes": 4085152,
       "clientBytes": 480882
     },
     "./next/areas/admin-client": {
-      "runtimeBytes": 5524476,
-      "clientBytes": 5524476
+      "runtimeBytes": 5555745,
+      "clientBytes": 5555745
     },
     "./next/areas/app": {
       "runtimeBytes": 4126644,
       "clientBytes": 480882
     },
     "./next/areas/app-client": {
-      "runtimeBytes": 5462100,
-      "clientBytes": 5462100
+      "runtimeBytes": 5490689,
+      "clientBytes": 5490689
     },
     "./next/areas/builder": {
       "runtimeBytes": 7449000,
@@ -230,24 +230,24 @@
       "clientBytes": 480882
     },
     "./next/areas/editor-client": {
-      "runtimeBytes": 5140842,
-      "clientBytes": 5140842
+      "runtimeBytes": 5169431,
+      "clientBytes": 5169431
     },
     "./next/areas/intra": {
       "runtimeBytes": 3448917,
       "clientBytes": 480882
     },
     "./next/areas/intra-client": {
-      "runtimeBytes": 5271990,
-      "clientBytes": 5271990
+      "runtimeBytes": 5300579,
+      "clientBytes": 5300579
     },
     "./next/areas/public": {
       "runtimeBytes": 3811253,
       "clientBytes": 480882
     },
     "./next/areas/public-client": {
-      "runtimeBytes": 5202561,
-      "clientBytes": 5202561
+      "runtimeBytes": 5231150,
+      "clientBytes": 5231150
     },
     "./next/cache-handler": {
       "runtimeBytes": 3543,
@@ -338,32 +338,32 @@
       "clientBytes": 11398
     },
     "./runtime/client-manifests/accounting": {
-      "runtimeBytes": 5245307,
-      "clientBytes": 5244927
+      "runtimeBytes": 5273896,
+      "clientBytes": 5273516
     },
     "./runtime/client-manifests/admin": {
-      "runtimeBytes": 5509816,
-      "clientBytes": 5509466
+      "runtimeBytes": 5541085,
+      "clientBytes": 5540735
     },
     "./runtime/client-manifests/app": {
-      "runtimeBytes": 5447462,
-      "clientBytes": 5447124
+      "runtimeBytes": 5476051,
+      "clientBytes": 5475713
     },
     "./runtime/client-manifests/builder": {
       "runtimeBytes": 6517155,
       "clientBytes": 6516650
     },
     "./runtime/client-manifests/editor": {
-      "runtimeBytes": 5125767,
-      "clientBytes": 5125411
+      "runtimeBytes": 5154356,
+      "clientBytes": 5154000
     },
     "./runtime/client-manifests/intra": {
-      "runtimeBytes": 5257330,
-      "clientBytes": 5256980
+      "runtimeBytes": 5285919,
+      "clientBytes": 5285569
     },
     "./runtime/client-manifests/public": {
-      "runtimeBytes": 5188541,
-      "clientBytes": 5187534
+      "runtimeBytes": 5217130,
+      "clientBytes": 5216123
     },
     "./runtime/controller-client": {
       "runtimeBytes": 144449,
