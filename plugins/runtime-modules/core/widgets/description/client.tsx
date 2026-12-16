@@ -1,7 +1,6 @@
 "use client";
 
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
-import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
 
 import type { PhiClientBlockBaseProps } from "../../../../../types";
 import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
@@ -14,9 +13,10 @@ import {
   type PhiBulletListEntry,
   type PhiBulletListStyle,
 } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
+import { PHI_COLOR } from "../../../../../theme/antd-css-var-contract";
+import { resolvePhiEyebrowTypeStyle } from "../../../../../components/widgets/shared/eyebrow-style";
 import { resolvePhiTextPlaceholders } from "../../../../../helpers/text-placeholders";
 const PHI_LINE_HEIGHT_BASE = 1.5;
-const PHI_FONT_WEIGHT_STRONG = 600;
 
 export type PhiDescriptionWidgetClientLabels = {
   eyebrow?: string;
@@ -45,23 +45,14 @@ export function PhiDescriptionWidgetClient({
   return (
     <PhiFlexControl vertical gap={token.paddingLG} style={{ width: "100%" }}>
       {labels.eyebrow ? (
-        <PhiTagControl
-          color="default"
-          style={{
-            width: "fit-content",
-            borderRadius: 999,
-            paddingInline: token.paddingSM,
-            paddingBlock: token.paddingXXS,
-            fontSize: token.fontSizeSM,
-            fontWeight: PHI_FONT_WEIGHT_STRONG,
-            letterSpacing: "0.04em",
-            color: token.colorTextTertiary,
-            borderColor: token.colorBorderSecondary,
-            background: token.colorFillQuaternary,
-          }}
+        // The shared eyebrow (`resolvePhiEyebrowTypeStyle`), as a Card's and a Markdown text's: no pill. Its
+        // distance to the title is this Flex's `gap`, so it carries no margin of its own.
+        <PhiTypographyControl
+          type="secondary"
+          style={{ ...resolvePhiEyebrowTypeStyle(token), display: "block", color: PHI_COLOR.textTertiary }}
         >
           {labels.eyebrow}
-        </PhiTagControl>
+        </PhiTypographyControl>
       ) : null}
       {labels.title || labels.description ? (
         <div>

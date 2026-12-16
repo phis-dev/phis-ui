@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 
-import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
+import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
+import { PHI_COLOR } from "../../../../../theme/antd-css-var-contract";
+import { resolvePhiEyebrowTypeStyle } from "../../../../../components/widgets/shared/eyebrow-style";
 
 import type { PhiCmsDescriptionWidgetConfig } from "./config";
 import { PhiTextControl } from "../../../../../components/controls/phi-text-control";
@@ -53,6 +55,7 @@ export function PhiDescriptionWidgetEditor({
   config,
   onChange,
 }: PhiDescriptionWidgetEditorProps) {
+  const { token } = usePhiConfig();
   const resolvedConfig = useMemo(() => resolveEditorConfig(config), [config]);
   const [draftState, setDraftState] = useState(() => ({ source: config, value: resolvedConfig }));
   const draft = draftState.source === config ? draftState.value : resolvedConfig;
@@ -96,21 +99,7 @@ export function PhiDescriptionWidgetEditor({
     >
       <PhiFlexControl vertical gap={10} style={{ width: "100%", minWidth: 0 }}>
         {sections.eyebrowTag ? (
-          <PhiTagControl
-            color="default"
-            style={{
-              width: "fit-content",
-              borderRadius: 999,
-              paddingInline: "var(--phi-padding-sm)",
-              paddingBlock: "var(--phi-padding-xxs)",
-              fontSize: "var(--phi-font-size-sm)",
-              fontWeight: 600,
-              letterSpacing: "0.04em",
-              color: "var(--phi-color-text-tertiary)",
-              borderColor: "var(--phi-color-border-secondary)",
-              background: "var(--phi-color-fill-quaternary)",
-            }}
-          >
+          <div style={{ ...resolvePhiEyebrowTypeStyle(token), color: PHI_COLOR.textTertiary }}>
             <PhiTextControl
               presentation="textarea"
               value={draft.eyebrow}
@@ -120,9 +109,17 @@ export function PhiDescriptionWidgetEditor({
               autoSize={{ minRows: 1, maxRows: 2 }}
               onChange={(value) => updateField("eyebrow", value ?? "")}
               onBlur={() => commitField("eyebrow")}
-              style={{ ...EDITOR_TEXTAREA_STYLE, borderBottom: "none", paddingBlock: 0 }}
+              style={{
+                ...EDITOR_TEXTAREA_STYLE,
+                borderBottom: "none",
+                paddingBlock: 0,
+                font: "inherit",
+                letterSpacing: "inherit",
+                textTransform: "inherit",
+                color: "inherit",
+              }}
             />
-          </PhiTagControl>
+          </div>
         ) : (
           <PhiTextControl
             presentation="textarea"
