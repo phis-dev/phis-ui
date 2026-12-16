@@ -450,7 +450,6 @@ const NOT_DESCRIBED: Readonly<Record<string, string>> = {
   [PHI_FORM_FIELD_PROVIDER_KEYS.color]: "the swatch is the colour picker's own trigger",
   [PHI_FORM_FIELD_PROVIDER_KEYS.address]: "each part says what is wrong with it under itself",
   [PHI_FORM_FIELD_PROVIDER_KEYS.display]: "it shows a value and takes no input",
-  [PHI_FORM_FIELD_PROVIDER_KEYS.button]: "it holds no value a message could be about; its description is the (i) beside its label",
 };
 
 describe("every field is named and described by its Form field", () => {
