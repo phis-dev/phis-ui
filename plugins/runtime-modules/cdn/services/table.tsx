@@ -4,6 +4,7 @@ import {
   PHIS_CDN_ADMIN_PAGE_SIZE_DEFAULT,
   PHIS_CDN_ADMIN_PAGE_SIZE_MAX,
   PhisCdnCheckObjectFlags,
+  PhisCdnFileFlag,
   PhisCdnCheckReportFlags,
   type PhisCdnAdminFileV1,
   type PhisCdnAdminListV1,
@@ -80,6 +81,8 @@ export function toPhiCdnFileRow(file: PhisCdnAdminFileV1, locale: string): Recor
     sizeBytes: file.sizeBytes,
     sizeLabel: formatPhiCdnBytes(file.sizeBytes, locale),
     storage: file.storage,
+    // `flags` is absent from a server before 0.14, which has no private files.
+    access: ((file.flags ?? 0) & PhisCdnFileFlag.Private) !== 0 ? "private" : "public",
     platform: readPhiCdnPlatformTags(file.os, file.arch),
     sha256: file.sha256,
     contentType: file.contentType,
@@ -137,9 +140,11 @@ function buildListParams(query: PhiTableProviderQueryRequest["query"]) {
   if (pageSize > PHIS_CDN_ADMIN_PAGE_SIZE_MAX) params.set("pageSize", String(PHIS_CDN_ADMIN_PAGE_SIZE_MAX));
   const search = query.search?.trim() ?? "";
   const state = readPhiTableStringFilter(query, "state");
+  const access = readPhiTableStringFilter(query, "access");
   const name = readPhiTableStringFilter(query, "name");
   if (search) params.set("q", search);
   if (state) params.set("state", state);
+  if (access) params.set("access", access);
   if (name) params.set("name", name);
   const [sort] = query.sorts ?? [];
   if (sort && (sort.key === "publishedAt" || sort.key === "name")) {

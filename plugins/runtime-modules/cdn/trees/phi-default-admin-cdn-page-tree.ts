@@ -74,6 +74,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
   const tableAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetTable);
   const platformNames: Record<string, string> = { ...uploadLabels.osNames, ...uploadLabels.archNames };
   const stateColors = { offered: "success", withdrawn: "warning", deleted: "error" } as const;
+  const accessColors = { public: "default", private: "purple" } as const;
   const storageColors = { cdn: "default", link: "processing" } as const;
   const originNames = { cli: labels.origins.cli, upload: labels.origins.upload, addon: labels.origins.addon };
   const source = {
@@ -235,6 +236,16 @@ export async function buildPhiDefaultAdminCdnPageTree({
                 sizing: { mode: "content" },
               },
               {
+                key: "access",
+                fieldKey: "access",
+                title: labels.columns.access,
+                description: labels.columns.accessHint,
+                renderer: "badge",
+                valueMap: labels.access,
+                tagColorMap: accessColors,
+                sizing: { mode: "content" },
+              },
+              {
                 key: "platform",
                 fieldKey: "platform",
                 title: labels.columns.platform,
@@ -299,6 +310,16 @@ export async function buildPhiDefaultAdminCdnPageTree({
                 { value: "withdrawn", label: labels.states.withdrawn },
                 { value: "deleted", label: labels.states.deleted },
                 { value: "all", label: labels.filterStateAll },
+              ],
+            }, {
+              key: "access",
+              type: "select",
+              label: labels.filterAccess,
+              defaultValue: "all",
+              options: [
+                { value: "all", label: labels.filterAccessAll },
+                { value: "public", label: labels.access.public },
+                { value: "private", label: labels.access.private },
               ],
             }],
             pagination: { enabled: true, pageSize: 50, pageSizes: [50, 100, 200] },
@@ -404,6 +425,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
               { key: "sizeBytes", fieldKey: "sizeBytes", label: labels.detail.sizeBytes },
               { key: "contentType", fieldKey: "contentType", label: labels.detail.contentType, renderer: "code" },
               { key: "storage", fieldKey: "storage", label: labels.columns.storage, renderer: "badge", valueMap: labels.storage, tagColorMap: storageColors },
+              { key: "access", fieldKey: "access", label: labels.columns.access, renderer: "badge", valueMap: labels.access, tagColorMap: accessColors },
               { key: "platform", fieldKey: "platform", label: labels.columns.platform, renderer: "tags", valueMap: platformNames },
               { key: "state", fieldKey: "state", label: labels.columns.state, renderer: "badge", valueMap: labels.states, tagColorMap: stateColors },
               { key: "publishedAt", fieldKey: "publishedAt", label: labels.columns.published, renderer: "datetime" },

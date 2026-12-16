@@ -63,6 +63,20 @@ describe("the Admin CDN page", () => {
     expect(table.source.params).toHaveProperty(PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText);
   });
 
+  it("shows the access as a badge column and a filter that Core's access parameter takes", async () => {
+    const tree = await buildPhiDefaultAdminCdnPageTree({ page: PAGE, runtime: { locale: { current: "en" } } as never });
+    const table = tree.contentWidgets.find((widget) => (widget.config as { features?: unknown } | null)?.features !== undefined)?.config as {
+      presentation: { columns: Array<{ key: string; renderer?: string; description?: unknown; sizing?: unknown; tagColorMap?: Record<string, unknown> }> };
+      features: { filters: Array<{ key: string; defaultValue: string; options: Array<{ value: string }> }> };
+    };
+    const column = table.presentation.columns.find((entry) => entry.key === "access");
+    expect(column).toMatchObject({ renderer: "badge", sizing: { mode: "content" }, tagColorMap: { private: "purple" } });
+    expect(column?.description).toBeDefined();
+    const filter = table.features.filters.find((entry) => entry.key === "access");
+    expect(filter?.defaultValue).toBe("all");
+    expect(filter?.options.map((option) => option.value)).toEqual(["all", "public", "private"]);
+  });
+
   it("describes the bulk delete as a destructive selection action that asks first", () => {
     const provider = PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.key === PHI_CDN_RUNTIME_DATA_PROVIDER_KEYS.table);
     const resources = (provider && "resources" in provider ? provider.resources : undefined) ?? [];

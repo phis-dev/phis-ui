@@ -45,6 +45,8 @@ export const PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "sizeLabel", title: "Size", type: "string" },
           { key: "storage", title: "Storage", type: "string" },
           // `PhisCdnFileOs` and `PhisCdnFileArch` bits as one tag each: `macos`, `arm64`.
+          // `public` or `private`, from the file's `PhisCdnFileFlag.Private`.
+          { key: "access", title: "Access", type: "string" },
           { key: "platform", title: "Platform", type: "json" },
           { key: "sha256", title: "SHA-256", type: "string" },
           { key: "contentType", title: "Content type", type: "string" },
@@ -61,7 +63,7 @@ export const PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         ],
         query: {
           search: true,
-          filterFields: ["state", "name"],
+          filterFields: ["state", "access", "name"],
           sorting: "single",
           pagination: "offset",
           total: true,

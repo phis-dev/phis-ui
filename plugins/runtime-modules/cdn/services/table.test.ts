@@ -78,7 +78,7 @@ describe("the CDN files table", () => {
     const provider = await readRegistration();
     const result = await provider.query({
       resourceKey: "files",
-      query: { page: 2, pageSize: 500, search: " voice ", filters: { state: "all" }, sorts: [{ key: "name", direction: "ascending" }] },
+      query: { page: 2, pageSize: 500, search: " voice ", filters: { state: "all", access: "private" }, sorts: [{ key: "name", direction: "ascending" }] },
       params,
       locale: "en",
       timeZone: "UTC",
@@ -91,6 +91,7 @@ describe("the CDN files table", () => {
       pageSize: "200",
       q: "voice",
       state: "all",
+      access: "private",
       sort: "name",
       dir: "asc",
     });
@@ -101,10 +102,18 @@ describe("the CDN files table", () => {
       storage: "cdn",
       platform: ["macos", "arm64"],
       state: "offered",
+      access: "public",
       origin: "upload",
       withdrawDisabled: false,
       deleteDisabled: false,
     });
+  });
+
+  it("reads a private file's flag as its access", async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, list({ files: [file({ flags: 1 }), file({ key: "a/1/b", flags: 0 })] })));
+    const provider = await readRegistration();
+    const result = await provider.query({ resourceKey: "files", query: {}, params, locale: "en", timeZone: "UTC", signal });
+    expect(result.rows.map((row) => row.access)).toEqual(["private", "public"]);
   });
 
   it("says how a CDN is attached where the Site has none, as a refused read", async () => {
