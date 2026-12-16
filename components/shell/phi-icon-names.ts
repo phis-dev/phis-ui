@@ -61,6 +61,8 @@ export const PHI_ANTD_ICON_NAMES: Readonly<Record<string, PhiAntdIconKey>> = {
   api: "ApiOutlined",
   "api-outlined": "ApiOutlined",
   appstore: "AppstoreOutlined",
+  "appstore-add": "AppstoreAddOutlined",
+  "appstore-add-outlined": "AppstoreAddOutlined",
   "appstore-outlined": "AppstoreOutlined",
   branches: "BranchesOutlined",
   "branches-outlined": "BranchesOutlined",

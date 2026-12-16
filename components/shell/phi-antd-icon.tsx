@@ -35,6 +35,7 @@ const PHI_ANTD_ICON_LOADERS = {
   ApartmentOutlined: () => import("@ant-design/icons-svg/es/asn/ApartmentOutlined"),
   ApiOutlined: () => import("@ant-design/icons-svg/es/asn/ApiOutlined"),
   AppleOutlined: () => import("@ant-design/icons-svg/es/asn/AppleOutlined"),
+  AppstoreAddOutlined: () => import("@ant-design/icons-svg/es/asn/AppstoreAddOutlined"),
   AppstoreOutlined: () => import("@ant-design/icons-svg/es/asn/AppstoreOutlined"),
   ArrowDownOutlined: () => import("@ant-design/icons-svg/es/asn/ArrowDownOutlined"),
   ArrowUpOutlined: () => import("@ant-design/icons-svg/es/asn/ArrowUpOutlined"),
