@@ -114,7 +114,6 @@ const PHI_ANTD_ICON_LOADERS = {
   CloudOutlined: () => import("@ant-design/icons-svg/es/asn/CloudOutlined"),
   CloudServerOutlined: () => import("@ant-design/icons-svg/es/asn/CloudServerOutlined"),
   DesktopOutlined: () => import("@ant-design/icons-svg/es/asn/DesktopOutlined"),
-  ProductOutlined: () => import("@ant-design/icons-svg/es/asn/ProductOutlined"),
   VideoCameraOutlined: () => import("@ant-design/icons-svg/es/asn/VideoCameraOutlined"),
   PlusCircleOutlined: () => import("@ant-design/icons-svg/es/asn/PlusCircleOutlined"),
   OrderedListOutlined: () => import("@ant-design/icons-svg/es/asn/OrderedListOutlined"),
