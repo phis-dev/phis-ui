@@ -8,7 +8,7 @@ import { createPhiModuleScopedKey } from "../../constants/runtime-module-ownersh
 import { PhiMediaKind } from "../../constants/media";
 import { PHIS_PAYMENT_CURRENCY_EXPONENTS } from "@phis/contracts/payments";
 import type { PHI_FORM_BUTTON_FIELD_PROVIDER_KEY } from "@phis/contracts/forms";
-import { PHI_BUTTON_VARIANT_FIELD_OPTIONS } from "../widgets/config/button-variant";
+import { PHI_BUTTON_VARIANT_FIELD_OPTIONS } from "../widgets/config/button-variant-options";
 import { PHI_FORM_UPLOAD_FIELD_PROVIDER_KEY } from "./upload-field-keys";
 import { PHI_FORM_TABLE_FIELD_PROVIDER_KEY } from "./table-field-keys";
 import { PHI_FORM_LIST_FIELD_PROVIDER_KEY } from "./list-field-keys";

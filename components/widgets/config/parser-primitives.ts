@@ -1,3 +1,4 @@
+import { readBoolean, readCssSize, readInteger, readNumber, readNumberList, readString } from "./primitive-readers";
 import { isPhiRecord } from "../../../helpers/is-record";
 import type { PhiNavItem } from "../../shell/shell-types";
 import type {
@@ -10,35 +11,9 @@ import { PHI_BACKGROUND_FILTERS, readPhiShadow } from "../../../types/layout-sty
 import { PHI_CMS_BORDER_SOURCES } from "../../../types/cms-border-source";
 import { PHI_SURFACE_TONES } from "../../../types/surface";
 
+export { readBoolean, readCssSize, readInteger, readNumber, readNumberList, readString };
+
 export type PhiCmsWidgetConfigBase = Record<string, unknown> & PhiRenderableBlockBase;
-
-export function readString(value: unknown) {
-  return typeof value === "string" && value.trim() ? value : undefined;
-}
-
-export function readNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
-export function readInteger(value: unknown) {
-  return typeof value === "number" && Number.isInteger(value) ? value : undefined;
-}
-
-export function readBoolean(value: unknown) {
-  return typeof value === "boolean" ? value : undefined;
-}
-
-export function readNumberList(value: unknown) {
-  if (!Array.isArray(value)) {
-    return undefined;
-  }
-  const numbers = value.filter((entry): entry is number => typeof entry === "number" && Number.isFinite(entry));
-  return numbers.length > 0 ? numbers : undefined;
-}
-
-export function readCssSize(value: unknown) {
-  return readNumber(value) ?? readString(value);
-}
 
 /*
  * The fields every block carries, checked strictly before they are normalized
