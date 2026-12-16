@@ -28,14 +28,11 @@ function disabledFor(formId: string, roles: string[]) {
 }
 
 describe("the Admin user dialog's customer number", () => {
-  it("is shown on the edit form only, read only, and hidden where the record has none", () => {
+  it("is held by the edit form for the dialog's title and drawn by neither form", () => {
     const fieldOf = (formId: string) => parsePhiFormDescriptor(PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === formId)!.descriptor)
-      .fields.find((entry) => entry.key === "customerNumber");
+      .fields.find((field) => field.key === "customerNumber");
     expect(fieldOf(PHI_USER_MANAGEMENT_FORM_IDS.create)).toBeUndefined();
-    const field = fieldOf(PHI_USER_MANAGEMENT_FORM_IDS.edit)!;
-    expect(field.fieldProviderKey).toMatch(/\/display$/u);
-    expect(evaluatePhiRuntimeConditionExpression(field.visibleWhen!, { form: { customerNumber: "PHI-0000041" } })).toBe("matched");
-    expect(evaluatePhiRuntimeConditionExpression(field.visibleWhen!, { form: { customerNumber: null } })).not.toBe("matched");
+    expect(fieldOf(PHI_USER_MANAGEMENT_FORM_IDS.edit)?.fieldProviderKey).toMatch(/\/hidden$/u);
   });
 });
 
@@ -55,6 +52,18 @@ describe("the Admin users forms' role options", () => {
       const disabled = disabledFor(formId, ["editor", "builder"]);
       expect(disabled.admin).toBe(true);
       expect(disabled.builder).toBe(false);
+    });
+  }
+
+  for (const formId of [PHI_USER_MANAGEMENT_FORM_IDS.create, PHI_USER_MANAGEMENT_FORM_IDS.edit]) {
+    it(`${formId}: Staff is disabled, with its reason, while any other role is checked, and free otherwise`, () => {
+      expect(disabledFor(formId, []).staff).toBe(false);
+      expect(disabledFor(formId, ["staff"]).staff).toBe(false);
+      expect(disabledFor(formId, ["staff", "author"]).staff).toBe(true);
+      expect(disabledFor(formId, ["accountant"]).staff).toBe(true);
+      expect(disabledFor(formId, ["accountant"]).author).toBe(false);
+      const staff = rolesField(formId).options!.find((option) => option.value === "staff")!;
+      expect(JSON.stringify(staff.disabledWhen)).toContain("Every other role includes Staff.");
     });
   }
 });

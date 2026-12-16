@@ -56,6 +56,14 @@ const rolesContain = (value: string) => ({
  * An Admin holds every role already, and Core refuses the combination (400 admin_exclusive): every other
  * role is out of reach while Admin is checked, and Admin while any other one is.
  */
+const staffGivenReason = "Every other role includes Staff.";
+const rolesContainWithReason = (value: string, reason: string) => ({ ...rolesContain(value), reason }) as const satisfies PhiRuntimeValueCondition;
+
+/*
+ * Staff is given by every other Core role (Core stores the bit only where it stands alone), so it is out of
+ * reach while any other role is checked. A Staff that was checked when another is added is dropped by Core
+ * when it saves, and the dialog shows the stored state the next time it opens.
+ */
 const roleOptions = PHI_BASE_ROLE_OPTIONS.map((option) => ({
   value: option.value,
   label: label(`role_${option.value}`, option.label),
@@ -64,7 +72,13 @@ const roleOptions = PHI_BASE_ROLE_OPTIONS.map((option) => ({
         match: "any",
         conditions: PHI_BASE_ROLE_OPTIONS.filter((other) => other.value !== "admin").map((other) => rolesContain(other.value)),
       } as const
-    : rolesContain("admin"),
+    : option.value === "staff"
+      ? {
+          match: "any",
+          conditions: PHI_BASE_ROLE_OPTIONS.filter((other) => other.value !== "staff")
+            .map((other) => rolesContainWithReason(other.value, staffGivenReason)),
+        } as const
+      : rolesContain("admin"),
 }));
 
 const identityFields = [
@@ -125,15 +139,11 @@ function descriptor(
       ...(edit ? [
         { key: "userId", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
         /*
-         * The account's customer number on this Site (Core's `user.customerNumber` of `?userId=`): shown, never
-         * sent, and absent on a Site without a customer number prefix.
+         * The customer number (Core's `user.customerNumber` of `?userId=`) names the dialog (`titleFromRecord`
+         * takes its text from a field of the Form), so it is held here and not drawn a second time. Core's save
+         * ignores it.
          */
-        {
-          key: "customerNumber",
-          fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display,
-          label: label("customerNumber", "Customer number"),
-          visibleWhen: { source: "form", valuePath: "customerNumber", operator: "truthy" } as const satisfies PhiRuntimeValueCondition,
-        },
+        { key: "customerNumber", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
       ] : []),
       ...identityFields.map((field) => mode === "create" && field.key === "email"
         ? { ...field, description: label("createPasswordHint", "New users receive a password-reset link.") }
@@ -235,7 +245,6 @@ const loadLabels = createPhiFormLabelSetLoader(
     authOnlyHint: labels.editor.authOnlyHint,
     createPasswordHint: labels.editor.createPasswordHint,
     enabled: labels.columns.enabled,
-    customerNumber: labels.columns.customerNumber,
     editTitleWithNumber: labels.editor.editTitleWithNumber,
     changePassword: labels.editor.changePassword,
     create: labels.editor.createButton,

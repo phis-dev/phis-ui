@@ -186,6 +186,16 @@ export async function buildPhiDefaultAdminUsersPageTree({
           ] : []),
         ],
         listens: [
+          // The title the edit Form's record gives (`titleFromRecord`).
+          ...(formMode === "edit" ? [{
+            routeKey: `${key}-title`,
+            capabilityId: "title",
+            scope: "page" as const,
+            channel: "title",
+            action: "change" as const,
+            valueType: "string" as const,
+            receiver: createPhiSignalAddress("cms", id),
+          }] : []),
           {
             routeKey: `${key}-open`,
             capabilityId: "open",

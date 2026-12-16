@@ -9,6 +9,8 @@ import { PhiCmsPageType, PhiCmsStatus } from "../../../constants/phi-cms";
 import { PHI_VIEWER_ACCESS_ANYONE } from "../../../types/access";
 import type { PhiCmsPageNode } from "../../../types/cms";
 import { checkPhiPresetTables } from "../../../helpers/preset-table-check";
+import { checkPhiPresetTreeContract } from "../../../helpers/preset-tree-contract-check";
+import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS } from "./forms";
 import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./data-providers";
 import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES } from "./presets";
@@ -47,6 +49,8 @@ describe("the Users Table's customer number column", () => {
   it("names the edit dialog by the customer number its record gives, in the form's own label", async () => {
     const route = PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES.find((entry) => entry.presetKey === "admin-users-page")!;
     const tree = await route.loadTree({ page: PAGE, runtime: { locale: { current: "en" }, site: { key: "site" } } } as never);
+    // The Form's title goes to an Overlay that listens for it (the preset contract refuses a title nobody takes).
+    expect(checkPhiPresetTreeContract(tree, { page: PAGE, forms: PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS })).toEqual([]);
     const edit = tree.contentWidgets.find((widget) => widget.config.formId === PHI_USER_MANAGEMENT_FORM_IDS.edit)!;
     expect(edit.config.titleFromRecord).toEqual({
       template: { kind: "label", key: "editTitleWithNumber", fallback: "Edit user · %1" },
