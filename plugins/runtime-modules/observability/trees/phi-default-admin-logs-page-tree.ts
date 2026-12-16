@@ -206,7 +206,6 @@ export async function buildPhiDefaultAdminLogsPageTree({
                 sizing: { mode: "content" },
                 ...(showUser ? { cellAction: { actionKey: PHI_ADMIN_LOGS_USER_ACTION_KEY, identityFieldKey: "userId" } } : {}),
               },
-              { key: "requestId", fieldKey: "requestId", title: widgetLabels.columns.requestId, sizing: { mode: "content" } },
               { key: "message", fieldKey: "message", title: widgetLabels.columns.message, sizing: { mode: "fill", minWidth: 320 } },
             ],
             emptyState: {
@@ -258,6 +257,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
                   { value: "error", label: widgetLabels.levelOptions.error },
                 ],
               },
+              { key: "requestId", type: "text", label: widgetLabels.requestIdLabel },
               {
                 key: "since",
                 type: "select",
@@ -364,6 +364,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
               { key: "event", fieldKey: "event", label: widgetLabels.columns.event, renderer: "code" },
               { key: "area", fieldKey: "area", label: widgetLabels.columns.area },
               { key: "userId", fieldKey: "userId", label: widgetLabels.columns.user },
+              { key: "requestId", fieldKey: "requestId", label: widgetLabels.columns.requestId },
               { key: "method", fieldKey: "method", label: widgetLabels.detail.method },
               { key: "path", fieldKey: "path", label: widgetLabels.detail.path },
               { key: "status", fieldKey: "status", label: widgetLabels.detail.status },

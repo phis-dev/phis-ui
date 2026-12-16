@@ -38,7 +38,7 @@ export const PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       ],
       query: {
         search: true,
-        filterFields: ["service", "level", "event", "area", "since"],
+        filterFields: ["service", "level", "event", "area", "requestId", "since"],
         sorting: "none",
         pagination: "offset",
         total: true,

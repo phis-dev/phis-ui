@@ -46,12 +46,14 @@ async function loadRows({
   const levels = readStringArrayFilter(query, "level");
   const event = readPhiTableStringFilter(query, "event");
   const area = readPhiTableStringFilter(query, "area");
+  const requestId = readPhiTableStringFilter(query, "requestId");
   const since = readPhiTableStringFilter(query, "since");
   const search = query.search?.trim() ?? "";
   if (service) params.set("service", service);
   if (levels.length > 0) params.set("level", levels.join(","));
   if (event.length >= 3) params.set("event", event);
   if (area) params.set("area", area);
+  if (requestId) params.set("requestId", requestId);
   if (since) params.set("since", since);
   if (search.length >= 3) params.set("q", search);
 

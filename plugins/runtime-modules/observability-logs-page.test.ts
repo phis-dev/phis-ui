@@ -90,4 +90,16 @@ describe("the Admin logs page and the account dialog on a User cell", () => {
       expect(checkPhiPresetTables(tree, { dataProviders: PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
     }
   });
+
+  it("has no Request ID column but a Request ID filter, and shows both numbers in the log detail", async () => {
+    const tree = await loadTree(PhiBaseRole.Admin);
+    const table = columnsOf(tree);
+    expect(table.presentation.columns.map((column) => column.key)).not.toContain("requestId");
+    expect(table.features.filters.find((filter) => filter.key === "requestId")?.type).toBe("text");
+    const detail = tree.contentWidgets.find((widget) => (widget.config as { openActionKey?: string }).openActionKey === "view"
+      && widget.widgetType === PhiCmsWidgetType.Record)!;
+    const keys = (detail.config as { presentation: { fields: { key: string }[] } }).presentation.fields.map((field) => field.key);
+    expect(keys).toContain("requestId");
+    expect(keys).toContain("userId");
+  });
 });
