@@ -51,9 +51,9 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     column_granted: "Granted",
     column_awaiting: "Awaiting",
     column_granted_at: "Granted on",
-    column_shares: "Shared with it",
+    column_shares: "Shared addresses",
     column_shares_description: definePhiMessageLabel(
-      "Addresses people chose for this Add-on's records. Its staff of the declared level read them while the Add-on uses them.",
+      "Addresses people chose to share with this Add-on for its records. Its staff of the declared level read them while the Add-on uses them.",
     ),
     retention_days: "Kept for",
     days_unit: "days",
