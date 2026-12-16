@@ -141,7 +141,15 @@ export function PhiCmsNodeVisibilityGate({
    * the visitor wait for it to be built again in the browser -- for a sign-in, that is the whole of the
    * wait. `display: contents` keeps the wrapper out of the Layout, so a slot behaves as if the node sat
    * in it directly.
+   *
+   * The attribute says the same for a Flex slot, read off every render: while the node is away the slot
+   * holding it is taken out of the row or column with its gap (`styles/layout.css`), and the condition
+   * that brings the node back brings the slot back with it.
    */
-  return <div style={{ display: visible ? "contents" : "none" }}>{children}</div>;
+  return (
+    <div style={{ display: visible ? "contents" : "none" }} data-phi-visibility-gate={visible ? "shown" : "hidden"}>
+      {children}
+    </div>
+  );
 }
 

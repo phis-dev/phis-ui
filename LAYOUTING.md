@@ -504,16 +504,30 @@ composition, not alternate Layout kinds.
   placement API.
 - Empty, occupied, preview, and edit rendering use the same slot topology.
 - A Flex Layout (a row, or `flex-vertical`) keeps every slot whose child is not `null`, `undefined` or
-  `false`, and its `gap` is the CSS `gap` between those slots. The frame of a child (`phi-slot-child`, a
-  `display: flex` box) is part of that child, so a Widget that draws nothing -- a bound Widget whose record
-  lacks the field -- still leaves its frame in the slot, and the gap is applied around it. The only node
-  that takes its frame with it is one with a `visibleWhen` that does not hold: the gate sits outside the
-  frame (`wrapPhiRenderedSlotChild`, `components/cms/phi-cms-layout-renderer.tsx`). A record-bound Widget
-  that should leave no gap states it on the record, `visibleWhen: { source: "record", valuePath: "<field>",
-  operator: "truthy" }`, which the server settles before the node is drawn
-  ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about)). The same holds for a
-  Layout whose Widgets all draw nothing: it is still drawn, with its own frame, padding and Surface, so its
-  parent's gap stands around it. A parent Grid shares its gap out per slot and was not checked for this.
+  `false`, and its `gap` is the CSS `gap` between those slots. What leaves no slot, and so no gap:
+  - a node whose `visibleWhen` the server settles as not holding (`record`, `page`, `feature`): it is
+    left out of the slots before the Layout is drawn (`buildRenderedChildEntries`,
+    `components/cms/phi-cms-layout-renderer.tsx`). A record-bound Widget that should leave no gap states
+    it on the record, `visibleWhen: { source: "record", valuePath: "<field>", operator: "truthy" }`
+    ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about)); a Module can
+    publish a `feature` fact for the same purpose;
+  - a Widget whose `render` itself answers `null` (not a component that answers `null` when drawn);
+  - a slot the Layout's slot state says is `hidden` (`initialSlotStates`, or a Signal).
+- On the live page a Flex slot whose child draws nothing **at the moment** is out of the row or column
+  too, gap included -- in CSS, so it is back the moment that changes (`styles/layout.css`; the slot
+  carries `data-phi-flex-slot` on the live page alone). Two cases:
+  - its frame (`phi-slot-child`) is empty: a Widget whose server half answers `null` -- an async
+    component cannot take back the frame drawn around it -- or a client half that draws nothing yet.
+    Content that arrives later, after a Signal for instance, brings the slot back;
+  - a `visibleWhen` the server could not settle (`controller`, `widget`) does not hold in the browser:
+    the gate (`PhiCmsNodeVisibilityGate`) says `data-phi-visibility-gate="hidden"` on every render, and
+    the Signal that makes the condition hold turns it to `shown` and brings the slot back. The gate keeps
+    its node rendered either way.
+
+  A frame that paints a Surface (`data-phi-slot-child-surface`) stays, and so does one holding an Effect
+  observer's marker. A frame hidden by its block `visibility` keeps its slot and gap, and so does a
+  Layout whose Widgets all draw nothing: it is drawn with its own frame, padding and Surface. The
+  Builder, a Preview, and the Grid, Masonry, Carousel, Stack and Collapsible keep every slot.
 - A Layout in the editor draws exactly one insert affordance, at the next free `slotIndex`, and draws it
   itself. There is no insert between the items: the base layout offered one after every slot, which made
   the count grow with the children and turned an empty trailing entry of the slots array into a position

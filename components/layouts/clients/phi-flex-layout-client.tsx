@@ -191,6 +191,14 @@ export function PhiFlexLayout({
     return sizing.takesRest && (resolvedVertical ? sizing.stretchesBlock : sizing.stretchesInline);
   });
 
+  /*
+   * A live slot says it is one, for `styles/layout.css`: a slot whose child draws nothing at the moment --
+   * a frame without content, a node whose condition does not hold in the browser -- is taken out of the
+   * row or column there, and the gap with it (LAYOUTING.md, "Slots"). Only CSS decides, so the slot is
+   * back, gap and all, the moment the child draws something. The Builder and a Preview keep every slot.
+   */
+  const liveSlotMarker = resolvedRenderMode === "live" ? "true" : undefined;
+
   const renderSlotChild = (child: ReactNode, index: number) => {
     if (isFlexSeparatorChild(child)) {
       return child;
@@ -268,6 +276,7 @@ export function PhiFlexLayout({
               block: shouldFillMainAxis ? phiPlacementFromWord(resolvedJustifyContent) : null,
             }),
           } as CSSProperties}
+          data-phi-flex-slot={liveSlotMarker}
         >
           {child}
         </div>
@@ -338,6 +347,7 @@ export function PhiFlexLayout({
            */
           ...slotPlacementMargins,
         } as CSSProperties}
+        data-phi-flex-slot={liveSlotMarker}
       >
         {child}
       </div>

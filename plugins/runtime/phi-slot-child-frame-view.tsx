@@ -18,7 +18,7 @@ import {
   resolveRenderableBlockStaticEffectsStyle,
   resolveRenderableBlockViewportEffects,
 } from "../../helpers/renderable-block-effects";
-import { resolvePhiSurfaceStyle } from "../../helpers/surface-style";
+import { phiSurfaceDrawsChrome, resolvePhiSurfaceStyle } from "../../helpers/surface-style";
 import { PHI_LAYOUT_SURFACE_RADIUS } from "../../components/layouts/phi-layout-contract";
 import { PhiSurfaceGroundLayer } from "../../components/surface/phi-surface-ground";
 import { PhiSurfaceTone } from "../../components/surface/phi-surface-tone";
@@ -136,6 +136,11 @@ export function PhiSlotChildFrameView({
   const surface = kind === "widget" && surfacePolicy === "frame"
     ? resolvePhiSurfaceStyle(resolvedConfig.surface, { cornerFallback: PHI_LAYOUT_SURFACE_RADIUS })
     : null;
+  /*
+   * A frame that paints a Surface is drawn even with nothing in it: the rule in `styles/layout.css` that
+   * takes an empty live frame's Flex slot out of the row or column leaves a frame marked so in place.
+   */
+  const drawsSurface = surface != null && phiSurfaceDrawsChrome(resolvedConfig.surface);
 
   return (
     <div
@@ -151,6 +156,7 @@ export function PhiSlotChildFrameView({
       data-phi-block-visibility={resolvedVisibility}
       data-phi-viewport-flags={resolvedConfig.viewportFlags || undefined}
       data-phi-block-enabled={resolvedEnabled ? "true" : "false"}
+      data-phi-slot-child-surface={drawsSurface ? "true" : undefined}
       data-phi-debug-scaffold={resolvedConfig.debugMode ? "on" : undefined}
       data-phi-builder-widget-title={builderWidgetTitle?.trim() || undefined}
       data-phi-builder-widget-selected={builderWidgetSelected ? "true" : undefined}
