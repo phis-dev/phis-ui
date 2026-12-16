@@ -1,7 +1,7 @@
 import type { PhiBlockRuntime } from "../../types";
 import type { PhiCmsRegionConfig, PhiCmsRegionKey } from "../../types/cms-presets";
 import type { PhiResolvedLinkTargets } from "../../types/references";
-import { readPhiCmsRegionCollapseBarBrand } from "../../helpers/region-collapse-bar-brand";
+import { readPhiCmsRegionCollapseBarBrand, readPhiCmsRegionCollapseBarBrandInset } from "../../helpers/region-collapse-bar-brand";
 import { resolvePhiBrandWidgetHome } from "../../helpers/brand-widget-home";
 import type { PhiSiderCollapseBarBrandData } from "./clients/sider-collapse-bar-brand";
 
@@ -26,11 +26,11 @@ export async function resolvePhiCmsSiderCollapseBarBrands(
   links: PhiResolvedLinkTargets | null | undefined,
 ): Promise<PhiCmsSiderCollapseBarBrands> {
   const result: PhiCmsSiderCollapseBarBrands = { brands: {}, failures: {} };
-  const modes: Array<[PhiCmsRegionKey, Exclude<ReturnType<typeof readPhiCmsRegionCollapseBarBrand>, "none">]> = [];
+  const modes: Array<[PhiCmsRegionKey, Exclude<ReturnType<typeof readPhiCmsRegionCollapseBarBrand>, "none">, PhiSiderCollapseBarBrandData["inset"]]> = [];
   for (const { regionKey, config } of regions) {
     try {
       const mode = readPhiCmsRegionCollapseBarBrand(regionKey, config);
-      if (mode !== "none") modes.push([regionKey, mode]);
+      if (mode !== "none") modes.push([regionKey, mode, readPhiCmsRegionCollapseBarBrandInset(regionKey, config)]);
     } catch (error) {
       result.failures[regionKey] = error;
     }
@@ -41,8 +41,8 @@ export async function resolvePhiCmsSiderCollapseBarBrands(
   // A Region is no Widget and has no `NoTranslate` of its own: the Logo's description is translated.
   const logoAlt = await translatePhiBrandLogoAlt(runtime, { flags: 0 });
   const home = resolvePhiBrandWidgetHome(runtime, links);
-  for (const [regionKey, mode] of modes) {
-    result.brands[regionKey] = { mode, home, ...(logoAlt === undefined ? {} : { logoAlt }) };
+  for (const [regionKey, mode, inset] of modes) {
+    result.brands[regionKey] = { mode, inset, home, ...(logoAlt === undefined ? {} : { logoAlt }) };
   }
   return result;
 }

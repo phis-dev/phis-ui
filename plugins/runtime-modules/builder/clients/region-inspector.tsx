@@ -31,7 +31,9 @@ import { PhiRegionVisibilityFields } from "./region-visibility-fields";
 import { renderPhiInspectorConfigField } from "./inspector-config-field";
 import { hasPhiConfigFlag, hasPhiFlag, readPhiFlags, withPhiConfigFlag } from "../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
-import { phiCmsRegionHasCollapseBar } from "../../../../helpers/region-collapse-bar-brand";
+import { PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT, phiCmsRegionHasCollapseBar } from "../../../../helpers/region-collapse-bar-brand";
+import { PHI_SPACING_SCALE_KEYS } from "../../../../components/widgets/config/spacing-options";
+import { PHI_SPACING_SCALE_DEFAULT_LABELS } from "../../../../components/widgets/label-types/spacing-scale";
 import type { PhiCmsRegionKey } from "../../../../types/cms-presets";
 const PHI_GAP_SM = "var(--phi-padding-sm)";
 
@@ -196,6 +198,34 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
                           delete next.collapseBarBrand;
                         } else {
                           next.collapseBarBrand = patch.collapseBarBrand;
+                        }
+                        updateDraft({ regionConfig: next });
+                      },
+                    }) : null}
+                    {/* The distance to the Brand: only where there is a Brand to put at it. */}
+                    {phiCmsRegionHasCollapseBar(selectedRegionKey as PhiCmsRegionKey, effectiveDraft.regionConfig)
+                      && (effectiveDraft.regionConfig?.collapseBarBrand ?? "none") !== "none" ? renderPhiInspectorConfigField({
+                      field: {
+                        key: "collapseBarBrandInset",
+                        type: "choice",
+                        label: visibilityLabels.siderBrandInset,
+                        description: visibilityLabels.siderBrandInsetDescription,
+                        options: PHI_SPACING_SCALE_KEYS.map((key) => ({
+                          value: key,
+                          label: (paddingLabels?.scaleSizes ?? PHI_SPACING_SCALE_DEFAULT_LABELS)[key],
+                        })),
+                      },
+                      value: effectiveDraft.regionConfig?.collapseBarBrandInset ?? PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT,
+                      defaultValue: PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT,
+                      config: effectiveDraft.regionConfig ?? {},
+                      disabled: isPreviewMode || !onDraftChange,
+                      onChange: (patch) => {
+                        const next = { ...(effectiveDraft.regionConfig ?? {}) };
+                        // Absent is `base`: a Brand at the default distance stores nothing.
+                        if (patch.collapseBarBrandInset == null || patch.collapseBarBrandInset === PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT) {
+                          delete next.collapseBarBrandInset;
+                        } else {
+                          next.collapseBarBrandInset = patch.collapseBarBrandInset;
                         }
                         updateDraft({ regionConfig: next });
                       },

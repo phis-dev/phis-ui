@@ -546,6 +546,12 @@ as the button's name. The Header Navigation's button keeps its width wherever it
   container draws it in the bar itself (`PhiSiderCollapseBarBrand`, no portal). A collapsed Sider does not
   mount it (nothing stays focusable); in the phone drawer the bar stays for it, without the button. On the
   Builder's canvas it is drawn and leads nowhere. The Region Inspector offers it under Geometry on a Sider.
+  Beside it stands `config.collapseBarBrandInset`, a step of the spacing scale (`none` ... `xxl`, `base` where
+  absent): the whole distance from the Sider's starting edge (the left browser edge on `sider_left`) to the
+  Brand, `resolvePhiSpacingScaleValue(step)`, a Theme variable. The bar then has no start padding of its
+  own while it shows the Brand; the collapse button's distance at the end is unchanged. A value that is not a
+  step is an error like the Brand's (`readPhiCmsRegionCollapseBarBrandInset`). The Inspector offers it only
+  while a Brand is chosen, and choosing `base` removes the key.
 - **Site navigation.** The Sidebar Navigation Widget's menu stands in a `<nav>` named "Site navigation",
   translated by its server half; the Builder's preview of it stands in none.
 

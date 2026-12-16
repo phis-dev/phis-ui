@@ -30,7 +30,7 @@
       "clientBytes": 907121
     },
     "./cms/error-page": {
-      "runtimeBytes": 2056137,
+      "runtimeBytes": 2067776,
       "clientBytes": 848059
     },
     "./cms/plugins": {
@@ -70,7 +70,7 @@
       "clientBytes": 841334
     },
     "./cms/root-page": {
-      "runtimeBytes": 2179751,
+      "runtimeBytes": 2191390,
       "clientBytes": 895075
     },
     "./cms/root-slot-page": {

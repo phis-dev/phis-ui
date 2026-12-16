@@ -29,7 +29,7 @@ import { PhiCmsRegionContainerClient } from "./cms-region-container-client";
 
 afterEach(cleanup);
 
-const brand = { mode: "lockup", home: { href: "/en", newTab: false, external: false }, logoAlt: "Logo" } as const;
+const brand = { mode: "lockup", inset: "base", home: { href: "/en", newTab: false, external: false }, logoAlt: "Logo" } as const;
 const runtime = { siteKey: "s", publicUrl: null, defaultLang: "en", area: "app", pageKey: null };
 
 function sider(props: { collapseBarBrand?: typeof brand; flags?: number; previewMode?: boolean; regionKey?: "sider_left" | "sider_right" } = {}) {
@@ -87,6 +87,14 @@ describe("the Sider's collapse bar Brand", () => {
       fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     });
     expect(screen.getByTestId("brand")).toBeTruthy();
+  });
+
+  it("stands the Brand at the stated distance from the start edge, the bar keeping no start padding of its own", () => {
+    const { container } = sider({ collapseBarBrand: { ...brand, inset: "xl" } });
+    const start = container.querySelector<HTMLElement>(".phi-sider-collapse-bar-start");
+    expect(start?.style.paddingInlineStart).toContain("xl");
+    const bar = container.querySelector<HTMLElement>(".phi-sider-collapse-bar");
+    expect(bar?.style.paddingInlineStart).toBe("0");
   });
 
   it("keeps the bar in a phone's drawer by the class `styles/shell.css` finds it by", () => {

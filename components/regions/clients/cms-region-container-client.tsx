@@ -324,6 +324,8 @@ export function PhiCmsRegionContainerClient({
                 minHeight: collapsedWidth,
                 paddingTop: 0,
                 paddingInline: collapsed ? 0 : token.paddingXS,
+                // A Brand states its own distance from the start edge: the bar keeps padding only at its end.
+                ...(collapseBarBrand && !collapsed ? { paddingInlineStart: 0 } : {}),
                 paddingBottom: 0,
                 borderBottom: shell.borderLine,
                 zIndex: 1,

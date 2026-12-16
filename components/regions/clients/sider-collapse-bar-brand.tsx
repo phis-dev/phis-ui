@@ -4,6 +4,7 @@ import { PhiCmsWidgetType } from "../../../constants/cms-widget-types";
 import type { PhiBrandWidgetHome } from "../../../helpers/brand-widget-home";
 import { PhiRuntimeModuleRenderClientHost } from "../../runtime/runtime-module-render-client-manifest";
 import { usePhiSiteWordmarkText } from "../../root/phi-root-live-theme-provider";
+import { resolvePhiSpacingScaleValue, type PhiSpacingScaleKey } from "../../widgets/config/spacing-options";
 import type { PhiCmsRegionCollapseBarBrand } from "../../../types/cms-presets";
 
 /** How tall the Brand stands in the collapse bar, so the bar keeps the collapse button's height. */
@@ -16,6 +17,8 @@ const PHI_SIDER_COLLAPSE_BAR_BRAND_HEIGHT = 32;
  */
 export type PhiSiderCollapseBarBrandData = {
   mode: Exclude<PhiCmsRegionCollapseBarBrand, "none">;
+  /** The whole distance from the Sider's starting edge to the Brand (`PhiCmsRegionConfig.collapseBarBrandInset`). */
+  inset: PhiSpacingScaleKey;
   home: PhiBrandWidgetHome;
   logoAlt?: string;
 };
@@ -48,7 +51,8 @@ export function PhiSiderCollapseBarBrand({
         minWidth: 0,
         overflow: "hidden",
         marginInlineEnd: "auto",
-        paddingInlineStart: 4,
+        // The bar stands without padding of its own where the Brand is: the inset is the whole distance.
+        paddingInlineStart: resolvePhiSpacingScaleValue(brand.inset),
       }}
     >
       <PhiRuntimeModuleRenderClientHost

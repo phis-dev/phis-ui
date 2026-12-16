@@ -5,6 +5,7 @@ import {
   type PhiCmsRegionConfig,
   type PhiCmsRegionKey,
 } from "../types/cms-presets";
+import { PHI_SPACING_SCALE_KEYS, type PhiSpacingScaleKey } from "../components/widgets/config/spacing-options";
 import { PhiCmsFlags } from "../constants/phi-cms";
 import { hasPhiFlag } from "./flags";
 
@@ -38,4 +39,22 @@ export function readPhiCmsRegionCollapseBarBrand(
   }
   const mode = createPhiConfigReader(config ?? {}).oneOf("collapseBarBrand", PHI_CMS_REGION_COLLAPSE_BAR_BRANDS);
   return mode !== undefined && phiCmsRegionHasCollapseBar(regionKey, config) ? mode : "none";
+}
+
+/** The distance from a Sider's starting edge to its collapse bar Brand where the Region states none. */
+export const PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT: PhiSpacingScaleKey = "base";
+
+/**
+ * The whole distance from the Sider's starting edge to the Brand in its collapse bar, as a step of the
+ * spacing scale: `base` where it is not stated. Throws `PhiConfigError` for a stored value that is not a step.
+ */
+export function readPhiCmsRegionCollapseBarBrandInset(
+  regionKey: PhiCmsRegionKey,
+  config: PhiCmsRegionConfig | null | undefined,
+): PhiSpacingScaleKey {
+  if (regionKey !== "sider_left" && regionKey !== "sider_right") {
+    return PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT;
+  }
+  return createPhiConfigReader(config ?? {}).oneOf("collapseBarBrandInset", PHI_SPACING_SCALE_KEYS)
+    ?? PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT;
 }

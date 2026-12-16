@@ -10,6 +10,7 @@ import type {
   PhiRenderableBlockVisibility,
 } from "./renderable-block";
 import type { PhiCssLength } from "./length";
+import type { PhiSpacingScaleKey } from "../components/widgets/config/spacing-options";
 import type { PhiLinkTarget } from "./references";
 
 // The Area names are the contract's (`PHI_CMS_AREA_KEYS`); a copy here would be a seventh place to add one.
@@ -75,6 +76,11 @@ export type PhiCmsRegionConfig = Record<string, unknown> & PhiCmsContainerChrome
    * Sider is `Collapsible`, which is what has a bar. Absent reads as `none`.
    */
   collapseBarBrand?: PhiCmsRegionCollapseBarBrand;
+  /**
+   * The whole distance from the Sider's starting edge to the Brand in its collapse bar, a step of the
+   * spacing scale (`PHI_SPACING_SCALE_KEYS`). Read beside `collapseBarBrand`; absent reads as `base`.
+   */
+  collapseBarBrandInset?: PhiSpacingScaleKey;
   /**
    * How far the Page's `content` reaches up into its Hero, the Hero's picture running on under it (SHELL.md
    * "Content reaching into the Hero"). Read on `content` alone, and only where the Page has a Hero.

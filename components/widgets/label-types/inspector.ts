@@ -78,6 +78,9 @@ export type PhiInspectorRegionVisibilityLabels = {
   /** A Sider's collapse bar shows the Site's Brand at its start (`PhiCmsRegionConfig.collapseBarBrand`). */
   siderBrand: string;
   siderBrandDescription: string;
+  /** The distance from a Sider's starting edge to its collapse bar Brand (`PhiCmsRegionConfig.collapseBarBrandInset`). */
+  siderBrandInset: string;
+  siderBrandInsetDescription: string;
   siderBrandNone: string;
   siderBrandLogo: string;
   siderBrandWordmark: string;
@@ -161,6 +164,8 @@ export const PHI_INSPECTOR_WIDGET_DEFAULT_LABELS: PhiInspectorWidgetLabels = {
     siderCollapsible: "Collapsible",
     siderBrand: "Brand",
     siderBrandDescription: "Site brand beside the collapse button; hidden while collapsed",
+    siderBrandInset: "Brand inset",
+    siderBrandInsetDescription: "Distance from the sidebar's edge to the brand",
     siderBrandNone: "Nothing",
     siderBrandLogo: "Logo only",
     siderBrandWordmark: "Wordmark only",
