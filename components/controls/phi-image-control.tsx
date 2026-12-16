@@ -4,6 +4,7 @@ import NextImage from "next/image";
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import type { PhiImagePresentation } from "../media/image-presentation";
+import { usePhiNearViewport } from "../motion/use-phi-near-viewport";
 import { PhiLightboxImageControl } from "./phi-lightbox-image-control";
 import { PhiZoomImageOverlay } from "./phi-zoom-image-overlay";
 
@@ -33,9 +34,10 @@ export type PhiImageControlProps = {
   sizes?: string;
   preload?: boolean;
   /**
-   * Whether the browser may wait with the bytes. Absent, it decides by distance to the viewport, which
-   * is right for a picture in flow and wrong on a track, where the next picture is off to the side and
-   * would load as it arrives; a Gallery says `eager` for what its window is about to show.
+   * Whether the browser may wait with the bytes. Absent, the picture is lazy until its box is measured
+   * near the viewport (`usePhiNearViewport`) and eager from then on, which is right for a picture in flow
+   * and wrong on a track, where the next picture is off to the side and would load as it arrives; a
+   * Gallery says `eager` for what its window is about to show.
    */
   loading?: "eager" | "lazy";
   /** Opens the picture larger over the page when clicked. */
@@ -88,6 +90,15 @@ export function PhiImageControl({
 }: PhiImageControlProps) {
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  /*
+   * The browser's own `loading="lazy"` is not enough on its own. A page streams: its content arrives in a
+   * hidden `<div>` and React moves it into place afterwards, so the browser first meets the picture with
+   * no box, and a browser that decided then may not look again until the window scrolls -- a picture at
+   * the top of the page stayed empty until then. Measured once the page is live, a picture near the
+   * viewport turns eager, and that starts the load in every browser; one further down turns eager as the
+   * lookahead reaches it. The server's markup stays lazy, so it is the same for both renders.
+   */
+  const { ref: boxRef, near } = usePhiNearViewport<HTMLDivElement>();
   const url = presentation.url;
   if (!url) {
     return null;
@@ -152,7 +163,7 @@ export function PhiImageControl({
 
   if (preview) {
     return (
-      <div style={boxStyle}>
+      <div style={boxStyle} ref={boxRef}>
         <PhiLightboxImageControl
           alt={alt}
           src={url}
@@ -168,7 +179,7 @@ export function PhiImageControl({
 
   if (source !== "url" && numericWidth != null && numericHeight != null) {
     return (
-      <div style={boxStyle} {...zoomTrigger}>
+      <div style={boxStyle} ref={boxRef} {...zoomTrigger}>
         <NextImage
           alt={alt}
           src={url}
@@ -180,7 +191,8 @@ export function PhiImageControl({
           placeholder={blur ? "blur" : undefined}
           blurDataURL={blur ?? undefined}
           preload={preload}
-          loading={loading}
+          // `preload` is eager already, and `next/image` refuses `loading` beside it.
+          loading={loading ?? (preload || !near ? undefined : "eager")}
           onLoad={markLoaded}
           style={pictureStyle}
         />
@@ -190,14 +202,14 @@ export function PhiImageControl({
   }
 
   return (
-    <div style={boxStyle} {...zoomTrigger}>
+    <div style={boxStyle} ref={boxRef} {...zoomTrigger}>
       <img
         alt={alt}
         src={url}
         title={title}
         width={numericWidth}
         height={numericHeight}
-        loading={loading ?? (preload ? "eager" : "lazy")}
+        loading={loading ?? (preload || near ? "eager" : "lazy")}
         ref={noticeLoaded}
         onLoad={markLoaded}
         style={pictureStyle}

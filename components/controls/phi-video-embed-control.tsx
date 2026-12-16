@@ -3,6 +3,7 @@
 import NextImage from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { usePhiNearViewport } from "../motion/use-phi-near-viewport";
 import { usePhiConfig } from "../root/phi-config-provider";
 import {
   grantPhiVideoVisitConsent,
@@ -76,6 +77,9 @@ export function PhiVideoEmbedControl({
   const { token } = usePhiConfig();
   const [pressed, setPressed] = useState(false);
   const visitUnlocked = usePhiVideoVisitConsent(providerKey);
+  // The poster loads as `PhiImageControl`'s picture does: eager once measured near the viewport, since a
+  // streamed page meets it hidden first and the browser's own lazy loading may wait for a scroll.
+  const { ref: posterFrameRef, near: posterNear } = usePhiNearViewport<HTMLDivElement>();
 
   /*
    * From an effect, because the Server rendered a placeholder and what is in session storage is known
@@ -155,12 +159,13 @@ export function PhiVideoEmbedControl({
   }
 
   return (
-    <div style={frameStyle}>
+    <div style={frameStyle} ref={posterFrameRef}>
       {poster ? (
         <NextImage
           alt=""
           src={poster.url}
           fill
+          loading={posterNear ? "eager" : undefined}
           unoptimized={poster.unoptimized}
           sizes="100vw"
           style={{ objectFit: "cover" }}

@@ -55,6 +55,27 @@ describe("usePhiNearViewport", () => {
     expect(container.firstElementChild?.getAttribute("data-near")).toBe("true");
   });
 
+  /*
+   * A streamed page arrives in a hidden `<div>`: measured before it is moved into place the box has no
+   * size. The observer's first report, which it gives for every box it starts watching, makes a box that
+   * stands in view by then near -- nothing has to scroll.
+   */
+  it("is near from the observer's first report for a box that had no size when measured", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) });
+    let callback: IntersectionObserverCallback = () => {};
+    const observed: Element[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(cb: IntersectionObserverCallback) { callback = cb; }
+      observe(target: Element) { observed.push(target); }
+      disconnect() {}
+    });
+    const { container } = render(<Probe />);
+    expect(container.firstElementChild?.getAttribute("data-near")).toBe("false");
+    expect(observed).toEqual([container.firstElementChild]);
+    act(() => callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(container.firstElementChild?.getAttribute("data-near")).toBe("true");
+  });
+
   it("is near where there is no IntersectionObserver", () => {
     stubRect(5000);
     vi.stubGlobal("IntersectionObserver", undefined);
