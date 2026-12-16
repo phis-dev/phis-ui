@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 
-import { PHI_FORM_ENTER_OFF_SELECTOR, PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR } from "../forms/form-descriptor-contract";
+import { PHI_FORM_ENTER_OFF_SELECTOR, PHI_FORM_MANAGED_KEYBOARD_SCOPE_SELECTOR } from "../forms/form-keyboard-selectors";
 
 /*
  * Enter in a Modal presses its footer's primary button.
