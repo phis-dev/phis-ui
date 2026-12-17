@@ -34,3 +34,15 @@ export {
  * files a forwarding root as a forward.
  */
 export const PHIS_CLIENT_NAVIGATION_HEADER = "x-phis-client-navigation" as const;
+
+/**
+ * The id the proxy gave the access record it buffered for this request (`next/access-record.ts`), so the
+ * render that answers 404 finds that record and sets the status on it before it is sent
+ * (`server-helpers/access-status.ts`).
+ *
+ * Not in `@phis/contracts/http` for the reason the header above is not: phis never sees it, because the
+ * proxy that writes it and the render that reads it are one process, and the `x-phis-` prefix keeps it from
+ * being forwarded to Core. Set on every request the proxy forwards into the app while the Site records, and
+ * deleted on every other, so a caller cannot name a record that is not theirs.
+ */
+export const PHIS_ACCESS_REQUEST_ID_HEADER = "x-phis-access-id" as const;

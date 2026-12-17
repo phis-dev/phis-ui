@@ -75,6 +75,7 @@ import {
   buildPhiBlockRuntime,
   loadPhiSiteRequestContext,
 } from "./runtime";
+import { notePhiAccessRefusal } from "./access-status";
 import { trForLocale } from "./translate";
 import {
   buildPhiAreaShellPresetConfig,
@@ -610,6 +611,7 @@ export async function resolvePhiCmsRequest({
     if (purpose === "lookup") {
       return null;
     }
+    notePhiAccessRefusal(404);
     notFound();
   }
 

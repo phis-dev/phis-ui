@@ -11,6 +11,7 @@ import {
 import { readPhiSiteRuntimeConfigSync } from "../helpers/site-runtime";
 import { fetchResolvedSiteLocale, fetchSiteLocaleConfig } from "../server-helpers/site-locale";
 import {
+  PHIS_ACCESS_REQUEST_ID_HEADER,
   PHIS_CLIENT_NAVIGATION_HEADER,
   PHIS_REQUEST_PATH_HEADER,
   PHIS_REQUEST_SEARCH_HEADER,
@@ -26,6 +27,8 @@ import {
   resolvePhiThemeMode,
 } from "../theme/phi-theme-mode";
 import { PHI_STATIC_RENDER_PREFIX } from "../helpers/static-render-path";
+import { recordPhiAccessRequest, type PhiAccessRequestRecord } from "./access-record";
+import { notePhiAccessStaticRender } from "../gateway/access-state";
 
 export { PHI_STATIC_RENDER_PREFIX };
 
@@ -125,7 +128,11 @@ function isPhiStaticRenderRequest(request: NextRequest) {
  * trees agree. It stays two renders per page either way: the preference decides which of the two a
  * viewer is handed, never how many there are.
  */
-async function resolvePhiStaticRenderUrl(request: NextRequest, runtimeConfig: ReturnType<typeof readSiteRuntime>) {
+async function resolvePhiStaticRenderUrl(
+  request: NextRequest,
+  runtimeConfig: ReturnType<typeof readSiteRuntime>,
+  access: PhiAccessRequestRecord | null,
+) {
   const credentials = readPhiServerApiCredentials();
   const site = await getResolvedSiteConfig({
     apiBaseUrl: credentials.apiBaseUrl,
@@ -135,6 +142,8 @@ async function resolvePhiStaticRenderUrl(request: NextRequest, runtimeConfig: Re
   const marker = [site.readMarker, site.translationMarkers.global, site.translationMarkers.site]
     .map((part) => String(part).replace(/[^A-Za-z0-9-]/g, "_"))
     .join(".");
+  // No render runs for this request (a cache hit runs none), so the flush asks for its status by this marker.
+  if (access) notePhiAccessStaticRender(access.record, marker);
   const mode = resolvePhiThemeMode(
     normalizePhiThemeModePreference(request.cookies.get(PHI_THEME_MODE_COOKIE)?.value),
     normalizePhiColorSchemeHint(request.cookies.get(PHI_COLOR_SCHEME_COOKIE)?.value),
@@ -166,6 +175,12 @@ function readPhiStaticRenderPass() {
   const holder = globalThis as typeof globalThis & { [PHI_STATIC_RENDER_PASS_KEY]?: string };
   holder[PHI_STATIC_RENDER_PASS_KEY] ??= crypto.randomUUID();
   return holder[PHI_STATIC_RENDER_PASS_KEY];
+}
+
+/** The proxy's own 307, with the status on the record it buffered: no render follows to say it. */
+function redirectPhiAccess(access: PhiAccessRequestRecord | null, url: URL) {
+  if (access) access.record.status = 307;
+  return NextResponse.redirect(url, 307);
 }
 
 export async function proxyPhiNextSiteRequest(request: NextRequest) {
@@ -217,6 +232,8 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
   const localeConfig = await readLocaleConfig(runtimeConfig);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete("x-locale");
+  // The proxy's word, like `x-locale`: only a record this proxy buffered may be named.
+  requestHeaders.delete(PHIS_ACCESS_REQUEST_ID_HEADER);
   /*
    * The one fact a Server Component cannot ask for: whether this is a client navigation.
    *
@@ -226,6 +243,24 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
    */
   requestHeaders.set(PHIS_CLIENT_NAVIGATION_HEADER, isPhiClientNavigation(request) ? "1" : "0");
   const prefixedLocale = extractLocalePrefix(pathname, localeConfig);
+  /*
+   * The page request is noted for the Site's access records, while the Site records. Nothing here waits for
+   * Core after the process's first request, and the answer below sets a status on the record only where
+   * this proxy gives it (a redirect); a missing page sets its own, by the id the render reads.
+   */
+  const access = await recordPhiAccessRequest({
+    method: request.method,
+    pathname,
+    headers: request.headers,
+    locale: prefixedLocale,
+    navigation: isPhiClientNavigation(request),
+    credentials: {
+      apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
+      internalToken: readPhiServerApiCredentials().internalToken,
+      siteKey: runtimeConfig.site.key,
+    },
+  });
+  if (access) requestHeaders.set(PHIS_ACCESS_REQUEST_ID_HEADER, access.id);
 
   if (prefixedLocale) {
     // The static tree names the locale by its own segment, so only an exact one goes there -- in the
@@ -234,7 +269,7 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
     if (localeSegment === prefixedLocale && isPhiStaticRenderRequest(request)) {
       const passHeaders = new Headers(request.headers);
       passHeaders.set(PHI_STATIC_RENDER_PASS_HEADER, readPhiStaticRenderPass());
-      return NextResponse.rewrite(await resolvePhiStaticRenderUrl(request, runtimeConfig), {
+      return NextResponse.rewrite(await resolvePhiStaticRenderUrl(request, runtimeConfig, access), {
         request: { headers: passHeaders },
       });
     }
@@ -252,7 +287,7 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
   if (firstSegment === "public") {
     const preferredLocale = await resolveRedirectLocale(request, runtimeConfig);
     const publicPath = pathname.replace(/^\/public(?=\/|$)/i, "") || "/";
-    return NextResponse.redirect(new URL(localizePath(preferredLocale, publicPath) + search, request.url), 307);
+    return redirectPhiAccess(access, new URL(localizePath(preferredLocale, publicPath) + search, request.url));
   }
 
   if (KNOWN_SPECIAL_ROOTS.has(firstSegment)) {
@@ -277,7 +312,7 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
     if (pathname.replace(/\/+$/u, "").toLowerCase() === `/${firstSegment}`) {
       const door = await peekPhiAreaRootDoor(firstSegment);
       if (door && door !== pathname) {
-        return NextResponse.redirect(new URL(door + search, request.url), 307);
+        return redirectPhiAccess(access, new URL(door + search, request.url));
       }
     }
     /**
@@ -302,5 +337,5 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
    * Through localizePath, which writes the root as `/en` rather than `/en/`: the trailing slash made
    * Next answer the first redirect with a second one, a 308 to `/en`, on every visit to `/`.
    */
-  return NextResponse.redirect(new URL(localizePath(preferredLocale, pathname) + search, request.url), 307);
+  return redirectPhiAccess(access, new URL(localizePath(preferredLocale, pathname) + search, request.url));
 }

@@ -10,6 +10,7 @@ import { buildPhiBasePageColumnFrame } from "./phi-base-page-column";
 import { createPhiCmsPresetNodes } from "../../../helpers/cms-preset-nodes";
 import { createPhiContentEntryRecordBinding } from "../../../helpers/content-entry-record-binding";
 import { loadPhiContentEntryPage } from "../../../server-helpers/content-entry-page";
+import { notePhiAccessRefusal } from "../../../server-helpers/access-status";
 import { createPhiPageReference } from "../../../types/references";
 import { PHI_CONTENT_ENTRY_RELATED_LIMIT } from "../../../gateway/content-entries";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../types/cms";
@@ -124,6 +125,7 @@ export async function buildPhiContentEntryDetailPageTree({
   const slug = params.slug?.trim() ?? "";
   const found = slug ? (await loadPhiContentEntryPage(runtime, { kind, slug }))?.entry ?? null : null;
   if (!found) {
+    notePhiAccessRefusal(404);
     notFound();
   }
   // What the three Widgets are bound to. The content entry Provider asks the question just asked, so

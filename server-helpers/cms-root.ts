@@ -43,10 +43,12 @@ import {
   resolvePhiBackgroundAssetProjection,
 } from "../components/widgets/helpers/background-reference-resolver.server";
 import {
+  PHIS_ACCESS_REQUEST_ID_HEADER,
   PHIS_CLIENT_NAVIGATION_HEADER,
   PHIS_REQUEST_PATH_HEADER,
   PHIS_REQUEST_SEARCH_HEADER,
 } from "../constants/http-headers";
+import { rememberPhiAccessRequestId } from "./access-status";
 import { isPhiStaticCmsSiteBridge } from "./static-render";
 
 export type LoadPhiCmsRootRequestArgs = {
@@ -120,6 +122,7 @@ async function loadPhiCmsServerRequest(
 
   const requestHeaders = await headers();
   const cookieStore = await cookies();
+  rememberPhiAccessRequestId(requestHeaders.get(PHIS_ACCESS_REQUEST_ID_HEADER));
 
   return {
     request: {

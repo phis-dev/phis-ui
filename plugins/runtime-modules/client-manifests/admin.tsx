@@ -13,6 +13,7 @@ import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../lo
 import { PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../observability/client-data-providers";
 import { PHI_ADMIN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../admin/client-data-providers";
 import { PHI_CDN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../cdn/client-data-providers";
+import { PHI_ACCESS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../access/client-data-providers";
 import {
   definePhiRuntimeModuleRenderClient,
   extendPhiRuntimeModuleRenderClientManifest,
@@ -51,6 +52,7 @@ export const PHI_ADMIN_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleDataProviderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
     [
+      ...PHI_ACCESS_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_ADMIN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_AUTH_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,
       ...PHI_CDN_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS,

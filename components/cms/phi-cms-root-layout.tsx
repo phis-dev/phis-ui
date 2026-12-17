@@ -29,6 +29,7 @@ import { performPhiCmsPageRedirect, resolvePhiCmsPageRedirect } from "./phi-cms-
 import { rememberPhiAreaRootDoor } from "../../gateway/area-root-door";
 import { PhiHardForward } from "./phi-hard-forward";
 import { guardPhiCmsAreaAccess } from "./phi-cms-area-access-guard";
+import { notePhiAccessRefusal } from "../../server-helpers/access-status";
 import { warmPhiAreaRootDoor } from "../../server-helpers/area-root-door-warmup";
 import {
   resolvePhiUnauthenticatedLoginHref,
@@ -181,6 +182,7 @@ export async function PhiCmsAreaBoundary({
    * The resolution is shared with the Page through the request cache, so asking here costs nothing.
    */
   if (!path && !rootScope.resolvedRequest) {
+    notePhiAccessRefusal(404);
     notFound();
   }
 

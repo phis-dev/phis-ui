@@ -114,4 +114,11 @@ export type PhiSiteConfig = {
   };
   /** Moves with every published change a Site's read caches hold; opaque, compared for equality. */
   readMarker: string;
+  /**
+   * Whether the Site records its page requests: the access Module is published in some Area and some
+   * Add-on holds an access-log grant (`@phis/contracts/access-log`).
+   */
+  accessRecording: boolean;
+  /** How many seconds the Site buffers records before it posts them (5 to 300). */
+  accessSendIntervalSeconds: number;
 };

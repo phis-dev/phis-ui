@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createPhiPublicRuntimeModuleCatalog } from "../../plugins/runtime-modules/area-catalogs/public";
+import { registerPhiPublicAccessStatus } from "../../server-helpers/access-status-resolver";
 import { registerPhiSearchIndexArea } from "../../server-helpers/search-index";
 import { createPhiNextCmsSiteBridge } from "../site-bridge";
 import type { PhiSiteModuleServerAreaContributions } from "../../plugins/runtime-modules/site-modules";
@@ -19,6 +20,8 @@ export function createPhiPublicCmsSiteBridge(
   });
   // The Public Pages are indexed for the Site's search from this Bridge (SEARCH.md).
   registerPhiSearchIndexArea("public", bridge);
+  // And the status of the static requests no render sees is read through it (access records).
+  registerPhiPublicAccessStatus(bridge);
   return bridge;
 }
 

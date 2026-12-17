@@ -3,6 +3,7 @@
 import {
   definePhiRuntimeModuleAuthoringClientContribution,
 } from "../authoring-contributions-client";
+import { PHI_ACCESS_RUNTIME_MODULE_ID } from "../access/ids";
 import { PHI_ADMIN_RUNTIME_MODULE_ID } from "../admin/ids";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "../auth/ids";
 import { PHI_CDN_RUNTIME_MODULE_ID } from "../cdn/ids";
@@ -15,6 +16,11 @@ import { PHI_DASHBOARD_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTION } from "../d
 
 export const PHI_ADMIN_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS = [
     ...PHI_COMMON_RUNTIME_MODULE_AUTHORING_CLIENT_CONTRIBUTIONS,
+    definePhiRuntimeModuleAuthoringClientContribution({
+      moduleId: PHI_ACCESS_RUNTIME_MODULE_ID,
+      loadAuthoring: () => import("../access/authoring")
+        .then((module) => module.PhiAccessRuntimeModuleAuthoringClient),
+    }),
     definePhiRuntimeModuleAuthoringClientContribution({
       moduleId: PHI_AUTH_RUNTIME_MODULE_ID,
       loadAuthoring: () => import("../auth/authoring")
