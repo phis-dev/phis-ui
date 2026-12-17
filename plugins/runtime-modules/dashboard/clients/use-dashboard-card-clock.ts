@@ -59,8 +59,13 @@ export function usePhiDashboardCardClock(
 
   useEffect(() => {
     const clocks = new Map<string, CardClock>();
+    /** Set by the cleanup: a request that settles or a timer that fires after it must neither ask nor re-arm. */
+    let disposed = false;
 
     const ask = (card: (typeof plan)[number], clock: CardClock) => {
+      if (disposed) {
+        return;
+      }
       if (document.visibilityState === "hidden") {
         clock.due = true;
         return;
@@ -118,6 +123,22 @@ export function usePhiDashboardCardClock(
         });
     };
 
+    /**
+     * The one place a card's timer is set. A card has at most one pending ask: the tab going hidden and
+     * visible again within the stagger armed a second timer over the first, which then ran unclearable
+     * and asked twice (and, through `schedule`, started a second chain of asks that never ended).
+     */
+    const arm = (card: (typeof plan)[number], clock: CardClock, delay: number) => {
+      if (clock.timer) {
+        clearTimeout(clock.timer);
+        clock.timer = null;
+      }
+      if (disposed) {
+        return;
+      }
+      clock.timer = setTimeout(() => ask(card, clock), delay);
+    };
+
     const schedule = (card: (typeof plan)[number], clock: CardClock) => {
       if (clock.timer) {
         clearTimeout(clock.timer);
@@ -127,7 +148,7 @@ export function usePhiDashboardCardClock(
       if (interval === null) {
         return;
       }
-      clock.timer = setTimeout(() => ask(card, clock), readPhiDashboardCardDelay({
+      arm(card, clock, readPhiDashboardCardDelay({
         now: Date.now(),
         answeredAt: clock.askedAt,
         interval,
@@ -158,13 +179,14 @@ export function usePhiDashboardCardClock(
       for (const card of plan) {
         const clock = clocks.get(card.cardId);
         if (clock?.due) {
-          clock.timer = setTimeout(() => ask(card, clock), readPhiDashboardCardStagger(card.index));
+          arm(card, clock, readPhiDashboardCardStagger(card.index));
         }
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      disposed = true;
       document.removeEventListener("visibilitychange", onVisibility);
       for (const clock of clocks.values()) {
         if (clock.timer) clearTimeout(clock.timer);

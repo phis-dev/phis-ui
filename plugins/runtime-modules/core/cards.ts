@@ -4,6 +4,7 @@ import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_CORE_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { readPhiSiteRuntime } from "../../../gateway/site-runtime";
+import { logRuntimeEvent } from "../../../net/log";
 import { PHI_VIEWER_ACCESS_SITE_MAINTENANCE, canPhiViewerAccess } from "../../../types/access";
 import {
   createPhiDashboardCardId,
@@ -121,19 +122,33 @@ async function resolveMemoryCard(
 
 /**
  * What runs: the versions and the instances, for those who may read the runtime route (Site maintenance).
- * Everybody else sees the card as it always was; the route would refuse them.
+ * Everybody else sees the card as it always was; the route would refuse them. So does the card where the read fails.
  */
 async function resolveUptimeMeta(
   labels: Awaited<ReturnType<typeof readLabels>>,
   context: PhiDashboardCardContext,
 ): Promise<string> {
   if (!canPhiViewerAccess(context.viewer, PHI_VIEWER_ACCESS_SITE_MAINTENANCE)) return labels.uptime_meta;
-  const runtime = await readPhiSiteRuntime({
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    siteKey: context.siteKey,
-    cookieHeader: context.cookieHeader,
-  });
+  /*
+   * The versions are an addition to the card, not its figure: Core being slow or refusing the runtime route
+   * must not take the uptime down with it, which is the Site's own and needs no answer from Core.
+   */
+  let runtime: Awaited<ReturnType<typeof readPhiSiteRuntime>>;
+  try {
+    runtime = await readPhiSiteRuntime({
+      apiBaseUrl: context.apiBaseUrl,
+      internalToken: context.internalToken,
+      siteKey: context.siteKey,
+      cookieHeader: context.cookieHeader,
+    });
+  } catch (error) {
+    logRuntimeEvent("warn", "dashboard.cards.uptime_runtime_failed", {
+      message: "The runtime versions of the uptime card could not be read; showing the plain card.",
+      pluginKey: PHI_CORE_RUNTIME_MODULE_ID,
+      error,
+    });
+    return labels.uptime_meta;
+  }
   return [
     `${labels.runtime_core} ${runtime.coreVersion}`,
     ...(runtime.uiVersion ? [`${labels.runtime_ui} ${runtime.uiVersion}`] : []),
