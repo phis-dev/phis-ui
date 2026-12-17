@@ -73,10 +73,14 @@ describe("a filter's Control", () => {
 
   it("is as wide as its widest option where no width is configured", () => {
     expect(render({ key: "state", label: "State", type: "select", options }))
-      .toContain("width:max(calc(8.5ch + 18px + 1.25em), 144px)");
-    // A multiple select is never fitted to its options (owner, 2026-12-09): it keeps only a floor (its placeholder, at least a compact control).
+      .toContain("width:min(max(calc(8.5ch + 18px + 1.25em), 144px), 233px)");
+    // A single select filter stops at the search box's 233 (owner, 2026-12-17).
+    expect(render({ key: "state", label: "State", type: "select", options })).toContain("max-width:233px");
+    // A multiple select is never fitted to its options (owner, 2026-12-09); as a filter it starts at the
+    // search box's 233 and grows with its tags up to 610 (owner, 2026-12-17).
     const multiple = render({ key: "state", label: "State", type: "select", multiple: true, options });
-    expect(multiple).toContain("min-width:min(max(calc(6ch + 18px + 1.25em), 144px), 100cqw)");
+    expect(multiple).toContain("min-width:min(233px, 100cqw)");
+    expect(multiple).toContain("max-width:610px");
     expect(multiple).not.toContain("8.5ch");
   });
 
@@ -88,7 +92,7 @@ describe("a filter's Control", () => {
 
   it("is held in configured bounds around its own width", () => {
     expect(render({ key: "active", label: "Active", type: "boolean", sizing: { mode: "content", minWidth: 160, maxWidth: 240 } }))
-      .toMatch(/width:max\(calc\([^;"]+\), 144px\);min-width:160px;max-width:240px/u);
+      .toMatch(/width:min\(max\(calc\([^;"]+\), 144px\), 233px\);min-width:160px;max-width:240px/u);
     expect(render({ key: "name", label: "Name", type: "text", sizing: { mode: "fixed", width: 300 } }))
       .toContain("width:300px");
   });

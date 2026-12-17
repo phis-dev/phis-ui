@@ -38,6 +38,7 @@ import { PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiCdnPlatformTags } from "../platform";
 import { formatPhiCdnBytes } from "../bytes";
 import { PHI_CDN_TABLE_PARAM_KEYS } from "../table-params";
+import { writePhiClipboardText } from "../../../../components/controls/phi-clipboard";
 
 export const PHI_CDN_ADMIN_API_PATH = "/api/site/admin/cdn";
 
@@ -240,7 +241,17 @@ async function queryCheck({ params, locale, signal }: PhiTableProviderQueryReque
   };
 }
 
+async function queryImportHosts({ params, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const list = await requestList(new URLSearchParams({ pageSize: "1" }), signal);
+  if (list.cdn === null) {
+    throw new PhiTableProviderError(PHI_TABLE_PROVIDER_REFUSED_CODE, readNoCdnText(params));
+  }
+  const rows = list.cdn.importHosts.map((host) => ({ host }));
+  return { rows, total: rows.length };
+}
+
 async function queryRows(request: PhiTableProviderQueryRequest) {
+  if (request.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.importHosts) return await queryImportHosts(request);
   if (request.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.files) return await queryFiles(request);
   if (request.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.check) return await queryCheck(request);
   throw new PhiTableProviderError("resource-not-found", `Unknown CDN resource "${request.resourceKey}".`);
@@ -276,9 +287,7 @@ async function copyAddress(key: string, params: Record<string, unknown> | undefi
   if (typeof url !== "string" || !url) {
     return { status: "rejected", invalidation: "none", errorCode: "copy-failed", message: copyFailed };
   }
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
+  if (!(await writePhiClipboardText(url))) {
     return { status: "rejected", invalidation: "none", errorCode: "copy-failed", message: copyFailed };
   }
   return {

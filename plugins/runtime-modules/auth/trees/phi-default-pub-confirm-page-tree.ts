@@ -15,7 +15,8 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiFormId } from "../../../../types/form-id";
 import { PHI_SHARED_FORM_IDS } from "../../../../components/forms/shared-form-ids";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS, type PhiControllerSignalAddress } from "../../../../types/signals";
+import { createPhiAuthControllerAddress, PHI_AUTH_CONTROLLER_TYPE } from "../controller/address";
 import { PHI_SURFACE_CARD } from "../../../../helpers/surface-presets";
 
 /** The words of a Page that spends a link from a mail; preset text, translated as every Preset's is. */
@@ -42,6 +43,8 @@ export async function buildPhiDefaultPubConfirmPageTree({
     regionId: -210,
     formId: PHI_SHARED_FORM_IDS.confirm,
     openStatus: "pending",
+    // A confirmed registration may name the page the visitor was headed for; the Controller sends them to sign in towards it.
+    resultReceiver: createPhiAuthControllerAddress(),
     label: "pub confirmation",
     routeKeyPrefix: "pub-confirm",
     text: {
@@ -71,6 +74,7 @@ export async function buildPhiPubTokenFormPageTree({
   regionId,
   formId,
   openStatus,
+  resultReceiver,
   label,
   routeKeyPrefix,
   text,
@@ -80,6 +84,8 @@ export async function buildPhiPubTokenFormPageTree({
   regionId: number;
   formId: PhiFormId;
   openStatus: string;
+  /** Whom the Form reports its result to, where something is to be done with it. */
+  resultReceiver?: PhiControllerSignalAddress;
   label: string;
   routeKeyPrefix: string;
   text: PhiPubTokenFormPageText;
@@ -130,6 +136,10 @@ export async function buildPhiPubTokenFormPageTree({
   const scaffold = buildPhiBasePageContentScaffold({ page, regionId: regionId });
   return {
     page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    // The Controller the Form reports to is stated here, as nothing else on this Page asks for it.
+    ...(resultReceiver
+      ? { controllerSettings: [{ type: PHI_AUTH_CONTROLLER_TYPE, instanceKey: "default", mountScope: "page" as const, config: {} }] }
+      : {}),
     overlays: [],
     regions: [scaffold.region],
     layoutNodes: [
@@ -223,6 +233,22 @@ export async function buildPhiPubTokenFormPageTree({
           submitOnEnter: true,
           formConfig: { initialValuesFromQuery: { token: "token" } },
           visibleWhen: previewIsPending,
+          ...(resultReceiver
+            ? {
+                signalRoutes: {
+                  emits: [{
+                    routeKey: `${routeKeyPrefix}-result`,
+                    capabilityId: "submitSuccess",
+                    scope: "area",
+                    channel: "submit",
+                    action: "activate",
+                    valueType: "json",
+                    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult,
+                    receiver: resultReceiver,
+                  }],
+                },
+              }
+            : {}),
         },
       }),
       nodes.widget({

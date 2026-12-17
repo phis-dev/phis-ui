@@ -17,8 +17,16 @@ import type { PhiControlOption } from "./phi-control-options";
  * widest letters and full-width scripts more again. Generous rather than tight -- a box a little too wide
  * reads the same, one a little too narrow cuts the option it was sized for.
  *
+ * A single Select stops at 233 (`PHI_SELECT_MAX_WIDTH`), the step of the 144/233/377 sequence a Table's
+ * search box stands at, in a Form as in a Table's filters: options as long as names or addresses would
+ * otherwise stretch the box over the whole row (owner, 2026-12-17, first 377, then 233). Longer options are
+ * cut in the box and whole in the open list.
+ *
  * A Multi Select is not fitted: its value is a growing list of tags, not one of its options (owner, 2026-12-09).
  */
+
+/** The most a single Select fitted to its options takes (owner, 2026-12-17). */
+const PHI_SELECT_MAX_WIDTH = 233;
 
 /** The widest text behind each lead-in: `ch` of text after `leadPx` of icon, swatch or tag. */
 export type PhiSelectContentExtent = readonly { leadPx: number; ch: number }[];
@@ -97,27 +105,34 @@ function resolveChromePx(size: PhiControlSize | undefined) {
 }
 
 /** The CSS width of a box that shows the extent: `calc()` over the widest group, `max()` where several. */
-export function formatPhiSelectContentWidth(extent: PhiSelectContentExtent, size?: PhiControlSize) {
+export function formatPhiSelectContentWidth(
+  extent: PhiSelectContentExtent,
+  size?: PhiControlSize,
+  { capped = false }: { capped?: boolean } = {},
+) {
   const terms = (extent.length > 0 ? extent : [{ leadPx: 0, ch: 0 }]).map(({ leadPx, ch }) => {
     const text = `${Math.max(ch, PHI_SELECT_MIN_TEXT_CH)}ch`;
     return leadPx > 0 ? `${text} + ${leadPx}px` : text;
   });
   const text = terms.length === 1 ? terms[0] : `max(${terms.join(", ")})`;
   // Never narrower than a compact control (number, time): boxes with short options line up (owner, 2026-12-09).
-  return `max(calc(${text} + ${resolveChromePx(size)}px + 1.25em), ${PHI_LAYOUT.numberControlMax}px)`;
+  const width = `max(calc(${text} + ${resolveChromePx(size)}px + 1.25em), ${PHI_LAYOUT.numberControlMax}px)`;
+  return capped ? `min(${width}, ${PHI_SELECT_MAX_WIDTH}px)` : width;
 }
 
 /**
  * The width a Select fitted to its options takes: the widest it has needed so far, or `undefined` where
- * it is not fitted.
+ * it is not fitted. `capped: false` leaves out the maximum, for the floor a Multi Select keeps.
  */
 export function usePhiSelectContentWidth({
   enabled,
   options,
   placeholder,
   size,
+  capped = true,
 }: {
   enabled: boolean;
+  capped?: boolean;
   options: readonly PhiControlOption<string | number>[];
   placeholder?: string;
   size?: PhiControlSize;
@@ -127,5 +142,5 @@ export function usePhiSelectContentWidth({
   const next = widenPhiSelectContent(widest, measured);
   // Grown since the last render: kept, so the box does not narrow again when the options do.
   if (next !== widest) setWidest(next);
-  return enabled ? formatPhiSelectContentWidth(next, size) : undefined;
+  return enabled ? formatPhiSelectContentWidth(next, size, { capped }) : undefined;
 }

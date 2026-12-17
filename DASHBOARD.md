@@ -1,11 +1,11 @@
 # Dashboard: Design
 
-**Status: the contribution, the fan-in, the two phases and the three card forms -- `stat`, `list` and
-`series` -- are built; the clock and the Site's decisions are not.** What exists is sections 1 to 3, 5, 6 and 8: a Module contributes card descriptors
+**Status: the contribution, the fan-in, the two phases, the three card forms -- `stat`, `list` and
+`series` -- and the clock are built; the Site's decisions are not.** What exists is sections 1 to 3, 5, 6 and 8: a Module contributes card descriptors
 (`types/dashboard-cards.ts`, `dashboardCards` on the catalog entry), the Site answers the list, each card's
 first payload with it, and each payload on its own at `/api/site/dashboard-cards`
 (`gateway/dashboard-cards-route.ts`), the `dashboard` Module fans them in through one Collection
-provider, and its card View asks for a payload only where a row arrived without one
+provider, and its card View draws each row's payload, which the clock refreshes
 (`plugins/runtime-modules/dashboard/`). The Admin Dashboard is the first page drawn this way, with cards
 from `core`, `user-management` and `localization`; the App, Accounting and Editor Dashboards draw the
 same Collection, and `threads` puts the first card on the App one. The Builder's Dashboard places the
@@ -18,15 +18,19 @@ field. Core answers "my conversations" from the session and refuses without one,
 capability than a provider already had -- the internal token is the service credential, which is more --
 but it is the difference between a card that counts what a Site has and one that counts what you have.
 
-What is **not** built is section 4 -- the Controller as a clock, and with it `staleness`, the floor,
-staggering, pausing and backoff -- and section 7, the Site's own decisions about order, hiding and
-renaming. Until the clock exists, a card is asked once, when it mounts, and the descriptor carries no
-staleness to declare: a field nothing reads is worse than a field that is not there yet. Ordering is the
-card id, which is to say the owning Module, and section 9's first question is still open.
+What is **not** built is section 7, the Site's own decisions about order, hiding and renaming. Ordering is
+the card id, which is to say the owning Module, and section 9's first question is still open.
+
+The clock of section 4 is built (`plugins/runtime-modules/dashboard/card-clock.ts`, the arithmetic, and
+`clients/use-dashboard-card-clock.ts`, the one place that asks). A descriptor may state `staleness` in
+seconds; the clock asks that card again after that long -- never under
+`PHI_DASHBOARD_CARD_STALENESS_FLOOR_SECONDS` (60), spread behind the other cards by their place in the list,
+not at all while the tab is hidden (the cards due are asked when it is shown again), and doubling the wait
+after each failure in a row up to fifteen minutes. A card without `staleness` is asked once, and only where
+the list came without its payload. The first card to declare it is Core's memory card (300 seconds).
 
 The card Widget itself decides none of that. It is given a value, whether the value is still coming and
-whether it failed, and draws them; what asks, and when, is the Dashboard's card View for now. That is
-what makes the clock a move rather than a rewrite, and it is `design/STATE_MACHINES.md`'s rule that a
+whether it failed, and draws them; what asks, and when, is the clock above. It is `design/STATE_MACHINES.md`'s rule that a
 Widget presents a state it was given rather than holding one.
 
 Three forms are offered. `stat` draws: Core's card takes a `body`, and the `stat` body is
@@ -282,7 +286,7 @@ at most.
 
 1. The contribution descriptor, and the fan-in provider in the `dashboard` Module.
 2. The card forms -- `stat`, `list` and `series` -- against the existing card presentation. **Done.**
-3. The Controller as a clock: staleness, floor, stagger, visibility, backoff.
+3. The Controller as a clock: staleness, floor, stagger, visibility, backoff. **Done.**
 4. The Site's decisions: candidates minus decisions, dismissing through the item action.
 5. The first two real contributions, from `@phis/ui/modules/threads` and from a Module package outside
    this one. **Both are done**: the package's card is the first from outside `@phis/ui`, through

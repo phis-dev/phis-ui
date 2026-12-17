@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { PhiCmsInstanceId } from "../../../../types/cms-instance-id";
 import type { PhiCollectionViewBindingModel } from "../../../../types/collection-provider";
@@ -11,7 +11,6 @@ import {
   PHI_DASHBOARD_CARD_LIST_LIMIT,
   PHI_DASHBOARD_CARD_SERIES_LIMIT,
   type PhiDashboardCardForm,
-  type PhiDashboardCardPayload,
   type PhiDashboardCardRow,
   type PhiDashboardCardSeries,
 } from "../../../../types/dashboard-cards";
@@ -23,14 +22,14 @@ import { PhiAlertControl } from "../../../../components/controls/phi-alert-contr
 import { PhiEmptyControl } from "../../../../components/controls/phi-empty-control";
 import { usePhiPathname } from "../../../../components/runtime/use-phi-pathname";
 import {
-  readPhiDashboardCardPayload,
   readPhiDashboardCardRows,
   readPhiDashboardSeriesHeadline,
 } from "../card-rows";
+import { usePhiDashboardCardClock, type PhiDashboardCardAnswer } from "./use-dashboard-card-clock";
 import { PhiTimelineControl } from "../../../../components/controls/phi-timeline-control";
 import { PhiSeriesChartControl } from "../../../../components/controls/phi-series-chart-control";
 import { usePhiIntlLocale, usePhiIntlRenderedAt, usePhiIntlTimeZone } from "../../../../components/root/phi-intl-locale";
-import { formatPhiDate, formatPhiRelativeTime } from "../../../../helpers/format-date-time";
+import { formatPhiDateTime, formatPhiRelativeTime } from "../../../../helpers/format-date-time";
 
 /**
  * A Dashboard, drawn.
@@ -90,13 +89,15 @@ function PhiDashboardCardList({ entries }: { entries: readonly PhiTimelineEntry[
 }
 
 /*
- * A point's day as the calendar day it names. An ISO date read by `Date` is midnight in UTC, which is
- * the day before west of Greenwich; an instant is formatted where the reader is.
+ * A point's day as the calendar day it names, or its instant with the time. An ISO date read by `Date` is
+ * midnight in UTC, which is the day before west of Greenwich; an instant is formatted where the reader is,
+ * and its time is shown because two instants of one day -- every five minutes of a runtime card -- are
+ * otherwise the same label.
  */
 function formatSeriesKey(at: string, locale: string, timeZone: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(at)
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${at}T00:00:00Z`))
-    : formatPhiDate(at, locale, timeZone);
+    : formatPhiDateTime(at, locale, timeZone);
 }
 
 /**
@@ -124,76 +125,23 @@ function readRows(binding: PhiCollectionViewBindingModel) {
 }
 
 /**
- * One card, and its own request where the list did not bring its payload.
+ * One card, drawn from the answer the Dashboard's clock holds for it.
  *
- * No timer of its own, deliberately and checkably: a card fetches when it is asked and never on a
- * schedule it keeps itself, because pausing, staggering and backing off can only be decided where all
- * twelve are visible. Until the Controller is that clock, being asked means being mounted without a
- * payload -- which, with the list answering it, nothing on this page does today. The path stays so the
- * clock has a door to knock on.
+ * No request and no timer of its own, deliberately and checkably: a card shows what it is given and never
+ * asks on a schedule it keeps itself, because pausing, staggering and backing off can only be decided
+ * where all twelve are visible -- `use-dashboard-card-clock.ts`, the one place that asks (DASHBOARD.md
+ * section 4). A card whose payload came with the list is drawn at once; one without it reads as itself
+ * until the clock has an answer, because its title, mark and target were in the descriptor.
  */
 function PhiDashboardCard({
   row,
-  area,
-  pathname,
+  answer,
 }: {
   row: PhiDashboardCardRow;
-  area: string;
-  pathname: string;
+  answer: PhiDashboardCardAnswer | null;
 }) {
-  /*
-   * One piece of state, carrying the request it answers.
-   *
-   * Clearing the payload when the request changes would be a second, synchronous write from inside the
-   * effect -- a cascading render for a value nothing has read yet. Keeping the key beside the answer
-   * says the same thing by comparison: an answer to a question no longer being asked is simply not this
-   * card's answer.
-   */
   const locale = usePhiIntlLocale();
-  const requestKey = `${area}\u0000${pathname}\u0000${row.cardId}`;
-  const delivered = row.payload ?? null;
-  const [resolved, setResolved] = useState<{
-    key: string;
-    payload: PhiDashboardCardPayload | null;
-    failure: string | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (delivered) {
-      return;
-    }
-    const controller = new AbortController();
-    const params = new URLSearchParams({ area, path: pathname, card: row.cardId });
-    fetch(`/api/site/dashboard-cards?${params.toString()}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      credentials: "include",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Card payload request failed (${response.status}).`);
-        }
-        return readPhiDashboardCardPayload(await response.json());
-      })
-      .then((payload) => setResolved({ key: requestKey, payload, failure: null }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setResolved({
-          key: requestKey,
-          payload: null,
-          failure: error instanceof Error ? error.message : "This card is unavailable.",
-        });
-      });
-    return () => controller.abort();
-  }, [area, delivered, pathname, requestKey, row.cardId]);
-
-  const current = delivered
-    ? { key: requestKey, payload: delivered, failure: null }
-    : resolved?.key === requestKey ? resolved : null;
+  const current = answer;
   const payload = current?.payload ?? null;
   const error = current?.failure ?? payload?.error ?? null;
   const entries = row.form === "list" ? readPhiTimelineEntries(payload?.entries) : [];
@@ -252,6 +200,7 @@ export function PhiDashboardCardCollectionViewBinding({
   const { presentation } = config;
   const rows = useMemo(() => readRows(binding), [binding]);
   const area = typeof config.source?.params?.area === "string" ? config.source.params.area : "";
+  const answerFor = usePhiDashboardCardClock(rows, area, pathname);
 
   return (
     <PhiCollectionViewControl
@@ -267,7 +216,7 @@ export function PhiDashboardCardCollectionViewBinding({
         <PhiEmptyControl description={presentation.emptyDescription ?? "No Module offers a card here yet."} />
       ) : undefined}
       items={rows.map((row) => (
-        <PhiDashboardCard key={row.cardId} row={row} area={area} pathname={pathname} />
+        <PhiDashboardCard key={row.cardId} row={row} answer={answerFor(row)} />
       ))}
       pagination={null}
     />

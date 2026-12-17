@@ -14,6 +14,9 @@ import {
  * linked where its source keeps it (`link`), with what became of it. A key is the file's whole identity
  * and is never written twice, so withdrawing and deleting keep the row: the key stays taken.
  *
+ * `importHosts` are the hosts the Site's CDN may import files from, one row each, read-only: they are
+ * changed on the Core host with `phis cdn import-hosts` and nowhere else.
+ *
  * `check` is one run of the bucket against the catalogue, read when its dialog opens. Its rows are what
  * it found -- an object the catalogue does not hold, a file the bucket does not hold, a size that differs
  * -- and an unrecorded object Core can take into the catalogue offers `adopt`.
@@ -88,6 +91,18 @@ export const PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           },
           { key: "deleteSelected", title: "Delete selected", scope: "selection", intent: "destructive", confirmation: "required" },
         ],
+      },
+      {
+        resourceKey: PHI_CDN_TABLE_RESOURCE_KEYS.importHosts,
+        title: "CDN import hosts",
+        rowIdentityPath: "host",
+        fields: [{ key: "host", title: "Host", type: "string", required: true }],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
       },
       {
         resourceKey: PHI_CDN_TABLE_RESOURCE_KEYS.check,

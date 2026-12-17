@@ -81,8 +81,13 @@ export const PHI_PROVIDER_LINK_CONFIRMATION_FORM_DESCRIPTOR = {
   schemaVersion: PHI_FORM_DESCRIPTOR_SCHEMA_VERSION,
   key: PHI_SHARED_FORM_IDS.providerLinkConfirmation,
   labelSetKey: PHI_FORM_LABEL_SET_KEYS.login,
-  layout: PHI_FORM_STACKED_LAYOUT,
   fields: [
+    /*
+     * Why the password is asked for: said above it, in the Form's own words. A `display` field that is never
+     * sent; the sentence is the field's value, which the Form's initial-values loader reads from the Label Set
+     * (`auth/forms.ts`), because a field's value is the one text a descriptor cannot carry as a label.
+     */
+    { key: "notice", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.display },
     {
       key: "password",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.password,
@@ -197,6 +202,8 @@ export const PHI_REGISTRATION_FORM_DESCRIPTOR = {
         href: { kind: "config", key: "termsHref", fallback: "/terms-and-conditions" },
       },
     },
+    // The page they were headed for (the checkout); the placement fills it from the address, as the Login's.
+    { key: "next", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
   ],
   success: {
     title: label("feedback.successTitle", "Account created"),

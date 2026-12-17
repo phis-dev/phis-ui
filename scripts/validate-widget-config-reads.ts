@@ -5,7 +5,7 @@ import ts from "typescript";
 
 import { PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG } from "../plugins/runtime-modules/catalog";
 import type { PhiCmsConfigField } from "../types/cms-plugins";
-import { writtenConfigPaths } from "./lib/config-field-keys";
+import { writtenConfigPaths } from "../helpers/config-field-keys";
 import { repositoryRelative, repositoryRoot, toPosixPath } from "./lib/repo-root.mjs";
 import { forEachDescendant } from "./lib/ts-ast";
 

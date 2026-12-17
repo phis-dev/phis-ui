@@ -23,8 +23,10 @@ export type PhiWebAuthnFailure =
   | "cancelled"
   /** This authenticator already holds a passkey of this account (`excludeCredentials`). */
   | "exists"
-  /** No WebAuthn here, or not on this address (an insecure origin). */
+  /** No WebAuthn here (the browser or authenticator cannot do it). */
   | "unsupported"
+  /** The browser refused this address: an insecure origin, or a relying party that does not match it. */
+  | "address"
   /** Aborted by the page itself: a conditional request given up for the password Form. */
   | "aborted"
   | "failed";
@@ -166,7 +168,8 @@ function readFailure(error: unknown, signal?: AbortSignal): PhiWebAuthnFailure {
   // The prompt closed, timed out, or the browser refused without a gesture: all ask for another try.
   if (name === "NotAllowedError") return "cancelled";
   if (name === "InvalidStateError") return "exists";
-  if (name === "NotSupportedError" || name === "SecurityError") return "unsupported";
+  if (name === "NotSupportedError") return "unsupported";
+  if (name === "SecurityError") return "address";
   return "failed";
 }
 

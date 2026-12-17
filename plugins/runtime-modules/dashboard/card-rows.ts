@@ -82,6 +82,7 @@ function readRowFields(reader: PhiConfigReader): PhiDashboardCardRow {
   const description = reader.string("description");
   const mark = reader.string("mark");
   const href = reader.string("href");
+  const staleness = reader.integer("staleness");
   const payload = reader.object("payload", readPayloadFields);
   return {
     cardId: readCardId(reader),
@@ -91,6 +92,7 @@ function readRowFields(reader: PhiConfigReader): PhiDashboardCardRow {
     ...(description === undefined ? {} : { description }),
     ...(mark === undefined ? {} : { mark }),
     ...(href === undefined ? {} : { href }),
+    ...(staleness === undefined ? {} : { staleness }),
     ...(payload === undefined ? {} : { payload }),
   };
 }

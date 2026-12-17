@@ -23,6 +23,8 @@ import {
 import { PhiButtonControl } from "../controls/phi-button-control";
 import { PhiCardControl } from "../controls/phi-card-control";
 import { PhiLink } from "../navigation/phi-link";
+import { withPhiLoginNext } from "../../helpers/login-href";
+import { usePhiRuntimePageConditionState } from "../runtime/runtime-page-condition-state";
 import { resolvePhiButtonVariantPresentation, type PhiButtonVariant } from "../widgets/config/button-variant";
 import { resolvePhiButtonIcon } from "../widgets/client/shared/phi-button-icons";
 import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../runtime/runtime-signal-identity";
@@ -123,7 +125,15 @@ export type PhiFormWidgetLink = {
   key: string;
   label: string;
   href: string;
+  /** Appends the address's `next` to `href`. */
+  carryNext?: boolean;
 };
+
+/** A way out that takes the page the visitor was headed for (`next` in the address) along. */
+function PhiNextCarryingLink({ href, children }: { href: string; children: ReactNode }) {
+  const { query } = usePhiRuntimePageConditionState();
+  return <PhiLink href={withPhiLoginNext(href, query.next)}>{children}</PhiLink>;
+}
 
 /**
  * An extra button in the submit's row, its words already decided. Pressing it sends `command` with its
@@ -362,7 +372,7 @@ export function PhiFormWidgetFrame(
         {links.map((link, index) => (
           <Fragment key={link.key}>
             {index > 0 ? <span aria-hidden style={{ color: PHI_COLOR.textTertiary }}>|</span> : null}
-            <PhiLink href={link.href}>{link.label}</PhiLink>
+            {link.carryNext ? <PhiNextCarryingLink href={link.href}>{link.label}</PhiNextCarryingLink> : <PhiLink href={link.href}>{link.label}</PhiLink>}
           </Fragment>
         ))}
       </div>

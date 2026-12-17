@@ -223,6 +223,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
             ...(typeof link.requiresFeature === "string" && link.requiresFeature.trim()
               ? { requiresFeature: link.requiresFeature.trim() }
               : {}),
+            ...(link.carryNext === true ? { carryNext: true } : {}),
           }];
         })
       : [],

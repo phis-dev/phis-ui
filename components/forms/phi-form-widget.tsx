@@ -126,7 +126,7 @@ export async function PhiFormWidget({
       return [];
     }
     const label = labels[`actions.${link.key}Label`];
-    return label ? [{ key: link.key, label, href: link.href }] : [];
+    return label ? [{ key: link.key, label, href: link.href, ...(link.carryNext ? { carryNext: true } : {}) }] : [];
   });
 
   /*

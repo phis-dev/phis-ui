@@ -42,7 +42,6 @@ const PHI_OBSERVABILITY_LOGS_WIDGET_LABEL_SET = definePhiLabelSet({
     detail_method: "Method",
     detail_path: "Path",
     detail_status: "Status",
-    filter_request_id: "Request ID",
     user_dialog_title: "User",
     user_name: "Name",
     user_email: "Email",
@@ -110,7 +109,6 @@ export async function getPhiObservabilityLogsWidgetLabels(options: PhiGlobalTran
       path: labels.detail_path,
       status: labels.detail_status,
     },
-    requestIdLabel: labels.filter_request_id,
     user: {
       title: labels.user_dialog_title,
       name: labels.user_name,

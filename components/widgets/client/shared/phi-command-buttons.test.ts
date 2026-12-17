@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolvePhiCommandButtonDisabled, resolvePhiCommandButtonVariant } from "./phi-command-buttons";
+import { resolvePhiCommandButtonDisabled, resolvePhiCommandButtonVisible, resolvePhiCommandButtonVariant } from "./phi-command-buttons";
 
 /* A dialog's Save leads its footer; a Builder toolbar's Save is plain. Both are `action: "save"`. */
 describe("a command button's look", () => {
@@ -30,5 +30,18 @@ describe("whether a command button is greyed out", () => {
     expect(resolvePhiCommandButtonDisabled({ disabled: true }, { enabled: true })).toBe(false);
     expect(resolvePhiCommandButtonDisabled({ disabled: true }, { enabled: false })).toBe(true);
     expect(resolvePhiCommandButtonDisabled({}, { enabled: false })).toBe(true);
+  });
+});
+
+/* The shop's "resend" starts hidden: a Controller shows it when it applies, and it must not flash first. */
+describe("whether a command button is drawn", () => {
+  it("is hidden from the first render where it was placed hidden", () => {
+    expect(resolvePhiCommandButtonVisible({ hidden: true }, {})).toBe(false);
+    expect(resolvePhiCommandButtonVisible({}, {})).toBeUndefined();
+  });
+
+  it("is what visibility/change said last, over what it was placed with", () => {
+    expect(resolvePhiCommandButtonVisible({ hidden: true }, { visible: true })).toBe(true);
+    expect(resolvePhiCommandButtonVisible({}, { visible: false })).toBe(false);
   });
 });

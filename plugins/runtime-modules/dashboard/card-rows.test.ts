@@ -70,3 +70,17 @@ describe("a series card's payload", () => {
     expect(readPhiDashboardSeriesHeadline({ labels: ["Views"], points: [] }, "en")).toBeUndefined();
   });
 });
+
+describe("a card's staleness", () => {
+  const row = { cardId: CARD_ID, form: "series", title: "Memory" };
+
+  it("is read as whole seconds", () => {
+    expect(readPhiDashboardCardRows([{ ...row, staleness: 300 }])[0]?.staleness).toBe(300);
+    expect(readPhiDashboardCardRows([row])[0]).not.toHaveProperty("staleness");
+  });
+
+  it("is refused where it is not a whole number", () => {
+    expect(() => readPhiDashboardCardRows([{ ...row, staleness: "300" }])).toThrow(/staleness/u);
+    expect(() => readPhiDashboardCardRows([{ ...row, staleness: 1.5 }])).toThrow(/staleness/u);
+  });
+});

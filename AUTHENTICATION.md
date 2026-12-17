@@ -131,9 +131,11 @@ Module's canonical `/login` route preset. It is never merely a URL that opens a 
 
 A passkey is no redirect. Where the manifest lists `passkey` at `primary`, the `auth-methods` Widget
 offers the Site's passkeys in the email field's suggestions while the page waits (Conditional UI: the
-field's `autocomplete` is `username webauthn`, the request `mediation: "conditional"`). Only where the
-browser cannot suggest them there (`isConditionalMediationAvailable`) does it draw "Sign in with a passkey"
-above the provider buttons: beside the suggestion the button only confused (owner, 2026-12-10). The options (`POST passkey/login/options`) are asked for as the
+field's `autocomplete` is `username webauthn`, the request `mediation: "conditional"`, where the browser
+can (`isConditionalMediationAvailable`)), and wherever the browser can sign in with a passkey at all it
+also draws "Sign in with a passkey" above the provider buttons, as the large providers do: the suggestion
+alone was not found (owner, 2026-12-16, replacing the 2026-12-10 rule that hid the button beside the
+suggestion). The options (`POST passkey/login/options`) are asked for as the
 button shows -- a browser may insist that the prompt opens from the click itself -- and the waiting request
 is given up for the button and while the password Form submits (its `submitting` reaches the Widget's
 `busy`). `POST passkey/login/verify` answers as `password/login` does, and the Widget reports it to the

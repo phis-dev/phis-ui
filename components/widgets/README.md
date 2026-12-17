@@ -320,14 +320,16 @@ Generic control Widgets reuse the capability sets in `signals/control-signal-cap
 - The Command Toolbar (`command-toolbar`) groups command buttons. Each button has a stable `key` that
   becomes its subcontrol address (`cms:<instanceId>:<key>`) and an `emits` list referencing route
   `capabilityId`s; scope, channel, action, and receiver live only in the routes. Buttons may set `label`,
-  `tooltip`, `icon`, `display` (`icon | label | icon-label`), `danger`, `disabled`, and `variant` -- one
+  `tooltip`, `icon`, `display` (`icon | label | icon-label`), `danger`, `disabled`, `hidden`, and `variant` -- one
   of `PHI_BUTTON_VARIANTS` (`config/button-variant.ts`): `normal | primary | dashed | subtle | link |
   gradient | glass`. `gradient` is filled with one of the Theme's gradient slots and `glass` is a frosted
   pane for a button over a picture or a run; a Button Widget names its slot with the `gradient` key
   (`gradient1`-`gradient3`, absent means the first; `PhiButtonWidgetPlacement` in
   `types/core-widget-placements.ts`). A toolbar draws its buttons by primitive type alone, so there a
   `gradient` button stands as the primary one it is underneath and a `glass` one as the plain one
-  (`client/shared/phi-command-buttons.ts`). An `action` answers for a button's words and, where the
+  (`client/shared/phi-command-buttons.ts`). `hidden` starts a button out of sight until its own
+  `visibility/change` shows it, so a button a Controller shows only when it applies does not flash first.
+  An `action` answers for a button's words and, where the
   button states no `variant`, its look; a stated `variant` wins, so a dialog footer's Save beside
   `variant: "primary"` leads it. `iconColor` colours the icon alone, as the colour field stores it (a
   Theme role such as `var(--phi-color-error)`, or a colour of the Site's); the button keeps its frame and
@@ -520,6 +522,15 @@ record's source text instead of its localized version.
   whole list is the Widget's Surface, not the list's. A Widget offers the same fields with
   `buildPhiBulletListFields(key, heading)`; the Inspector edits `itemSurface` with a `surface` field.
   A Markdown `1.` list counts whatever its level says, because its numbers are the text's.
+- A Markdown text's fenced code blocks carry a copy button (owner decision 2026-12-16), set by the
+  Markdown Widget's `codeCopy` (boolean, default `true`; Inspector label "Copy button on code blocks"). It is
+  a `PhiButtonControl` (`markdown-code-copy.tsx`) at the block's top right that writes the block's own text
+  to the clipboard, with no newline added, and says "Copied" for two seconds. Its words, "Copy code" and
+  "Copied", are the `widget:markdown` Label Set (`components/widgets/label-sets/markdown.ts`), loaded only
+  where the text has a code block. The button mounts on the client; the server HTML holds the code alone.
+  A text drawn outside the Markdown Widget -- an entry's -- passes no `codeCopy` and has no button. With the
+  button, the block stands in one `div` (`position: relative`) that carries the text's spacing: the `pre`
+  scrolls sideways and a button inside it would scroll away. Off, the output is the `pre` alone.
 - The Description's entries are written flat, each `{ text, level?, values? }`; the Control hangs them as
   the tree they read as, and an entry that skips a level stays with the one it follows. An entry may carry
   a `state` (`PHI_BULLET_LIST_ENTRY_STATES`): `included` draws a tick in the success colour, `excluded` a

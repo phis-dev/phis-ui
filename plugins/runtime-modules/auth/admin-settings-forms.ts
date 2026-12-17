@@ -273,6 +273,13 @@ const INSTALLATION_SHARED_FIELDS = [
     visibleWhen: forProviders("google", "microsoft"),
   },
   {
+    key: "callbackOrigin",
+    fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.url,
+    label: label("installationCallbackOrigin", "Callback origin"),
+    description: label("installationCallbackOriginHint", "Optional origin from the allowedCallbackOrigins policy. Empty uses the site's public base URL."),
+    autoComplete: "off",
+  },
+  {
     key: "trustedEmailLink",
     fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
     label: label("installationTrustedEmailLink", "Trust for email linking"),
@@ -283,16 +290,13 @@ const INSTALLATION_SHARED_FIELDS = [
     initialValue: false,
   },
   {
-    key: "callbackOrigin",
-    fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.url,
-    label: label("installationCallbackOrigin", "Callback origin"),
-    description: label("installationCallbackOriginHint", "Optional origin from the allowedCallbackOrigins policy. Empty uses the site's public base URL."),
-    autoComplete: "off",
-  },
-  {
     key: "enabled",
     fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
     label: label("installationEnabled", "Installation enabled"),
+    description: label(
+      "installationEnabledHint",
+      "The connection to the provider: its credentials may be used at all. Off keeps them stored and refuses every use, on login and elsewhere.",
+    ),
     initialValue: true,
   },
 ] as const;
@@ -357,6 +361,10 @@ const INSTALLATION_EDIT_FORM_DESCRIPTOR: PhiFormDescriptor = {
       key: "loginEnabled",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
       label: label("installationLoginEnabled", "Offer on login"),
+      description: label(
+        "installationLoginEnabledHint",
+        "One use of the connection: a button on the login page. Signing in through the provider needs both switches on.",
+      ),
       initialValue: false,
     },
     {
@@ -437,6 +445,8 @@ async function loadLabels(
     installationCallbackOriginHint: labels.installations.callbackOriginHint,
     installationEnabled: labels.providers.enabled,
     installationLoginEnabled: labels.providers.loginEnabled,
+    installationEnabledHint: labels.providers.enabledHint,
+    installationLoginEnabledHint: labels.providers.loginEnabledHint,
     installationSortOrder: labels.providers.sortOrder,
   });
 }

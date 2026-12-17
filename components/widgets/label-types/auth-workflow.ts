@@ -54,12 +54,13 @@ export type PhiAuthWorkflowBodyLabels = {
 };
 
 /**
- * Why a passkey did not go through, in words: the browser's side (`unsupported`, `cancelled`, `exists`)
+ * Why a passkey did not go through, in words: the browser's side (`unsupported`, `address` for a refused relying party or origin, `cancelled`, `exists`)
  * and Core's refusals by their `code` (`unknown` is `credential_unknown`, `otherAddress`
  * `relying_party_changed`, `expired` `challenge_invalid`); `failed` for everything else.
  */
 export type PhiAuthPasskeyMessages = {
   unsupported: string;
+  address: string;
   cancelled: string;
   exists: string;
   unknown: string;

@@ -71,6 +71,7 @@ function readCommandButtonConfig(reader: PhiConfigReader): PhiCommandButtonConfi
     danger: reader.boolean("danger"),
     disabled: reader.boolean("disabled"),
     readOnly: reader.boolean("readOnly"),
+    hidden: reader.boolean("hidden"),
     variant: reader.value("variant", "a button variant", readPhiButtonVariant),
   };
 }
@@ -206,6 +207,7 @@ export function buildPhiCommandButtonsField({
       ...(omitted.has("danger") ? [] : [{ key: "danger", type: "boolean", label: "Danger" } satisfies PhiCmsConfigField]),
       { key: "readOnly", type: "boolean", label: "Read only" },
       { key: "disabled", type: "boolean", label: "Disabled" },
+      { key: "hidden", type: "boolean", label: "Hidden until shown" },
       ...PHI_CONTROL_BADGE_FIELDS,
     ],
   };

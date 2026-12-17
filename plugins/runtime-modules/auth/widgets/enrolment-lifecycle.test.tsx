@@ -182,7 +182,7 @@ describe("TOTP enrolment cleanup", () => {
   });
 });
 
-const passkeyLabels = { waiting: "Waiting", created: "Created", retry: "Retry", errors: { unsupported: "Unsupported", cancelled: "Cancelled", exists: "Exists", unknown: "Unknown", otherAddress: "Other address", expired: "Expired", failed: "Failed" } };
+const passkeyLabels = { waiting: "Waiting", created: "Created", retry: "Retry", errors: { unsupported: "Unsupported", address: "Address", cancelled: "Cancelled", exists: "Exists", unknown: "Unknown", otherAddress: "Other address", expired: "Expired", failed: "Failed" } };
 const mountPasskey = (strict = false) => mount(createElement(PhiAuthPasskeyEnrolmentWidgetClient, { config: { signalRoutes: { emits: [], listens: [] } }, labels: passkeyLabels }), strict);
 describe("passkey enrolment lifecycle", () => {
   it("does not start a browser ceremony if its options arrive after close", async () => {

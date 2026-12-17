@@ -21,6 +21,9 @@ import { PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM } from "./totp-confirm-form";
 import { PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS } from "./passkey-forms";
 import { PHI_AUTH_RECOVERY_CODES_REGENERATE_RUNTIME_MODULE_FORM } from "./recovery-codes-form";
 
+const loadProviderLinkLabels = createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/account")
+  .then((module) => module.getPhiProviderLinkConfirmationFormLabels));
+
 /** The Forms the Auth Module registers: signing in, registering, confirming, the account credentials. */
 export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinition[] = [
   definePhiRuntimeModuleForm({
@@ -117,8 +120,9 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
     descriptor: PHI_PROVIDER_LINK_CONFIRMATION_FORM_DESCRIPTOR,
     submitHandlerKey: null,
     confirmHandlerKey: "auth.provider-link.confirm",
-    loadLabels: createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/account")
-      .then((module) => module.getPhiProviderLinkConfirmationFormLabels)),
+    loadLabels: loadProviderLinkLabels,
+    // The sentence above the password (`providerLink.text`) is the value of the form's `notice` display field.
+    loadInitialValues: async (context) => ({ notice: (await loadProviderLinkLabels(context))["providerLink.text"] }),
   }),
   /*
    * App only, and that is the whole of the access rule: the Area is authenticated, and a Form that

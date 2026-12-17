@@ -49,6 +49,7 @@ const PHI_AUTH_WORKFLOW_BODY_LABEL_SET = definePhiLabelSet({
     passkey_added: definePhiMessageLabel("Passkey added"),
     passkey_retry: "Try again",
     passkey_error_unsupported: definePhiMessageLabel("This browser cannot use passkeys."),
+    passkey_error_address: definePhiMessageLabel("Passkeys can't be used on this address. Open the site at its main address and try again."),
     passkey_error_cancelled: definePhiMessageLabel("The passkey prompt was closed. Try again."),
     passkey_error_exists: definePhiMessageLabel("This device already holds a passkey for this account."),
     passkey_error_unknown: definePhiMessageLabel("This passkey is not registered for this account."),
@@ -97,6 +98,7 @@ export async function getPhiAuthWorkflowBodyLabels(
       retry: labels.passkey_retry,
       errors: {
         unsupported: labels.passkey_error_unsupported,
+        address: labels.passkey_error_address,
         cancelled: labels.passkey_error_cancelled,
         exists: labels.passkey_error_exists,
         unknown: labels.passkey_error_unknown,

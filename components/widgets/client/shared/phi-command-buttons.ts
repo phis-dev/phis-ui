@@ -157,6 +157,18 @@ export function resolvePhiCommandButtonDisabled(
   return state.enabled === undefined ? button.disabled === true : !state.enabled;
 }
 
+/**
+ * Whether a button is drawn: what `visibility/change` last said, and until it says anything its stated
+ * Hidden. A button a Controller shows only when it applies would otherwise stand visible for the render
+ * before the signal arrives. Undefined is "drawn", as the Control reads it.
+ */
+export function resolvePhiCommandButtonVisible(
+  button: Pick<PhiCommandButtonConfig, "hidden">,
+  state: Pick<PhiCommandButtonRuntimeState, "visible">,
+): boolean | undefined {
+  return state.visible ?? (button.hidden === true ? false : undefined);
+}
+
 export function usePhiCommandButtons({
   buttons,
   key,
@@ -435,7 +447,7 @@ export function usePhiCommandButtons({
       readOnly: button.readOnly === true,
       loading: buttonState.loading,
       icon: button.display === "label" ? null : colorPhiCommandButtonIcon(resolvedIcon, button.iconColor),
-      visible: buttonState.visible,
+      visible: resolvePhiCommandButtonVisible(button, buttonState),
       badge: resolveButtonBadge(button, buttonState.badge),
     };
   });

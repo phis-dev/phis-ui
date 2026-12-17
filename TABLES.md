@@ -261,7 +261,7 @@ number.
 **Filter width.** Without config a filter's Control has its own width (owner, 2026-12-09):
 
 A select fitted to its options is never narrower than a compact control (`PHI_LAYOUT.numberControlMax`,
-144px), so boxes with short options line up (owner, 2026-12-09).
+144px), so boxes with short options line up (owner, 2026-12-09), and never wider than 233px, the search box's width (`PHI_SELECT_MAX_WIDTH`): options as long as names or addresses do not stretch it over the row (owner, 2026-12-17). A boolean filter drawn as a select stops there too, unless its `sizing` states a `maxWidth`. Longer options are cut in the box and whole in the open list. A multi-select has no such maximum.
 
 - a single select filter and a boolean filter drawn as a select are as wide as their
   widest option, and as the placeholder they show while empty (the label, where `labelPlacement` is
@@ -273,8 +273,8 @@ A select fitted to its options is never narrower than a compact control (`PHI_LA
   does not narrow again while it stands, so a search does not shrink it under the typing. The open list
   is as wide as its options either way. A binding field's select (`tool.control: "select"`) is fitted
   the same way;
-- a `multiple` select filter is not fitted (its value is a growing list of tags): it has the Control's own width;
-- a text filter is as wide as the text field draws, and the Table's own search box stays 260px;
+- a `multiple` select filter is not fitted (its value is a growing list of tags): it starts at the search box's 233px and grows with its tags up to `PHI_LAYOUT.contentMax` (610px), unless its `sizing` states bounds (owner, 2026-12-17);
+- a text filter is as wide as the text field draws, and the Table's own search box is 233px wide, the step of the 144/233/377 sequence below a single select's maximum (owner, 2026-12-17);
 - a `date` or `dateRange` filter keeps its picker's width.
 
 A text, select or boolean filter may set `sizing`, the column's shape and reader without `fill` -- a row

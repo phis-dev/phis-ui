@@ -58,10 +58,11 @@ const PHI_FORM_FITTED_FIELD_TYPES: ReadonlySet<string> = new Set([KEYS.select]);
 const PHI_SHORT_CONTROL_MAX = 233;
 
 const PHI_FORM_FIELD_DEFAULT_MAX_WIDTH: ReadonlyMap<string, number> = new Map(([
-  [PHI_SHORT_CONTROL_MAX, [KEYS.tel]],
-  [PHI_LAYOUT.contentMaxNarrow, [KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension, KEYS.select]],
+  // A select that cannot be measured stops where a fitted one does (owner, 2026-12-17).
+  [PHI_SHORT_CONTROL_MAX, [KEYS.tel, KEYS.select]],
+  [PHI_LAYOUT.contentMaxNarrow, [KEYS.country, KEYS.cascader, KEYS.slider, KEYS.dimension]],
   // A password stands as wide as the e-mail or text above it (owner, 2026-12-16). An e-mail address runs as long as a text: "first.last@company.example" no longer fits 233 (owner, 2026-12-10).
-  [PHI_LAYOUT.contentMax, [KEYS.text, KEYS.email, KEYS.password, KEYS.url, KEYS.linkTarget, KEYS.multiSelect]],
+  [PHI_LAYOUT.contentMax, [KEYS.text, KEYS.email, KEYS.password, KEYS.url, KEYS.linkTarget]],
   [PHI_LAYOUT.readingMax, [KEYS.textarea, KEYS.list, KEYS.table, KEYS.tree, KEYS.upload, KEYS.display]],
 ] as const).flatMap(([max, keys]) => keys.map((key): [string, number] => [key, max])));
 
@@ -118,6 +119,10 @@ export function resolvePhiFormFieldWidth(
   if (fitted) return { fitOptions: true };
   const picker = PHI_FORM_PICKER_FIELD_WIDTH.get(field.fieldProviderKey);
   if (picker !== undefined) return { width: formatLength(picker) };
+  // A multi-select starts where a select stops and grows with its tags up to the text width (owner, 2026-12-17).
+  if (field.fieldProviderKey === KEYS.multiSelect) {
+    return { minWidth: formatLength(PHI_SHORT_CONTROL_MAX), maxWidth: formatLength(PHI_LAYOUT.contentMax) };
+  }
   const max = PHI_FORM_FIELD_DEFAULT_MAX_WIDTH.get(field.fieldProviderKey);
   return max === undefined ? null : { maxWidth: formatLength(max) };
 }

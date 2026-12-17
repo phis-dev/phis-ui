@@ -88,6 +88,8 @@ export type PhiCmsMarkdownWidgetConfig = PhiCmsWidgetConfigBase & {
   tocKey?: string;
   /** How the text's lists are set. */
   list?: PhiBulletListStyle;
+  /** A small button at the top right of every code block that copies it; absent is on (`defaultConfig`). */
+  codeCopy?: boolean;
   resolvedContent?: PhiCmsResolvedContent | null;
 };
 
@@ -145,6 +147,13 @@ function readPhiMarkdownTranslationContext(value: unknown): string | undefined {
   return context;
 }
 
+/** Read strictly: a wrong type is an error; absent is on. */
+function readPhiMarkdownCodeCopy(value: unknown): boolean | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "boolean") throw new PhiConfigError("codeCopy", "true or false", value);
+  return value;
+}
+
 export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>): PhiCmsMarkdownWidgetConfig {
   const sourceUrl = readString(config.sourceUrl);
 
@@ -172,6 +181,7 @@ export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>)
     headingBlockSpacingAfter: readMarkdownSpacingKey(config.headingBlockSpacingAfter),
     tocKey: readString(config.tocKey),
     list: readPhiBulletListStyle(config.list),
+    codeCopy: readPhiMarkdownCodeCopy(config.codeCopy),
   };
 }
 
@@ -198,6 +208,7 @@ export const PHI_MARKDOWN_WIDGET_DEFINITION = {
     imageAspectRatio: "auto",
     foldSections: "none",
     headingSize: "normal",
+    codeCopy: true,
     textAlign: "start",
     textBlockSpacingBefore: "none",
     textBlockSpacingAfter: "sm",
@@ -284,6 +295,12 @@ export const PHI_MARKDOWN_WIDGET_DEFINITION = {
         { value: "smaller", label: "One step smaller" },
         { value: "small", label: "Two steps smaller" },
       ],
+    },
+    {
+      key: "codeCopy",
+      type: "boolean",
+      label: "Copy button on code blocks",
+      description: "Shows a small button at the top right of every code block that copies the code.",
     },
     {
       key: "tocKey",

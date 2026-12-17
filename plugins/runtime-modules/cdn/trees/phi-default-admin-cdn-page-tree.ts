@@ -31,7 +31,7 @@ const PRESET = {
 
 const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["layoutDetail", "layoutUpload", "layoutCheck"]);
 const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["overlayDetail", "overlayUpload", "overlayCheck"]);
-const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["widgetTable", "widgetDetail", "widgetUpload", "widgetCheck"]);
+const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["widgetImportHosts", "widgetTable", "widgetDetail", "widgetUpload", "widgetCheck"]);
 
 /** The Table's announcement of one of its actions, to one receiver that decides by the action's key. */
 function tableActionRoute(routeKey: string, receiverId: (typeof WIDGET_IDS)[keyof typeof WIDGET_IDS] | (typeof OVERLAY_IDS)[keyof typeof OVERLAY_IDS]) {
@@ -201,12 +201,49 @@ export async function buildPhiDefaultAdminCdnPageTree({
       ...check.layouts,
     ],
     contentWidgets: [
+      // Read-only: the hosts are changed on the Core host with the CLI, so the Table has no tools or actions.
+      nodes.widget({
+        id: WIDGET_IDS.widgetImportHosts,
+        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        sortOrder: 0,
+        flags: PhiCmsFlags.NoTranslate,
+        label: labels.importHosts.label,
+        config: {
+          source: {
+            providerKey: PHI_CDN_RUNTIME_DATA_PROVIDER_KEYS.table,
+            resourceKey: PHI_CDN_TABLE_RESOURCE_KEYS.importHosts,
+            params: { [PHI_CDN_TABLE_PARAM_KEYS.noCdnText]: labels.noCdn },
+          },
+          presentation: {
+            layout: { mode: "auto", overflowX: "auto" },
+            columns: [
+              {
+                key: "host",
+                fieldKey: "host",
+                title: labels.importHosts.column,
+                description: labels.importHosts.hint,
+                renderer: "code",
+                sizing: { mode: "fill", minWidth: 200 },
+              },
+            ],
+            emptyState: { title: labels.importHosts.empty },
+            footerOmitted: "A short read-only list of hosts; there is no row count worth showing.",
+            controlSize: "small",
+          },
+          features: {
+            pagination: { enabled: false },
+            sorting: { mode: "none" },
+          },
+        },
+      }),
       nodes.widget({
         id: WIDGET_IDS.widgetTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "table",
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
+        sortOrder: 1,
         // The Module's Label Set, translated already.
         flags: PhiCmsFlags.NoTranslate,
         label: labels.tableLabel,

@@ -553,8 +553,8 @@ A Form is drawn at one of two sizes, the Controls' vocabulary without `large` (`
 ### Control widths
 
 A select fitted to its options is never narrower than a compact control (`PHI_LAYOUT.numberControlMax`,
-144px), so boxes with short options line up (owner, 2026-12-09).
-A multi-select (`multi-select`, a Table's `multiple` select filter) is never fitted to its options: its value is a growing list of tags, so it keeps the width it had before, up to 610 (`contentMax`) in a Form and its own width in a Table filter (owner, 2026-12-09).
+144px), so boxes with short options line up (owner, 2026-12-09), and never wider than 233px (`PHI_SELECT_MAX_WIDTH`): options as long as names or addresses do not stretch it over the row (owner, 2026-12-17). Longer options are cut in the box and whole in the open list. A multi-select has no such maximum.
+A multi-select (`multi-select`, a Table's `multiple` select filter) is never fitted to its options: its value is a growing list of tags. It starts at 233 and grows up to 610 (`contentMax`), in a Form as in a Table filter (owner, 2026-12-17).
 A date picker (`date`, `datetime`, a Table's `date` filter, the date input Widget) holds the same
 minimum (`gregory-calendar-adapter-client.tsx`); a range picker holds two dates and is wider anyway.
 
@@ -567,8 +567,8 @@ holds (`resolvePhiFormFieldWidth`, `components/forms/form-field-width.ts`):
 | Field type | Default width |
 | --- | --- |
 | `select` | Its content: the widest option and the placeholder, estimated the way a Table filter's select is (`fitOptions`, `phi-select-content-width.ts`). It grows as options arrive and does not narrow again. |
-| `multi-select` | Up to 610 (`contentMax`), not fitted to its options: its value is a growing list of tags. |
-| `select` with `config.allowCustom`, or whose `optionsProvider` searches on the server (`search.enabled`, `loadMode: "server"`) | Up to 377 (`contentMaxNarrow`): there is no list to measure before the typing. |
+| `multi-select` | From 233 up to 610 (`contentMax`), not fitted to its options: its value is a growing list of tags (owner, 2026-12-17). |
+| `select` with `config.allowCustom`, or whose `optionsProvider` searches on the server (`search.enabled`, `loadMode: "server"`) | Up to 233, where a fitted select stops: there is no list to measure before the typing (owner, 2026-12-17). |
 | `number`, `storage-size`, `money` | Its own, `PHI_LAYOUT.numberControlMax` (144), as before. |
 | `time`, `date` | 144 (`numberControlMax`), a width and not a maximum: the pickers fill their box. |
 | `datetime` | 233: a day and a time with its seconds. |

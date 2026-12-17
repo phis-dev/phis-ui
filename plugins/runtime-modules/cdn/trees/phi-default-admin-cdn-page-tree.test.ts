@@ -47,7 +47,7 @@ const PAGE = {
 describe("the Admin CDN page", () => {
   it("selects rows, never a deleted one, and deletes the selection through the Provider", async () => {
     const tree = await buildPhiDefaultAdminCdnPageTree({ page: PAGE, runtime: { locale: { current: "en" } } as never });
-    const table = tree.contentWidgets.find((widget) => (widget.config as { features?: unknown } | null)?.features !== undefined)?.config as {
+    const table = tree.contentWidgets.find((widget) => (widget.config as { source?: { resourceKey?: string } } | null)?.source?.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.files)?.config as {
       source: { params: Record<string, unknown> };
       features: {
         rowSelection: unknown;
@@ -65,7 +65,7 @@ describe("the Admin CDN page", () => {
 
   it("shows the access as a badge column and a filter that Core's access parameter takes", async () => {
     const tree = await buildPhiDefaultAdminCdnPageTree({ page: PAGE, runtime: { locale: { current: "en" } } as never });
-    const table = tree.contentWidgets.find((widget) => (widget.config as { features?: unknown } | null)?.features !== undefined)?.config as {
+    const table = tree.contentWidgets.find((widget) => (widget.config as { source?: { resourceKey?: string } } | null)?.source?.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.files)?.config as {
       presentation: { columns: Array<{ key: string; renderer?: string; description?: unknown; sizing?: unknown; tagColorMap?: Record<string, unknown> }> };
       features: { filters: Array<{ key: string; defaultValue: string; options: Array<{ value: string }> }> };
     };
@@ -75,6 +75,18 @@ describe("the Admin CDN page", () => {
     const filter = table.features.filters.find((entry) => entry.key === "access");
     expect(filter?.defaultValue).toBe("all");
     expect(filter?.options.map((option) => option.value)).toEqual(["all", "public", "private"]);
+  });
+
+  it("lists the allowed import hosts read-only, with a hint that the CLI changes them", async () => {
+    const tree = await buildPhiDefaultAdminCdnPageTree({ page: PAGE, runtime: { locale: { current: "en" } } as never });
+    const table = tree.contentWidgets.find((widget) => (widget.config as { source?: { resourceKey?: string } } | null)?.source?.resourceKey === PHI_CDN_TABLE_RESOURCE_KEYS.importHosts)?.config as {
+      presentation: { columns: Array<{ key: string; description?: unknown }>; emptyState: { title: unknown } };
+      features: Record<string, unknown>;
+    };
+    expect(table.presentation.columns).toMatchObject([{ key: "host", description: expect.anything() }]);
+    expect(table.presentation.emptyState.title).toBeDefined();
+    expect(table.features).not.toHaveProperty("actions");
+    expect(table.features).not.toHaveProperty("rowSelection");
   });
 
   it("describes the bulk delete as a destructive selection action that asks first", () => {

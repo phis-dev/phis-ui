@@ -76,6 +76,15 @@ export const PHI_DIALOG_WIDTH_SINGLE_COLUMN =
   `calc(${PHI_LAYOUT.contentMaxNarrow}px + 2 * ${PHI_DIALOG_BODY_CONFIG.padding})`;
 
 /**
+ * A dialog's width where its Form stands in one column of long values -- client IDs, keys, scopes -- that
+ * the narrow measure cuts off: the reading measure plus the same inset. The Form keeps its one column, with
+ * the labels beside the fields. A Preset states it on purpose; the full `PHI_DIALOG_WIDTH` stays refused
+ * for a one-column Form (owner, 2026-12-17, the Identity Provider dialogs).
+ */
+export const PHI_DIALOG_WIDTH_SINGLE_COLUMN_WIDE =
+  `calc(${PHI_LAYOUT.contentMax}px + 2 * ${PHI_DIALOG_BODY_CONFIG.padding})`;
+
+/**
  * A dialog's width where its Form has columns, by how many it has.
  *
  * The reading measure was the width of a Form of two columns, and it was too narrow for either kind

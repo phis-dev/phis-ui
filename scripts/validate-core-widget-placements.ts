@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import type { PhiCmsConfigField } from "../types/cms-plugins";
-import { writtenConfigPaths } from "./lib/config-field-keys";
+import { writtenConfigPaths } from "../helpers/config-field-keys";
 
 /**
  * Each Core Widget's placement type says what its Inspector writes, and nothing it does not.

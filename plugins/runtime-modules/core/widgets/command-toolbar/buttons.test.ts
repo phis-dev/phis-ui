@@ -49,4 +49,11 @@ describe("a Command Toolbar's buttons", () => {
     expect(coloured?.iconColor).toBe("var(--phi-color-error)");
     expect(plain?.iconColor).toBeUndefined();
   });
+
+  it("reads Hidden strictly: a true/false, anything else is an error naming it", () => {
+    const emits = [{ capabilityId: "command", value: "resend" }];
+    expect(readPhiCommandButtons([{ key: "resend", hidden: true, emits }])[0]?.hidden).toBe(true);
+    expect(readPhiCommandButtons([{ key: "resend", emits }])[0]?.hidden).toBeUndefined();
+    expect(() => readPhiCommandButtons([{ key: "resend", hidden: "yes", emits }])).toThrow(/hidden/);
+  });
 });

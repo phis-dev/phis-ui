@@ -3,6 +3,7 @@
 import type { PhiTableWidgetLabels } from "../../../../../components/widgets/label-types/table";
 import { PHI_TABLE_WIDGET_DEFAULT_LABELS } from "../../../../../components/widgets/label-types/table";
 import { formatPhiTableWidgetLabel } from "../../../../../components/widgets/label-types/table";
+import { PHI_LAYOUT } from "../../../../../theme/phi-tokens";
 import { PhiNameControl } from "../../../../../components/controls/phi-name-control";
 import { PhiDescriptionHint } from "../../../../../components/controls/phi-description-tooltip-icon";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -402,6 +403,9 @@ function resolveTableActions(
   }
   return result;
 }
+
+/** The Table's own search box and the most a single select filter takes: 233, a step of the 144/233/377 sequence (owner, 2026-12-17). */
+const PHI_TABLE_SEARCH_WIDTH = 233;
 
 export function PhiTableWidgetClient({
   config: inputConfig,
@@ -1102,7 +1106,7 @@ export function PhiTableWidgetClient({
       {features.search?.enabled ? (
         <PhiTextControl inputType="search" allowClear placeholder={features.search.placeholder ?? labels.search}
           value={searchDraft} size={resolvedControlSize}
-          onChange={(value) => setSearchDraft(value ?? "")} style={{ width: 260 }}
+          onChange={(value) => setSearchDraft(value ?? "")} style={{ width: PHI_TABLE_SEARCH_WIDTH }}
         />
       ) : null}
     </PhiFlexControl>
@@ -1607,10 +1611,19 @@ function TableBindingTool({ field, tool, sourceConfig, value, size, onChange, on
  */
 function buildTableFilterStyle(filter: PhiTableFilterDefinition): CSSProperties | undefined {
   const sizing = "sizing" in filter ? filter.sizing : undefined;
-  if (!sizing) return undefined;
+  // A single select stops at the search box's width, so the filters of a row line up; a multi-select
+  // starts at it and grows with its tags up to the reading measure (owner, 2026-12-17).
+  const multiple = filter.type === "select" && filter.multiple === true;
+  const selectMin = multiple ? `min(${PHI_TABLE_SEARCH_WIDTH}px, 100cqw)` : undefined;
+  const selectMax = multiple
+    ? PHI_LAYOUT.contentMax
+    : filter.type === "select" || filter.type === "boolean" ? PHI_TABLE_SEARCH_WIDTH : undefined;
+  if (!sizing) {
+    return selectMin === undefined && selectMax === undefined ? undefined : { minWidth: selectMin, maxWidth: selectMax };
+  }
   return sizing.mode === "fixed"
     ? { width: sizing.width }
-    : { minWidth: sizing.minWidth, maxWidth: sizing.maxWidth };
+    : { minWidth: sizing.minWidth ?? selectMin, maxWidth: sizing.maxWidth ?? selectMax };
 }
 
 /** One of the Table's own filters, drawn in its Collection Header. Exported for its tests. */

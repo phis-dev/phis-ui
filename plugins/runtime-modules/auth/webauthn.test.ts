@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  PhiWebAuthnError,
+  createPhiPasskey,
   decodePhiBase64Url,
   encodePhiBase64Url,
   readPhiPasskeyCreationOptions,
@@ -36,5 +38,25 @@ describe("the passkey ceremony's JSON", () => {
     expect(bytes(options.challenge)).toEqual([1, 2, 3]);
     expect(options.allowCredentials).toBeUndefined();
     expect(options.userVerification).toBe("required");
+  });
+});
+
+describe("why a ceremony ends without a credential", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function failureOf(errorName: string) {
+    vi.stubGlobal("window", { PublicKeyCredential: function PublicKeyCredential() {} });
+    vi.stubGlobal("navigator", {
+      credentials: { create: () => Promise.reject(new DOMException("refused", errorName)) },
+    });
+    const error = await createPhiPasskey({ challenge: "AQID", rp: { id: "example.test", name: "Example" }, user: { id: "BAU", name: "a", displayName: "a" }, pubKeyCredParams: [] }).catch((e) => e);
+    expect(error).toBeInstanceOf(PhiWebAuthnError);
+    return (error as PhiWebAuthnError).failure;
+  }
+
+  it("names a refused address apart from a browser that cannot do passkeys", async () => {
+    expect(await failureOf("SecurityError")).toBe("address");
+    expect(await failureOf("NotSupportedError")).toBe("unsupported");
+    expect(await failureOf("NotAllowedError")).toBe("cancelled");
   });
 });

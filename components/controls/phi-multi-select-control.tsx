@@ -88,6 +88,7 @@ export function PhiMultiSelectControl<TValue extends string | number = string>({
     options: [],
     placeholder,
     size,
+    capped: false,
   });
   const boxStyle = floorWidth ? { minWidth: `min(${floorWidth}, 100cqw)`, ...style } : style;
   const control = (

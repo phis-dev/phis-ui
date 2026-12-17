@@ -371,6 +371,7 @@ export function buildPhiDashboardCardsRouteHandler({
           ...(descriptor.eyebrow ? { eyebrow: descriptor.eyebrow } : {}),
           ...(descriptor.description ? { description: descriptor.description } : {}),
           ...(descriptor.mark ? { mark: descriptor.mark } : {}),
+          ...(descriptor.staleness === undefined ? {} : { staleness: descriptor.staleness }),
           ...(() => {
             const href = resolveCardHref(routeTable, area, cardContext.locale, descriptor.target);
             return href ? { href } : {};

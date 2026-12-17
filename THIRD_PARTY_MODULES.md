@@ -2602,7 +2602,11 @@ nothing written for it:
   key used twice, a navigation reference to a route of another Area, a shell for an Area other than Public
   or App ([6c](#6c-a-public-or-app-shell-a-site-package-brings)), Dashboard cards outside the Module's
   Areas, a controllerless Module with nothing of its own in one of its Areas, and the rest of the catalog's
-  rules are refused.
+  rules are refused. A Widget or Layout with an Inspector field named like a key of the block envelope
+  (`PhiRenderableBlockBase`: `opacity`, `size`, `className`, `visibility`, `enabled`, ... --
+  `PHI_RENDERABLE_BLOCK_BASE_CONFIG_KEYS`) is refused too: the slot frame reads those from every config and
+  would apply a chart's own `opacity` to the whole slot. Name the key otherwise; only the shared
+  `PHI_RENDERABLE_BLOCK_PLUGIN_FIELDS` and `PHI_WIDGET_DIMENSION_PLUGIN_FIELDS` may use these names.
 
 It returns the findings, each with its `message` and the `areas` whose catalog refused it (`builder` is
 the Builder's; empty when it was refused before any catalog). A catalog stops at its first fault, so fix

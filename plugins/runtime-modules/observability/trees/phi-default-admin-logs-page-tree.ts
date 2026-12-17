@@ -257,7 +257,6 @@ export async function buildPhiDefaultAdminLogsPageTree({
                   { value: "error", label: widgetLabels.levelOptions.error },
                 ],
               },
-              { key: "requestId", type: "text", label: widgetLabels.requestIdLabel },
               {
                 key: "since",
                 type: "select",

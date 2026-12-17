@@ -24,6 +24,7 @@ export const PHI_CDN_RUNTIME_DATA_PROVIDER_KEYS = {
 export const PHI_CDN_TABLE_RESOURCE_KEYS = {
   files: "files",
   check: "check",
+  importHosts: "importHosts",
 } as const;
 
 /** The Admin Page the Module brings, and the key its nodes' preset ids are derived from. */

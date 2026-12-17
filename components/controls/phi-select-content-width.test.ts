@@ -64,6 +64,12 @@ describe("the CSS width", () => {
       .toBe("max(calc(max(9.5ch, 7ch + 22px) + 26px + 1.25em), 144px)");
   });
 
+  it("stops a single select at 233, a multi select's floor does not", () => {
+    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 80 }], undefined, { capped: true }))
+      .toBe("min(max(calc(80ch + 26px + 1.25em), 144px), 233px)");
+    expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 80 }])).toBe("max(calc(80ch + 26px + 1.25em), 144px)");
+  });
+
   it("keeps a box waiting for its options a box", () => {
     expect(formatPhiSelectContentWidth([])).toBe("max(calc(6ch + 26px + 1.25em), 144px)");
     expect(formatPhiSelectContentWidth([{ leadPx: 0, ch: 2 }])).toBe("max(calc(6ch + 26px + 1.25em), 144px)");

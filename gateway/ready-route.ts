@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { readPhiServerApiCredentials } from "../helpers/phis-server-credentials";
 import { jsonResponse } from "./route-handler-helpers";
+import { readPhiSiteInstanceNumber } from "./site-instance";
 
 /**
  * Whether this Site process takes requests: `GET /api/site/ready`, for a balancer that probes it (Apache's
@@ -41,24 +42,28 @@ export type PhiSiteReadinessSources = {
 
 const RELEASE_KEY = Symbol.for("phis-ui.site-release");
 
-/** The release this process runs, read once: a release does not change under a running process. */
-function readRelease(directory: string): string | null {
+/** What `release.json` says of the release this process runs. */
+export type PhiSiteRelease = {
+  releaseId: string;
+  /** The `@phis/ui` the release was built with; `null` where the file does not state one. */
+  uiVersion: string | null;
+};
+
+function readRelease(directory: string): PhiSiteRelease | null {
   const file = path.join(directory, "release.json");
   if (!existsSync(file)) return null;
-  const releaseId = (JSON.parse(readFileSync(file, "utf8")) as { releaseId?: unknown }).releaseId;
-  if (typeof releaseId !== "string" || !releaseId) {
+  const record = JSON.parse(readFileSync(file, "utf8")) as { releaseId?: unknown; uiVersion?: unknown };
+  if (typeof record.releaseId !== "string" || !record.releaseId) {
     throw new Error(`${file} names no releaseId.`);
   }
-  return releaseId;
+  return { releaseId: record.releaseId, uiVersion: typeof record.uiVersion === "string" && record.uiVersion ? record.uiVersion : null };
 }
 
-function readInstance(value: string | undefined): number | null {
-  if (value === undefined || value === "") return null;
-  const instance = Number(value);
-  if (!Number.isInteger(instance) || instance < 1 || String(instance) !== value) {
-    throw new Error(`PHIS_SITE_INSTANCE must be the instance number its unit runs it under, not "${value}".`);
-  }
-  return instance;
+/** The release this process runs, read once: a release does not change under a running process. `null` for a Site the phis CLI did not build, a development server among them. */
+export function readPhiSiteRelease(): PhiSiteRelease | null {
+  const holder = globalThis as typeof globalThis & { [RELEASE_KEY]?: PhiSiteRelease | null };
+  if (holder[RELEASE_KEY] === undefined) holder[RELEASE_KEY] = readRelease(process.cwd());
+  return holder[RELEASE_KEY];
 }
 
 function credentialsReadable(read: () => unknown) {
@@ -73,18 +78,11 @@ function credentialsReadable(read: () => unknown) {
 export function readPhiSiteReadiness(sources: PhiSiteReadinessSources = {}): PhiSiteReadiness {
   const env = sources.env ?? process.env;
   const directory = sources.directory ?? process.cwd();
-  let release: string | null;
-  if (sources.directory === undefined) {
-    const holder = globalThis as typeof globalThis & { [RELEASE_KEY]?: string | null };
-    if (holder[RELEASE_KEY] === undefined) holder[RELEASE_KEY] = readRelease(directory);
-    release = holder[RELEASE_KEY];
-  } else {
-    release = readRelease(directory);
-  }
+  const release = (sources.directory === undefined ? readPhiSiteRelease() : readRelease(directory))?.releaseId ?? null;
   const runtimeDirectory = env.RUNTIME_DIRECTORY?.trim();
   const drained = runtimeDirectory ? existsSync(path.join(runtimeDirectory, "drain")) : false;
   const ready = !drained && credentialsReadable(sources.readCredentials ?? readPhiServerApiCredentials);
-  return { ready, instance: readInstance(env.PHIS_SITE_INSTANCE?.trim()), release };
+  return { ready, instance: readPhiSiteInstanceNumber(env.PHIS_SITE_INSTANCE?.trim()), release };
 }
 
 export function buildPhiSiteReadyRouteHandler() {

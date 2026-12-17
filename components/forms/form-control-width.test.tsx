@@ -72,7 +72,7 @@ describe("a Form's Control widths", () => {
     expect(name!.style.getPropertyValue("--phi-form-control-max-width")).toBe("610px");
     expect(name!.style.getPropertyValue("--phi-form-control-width")).toBe("");
     // The widest of "Yes" and "No" -- the six characters an empty box keeps -- and the box around them.
-    expect(answer!.style.getPropertyValue("--phi-form-control-width")).toBe("max(calc(6ch + 26px + 1.25em), 144px)");
+    expect(answer!.style.getPropertyValue("--phi-form-control-width")).toBe("min(max(calc(6ch + 26px + 1.25em), 144px), 233px)");
     expect(answer!.querySelector(".ant-select")).not.toBeNull();
     expect(code!.style.getPropertyValue("--phi-form-control-width")).toBe("144px");
     expect(view.container.querySelector(".ant-switch")?.closest(".phi-form-control-width")).toBeNull();

@@ -54,7 +54,21 @@ function areaRoot(locale: string, area: string) {
  * `navigation-target`); where it fails, the account's own Area root stands.
  */
 export async function resolveSafePostLoginTarget(pathname: string, locale: string, area: string) {
-  const targetArea = readPostLoginTargetArea(pathname) ?? area;
+  const namedArea = readPostLoginTargetArea(pathname);
+  /*
+   * A path that names no Area is the page that was asked for, as it was addressed: a Public page. The
+   * checkout the shop sends a guest back to (`/de/shop/checkout?step=contact`) is one, and placing it in
+   * the customer's own Area (`/app/shop/checkout?...`) names a page that does not exist, so the sign-in
+   * ended on the Area's front page. The Public page is taken where it is there; otherwise the path is
+   * placed in the account's Area as before.
+   */
+  if (namedArea === null && area !== "public") {
+    const publicTarget = resolvePostLoginTarget(pathname, locale, "public");
+    if (publicTarget !== areaRoot(locale, "public") && (await pathExists(publicTarget, "public"))) {
+      return publicTarget;
+    }
+  }
+  const targetArea = namedArea ?? area;
   const target = resolvePostLoginTarget(pathname, locale, targetArea);
 
   if (target === areaRoot(locale, targetArea)) {

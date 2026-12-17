@@ -49,7 +49,7 @@ const PHI_LOGIN_MODAL_LABEL_SET = definePhiLabelSet({
     error_network: definePhiMessageLabel("Network error while logging in."),
     methods_separator: "Or continue with",
     provider_link_title: "Confirm your existing account",
-    provider_link_text: definePhiMessageLabel("The provider verified an email address that already belongs to an account here. Enter that account's password once to link the two."),
+    provider_link_text: definePhiMessageLabel("An account with this email address already exists. Enter its password to link it with this sign-in method and sign in."),
     provider_link_password_label: "Password",
     provider_link_password_required: definePhiMessageLabel("Enter your existing account password."),
     provider_link_submit_label: "Link account and sign in",
@@ -60,6 +60,7 @@ const PHI_LOGIN_MODAL_LABEL_SET = definePhiLabelSet({
     error_too_many_attempts: definePhiMessageLabel("Too many attempts. Wait a minute and try again."),
     // The passkey's own refusals, worded as the second-factor step words them.
     passkey_error_unsupported: definePhiMessageLabel("This browser cannot use passkeys."),
+    passkey_error_address: definePhiMessageLabel("Passkeys can't be used on this address. Open the site at its main address and try again."),
     passkey_error_cancelled: definePhiMessageLabel("The passkey prompt was closed. Try again."),
     passkey_error_exists: definePhiMessageLabel("This device already holds a passkey for this account."),
     passkey_error_unknown: definePhiMessageLabel("This passkey is not registered for this account."),
@@ -133,6 +134,7 @@ export async function getPhiProviderLinkConfirmationFormLabels(options: PhiGloba
     providerLink: {
       passwordLabel: labels.provider_link_password_label,
       passwordRequired: labels.provider_link_password_required,
+      text: labels.provider_link_text,
     },
     actions: {
       submitLabel: labels.provider_link_submit_label,
@@ -154,6 +156,7 @@ export async function getPhiAuthMethodsLabels(options: PhiGlobalTranslatorOption
       accountDisabled: labels.error_account_disabled,
       errors: {
         unsupported: labels.passkey_error_unsupported,
+        address: labels.passkey_error_address,
         cancelled: labels.passkey_error_cancelled,
         exists: labels.passkey_error_exists,
         unknown: labels.passkey_error_unknown,

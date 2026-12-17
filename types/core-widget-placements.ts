@@ -114,6 +114,8 @@ export type PhiMarkdownWidgetPlacement = PhiWidgetPlacementBase & {
   imageAspectRatio?: PhiMarkdownImageAspectRatio;
   foldSections?: PhiMarkdownFoldSections;
   faqStructuredData?: boolean;
+  /** A copy button on every code block; absent, on (the Widget's `defaultConfig`). */
+  codeCopy?: boolean;
   /** How large the headings look: one or two steps under the scale's own; the outline stays. Absent, `normal`. */
   headingSize?: PhiMarkdownHeadingSize;
   textBlockSpacingBefore?: PhiSpacingScaleKey;
@@ -315,6 +317,8 @@ export type PhiCmsFormWidgetLinkConfig = {
   href: string;
   /** A published Module fact this link depends on, such as `auth.registration`. */
   requiresFeature?: string;
+  /** Appends the address's own `next` (the page the visitor was headed for) to `href`, as the sign-in does. */
+  carryNext?: boolean;
 };
 
 /**
@@ -669,6 +673,11 @@ export type PhiCommandButtonConfig = PhiControlBadgeConfig & {
   disabled?: boolean;
   /** Shown as it is, not greyed out, and sends nothing when pressed. */
   readOnly?: boolean;
+  /**
+   * Not drawn until `visibility/change` says it is: a button a Controller shows when it applies starts
+   * out of sight instead of flashing before the Controller hides it.
+   */
+  hidden?: boolean;
   variant?: PhiButtonVariant;
 };
 

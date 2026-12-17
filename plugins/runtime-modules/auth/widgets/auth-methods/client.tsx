@@ -75,21 +75,12 @@ export function PhiAuthMethodsWidgetClient({
   const webAuthn = usePhiWebAuthnSupported();
   const passkeyOffered = passkey !== null && webAuthn;
   /*
-   * Whether the browser suggests passkeys in the email field itself (Conditional UI). Where it does, the
-   * suggestion is the way in and a button beside it only confused (owner, 2026-12-10); the button stands
-   * where the browser cannot suggest -- and until that is known, nothing, so it does not flash.
+   * The passkey button stands wherever the browser can sign in with one, beside the suggestion in the
+   * email field (Conditional UI) where the browser offers that too: the large providers show both, and
+   * the suggestion alone was not found (owner, 2026-12-16; replaces the 2026-12-10 button-only-without-
+   * suggestion rule).
    */
-  const [passkeyAutofill, setPasskeyAutofill] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!passkeyOffered) return undefined;
-    let current = true;
-    void import("../../webauthn")
-      .then(({ isPhiPasskeyAutofillAvailable }) => isPhiPasskeyAutofillAvailable())
-      .catch(() => false)
-      .then((available) => { if (current) setPasskeyAutofill(available); });
-    return () => { current = false; };
-  }, [passkeyOffered]);
-  const passkeyButton = passkeyOffered && passkeyAutofill === false;
+  const passkeyButton = passkeyOffered;
   const next = normalizeLoginRedirectTarget(page.query.next) ?? page.path;
 
   /*

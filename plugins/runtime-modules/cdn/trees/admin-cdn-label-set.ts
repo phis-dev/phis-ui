@@ -12,6 +12,10 @@ const PHI_ADMIN_CDN_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_CDN_RUNT
     page_title: "CDN",
     page_description: definePhiMessageLabel("Files published once under the Site's name and served from its CDN host."),
     table_label: "CDN files",
+    import_hosts_label: "CDN import hosts",
+    import_hosts_column: "Allowed import hosts",
+    import_hosts_hint: definePhiMessageLabel("The hosts this Site's CDN may import files from. They are changed on the Core host with phis cdn import-hosts only, never here."),
+    import_hosts_empty: definePhiMessageLabel("None. Add one with phis cdn import-hosts add on the Core host."),
     column_name: "Name",
     column_version: "Version",
     column_file: "File",
@@ -98,6 +102,12 @@ export async function getPhiAdminCdnPageLabels(options: PhiGlobalTranslatorOptio
     pageTitle: labels.page_title,
     pageDescription: labels.page_description,
     tableLabel: labels.table_label,
+    importHosts: {
+      label: labels.import_hosts_label,
+      column: labels.import_hosts_column,
+      hint: labels.import_hosts_hint,
+      empty: labels.import_hosts_empty,
+    },
     columns: {
       name: labels.column_name,
       version: labels.column_version,

@@ -1,6 +1,7 @@
 import { PHI_SHARED_PACKAGE_NAME } from "../../constants/package";
 import { createPhiRuntimeModuleId, isPhiModuleScopedIdentifier, readPhiRuntimeModulePackageName } from "../../constants/module-identity";
 import type {
+  PhiCmsConfigField,
   PhiCmsPreviewWidgetPlugin,
   PhiCmsRuntimeWidgetPlugin,
   PhiCmsWidgetPluginDefinition,
@@ -35,6 +36,12 @@ import { isPhiCmsPluginCategory } from "../../constants/cms-plugin-categories";
 import { assertPhiSignalPluginMetaContract, isPhiSignalValueSchema } from "../../types/signals";
 import { isPhiNamespacedRuntimeKey } from "../../types/runtime-data-provider";
 import { collectPhiModuleIconErrors } from "../../helpers/module-icons";
+import { findPhiBlockBaseKeyCollisions } from "../../helpers/config-field-keys";
+import { PHI_RENDERABLE_BLOCK_PLUGIN_FIELDS } from "../../helpers/renderable-block-plugin-fields";
+import { PHI_WIDGET_DIMENSION_PLUGIN_FIELDS } from "../../helpers/widget-dimension-plugin-fields";
+
+/** The envelope-named fields the house offers on purpose; a definition may list these and no others by those names. */
+const PHI_SHARED_BLOCK_BASE_FIELDS = [...PHI_RENDERABLE_BLOCK_PLUGIN_FIELDS, ...PHI_WIDGET_DIMENSION_PLUGIN_FIELDS];
 import {
   isPhiViewerAccessPolicyProviderOwned,
   type PhiRoleProviderId,
@@ -1153,6 +1160,27 @@ function assertPhiRuntimeModuleRecordProviders(
   }
 }
 
+/*
+ * The block envelope's keys are the block renderer's and the slot frame's, read from any config. A key of
+ * a Widget's or Layout's own that has the same name is applied to the block as well as read by the
+ * artifact, and nothing says so: refuse it where the definition is made, and say what to call it instead.
+ */
+function assertPhiBlockBaseKeysFree(
+  moduleId: string,
+  kind: "widget" | "layout",
+  type: string,
+  definition: { fields?: readonly PhiCmsConfigField[] },
+) {
+  const collisions = findPhiBlockBaseKeyCollisions(definition, PHI_SHARED_BLOCK_BASE_FIELDS);
+  if (collisions.length > 0) {
+    throw new Error(
+      `${moduleId}: ${kind} "${type}" has an Inspector field for config key${collisions.length > 1 ? "s" : ""} ${collisions.map((key) => `"${key}"`).join(", ")}, `
+      + "which the block renderer already reads from every block's config (PhiRenderableBlockBase) and applies to its slot. "
+      + "Rename the key; only the shared geometry and opacity fields (PHI_RENDERABLE_BLOCK_PLUGIN_FIELDS, PHI_WIDGET_DIMENSION_PLUGIN_FIELDS) may be offered under these names.",
+    );
+  }
+}
+
 function assertPhiRuntimeModuleArtifacts(
   widgets: readonly PhiRuntimeModuleWidgetDefinition[],
   layouts: readonly PhiRuntimeModuleLayoutDefinition[],
@@ -1188,6 +1216,7 @@ function assertPhiRuntimeModuleArtifacts(
     if (typeof widget.loadRuntime !== "function" || typeof widget.loadPreview !== "function") {
       throw new Error(`${moduleId}: owned widget "${type}" must declare Runtime and Preview loaders.`);
     }
+    assertPhiBlockBaseKeysFree(moduleId, "widget", type, widget.definition);
     assertPhiRuntimeModuleRenderPolicies(moduleId, type, widget.renderPolicies, "widget");
     assertPhiSignalPluginMetaContract(widget.definition.runtimeSignals, `${type}.runtimeSignals`);
     assertOwnedAccessPolicy(
@@ -1222,6 +1251,7 @@ function assertPhiRuntimeModuleArtifacts(
     if (typeof layout.loadRuntime !== "function") {
       throw new Error(`${moduleId}: owned layout "${type}" must declare a Runtime loader.`);
     }
+    assertPhiBlockBaseKeysFree(moduleId, "layout", type, layout.definition);
     assertPhiRuntimeModuleRenderPolicies(moduleId, type, layout.renderPolicies, "layout");
     assertPhiSignalPluginMetaContract(layout.definition.runtimeSignals, `${type}.runtimeSignals`);
     assertOwnedAccessPolicy(

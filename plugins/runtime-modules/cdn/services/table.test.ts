@@ -37,7 +37,7 @@ function file(overrides: Partial<PhisCdnAdminFileV1> = {}): PhisCdnAdminFileV1 {
 
 function list(overrides: Partial<PhisCdnAdminListV1> = {}): PhisCdnAdminListV1 {
   return {
-    cdn: { publicBaseUrl: "https://cdn.example.test", profileKey: "cdn", flags: 1 },
+    cdn: { publicBaseUrl: "https://cdn.example.test", profileKey: "cdn", flags: 1, importHosts: [] },
     files: [file()],
     total: 1,
     page: 1,

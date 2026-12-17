@@ -89,6 +89,12 @@ export type PhiDashboardCardSeriesPoint = {
   values: number[];
 };
 
+/**
+ * The shortest time, in seconds, between two requests for one card's payload, however short a Module
+ * declared its staleness (DASHBOARD.md section 4). The Dashboard's clock applies it; a Module never does.
+ */
+export const PHI_DASHBOARD_CARD_STALENESS_FLOOR_SECONDS = 60;
+
 export type PhiDashboardCardDescriptor = {
   cardId: PhiDashboardCardId;
   form: PhiDashboardCardForm;
@@ -135,6 +141,13 @@ export type PhiDashboardCardDescriptor = {
    * exists, and it would reach the loading state to do it.
    */
   accessPolicy?: PhiViewerAccessPolicy | null;
+  /**
+   * After about how many seconds the card's payload is old, a statement about its own figure and not a
+   * request for service (DASHBOARD.md section 4). The Dashboard's clock asks again after that long, never
+   * under `PHI_DASHBOARD_CARD_STALENESS_FLOOR_SECONDS`, and spreads, pauses and backs off as it sees fit.
+   * Absent: the payload stays true, and the card is asked once.
+   */
+  staleness?: number;
 };
 
 /**
@@ -230,6 +243,8 @@ export type PhiDashboardCardRow = {
   description?: string;
   mark?: string;
   href?: string;
+  /** The descriptor's `staleness`, in seconds. */
+  staleness?: number;
   /**
    * The card's first payload, resolved with the list.
    *

@@ -204,6 +204,8 @@ export function buildPhiLoginNodes({
               key: "register",
               href: localizeAreaPath(locale, "public", "/register"),
               requiresFeature: `${PHI_AUTH_RUNTIME_MODULE_FEATURE_NAMESPACE}.registration`,
+              // A guest sent here from the checkout registers with the checkout still ahead of them.
+              carryNext: true,
             },
           ],
           visibleWhen: {

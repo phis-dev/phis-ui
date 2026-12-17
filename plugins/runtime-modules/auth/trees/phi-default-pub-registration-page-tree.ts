@@ -118,6 +118,8 @@ export async function buildPhiDefaultPubRegistrationPageTree({
           submit: "inline",
           submitOnEnter: true,
           formConfig: {
+            // Where the visitor was headed before registering; Core hands it back when the link is confirmed.
+            initialValuesFromQuery: { next: "next" },
             // Localized here, where the locale is known: the consent link is a path on this Site.
             termsHref: localizeAreaPath(runtime.locale.current, "public", "/terms-and-conditions"),
           },

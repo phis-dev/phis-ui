@@ -55,6 +55,8 @@ function readBrowserFailure(messages: PhiAuthPasskeyMessages, failure: PhiWebAut
       return new PhiPasskeyCeremonyError(messages.exists);
     case "unsupported":
       return new PhiPasskeyCeremonyError(messages.unsupported);
+    case "address":
+      return new PhiPasskeyCeremonyError(messages.address);
     default:
       return new PhiPasskeyCeremonyError(messages.failed);
   }

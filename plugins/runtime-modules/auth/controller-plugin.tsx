@@ -27,6 +27,7 @@ import {
 } from "../../../components/widgets/login-redirect";
 import { createPhiRuntimeControllerClient } from "../../../components/runtime/runtime-controller-client-factory";
 import { localizeAreaPath } from "../../../helpers/locale";
+import { withPhiLoginNext } from "../../../helpers/login-href";
 import { findPhiSignalRoutesByCapabilityId, PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignal } from "../../../types/signals";
 import { createPhiCoreRuntimeControllerAddress } from "../../../components/runtime/core-runtime-controller-address";
 import { dispatchPhiSignalCapability } from "../../../components/runtime/runtime-signal-identity";
@@ -268,6 +269,19 @@ function PhiAuthControllerView({
       const result = signal.value as { ok?: boolean; payload?: Record<string, unknown> | null } | null;
       if (result?.ok !== true) return;
       const payload = result.payload ?? null;
+
+      /*
+       * Not a sign-in: the answer to a registration's confirmation link, which carries `next` when the
+       * person registered on their way somewhere (the checkout). Nobody is signed in by it, so the way
+       * on is the sign-in, with that page as its `next`. Without one the page keeps its own success text.
+       */
+      if (payload?.status === "confirmed" && typeof payload.area !== "string") {
+        const target = normalizeLoginRedirectTarget(typeof payload.next === "string" ? payload.next : null);
+        if (target) {
+          forward(withPhiLoginNext(localizeAreaPath(locale, "public", "/login"), target));
+        }
+        return;
+      }
 
       /*
        * Tell the machine an answer is on its way, before handing it one.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 
 import { PhiProtectedMailText } from "../../navigation/use-phi-protected-mail";
@@ -19,6 +19,8 @@ import { PhiPlainTable } from "../../tables/phi-plain-table";
 import { PhiTypographyControl } from "../../controls/phi-typography-control";
 import { PhiDividerControl } from "../../controls/phi-divider-control";
 import { PhiBulletListControl } from "../../controls/phi-bullet-list-control";
+import { PhiMarkdownCodeCopyButton, PhiMarkdownCodeCopyContext } from "./markdown-code-copy";
+import { PHI_MARKDOWN_WIDGET_DEFAULT_LABELS, type PhiMarkdownWidgetLabels } from "../label-types/markdown";
 import { PhiRuntimeModuleRenderClientHost } from "../../runtime/runtime-module-render-client-manifest";
 import { PhiCmsWidgetType } from "../../../constants/cms-widget-types";
 import type { PhiTableWidgetConfig, PhiTableWidgetState } from "../../../types/table-widget";
@@ -140,7 +142,7 @@ export type PhiMarkdownTableEmbed = {
 
 export type PhiMarkdownWidgetClientProps = PhiClientBlockBaseProps<
   /** The label above the text, translated on the server. */
-  { eyebrow?: string },
+  { eyebrow?: string } & Partial<PhiMarkdownWidgetLabels>,
   {
     blocks: PhiMarkdownBlock[];
     error?: string;
@@ -160,6 +162,8 @@ export type PhiMarkdownWidgetClientProps = PhiClientBlockBaseProps<
     foldSections?: PhiMarkdownFoldSections;
     /** How much smaller the headings look (`markdown-sections.ts`); absent, `normal`. */
     headingSize?: PhiMarkdownHeadingSize;
+    /** Whether a code block carries a button that copies it (`markdown-code-copy.tsx`); absent, none. */
+    codeCopy?: boolean;
   }
 >;
 
@@ -363,32 +367,7 @@ function renderBlocks(
           />
         );
       case "code":
-        return (
-          <pre
-            key={key}
-            data-phi-code-language={block.language ?? undefined}
-            style={{
-              margin: 0,
-              // A code block stands among the text's blocks as a paragraph does, with the text's spacing.
-              marginBlockStart: paragraphBlockStyle.marginBlockStart,
-              marginBlockEnd: paragraphBlockStyle.marginBlockEnd,
-              padding: PHI_SPACE.base,
-              overflowX: "auto",
-              borderRadius: token.borderRadiusSM,
-              background: token.colorFillQuaternary,
-              fontFamily: token.fontFamilyCode,
-            }}
-          >
-            <code>
-              {block.tokens.map((codeToken, tokenIndex) => {
-                const color = resolveCodeTokenColor(codeToken.kind, token);
-                return color == null
-                  ? <Fragment key={tokenIndex}>{codeToken.text}</Fragment>
-                  : <span key={tokenIndex} style={{ color }}>{codeToken.text}</span>;
-              })}
-            </code>
-          </pre>
-        );
+        return <PhiMarkdownCodeBlock key={key} block={block} token={token} paragraphBlockStyle={paragraphBlockStyle} />;
       case "divider":
         return <PhiDividerControl key={key} style={{ margin: 0 }} />;
       case "table_embed":
@@ -422,6 +401,55 @@ function renderBlocks(
         );
     }
   });
+}
+
+/*
+ * A fenced code block. With the copy button on (`codeCopy`), the block stands in a box of its own that
+ * carries the text's spacing and the button: the `pre` scrolls sideways, and a button placed inside it
+ * would scroll away with the code. Without it, the `pre` alone, as it always was.
+ */
+function PhiMarkdownCodeBlock({
+  block,
+  token,
+  paragraphBlockStyle,
+}: {
+  block: Extract<PhiMarkdownBlock, { kind: "code" }>;
+  token: PhiConfig["token"];
+  paragraphBlockStyle: CSSProperties;
+}) {
+  const copyLabels = useContext(PhiMarkdownCodeCopyContext);
+  // A code block stands among the text's blocks as a paragraph does, with the text's spacing.
+  const spacing = { marginBlockStart: paragraphBlockStyle.marginBlockStart, marginBlockEnd: paragraphBlockStyle.marginBlockEnd };
+  const pre = (
+    <pre
+      data-phi-code-language={block.language ?? undefined}
+      style={{
+        margin: 0,
+        ...(copyLabels ? {} : spacing),
+        padding: PHI_SPACE.base,
+        overflowX: "auto",
+        borderRadius: token.borderRadiusSM,
+        background: token.colorFillQuaternary,
+        fontFamily: token.fontFamilyCode,
+      }}
+    >
+      <code>
+        {block.tokens.map((codeToken, tokenIndex) => {
+          const color = resolveCodeTokenColor(codeToken.kind, token);
+          return color == null
+            ? <Fragment key={tokenIndex}>{codeToken.text}</Fragment>
+            : <span key={tokenIndex} style={{ color }}>{codeToken.text}</span>;
+        })}
+      </code>
+    </pre>
+  );
+  if (!copyLabels) return pre;
+  return (
+    <div style={{ position: "relative", ...spacing }}>
+      {pre}
+      <PhiMarkdownCodeCopyButton text={block.tokens.map((codeToken) => codeToken.text).join("")} labels={copyLabels} />
+    </div>
+  );
 }
 
 export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetClientProps) {
@@ -482,12 +510,17 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
   const lists = { style: resolvePhiBulletListStyle(config?.list), depth: 1 };
   const headingShift = resolvePhiMarkdownHeadingShift(config?.headingSize);
 
+  const copyLabels = config?.codeCopy
+    ? { copyCode: labels?.copyCode ?? PHI_MARKDOWN_WIDGET_DEFAULT_LABELS.copyCode, copied: labels?.copied ?? PHI_MARKDOWN_WIDGET_DEFAULT_LABELS.copied }
+    : null;
+
   return (
-    /*
+    <PhiMarkdownCodeCopyContext.Provider value={copyLabels}>
+    {/*
      * Pictures that the text flows past need ordinary flow: in a grid every paragraph is a box of its
      * own and none of them would reach around a picture standing in another. Without the float the
      * grid stays, so nothing changes for a text that never asked.
-     */
+     */}
     <div
       className={config?.imageFloat
         ? `phi-markdown-text phi-markdown-body phi-markdown-body--float-${config.imageFloat}${
@@ -527,6 +560,7 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
             ))
         : renderBlocks(blocks, token, paragraphBlockStyle, headingBlockStyle, lists, true, headingShift)}
     </div>
+    </PhiMarkdownCodeCopyContext.Provider>
   );
 }
 

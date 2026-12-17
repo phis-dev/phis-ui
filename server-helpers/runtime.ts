@@ -9,6 +9,7 @@ import { resolvePhiRuntimeConfig } from "../helpers/phis-runtime";
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
 import { getResolvedSiteConfig } from "../gateway/site-config";
 import { getPhiCapabilitySnapshot } from "../gateway/server-capabilities";
+import { ensurePhiSiteRuntimeReport } from "../gateway/site-runtime-report";
 import type {
   PhiBlockRuntime,
   PhiResolvedBlockRuntimeSite,
@@ -292,6 +293,9 @@ export const loadPhiSiteRequestContext = cache(async function loadPhiSiteRequest
    * wait for the viewer. Without it no Module can tell what the server provides; rendering on would show
    * Modules as active that the server refuses, so a failed read fails the request.
    */
+  // The first request tells the process which Site it serves; from then on it reports its memory to Core.
+  const credentials = readPhiServerApiCredentials();
+  ensurePhiSiteRuntimeReport({ ...credentials, siteKey });
   const [runtimeInfo, serverCapabilities] = await Promise.all([
     getPhiCmsRuntimeInfo({
       apiBaseUrl,
@@ -300,8 +304,8 @@ export const loadPhiSiteRequestContext = cache(async function loadPhiSiteRequest
       cookieHeader,
     }),
     getPhiCapabilitySnapshot({
-      apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-      internalToken: readPhiServerApiCredentials().internalToken,
+      apiBaseUrl: credentials.apiBaseUrl,
+      internalToken: credentials.internalToken,
       siteKey,
     }),
   ]);

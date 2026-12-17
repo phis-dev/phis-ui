@@ -84,16 +84,18 @@ describe("the CDN admin page", () => {
     const tree = await loadTree();
     expect(checkPhiPresetTables(tree, { dataProviders: PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
     const tables = tree.contentWidgets.filter((widget) => widget.widgetType === PhiCmsWidgetType.Table);
-    expect(tables).toHaveLength(2);
-    // Both end in their footer, the listing counting its rows of the whole.
-    for (const table of tables) {
+    // The import hosts, the files and the check findings.
+    expect(tables).toHaveLength(3);
+    // The files and the check end in their footer, the listing counting its rows of the whole.
+    for (const table of tables.filter((entry) => (entry.config as { source: { resourceKey: string } }).source.resourceKey !== "importHosts")) {
       expect((table.config as { presentation: { footer?: unknown } }).presentation.footer).toBeDefined();
     }
   });
 
   it("says the key stays taken and a cache may still serve a deleted file, and that a link loses no bytes", async () => {
     const tree = await loadTree();
-    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table)!;
+    const table = tree.contentWidgets.find((widget) => widget.widgetType === PhiCmsWidgetType.Table
+      && (widget.config as { source: { resourceKey: string } }).source.resourceKey === "files")!;
     const rows = (table.config as { features: { actions: { row: { key: string; confirm?: { description?: string; alert?: { title: string } } }[] } } })
       .features.actions.row;
     const remove = rows.find((action) => action.key === "delete")!;

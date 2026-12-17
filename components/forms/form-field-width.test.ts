@@ -19,16 +19,16 @@ const max = (px: number) => ({ maxWidth: `${px}px` });
 describe("a field's Control width by its type", () => {
   it("fits a choice from a list to its options", () => {
     expect(resolvePhiFormFieldWidth(field(KEYS.select))).toEqual({ fitOptions: true });
-    // A multi-select holds a growing list of tags: not fitted, up to 610 like a text.
-    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect))).toEqual(max(PHI_LAYOUT.contentMax));
+    // A multi-select holds a growing list of tags: not fitted, from 233 up to 610 like a text (owner, 2026-12-17).
+    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect))).toEqual({ minWidth: "233px", ...max(PHI_LAYOUT.contentMax) });
   });
 
   it("gives a select that takes typed values, or whose options a server search answers, a text's width", () => {
-    expect(resolvePhiFormFieldWidth(field(KEYS.select, { allowCustom: true }))).toEqual(max(PHI_LAYOUT.contentMaxNarrow));
-    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect, { allowCustom: true }))).toEqual(max(PHI_LAYOUT.contentMax));
+    expect(resolvePhiFormFieldWidth(field(KEYS.select, { allowCustom: true }))).toEqual(max(233));
+    expect(resolvePhiFormFieldWidth(field(KEYS.multiSelect, { allowCustom: true }))).toEqual({ minWidth: "233px", ...max(PHI_LAYOUT.contentMax) });
     const searched = { providerKey: "@phis/ui/options/users", loadMode: "server", search: { enabled: true } };
     expect(resolvePhiFormFieldWidth(field(KEYS.select, undefined, { optionsProvider: searched } as Partial<Field>)))
-      .toEqual(max(PHI_LAYOUT.contentMaxNarrow));
+      .toEqual(max(233));
     // Searched but filtered in the browser: the whole list is there to measure.
     const local = { ...searched, loadMode: "eager" };
     expect(resolvePhiFormFieldWidth(field(KEYS.select, undefined, { optionsProvider: local } as Partial<Field>)))

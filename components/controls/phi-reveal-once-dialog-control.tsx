@@ -5,21 +5,9 @@ import { useState } from "react";
 import { PhiDialogControl } from "./phi-dialog-control";
 import { PhiTypographyControl } from "./phi-typography-control";
 import { PhiIcon } from "../shell/phi-icon";
+import { writePhiClipboardText } from "./phi-clipboard";
 import { PHI_REVEAL_ONCE_DIALOG_DEFAULT_LABELS, type PhiRevealOnceDialogLabels } from "./phi-reveal-once-dialog-labels";
 
-/** Writes the value to the clipboard: true where it was written, false where the browser refused. */
-export async function copyPhiRevealedValue(
-  value: string,
-  clipboard: Pick<Clipboard, "writeText"> | undefined = typeof navigator === "undefined" ? undefined : navigator.clipboard,
-): Promise<boolean> {
-  if (!clipboard) return false;
-  try {
-    await clipboard.writeText(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export type PhiRevealOnceDialogControlProps = {
   /** The value shown once -- a new key's activation code. Null closes the Dialog. */
@@ -54,7 +42,7 @@ export function PhiRevealOnceDialogControl({
   };
   const copyAndClose = async () => {
     if (value == null) return;
-    if (await copyPhiRevealedValue(value)) close();
+    if (await writePhiClipboardText(value)) close();
     else setFailed(true);
   };
 

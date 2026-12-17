@@ -93,7 +93,7 @@ vi.mock("../../../../components/widgets/label-sets/auth-workflow", () => ({
       created: "Created.",
       added: "Passkey added",
       retry: "Try again",
-      errors: { unsupported: "u", cancelled: "c", exists: "e", unknown: "k", otherAddress: "o", expired: "x", failed: "f" },
+      errors: { unsupported: "u", address: "a", cancelled: "c", exists: "e", unknown: "k", otherAddress: "o", expired: "x", failed: "f" },
     },
   }),
 }));

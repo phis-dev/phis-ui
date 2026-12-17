@@ -3,6 +3,8 @@ import "server-only";
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_CORE_RUNTIME_MODULE_IDENTITY } from "./ids";
+import { readPhiSiteRuntime } from "../../../gateway/site-runtime";
+import { PHI_VIEWER_ACCESS_SITE_MAINTENANCE, canPhiViewerAccess } from "../../../types/access";
 import {
   createPhiDashboardCardId,
   type PhiDashboardCardContext,
@@ -31,10 +33,25 @@ const PHI_CORE_DASHBOARD_CARD_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_COR
     uptime_title: "Server uptime",
     uptime_description: "Server process uptime",
     uptime_meta: "Running on the current worker",
+    memory_title: "Memory",
+    memory_description: "Resident memory of this Site and of Core over the last six hours",
+    memory_waiting: "Waiting for the first measurements, taken every five minutes",
+    memory_site: "Site",
+    memory_core: "Core",
+    memory_unit: "MiB",
+    runtime_core: "Core",
+    runtime_ui: "@phis/ui",
+    runtime_site_instance: "Site instance",
+    runtime_core_instance: "Core instance",
   },
 });
 
 const PHI_CORE_UPTIME_CARD_ID = createPhiDashboardCardId(PHI_CORE_RUNTIME_MODULE_ID, "uptime");
+const PHI_CORE_MEMORY_CARD_ID = createPhiDashboardCardId(PHI_CORE_RUNTIME_MODULE_ID, "memory");
+
+/** Measurements arrive every five minutes (Core's `phis.runtime_metric_samples`), so a figure older than that is old. */
+const PHI_CORE_MEMORY_STALENESS_SECONDS = 300;
+const BYTES_PER_MIB = 1024 * 1024;
 
 function readLabels(context: PhiDashboardCardContext) {
   const options: PhiGlobalTranslatorOptions = {
@@ -66,6 +83,65 @@ function formatUptime(totalSeconds: number) {
   return `${minutes}m`;
 }
 
+/** The moments both series state, in MiB: a line that had a gap would be a decision the card should not make. */
+async function resolveMemoryCard(
+  cardId: PhiDashboardCardId,
+  context: PhiDashboardCardContext,
+): Promise<PhiDashboardCardPayload> {
+  const labels = await readLabels(context);
+  const runtime = await readPhiSiteRuntime({
+    apiBaseUrl: context.apiBaseUrl,
+    internalToken: context.internalToken,
+    siteKey: context.siteKey,
+    cookieHeader: context.cookieHeader,
+  });
+  const coreByMoment = new Map(runtime.core.map((sample) => [sample.at, sample.rssBytes]));
+  const points = runtime.site.flatMap((sample) => {
+    const core = coreByMoment.get(sample.at);
+    return core === undefined ? [] : [{ at: sample.at, values: [sample.rssBytes / BYTES_PER_MIB, core / BYTES_PER_MIB] }];
+  });
+  const latest = points[points.length - 1];
+  const mib = (value: number) => `${Math.round(value)} ${labels.memory_unit}`;
+  return {
+    cardId,
+    ...(latest
+      ? {
+        value: `${labels.memory_site} ${mib(latest.values[0]!)} \u00b7 ${labels.memory_core} ${mib(latest.values[1]!)}`,
+        series: {
+          labels: [labels.memory_site, labels.memory_core],
+          unit: labels.memory_unit,
+          points: points.map((point) => ({ at: point.at, values: point.values.map((value) => Math.round(value * 10) / 10) })),
+        },
+      }
+      : { description: labels.memory_waiting }),
+    error: null,
+    resolvedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * What runs: the versions and the instances, for those who may read the runtime route (Site maintenance).
+ * Everybody else sees the card as it always was; the route would refuse them.
+ */
+async function resolveUptimeMeta(
+  labels: Awaited<ReturnType<typeof readLabels>>,
+  context: PhiDashboardCardContext,
+): Promise<string> {
+  if (!canPhiViewerAccess(context.viewer, PHI_VIEWER_ACCESS_SITE_MAINTENANCE)) return labels.uptime_meta;
+  const runtime = await readPhiSiteRuntime({
+    apiBaseUrl: context.apiBaseUrl,
+    internalToken: context.internalToken,
+    siteKey: context.siteKey,
+    cookieHeader: context.cookieHeader,
+  });
+  return [
+    `${labels.runtime_core} ${runtime.coreVersion}`,
+    ...(runtime.uiVersion ? [`${labels.runtime_ui} ${runtime.uiVersion}`] : []),
+    `${labels.runtime_site_instance} ${runtime.siteInstance}`,
+    `${labels.runtime_core_instance} ${runtime.coreInstance}`,
+  ].join(" \u00b7 ");
+}
+
 export const PHI_CORE_RUNTIME_MODULE_DASHBOARD_CARDS: PhiDashboardCardProvider = {
   async listCards(context): Promise<readonly PhiDashboardCardDescriptor[]> {
     const labels = await readLabels(context);
@@ -76,10 +152,23 @@ export const PHI_CORE_RUNTIME_MODULE_DASHBOARD_CARDS: PhiDashboardCardProvider =
       title: labels.uptime_title,
       description: labels.uptime_description,
       mark: "antd:dashboard",
+    }, {
+      cardId: PHI_CORE_MEMORY_CARD_ID,
+      form: "series",
+      eyebrow: labels.runtime_eyebrow,
+      title: labels.memory_title,
+      description: labels.memory_description,
+      mark: "antd:dashboard",
+      // The figures come from a route for Site maintainers; a card others could not read would only fail.
+      accessPolicy: PHI_VIEWER_ACCESS_SITE_MAINTENANCE,
+      staleness: PHI_CORE_MEMORY_STALENESS_SECONDS,
     }];
   },
 
   async resolveCard(cardId: PhiDashboardCardId, context): Promise<PhiDashboardCardPayload> {
+    if (cardId === PHI_CORE_MEMORY_CARD_ID) {
+      return resolveMemoryCard(cardId, context);
+    }
     if (cardId !== PHI_CORE_UPTIME_CARD_ID) {
       throw new Error(`Unknown Core Dashboard card "${cardId}".`);
     }
@@ -88,7 +177,7 @@ export const PHI_CORE_RUNTIME_MODULE_DASHBOARD_CARDS: PhiDashboardCardProvider =
       cardId,
       value: formatUptime(process.uptime()),
       description: labels.uptime_description,
-      meta: labels.uptime_meta,
+      meta: await resolveUptimeMeta(labels, context),
       error: null,
       resolvedAt: new Date().toISOString(),
     };

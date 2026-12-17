@@ -29,6 +29,7 @@ import { resolvePhiImagePresentation } from "./image-presentation";
 import { PhiFlexControl } from "../controls/phi-flex-control";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
 import { PhiIcon } from "../shell/phi-icon";
+import { writePhiClipboardText } from "../controls/phi-clipboard";
 
 /**
  * The Inspector label of every variant the contracts name. Typed against the contracts' names, so a variant
@@ -189,7 +190,7 @@ export function PhiAssetInspectorSection({
     token.colorText,
     token.colorBorderSecondary,
   );
-  const copy = (value: string) => { void navigator.clipboard.writeText(value); };
+  const copy = (value: string) => { void writePhiClipboardText(value); };
   if (section === "technical") {
     const deliveryUrl = new URL(asset.deliveryUrl, sitePublicUrl || window.location.origin).toString();
     const technicalValues = [
