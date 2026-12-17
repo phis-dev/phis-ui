@@ -11,7 +11,7 @@ vi.mock("react", async (importOriginal) => ({
 }));
 
 import { clearPhiAccessRecords, enqueuePhiAccessRecord, readPhiAccessRecordsState } from "../gateway/access-buffer";
-import { notePhiAccessRefusal, rememberPhiAccessRequestId } from "./access-status";
+import { notePhiAccessRefusal, notePhiAccessSuccess, rememberPhiAccessRequestId } from "./access-status";
 
 const CREDENTIALS = { apiBaseUrl: "http://core.test", internalToken: "t", siteKey: "s" };
 
@@ -43,5 +43,31 @@ describe("the status a missing page gives its access record", () => {
     rememberPhiAccessRequestId("sent-already");
     expect(() => notePhiAccessRefusal(404)).not.toThrow();
     expect(record.status).toBeNull();
+  });
+});
+
+describe("the status a page that exists gives its access record", () => {
+  it("says 200 where nothing was said, and lets a later refusal or forward overwrite it", () => {
+    const record = buffer("request-3");
+    rememberPhiAccessRequestId("request-3");
+    notePhiAccessSuccess();
+    expect(record.status).toBe(200);
+    notePhiAccessRefusal(404);
+    expect(record.status).toBe(404);
+    const forwarded = buffer("request-4");
+    rememberPhiAccessRequestId("request-4");
+    notePhiAccessSuccess();
+    notePhiAccessRefusal(307);
+    expect(forwarded.status).toBe(307);
+  });
+
+  it("does not overwrite what was said before it, and changes nothing without an id", () => {
+    const record = buffer("request-5");
+    record.status = 307;
+    rememberPhiAccessRequestId("request-5");
+    notePhiAccessSuccess();
+    expect(record.status).toBe(307);
+    rememberPhiAccessRequestId(null);
+    expect(() => notePhiAccessSuccess()).not.toThrow();
   });
 });

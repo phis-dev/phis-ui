@@ -17,6 +17,18 @@ import {
 import { getResolvedSiteConfig } from "../gateway/site-config";
 import { readPhiSiteClientIp } from "./proxy-client-ip";
 
+/*
+ * The limits Core's normalizer cuts a record's text at (phis `src/lib/access-records/normalize.ts`), which
+ * the contract only names for the path and the User-Agent. A record cut here is the record Core would have
+ * stored; one left long is a larger batch for nothing.
+ */
+const PHI_ACCESS_HOST_MAX_LENGTH = 255;
+const PHI_ACCESS_METHOD_MAX_LENGTH = 16;
+const PHI_ACCESS_ADDRESS_MAX_LENGTH = 64;
+const PHI_ACCESS_LANGUAGE_MAX_LENGTH = 64;
+const PHI_ACCESS_REFERRER_MAX_LENGTH = 2048;
+const PHI_ACCESS_LOCALE_MAX_LENGTH = 16;
+
 /** How long the proxy goes on believing what Core last said about recording; the Site config's own refresh. */
 const PHI_ACCESS_RECORDING_REFRESH_MS = 3_000;
 
@@ -28,6 +40,10 @@ const PHI_ACCESS_RECORDING_REFRESH_MS = 3_000;
  * (`RSC`, `Next-Router-State-Tree`, `Next-Router-Prefetch`, the segment prefetch one) before a Proxy sees the
  * request (`next/dist/server/web/adapter.js`, `FLIGHT_HEADERS`; Next 16.5), so a link prefetch of the app's
  * own router is not told apart from a navigation here -- both are a fetch with `Sec-Fetch-Dest: empty`.
+ * The render does not see them either: `headers()` hides every `FLIGHT_HEADERS` entry from userland
+ * (`next/dist/server/async-storage/request-store.js`, `HIDDEN_REQUEST_HEADERS`; Next 16.5), so the record
+ * cannot be discarded there afterwards. A link prefetch is counted until `PhiLink` stops prefetching or
+ * Next hands a Proxy the header.
  */
 export function isPhiPrefetchRequest(headers: Headers) {
   return /(?:^|[\s,;])prefetch(?:$|[\s,;])/i.test(headers.get("sec-purpose") ?? "")
@@ -62,17 +78,17 @@ export function buildPhiAccessRecord(input: {
   const userAgent = headers.get("user-agent")?.trim().slice(0, PHIS_ACCESS_USER_AGENT_MAX_LENGTH) || null;
   return {
     ts: input.now ?? Date.now(),
-    host: (headers.get("host") ?? "").trim().toLowerCase(),
-    method: input.method.toUpperCase(),
+    host: (headers.get("host") ?? "").trim().toLowerCase().slice(0, PHI_ACCESS_HOST_MAX_LENGTH),
+    method: input.method.toUpperCase().slice(0, PHI_ACCESS_METHOD_MAX_LENGTH),
     path: input.pathname.slice(0, PHIS_ACCESS_PATH_MAX_LENGTH),
     status: null,
-    clientAddress: readPhiSiteClientIp(headers),
+    clientAddress: readPhiSiteClientIp(headers)?.slice(0, PHI_ACCESS_ADDRESS_MAX_LENGTH) ?? null,
     userAgent,
-    language: readFirstLanguageTag(headers),
-    referrer: headers.get("referer")?.trim() || null,
+    language: readFirstLanguageTag(headers)?.slice(0, PHI_ACCESS_LANGUAGE_MAX_LENGTH) ?? null,
+    referrer: headers.get("referer")?.trim().slice(0, PHI_ACCESS_REFERRER_MAX_LENGTH) || null,
     gpc: headers.get("sec-gpc")?.trim() === "1",
     navigation: input.navigation,
-    locale: input.locale,
+    locale: input.locale?.slice(0, PHI_ACCESS_LOCALE_MAX_LENGTH) ?? null,
   };
 }
 

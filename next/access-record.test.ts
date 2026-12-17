@@ -150,6 +150,20 @@ describe("which requests are recorded", () => {
   });
 });
 
+describe("the static branch", () => {
+  it("does not pass an id the caller sent into the static tree", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    site.mockResolvedValue({
+      accessRecording: true, accessSendIntervalSeconds: 30, readMarker: "m", translationMarkers: { global: "g", site: "s" },
+    } as never);
+    const response = await proxyPhiNextSiteRequest(request("/en/about", { [PHIS_ACCESS_REQUEST_ID_HEADER]: "guess" }));
+    // The rewrite to the static tree forwards the request's own headers, and the id is the proxy's word only.
+    expect(response.headers.get("x-middleware-rewrite") ?? "").toContain("/static-render/");
+    expect(response.headers.get("x-middleware-request-" + PHIS_ACCESS_REQUEST_ID_HEADER)).toBeNull();
+    expect(recordsOf()).toHaveLength(1);
+  });
+});
+
 describe("what a record says", () => {
   const base = { method: "get", pathname: "/en/about", locale: "en", navigation: false } as const;
 
@@ -190,6 +204,29 @@ describe("what a record says", () => {
       navigation: true,
       locale: "en",
     });
+  });
+
+  it("cuts every text at the limit Core cuts it at, so a long header is never why a batch is refused", () => {
+    const record = buildPhiAccessRecord({
+      ...base,
+      locale: "l".repeat(40),
+      method: "m".repeat(40),
+      headers: new Headers({
+        host: "h".repeat(400),
+        referer: `https://r.test/${"r".repeat(5000)}`,
+        "accept-language": "a".repeat(300),
+        "user-agent": "u".repeat(2000),
+      }),
+    })!;
+    expect(record.host).toHaveLength(255);
+    expect(record.method).toHaveLength(16);
+    expect(record.referrer).toHaveLength(2048);
+    expect(record.language).toHaveLength(64);
+    expect(record.userAgent).toHaveLength(512);
+    expect(record.locale).toHaveLength(16);
+    vi.stubEnv("TRUST_PROXY", "1");
+    const address = buildPhiAccessRecord({ ...base, headers: new Headers({ "x-forwarded-for": "9".repeat(200) }) })!;
+    expect(address.clientAddress).toHaveLength(64);
   });
 
   it("says no for what is absent", () => {

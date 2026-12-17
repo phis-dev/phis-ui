@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { notePhiAccessStatus } from "../gateway/access-state";
+import { notePhiAccessStatus, notePhiAccessStatusDefault } from "../gateway/access-state";
 
 /**
  * The request's access record, as far as the render needs to know it: the id the proxy buffered it under
@@ -23,4 +23,13 @@ export function rememberPhiAccessRequestId(id: string | null) {
 /** The render answers with this status; `404` where it calls `notFound()`. */
 export function notePhiAccessRefusal(status: number) {
   notePhiAccessStatus(getPhiAccessRequestRecord().id, status);
+}
+
+/**
+ * The render decided the page exists: 200, unless something already set a status. Called where the Layout is
+ * done refusing and forwarding; a refusal or forward noted later (the Page's own, a content entry that is
+ * missing) overwrites it, so the order is the Layout's first and the Page's after.
+ */
+export function notePhiAccessSuccess() {
+  notePhiAccessStatusDefault(getPhiAccessRequestRecord().id, 200);
 }

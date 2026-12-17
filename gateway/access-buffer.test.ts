@@ -15,7 +15,8 @@ const CREDENTIALS = { apiBaseUrl: "http://core.test", internalToken: "token", si
 
 function record(path: string): PhiAccessRecordInput {
   return {
-    ts: 1,
+    // Now, so a batch is not older than Core's window the moment it is made.
+    ts: Date.now(),
     host: "example.test",
     method: "GET",
     path,
@@ -204,6 +205,54 @@ describe("the access record buffer", () => {
     expect(readPhiAccessRecordsState().pending).toBeNull();
     await flushPhiAccessRecords();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([401, 403, 404, 413, 422])("drops a batch Core refuses with %i, counts its records as dropped, and goes on", async (status) => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(answer(status, { error: "no" }))
+      .mockResolvedValue(answer(200));
+    vi.stubGlobal("fetch", fetchMock);
+    enqueuePhiAccessRecord("a", record("/a"), CREDENTIALS, 10);
+    enqueuePhiAccessRecord("b", record("/b"), CREDENTIALS, 10);
+    await flushPhiAccessRecords();
+    const state = readPhiAccessRecordsState();
+    expect(state.pending).toBeNull();
+    expect(state.dropped).toBe(2);
+    enqueuePhiAccessRecord("c", record("/c"), CREDENTIALS, 10);
+    await flushPhiAccessRecords();
+    // The next batch is the new one, and it tells Core what was lost.
+    expect(sentBatches(fetchMock)[1]).toMatchObject({ dropped: 2, records: [{ path: "/c" }] });
+  });
+
+  it("keeps a batch for a 408, which is about the moment and not the batch", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn(async () => answer(408, { error: "slow" })));
+    enqueuePhiAccessRecord("a", record("/a"), CREDENTIALS, 10);
+    await flushPhiAccessRecords();
+    expect(readPhiAccessRecordsState().pending).not.toBeNull();
+    expect(readPhiAccessRecordsState().dropped).toBe(0);
+  });
+
+  it("gives a batch up once it is older than Core accepts, and counts its records as dropped", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchMock = vi.fn(async () => answer(503, { error: "down" }));
+    vi.stubGlobal("fetch", fetchMock);
+    enqueuePhiAccessRecord("a", record("/a"), CREDENTIALS, 10);
+    await flushPhiAccessRecords();
+    expect(readPhiAccessRecordsState().pending).not.toBeNull();
+    // Inside the window it is still sent again.
+    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    await flushPhiAccessRecords();
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    expect(readPhiAccessRecordsState().pending).not.toBeNull();
+    // Past it Core would only reject every record, so the batch goes, and the timer sends nothing more.
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    const sentBefore = fetchMock.mock.calls.length;
+    await flushPhiAccessRecords();
+    expect(fetchMock).toHaveBeenCalledTimes(sentBefore);
+    expect(readPhiAccessRecordsState().pending).toBeNull();
+    expect(readPhiAccessRecordsState().dropped).toBe(1);
   });
 
   it("never throws into the caller, and flushes by itself at 200 records and on its timer", async () => {

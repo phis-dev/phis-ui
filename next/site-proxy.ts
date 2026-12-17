@@ -268,6 +268,8 @@ export async function proxyPhiNextSiteRequest(request: NextRequest) {
     const localeSegment = pathname.split("/").filter(Boolean)[0];
     if (localeSegment === prefixedLocale && isPhiStaticRenderRequest(request)) {
       const passHeaders = new Headers(request.headers);
+      // The proxy's word, as above: the static tree names no record, and a caller's id must not reach it.
+      passHeaders.delete(PHIS_ACCESS_REQUEST_ID_HEADER);
       passHeaders.set(PHI_STATIC_RENDER_PASS_HEADER, readPhiStaticRenderPass());
       return NextResponse.rewrite(await resolvePhiStaticRenderUrl(request, runtimeConfig, access), {
         request: { headers: passHeaders },

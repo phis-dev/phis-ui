@@ -96,6 +96,15 @@ export function notePhiAccessStatus(id: string | null | undefined, status: numbe
   if (record) record.status = status;
 }
 
+/**
+ * Like `notePhiAccessStatus`, but only where nothing has said anything yet: the render's default for a page
+ * that exists. The word of a later refusal or forward is not a default and overwrites it.
+ */
+export function notePhiAccessStatusDefault(id: string | null | undefined, status: number) {
+  if (!id) return;
+  const record = readPhiAccessRecordsState().records.get(id);
+  if (record && record.status === null) record.status = status;
+}
 
 /** The proxy answered this record from the static tree under `marker`; its status is resolved at flush time. */
 export function notePhiAccessStaticRender(record: PhiAccessRecordInput, marker: string) {

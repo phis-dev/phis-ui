@@ -6,6 +6,7 @@ import {
   loadPhiCmsRootRequest,
 } from "../../server-helpers/cms-root";
 import { PhiCmsPageRenderer } from "./phi-cms-page-renderer";
+import { notePhiAccessRefusal } from "../../server-helpers/access-status";
 import { PhiHardForward } from "./phi-hard-forward";
 import { guardPhiCmsAreaAccess } from "./phi-cms-area-access-guard";
 import {
@@ -58,6 +59,7 @@ export async function PhiCmsRootPage({
   }
 
   if (!resolvedRequest) {
+    notePhiAccessRefusal(404);
     notFound();
   }
 
@@ -86,6 +88,7 @@ export async function PhiCmsRootPage({
     if (request.clientNavigation) {
       return <PhiHardForward href={pageRedirect.href} />;
     }
+    notePhiAccessRefusal(pageRedirect.permanent ? 308 : 307);
     performPhiCmsPageRedirect(pageRedirect);
   }
 

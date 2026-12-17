@@ -29,7 +29,7 @@ import { performPhiCmsPageRedirect, resolvePhiCmsPageRedirect } from "./phi-cms-
 import { rememberPhiAreaRootDoor } from "../../gateway/area-root-door";
 import { PhiHardForward } from "./phi-hard-forward";
 import { guardPhiCmsAreaAccess } from "./phi-cms-area-access-guard";
-import { notePhiAccessRefusal } from "../../server-helpers/access-status";
+import { notePhiAccessRefusal, notePhiAccessSuccess } from "../../server-helpers/access-status";
 import { warmPhiAreaRootDoor } from "../../server-helpers/area-root-door-warmup";
 import {
   resolvePhiUnauthenticatedLoginHref,
@@ -239,9 +239,14 @@ export async function PhiCmsAreaBoundary({
       if (request.clientNavigation) {
         return <PhiHardForward href={pageRedirect.href} />;
       }
+      notePhiAccessRefusal(pageRedirect.permanent ? 308 : 307);
       performPhiCmsPageRedirect(pageRedirect);
     }
   }
+
+  // Refused, missing and forwarded are all behind us. A Page below may still find its entry missing or
+  // forward, and says so itself, over this.
+  notePhiAccessSuccess();
 
   /*
    * Any request in this Area teaches the proxy where the Area's root leads, so the first client

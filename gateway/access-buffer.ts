@@ -3,6 +3,7 @@ import "server-only";
 import {
   PHI_ACCESS_BATCH_MAX_RECORDS,
   PHI_ACCESS_BUFFER_MAX_RECORDS,
+  PHI_ACCESS_PAST_WINDOW_MS,
   PHI_ACCESS_RECORDS_PATH,
   PHI_ACCESS_SEND_INTERVAL_DEFAULT_SECONDS,
   PHI_ACCESS_SEND_INTERVAL_MAX_SECONDS,
@@ -178,7 +179,18 @@ function takeBatch(state: PhiAccessRecordsState): PhiAccessPendingBatch {
   return batch;
 }
 
-type PhiAccessSendOutcome = { kind: "done" } | { kind: "retry"; delayMs: number };
+type PhiAccessSendOutcome = { kind: "done" } | { kind: "dropped" } | { kind: "retry"; delayMs: number };
+
+/**
+ * Whether Core would turn every record of this batch away for its age. Core rejects a `ts` older than
+ * `PHI_ACCESS_PAST_WINDOW_MS`, so a batch whose newest record is past it can only be refused and sent
+ * again: the one bound on a batch Core keeps answering with an error.
+ */
+function isPhiAccessBatchExpired(batch: PhiAccessPendingBatch, now: number) {
+  let newest = Number.NEGATIVE_INFINITY;
+  for (const record of batch.records) newest = Math.max(newest, record.ts);
+  return now - newest > PHI_ACCESS_PAST_WINDOW_MS;
+}
 
 function readRetryAfterMs(response: Response, fallbackMs: number) {
   const seconds = Number(response.headers.get("retry-after"));
@@ -216,12 +228,14 @@ async function sendBatch(
     // `accepted`, `duplicate` and `disabled` all end the batch: a disabled Site is not asked again.
     return { kind: "done" };
   }
-  if (response.status === 400) {
-    console.warn("[phi-access] Core refused a batch as malformed; it is dropped.");
-    return { kind: "done" };
-  }
   if (response.status === 429) {
     return { kind: "retry", delayMs: readRetryAfterMs(response, retryMs) };
+  }
+  // Any other 4xx says the request itself is wrong (malformed, too large, refused), and the same batch
+  // sent again is answered the same way forever; 408 is the one that is about the moment.
+  if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+    console.warn(`[phi-access] Core refused a batch with ${response.status}; it is dropped.`);
+    return { kind: "dropped" };
   }
   console.warn(`[phi-access] Core answered ${response.status}; the batch is kept and sent again.`);
   return { kind: "retry", delayMs: retryMs };
@@ -243,11 +257,19 @@ export async function flushPhiAccessRecords() {
         await resolveStaticStatuses(state).catch(() => undefined);
         state.pending = takeBatch(state);
       }
+      if (isPhiAccessBatchExpired(state.pending, Date.now())) {
+        console.warn("[phi-access] A batch Core did not take is older than it accepts; it is dropped.");
+        state.dropped += state.pending.records.length;
+        state.pending = null;
+        continue;
+      }
       const outcome = await sendBatch(state.pending, state.credentials, retryMs);
       if (outcome.kind === "retry") {
         state.retryAt = Date.now() + outcome.delayMs;
         break;
       }
+      // Dropped records are told to Core in the next batch, like those a full buffer lost.
+      if (outcome.kind === "dropped") state.dropped += state.pending.records.length;
       state.pending = null;
     }
   } catch (error) {

@@ -10,7 +10,7 @@ const CREDENTIALS = { apiBaseUrl: "http://core.test", internalToken: "token", si
 
 function staticRecord(path: string, marker = "m1") {
   const record: PhiAccessRecordInput = {
-    ts: 1, host: "example.test", method: "GET", path, status: null, clientAddress: null, userAgent: null,
+    ts: Date.now(), host: "example.test", method: "GET", path, status: null, clientAddress: null, userAgent: null,
     language: null, referrer: null, gpc: false, navigation: false, locale: "en",
   };
   enqueuePhiAccessRecord(`id-${path}-${marker}-${Math.random()}`, record, CREDENTIALS, 10);
