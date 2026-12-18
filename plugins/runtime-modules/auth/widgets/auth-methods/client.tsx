@@ -57,6 +57,7 @@ export type PhiAuthMethodsWidgetClientProps = {
 };
 
 const PASSKEY_VERIFY_PATH = "/api/auth/passkey/login/verify";
+const PASSKEY_PROMPT_TIMEOUT_MS = 60_000;
 
 export function PhiAuthMethodsWidgetClient({
   methods,
@@ -113,6 +114,8 @@ export function PhiAuthMethodsWidgetClient({
    */
   const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
   const waitingRef = useRef<AbortController | null>(null);
+  // The waiting suggestion's whole run, which never rejects: the button waits for it to wind down.
+  const waitingRunRef = useRef<Promise<void> | null>(null);
   const [round, setRound] = useState(0);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const passkeyStartPath = passkey?.startPath ?? null;
@@ -120,7 +123,7 @@ export function PhiAuthMethodsWidgetClient({
     if (!passkeyOffered || !passkeyStartPath || passwordBusy) return undefined;
     const waiting = new AbortController();
     waitingRef.current = waiting;
-    void (async () => {
+    const run = (async () => {
       const prepared = await preparePhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
       if (waiting.signal.aborted) return;
       preparedRef.current = prepared;
@@ -139,6 +142,7 @@ export function PhiAuthMethodsWidgetClient({
       setStartingMethod(null);
       setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
     });
+    waitingRunRef.current = run;
     return () => {
       waiting.abort();
       if (waitingRef.current === waiting) waitingRef.current = null;
@@ -160,19 +164,36 @@ export function PhiAuthMethodsWidgetClient({
 
   async function signInWithPasskey() {
     if (!passkeyStartPath) return;
-    // One request at a time: the suggestion waiting in the email field is given up for the prompt.
+    // One request at a time: the suggestion waiting in the email field is given up for the prompt, and
+    // the prompt waits until the browser has let go of it (Safari keeps a second request pending otherwise).
     waitingRef.current?.abort();
     setStartingMethod("passkey");
     setError(null);
+    const ceremony = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      await waitingRunRef.current;
       const options = readFreshPhiPasskeyOptions(preparedRef.current) ??
         await requestPhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
       preparedRef.current = null;
-      await finishPasskey(await getPhiPasskeyCredential(options, passkeyLabels.errors));
+      // A prompt the browser never answers must not hold the button for ever.
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new PhiPasskeyCeremonyError(passkeyLabels.errors.cancelled));
+          ceremony.abort();
+        }, PASSKEY_PROMPT_TIMEOUT_MS);
+      });
+      const credential = getPhiPasskeyCredential(options, passkeyLabels.errors, { signal: ceremony.signal });
+      credential.catch(() => undefined);
+      const response = await Promise.race([credential, timeout]);
+      clearTimeout(timer);
+      await finishPasskey(response);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
       setStartingMethod(null);
       setRound((current) => current + 1);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
