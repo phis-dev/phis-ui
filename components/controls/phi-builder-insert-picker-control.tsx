@@ -306,29 +306,6 @@ export function PhiBuilderInsertPickerControl<TItem extends PhiBuilderInsertPick
               style={{ flex: "1 1 0", minWidth: 0 }}
             />
           ) : null}
-          {/*
-            * The category filter stands beside it, for the same reason and in the same dress: it answers
-            * which part of the catalogue is in front of me, and it had a full row of its own under the
-            * header for it -- a row that was empty of everything else and pushed the list down by its
-            * height on every widget section.
-            *
-            * Two categories before it appears, as with the packages: filtering a single category down to
-            * itself is the choice between everything and everything.
-            */}
-          {section === "widget" && categoryOptions.length > 1 ? (
-            <PhiMultiSelectControl<string>
-              size="small"
-              variant="borderless"
-              allowClear
-              value={widgetCategoryFilters}
-              onChange={onWidgetCategoryFiltersChange}
-              options={categoryOptions.map((category) => ({ value: category, label: category }))}
-              placeholder={labels.filterCategories}
-              ariaLabel={labels.filterCategories}
-              maxTagCount="responsive"
-              style={{ flex: "1 1 0", minWidth: 0 }}
-            />
-          ) : null}
           <PhiSegmentedControl<PhiBuilderInsertPickerSection>
             ariaLabel={labels.section}
             value={section}
@@ -347,15 +324,43 @@ export function PhiBuilderInsertPickerControl<TItem extends PhiBuilderInsertPick
           />
         </Flex>
 
-        <PhiTextControl
-          inputType="search"
-          size="small"
-          autoFocus
-          allowClear
-          value={search}
-          onChange={(nextSearch) => setSearch(nextSearch ?? "")}
-          placeholder={placeholder}
-        />
+        <Flex align="center" gap={token.paddingXS} style={{ width: "100%" }}>
+          {/*
+            * The category filter stands before the search field, in the same row: the header had too
+            * little room for title, package, category and section switch together, and wrapped to a
+            * second line. It still answers which part of the catalogue is in front of me, so it keeps
+            * the header controls' small, frameless dress; it comes first so that it is read and
+            * reached before the search it narrows.
+            *
+            * Two categories before it appears, as with the packages: filtering a single category down to
+            * itself is the choice between everything and everything.
+            */}
+          {section === "widget" && categoryOptions.length > 1 ? (
+            <PhiMultiSelectControl<string>
+              size="small"
+              variant="borderless"
+              allowClear
+              value={widgetCategoryFilters}
+              onChange={onWidgetCategoryFiltersChange}
+              options={categoryOptions.map((category) => ({ value: category, label: category }))}
+              placeholder={labels.filterCategories}
+              ariaLabel={labels.filterCategories}
+              maxTagCount="responsive"
+              style={{ flex: "0 1 40%", minWidth: 0 }}
+            />
+          ) : null}
+          <div style={{ flex: "1 1 0", minWidth: 0 }}>
+            <PhiTextControl
+              inputType="search"
+              size="small"
+              autoFocus
+              allowClear
+              value={search}
+              onChange={(nextSearch) => setSearch(nextSearch ?? "")}
+              placeholder={placeholder}
+            />
+          </div>
+        </Flex>
 
         <div
           style={{

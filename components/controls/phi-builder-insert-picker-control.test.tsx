@@ -84,6 +84,12 @@ describe("the Builder's insert picker", () => {
     expect(markup).toMatch(/<div[^>]*aria-label="Insert a layout or a widget"[^>]*class="[^"]*ant-segmented/u);
   });
 
+  it("puts the category filter before the search field", async () => {
+    const markup = await render("widget");
+    expect(markup.indexOf('aria-label="Filter categories"')).toBeGreaterThan(-1);
+    expect(markup.indexOf('aria-label="Filter categories"')).toBeLessThan(markup.indexOf('type="search"'));
+  });
+
   it("draws no square corner of its own", async () => {
     expect(await render("widget")).not.toContain("border-radius:0");
     expect(await render("layout")).not.toContain("border-radius:0");

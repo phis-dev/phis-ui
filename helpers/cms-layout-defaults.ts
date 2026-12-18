@@ -41,6 +41,7 @@ const PHI_CONTENT_LAYOUT_PANEL_PRESET = {
 
 const PHI_FLEX_LAYOUT_DEFAULTS: PhiLayoutDefaults = {
     distribution: "anchor",
+    height: "content",
     // A fresh row starts left-aligned and vertically centred, its children the Theme's gap apart.
     anchor: { horizontal: "left", vertical: "middle" },
     gap: PHI_LAYOUT_GAP,
@@ -78,6 +79,8 @@ const PHI_FLEX_LAYOUT_OVERLAY_ACTIONS_PRESET = {
 
 const PHI_FLEX_VERTICAL_LAYOUT_DEFAULTS: PhiLayoutDefaults = {
     gap: PHI_LAYOUT_GAP,
+    height: "content",
+    distribution: "anchor",
 };
 const PHI_FLEX_VERTICAL_LAYOUT_PANEL_PRESET = {
     padding: PHI_SPACE.base,
@@ -102,6 +105,7 @@ const PHI_FLEX_VERTICAL_LAYOUT_PAGE_BASE_PRESET = {
 } as const;
 
 const PHI_GRID_LAYOUT_DEFAULTS: PhiLayoutDefaults = {
+    height: "content",
     gap: PHI_LAYOUT_GAP,
     padding: PHI_SPACE.base,
     columns: { ...PHI_GRID_LAYOUT_DEFAULT_COLUMNS },
@@ -121,6 +125,7 @@ const PHI_MASONRY_LAYOUT_PANEL_PRESET = {
 } as const;
 
 const PHI_STACK_LAYOUT_DEFAULTS: PhiLayoutDefaults = {
+    height: "content",
     // One slot at a time is what a Stack is until somebody says otherwise; the pile is the deliberate
     // choice, not the standing one.
     slotDisplay: "single",

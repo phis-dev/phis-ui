@@ -24,6 +24,7 @@ export const PHI_FLEX_VERTICAL_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsFlexVerti
       slots={renderSequentialSlotChildren(node)}
       renderMode={renderMode}
       gap={config.gap}
+      distribution={config.distribution}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_FLEX_VERTICAL_LAYOUT_DEFINITION.defaultAnchor)}
       zIndex={config.zIndex}
       surface={config.surface}

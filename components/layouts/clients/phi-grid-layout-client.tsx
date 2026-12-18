@@ -119,6 +119,7 @@ export function PhiGridLayout({
     paddingBottom,
     paddingLeft,
     layoutKind = "grid",
+    height = "content",
   } = layoutProps;
   const resolvedGap = normalizePhiCssSize(gap) ?? (PHI_GRID_LAYOUT_DEFAULTS.gap as number | string);
   /*
@@ -297,7 +298,8 @@ export function PhiGridLayout({
         columnGap: 0,
         rowGap: resolvedGap,
         ["--phi-grid-column-gap" as string]: resolvedGap,
-        alignContent: "start",
+        // A filling Grid shares the height it took among its rows, so a child's block anchor has room in its row.
+        alignContent: height === "fill" ? "stretch" : "start",
         gridAutoFlow: "row",
         minWidth: 0,
         ...style,

@@ -25,6 +25,7 @@ export const PHI_GRID_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsGridLayoutConfig> 
       anchor={config.anchor}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor)}
       columns={config.columns}
+      height={config.height}
       slotPlacements={config.slotPlacements}
       size={config.size}
       minSize={config.minSize}

@@ -911,6 +911,10 @@ or Region affordance; it is never a Modal or Drawer. It propagates selection imm
 result and one Undo/Redo transaction on normal close, and restores its opening snapshot only on Escape.
 It has no close button or Save, Apply, and Cancel actions.
 
+The insert picker's header carries the title, the package filter and the type switch; the widget category
+filter stands in the row below it, before the search field (category first, then search; the search field
+keeps the initial focus).
+
 The insert picker must begin with a type switch and lives in the Slot/Region context:
 
 - `Layouts`

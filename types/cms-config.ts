@@ -271,17 +271,27 @@ export type PhiCmsContentLayoutConfig = PhiCmsLayerBase & {
 export type PhiCmsFlexLayoutDistribution = "anchor" | "between" | "around" | "evenly";
 
 export type PhiCmsFlexLayoutConfig = PhiCmsSequentialLayoutConfigBase & {
+  /** `content` (default): as tall as the children. `fill`: as tall as the slot, so the vertical anchor has room. */
+  height?: PhiCmsFlexVerticalLayoutHeight;
   distribution?: PhiCmsFlexLayoutDistribution;
   verticalSeparators?: boolean;
   separatorBeforeFirst?: boolean;
   separatorSpan?: PhiCssLength;
 };
 
+export type PhiCmsFlexVerticalLayoutHeight = "content" | "fill";
+
 export type PhiCmsFlexVerticalLayoutConfig = PhiCmsLayerBase & {
   gap?: CSSProperties["gap"];
+  /** `content` (default): as tall as the children. `fill`: the height the slot gives, shared by `distribution`. */
+  height?: PhiCmsFlexVerticalLayoutHeight;
+  /** How the children share the column's height; `anchor` packs them at the anchor. */
+  distribution?: PhiCmsFlexLayoutDistribution;
 };
 
 export type PhiCmsStackLayoutConfig = PhiCmsLayerBase & {
+  /** `content` (default): as tall as the content. `fill`: as tall as the slot. */
+  height?: PhiCmsFlexVerticalLayoutHeight;
   /**
    * The slot the sequence stands on when nothing has moved it yet.
    *
@@ -356,6 +366,8 @@ export type PhiCmsGridLayoutSlotPlacementConfig = {
  * cell (LAYOUTING.md, "Grid slot placement").
  */
 export type PhiCmsGridLayoutConfig = PhiCmsLayerBase & {
+  /** `content` (default): as tall as the content. `fill`: as tall as the slot. */
+  height?: PhiCmsFlexVerticalLayoutHeight;
   gap?: CSSProperties["gap"];
   anchor?: PhiRenderableBlockAnchor;
   columns?: PhiResponsiveValue<number>;
@@ -528,6 +540,7 @@ export function parsePhiCmsFlexLayoutConfig(config: Record<string, unknown>): Ph
       separatorSpan: readLengthField(reader, "separatorSpan"),
       anchor: readLayoutAnchor(reader),
       distribution: reader.oneOf("distribution", ["anchor", "between", "around", "evenly"] as const) ?? "anchor",
+      height: reader.oneOf("height", ["content", "fill"] as const) ?? "content",
       wrap: readFlexWrap(reader),
     },
     resolvePhiLayoutDefaults("flex"),
@@ -547,6 +560,8 @@ export function parsePhiCmsFlexVerticalLayoutConfig(
       ...readLayoutPadding(reader),
       gap: readCssSizeField(reader, "gap"),
       anchor: readLayoutAnchor(reader),
+      height: reader.oneOf("height", ["content", "fill"] as const) ?? "content",
+      distribution: reader.oneOf("distribution", ["anchor", "between", "around", "evenly"] as const) ?? "anchor",
     },
     resolvePhiLayoutDefaults("verticalflex"),
   );
@@ -580,6 +595,7 @@ export function parsePhiCmsStackLayoutConfig(
       labelEnd: readLayoutLabelEnd(reader),
       padding: readCssSizeField(reader, "padding"),
       defaultActiveSlotKey: reader.string("defaultActiveSlotKey"),
+      height: reader.oneOf("height", ["content", "fill"] as const) ?? "content",
       slotDisplay: reader.oneOf("slotDisplay", ["single", "stacked"] as const) ?? "single",
       mountPolicy: readPhiCmsMountPolicy(config.mountPolicy, "remount"),
       slotTransition: reader.oneOf("slotTransition", ["none", "fade-over"] as const) ?? "none",
@@ -729,6 +745,7 @@ export function parsePhiCmsGridLayoutConfig(
       ...readLayoutPadding(reader),
       gap: readCssSizeField(reader, "gap"),
       anchor: readLayoutAnchor(reader),
+      height: reader.oneOf("height", ["content", "fill"] as const) ?? "content",
       columns: readGridResponsiveCount(reader, "columns", "a Grid column count", isPhiGridColumnCount),
       slotPlacements: reader.list("slotPlacements", readGridSlotPlacement),
     },

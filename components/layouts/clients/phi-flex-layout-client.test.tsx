@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PhiFlexLayout } from "./phi-flex-layout-client";
+import { PHI_GRID_LAYOUT_DEFINITION, PHI_STACK_LAYOUT_DEFINITION, PHI_FLEX_LAYOUT_DEFINITION, PHI_FLEX_VERTICAL_LAYOUT_DEFINITION } from "../layout-definitions";
+import { parsePhiCmsGridLayoutConfig, parsePhiCmsStackLayoutConfig, parsePhiCmsFlexLayoutConfig, parsePhiCmsFlexVerticalLayoutConfig } from "../../../types/cms-config";
+import { resolvePhiSlotSizePolicy } from "../../../plugins/runtime/slot-size-policy";
 import {
   buildPhiSlotChildDataAttributes,
   resolvePhiSlotChildSizingForConfig,
@@ -82,5 +85,61 @@ describe("a Flex row that does not wrap and a child that is its content", () => 
 
   it("leaves a collapsed slot as narrow as nothing", () => {
     expect(rowSlotShrink([child("intrinsic")], { initialSlotStates: ["collapsed"] })).toEqual(["0 0"]);
+  });
+});
+
+describe("the Flex Vertical's height and distribution", () => {
+  const policyFor = (config: Record<string, unknown>) =>
+    resolvePhiSlotSizePolicy(PHI_FLEX_VERTICAL_LAYOUT_DEFINITION.slotSizePolicy, "layout", config);
+
+  it("is as tall as its content unless it says fill", () => {
+    expect(policyFor({})).toMatchObject({ inline: "fill", block: "intrinsic" });
+    expect(policyFor({ height: "content" })).toMatchObject({ inline: "fill", block: "intrinsic" });
+    expect(policyFor({ height: "fill" })).toMatchObject({ inline: "fill", block: "fill" });
+  });
+
+  it("reads height and distribution, defaulting to content and anchor", () => {
+    expect(parsePhiCmsFlexVerticalLayoutConfig({})).toMatchObject({ height: "content", distribution: "anchor" });
+    expect(parsePhiCmsFlexVerticalLayoutConfig({ height: "fill", distribution: "between" }))
+      .toMatchObject({ height: "fill", distribution: "between" });
+    expect(() => parsePhiCmsFlexVerticalLayoutConfig({ height: "tall" })).toThrow();
+  });
+
+  it("spreads the column's children along its height", () => {
+    const render = (distribution?: "between" | "evenly") =>
+      renderToStaticMarkup(createElement(PhiFlexLayout, { layoutKind: "verticalflex", slots: [child("intrinsic")], distribution }));
+    expect(render()).not.toContain("justify-content:space");
+    expect(render("between")).toContain("justify-content:space-between");
+    expect(render("evenly")).toContain("justify-content:space-evenly");
+  });
+});
+
+describe("the Flex row's height", () => {
+  const policyFor = (config: Record<string, unknown>) =>
+    resolvePhiSlotSizePolicy(PHI_FLEX_LAYOUT_DEFINITION.slotSizePolicy, "layout", config);
+
+  it("is as tall as its content unless it says fill", () => {
+    expect(policyFor({})).toMatchObject({ inline: "fill", block: "intrinsic" });
+    expect(policyFor({ height: "fill" })).toMatchObject({ inline: "fill", block: "fill" });
+  });
+
+  it("reads height, defaulting to content", () => {
+    expect(parsePhiCmsFlexLayoutConfig({})).toMatchObject({ height: "content" });
+    expect(parsePhiCmsFlexLayoutConfig({ height: "fill" })).toMatchObject({ height: "fill" });
+  });
+});
+
+describe.each([
+  ["Grid", PHI_GRID_LAYOUT_DEFINITION, parsePhiCmsGridLayoutConfig],
+  ["Stack", PHI_STACK_LAYOUT_DEFINITION, parsePhiCmsStackLayoutConfig],
+] as const)("the %s's height", (_name, definition, parse) => {
+  it("is as tall as its content unless it says fill", () => {
+    expect(resolvePhiSlotSizePolicy(definition.slotSizePolicy, "layout", {})).toMatchObject({ inline: "fill", block: "intrinsic" });
+    expect(resolvePhiSlotSizePolicy(definition.slotSizePolicy, "layout", { height: "fill" })).toMatchObject({ inline: "fill", block: "fill" });
+  });
+
+  it("reads height, defaulting to content", () => {
+    expect(parse({})).toMatchObject({ height: "content" });
+    expect(parse({ height: "fill" })).toMatchObject({ height: "fill" });
   });
 });

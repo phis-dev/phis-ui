@@ -51,6 +51,11 @@ export type PhiGridLayoutProps = Omit<PhiBaseLayoutProps, "slots"> & {
   slotPlacements?: PhiGridLayoutSlotPlacement[];
   anchor?: PhiRenderableBlockAnchor;
   editSlotAnchor?: PhiAnchorWidgetPlacement | null;
+  /**
+   * `fill`: the Grid takes its slot's height (its `slotSizePolicy` by `height`), and its rows share that height
+   * (`align-content: stretch`), so a child anchored to a row's end has room. `content` (default): as tall as its rows.
+   */
+  height?: "content" | "fill";
 };
 
 /** The Grid's columns at every width: what was stated where it is a column count, the default elsewhere. */

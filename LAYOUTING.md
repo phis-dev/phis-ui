@@ -580,8 +580,20 @@ The parent slot policy is authoritative; child defaults cannot override it.
   default to fall back into. Widgets state `intrinsic` where they are their content. Every Layout of the
   palette -- Content, Flex, Flex Vertical, Grid, Masonry, Stack, Carousel, Split Card, Collapsible and
   Three Column -- states `fill-inline`: it takes the width its slot gives and is as tall as its content,
-  so in a slot of definite height it is placed by that slot's anchor rather than stretched by it. Only
-  Page Region and Structure Region state `fill`, because they are the two that fill a definite height.
+  so in a slot of definite height it is placed by that slot's anchor rather than stretched by it --
+  unless the Flex Vertical says fill: its `height` field (`content`, the default, or `fill`) is a
+  by-config policy that gives `fill` on both axes for `fill`, and it is then the height its slot gives
+  (a Split Card half, a Flex row or a Grid cell stretched to its row), shared among its children by its
+  `distribution` (`anchor`, the default, `between`, `around` or `evenly`, as in the Flex row). A column
+  that is only as tall as its content has nothing to distribute. The Flex row offers the same `height`
+  field: filled, the row is as tall as its slot, so its children's vertical anchor (the cross axis) has
+  room, say children set at the bottom of a tall cell; its `distribution` stays on the inline axis.
+  The Grid and the Stack offer the same `height` field. A filling Stack's layers stand in the whole slot
+  height, so a layer anchored at the bottom sits at the slot's bottom. A filling Grid takes its slot's
+  height and shares it among its rows (`align-content: stretch`), so a child anchored to a row's end has
+  room there; a Grid as tall as its content stacks its rows at the top (`align-content: start`). Without
+  the field, only Page Region and Structure Region state `fill`, because they are the two that fill a
+  definite height.
   A child is treated by its policy alone: nothing below the definition asks again whether it is a Widget
   or a Layout.
 - A definition's `slotSizePolicy` may depend on one field of the block's own config:

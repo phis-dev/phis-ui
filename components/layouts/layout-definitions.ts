@@ -75,6 +75,11 @@ const PHI_FLEX_LAYOUT_DISTRIBUTION_OPTIONS = [
   { value: "evenly", label: "Evenly" },
 ] as const;
 
+const PHI_LAYOUT_HEIGHT_OPTIONS = [
+  { value: "content", label: "Content" },
+  { value: "fill", label: "Fill" },
+] as const;
+
 const PHI_FLEX_VERTICAL_LAYOUT_DEFAULT_ANCHOR = {
   horizontal: "center",
   vertical: "top",
@@ -113,7 +118,9 @@ export const PHI_FLEX_LAYOUT_DEFINITION = {
   kind: "layout",
   pluginKey: resolvePhiCmsLayoutPluginKey("flex"),
   typeKey: "flex",
-  slotSizePolicy: "fill-inline",
+  // Content height unless the row says `fill`: then it is as tall as its slot, so its children's
+  // vertical anchor has room (LAYOUTING.md, "Sizing and nesting").
+  slotSizePolicy: { configField: "height", byValue: { fill: "fill" }, otherwise: "fill-inline" },
   title: "Flex",
   description: "Sequential slot layout, laid out in a row.",
   category: "structure",
@@ -122,6 +129,12 @@ export const PHI_FLEX_LAYOUT_DEFINITION = {
   defaultConfig: resolvePhiLayoutDefaults("flex"),
   fields: [
     ...PHI_LAYOUT_PADDING_FIELDS,
+    {
+      key: "height",
+      type: "choice",
+      label: "Height",
+      options: [...PHI_LAYOUT_HEIGHT_OPTIONS],
+    },
     {
       key: "distribution",
       type: "choice",
@@ -140,14 +153,30 @@ export const PHI_FLEX_VERTICAL_LAYOUT_DEFINITION = {
   kind: "layout",
   pluginKey: resolvePhiCmsLayoutPluginKey("flex-vertical"),
   typeKey: "flex-vertical",
-  slotSizePolicy: "fill-inline",
+  // Content height unless the column says `fill`: then it takes the height its slot gives, so its
+  // `distribution` has room to work in (LAYOUTING.md, "Sizing and nesting").
+  slotSizePolicy: { configField: "height", byValue: { fill: "fill" }, otherwise: "fill-inline" },
   title: "Flex Vertical",
   description: "Sequential slot layout, laid out in a column.",
   category: "structure",
   iconName: "vertical",
   defaultAnchor: PHI_FLEX_VERTICAL_LAYOUT_DEFAULT_ANCHOR,
   defaultConfig: resolvePhiLayoutDefaults("verticalflex"),
-  fields: [...PHI_LAYOUT_PADDING_FIELDS],
+  fields: [
+    ...PHI_LAYOUT_PADDING_FIELDS,
+    {
+      key: "height",
+      type: "choice",
+      label: "Height",
+      options: [...PHI_LAYOUT_HEIGHT_OPTIONS],
+    },
+    {
+      key: "distribution",
+      type: "choice",
+      label: "Distribution",
+      options: [...PHI_FLEX_LAYOUT_DISTRIBUTION_OPTIONS],
+    },
+  ],
   slots: [...PHI_CMS_FLEX_VERTICAL_LAYOUT_SLOTS],
 } satisfies PhiCmsLayoutPluginDefinition<PhiCmsFlexVerticalLayoutConfig>;
 
@@ -279,7 +308,8 @@ export const PHI_STACK_LAYOUT_DEFINITION = {
   pluginKey: resolvePhiCmsLayoutPluginKey("stack"),
   typeKey: "stack",
   defaultAnchor: PHI_CENTRED_SLOT_DEFAULT_ANCHOR,
-  slotSizePolicy: "fill-inline",
+  // Content height unless the Stack says `fill`: then its layers stand in the whole slot height.
+  slotSizePolicy: { configField: "height", byValue: { fill: "fill" }, otherwise: "fill-inline" },
   title: "Stack",
   description: "Single-active-slot layout for tabbed or step-like sections.",
   category: "structure",
@@ -287,6 +317,12 @@ export const PHI_STACK_LAYOUT_DEFINITION = {
   defaultConfig: resolvePhiLayoutDefaults("stack"),
   fields: [
     ...PHI_LAYOUT_PADDING_FIELDS,
+    {
+      key: "height",
+      type: "choice",
+      label: "Height",
+      options: [...PHI_LAYOUT_HEIGHT_OPTIONS],
+    },
     {
       /*
        * Whether the Stack is a sequence or a pile.
@@ -471,9 +507,10 @@ export const PHI_GRID_LAYOUT_DEFINITION = {
   /*
    * As wide as its slot, as tall as its rows. A Grid is content in flow: filling the block axis as well
    * let a vertical stack share its height out among the Grids in it, and each one, held to its share,
-   * spilled its rows over the next section.
+   * spilled its rows over the next section. A Grid that says `height: "fill"` takes its slot's height
+   * deliberately; its rows stay as tall as their content.
    */
-  slotSizePolicy: "fill-inline",
+  slotSizePolicy: { configField: "height", byValue: { fill: "fill" }, otherwise: "fill-inline" },
   title: "Grid",
   description: "Slots in rows, as many to a row as the Grid's own width allows.",
   category: "structure",
@@ -485,6 +522,12 @@ export const PHI_GRID_LAYOUT_DEFINITION = {
      * and a third for the distance across alone said one thing three times.
      */
     ...PHI_LAYOUT_PADDING_FIELDS,
+    {
+      key: "height",
+      type: "choice",
+      label: "Height",
+      options: [...PHI_LAYOUT_HEIGHT_OPTIONS],
+    },
     /* How many slots a row holds at each width, and the slots that are wider or indented. */
     { key: "columns", type: "grid-placement", label: "Columns" },
   ],
