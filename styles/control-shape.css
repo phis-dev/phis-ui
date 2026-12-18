@@ -157,3 +157,16 @@ textarea.ant-input-lg.ant-input-lg:not(:where(.ant-input-underlined, .ant-input-
 .ant-input-number-sm.ant-input-number-underlined {
   border-radius: 0;
 }
+
+/*
+ * The count on a labelled Button (`PhiButtonControl`, `badge`). Ant Design centres it on the corner of the
+ * Button's box, and on a pill that corner lies outside the curve, so the count looked set off to the right
+ * (owner, 2026-12-18). On the pill shape -- the Theme's or a Button's own `round` -- it moves in to ride the
+ * curve. Not where that corner is square: a joined group's interior item. An icon-only Button keeps its own
+ * inset (`PHI_ICON_ONLY_BADGE_OUTSET`).
+ */
+:is([data-phi-control-shape="pill"] .phi-button-badge--labeled, .phi-button-badge--labeled:has(.ant-btn-round)):not(
+  :has(.ant-btn-compact-item:not(.ant-btn-compact-last-item))
+) > .ant-badge-count {
+  inset-inline-end: 3px;
+}

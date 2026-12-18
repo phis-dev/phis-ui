@@ -250,6 +250,8 @@ export function PhiButtonControl({
         showZero={badge.showZero}
         size="small"
         offset={iconOnly && iconOnlyInset > 0 ? [-iconOnlyInset, iconOnlyInset] : undefined}
+        // A labelled Button's count: moved in onto a pill's curve by styles/control-shape.css.
+        className={iconOnly ? undefined : "phi-button-badge--labeled"}
         /*
          * Above the Button it wraps: in a joined group (`PhiCompactGroupControl`) every Button is positioned with a
          * z-index of 2 to 4 (Ant Design's compact item border collapse), and the count's own `auto` put it behind.
