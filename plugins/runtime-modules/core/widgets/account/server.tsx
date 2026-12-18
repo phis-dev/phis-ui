@@ -10,6 +10,7 @@ import type {
   PhiAccountWidgetClientProps,
   PhiAccountWidgetConfig,
 } from "./client";
+import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-render-client-types";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { resolvePhiNavigationItems } from "../../../../../components/widgets/server/navigation-request";
@@ -193,6 +194,36 @@ export async function PhiAccountWidget({
         config,
         contributedItems: contributedEntries.length > 0 ? contributedEntries : undefined,
         areaEntries: areaEntries.length > 0 ? areaEntries : undefined,
+      }}
+    />
+  );
+}
+
+/**
+ * The Builder canvas's account menu: the live menu's own drawing for a sample viewer, in the Site's
+ * language (`components/widgets/client/account-preview.tsx`).
+ */
+export async function PhiAccountWidgetPreview({
+  runtime,
+  config,
+}: {
+  runtime: PhiAccountWidgetProps["runtime"];
+  config?: PhiAccountWidgetConfig;
+}) {
+  const rt = phiRuntime(runtime);
+  const accountLabels = await getPhiAccountMenuLabels({
+    apiBaseUrl: rt.apiBaseUrl,
+    internalToken: rt.internalToken,
+    locale: runtime.locale.current,
+  });
+  return (
+    <PhiRuntimeModuleRenderClientHost
+      type={PhiRuntimeRenderClientType.AccountPreview}
+      componentProps={{
+        labels: {
+          menu: { trigger: accountLabels.trigger, guest: accountLabels.guest, areas: { title: accountLabels.areas.title } },
+        },
+        config,
       }}
     />
   );

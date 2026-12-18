@@ -69,15 +69,20 @@ function usePhiSidebarMenuPresentation(
   };
 }
 
-export function PhiSidebarNavigationWidgetClient({
+/**
+ * The one menu both drawings use: the live Widget and the Builder's canvas preview. The preview differs in
+ * three things only -- no landmark, no Site locales to strip from a path, static (inert) items.
+ */
+function PhiSidebarNavigationMenu({
   config,
   runtime,
   items,
   menuTheme,
   navigationLabel,
-}: PhiSidebarNavigationWidgetClientProps) {
+  preview,
+}: PhiSidebarNavigationWidgetClientProps & { preview: boolean }) {
   const pathname = usePhiPathname();
-  const availableLocales = runtime.site.availableLocales.map((option) => option.code);
+  const availableLocales = preview ? [] : runtime.site.availableLocales.map((option) => option.code);
   const presentation = usePhiSidebarMenuPresentation(config);
   const emitSignal = usePhiSignalEmitter();
 
@@ -101,52 +106,34 @@ export function PhiSidebarNavigationWidgetClient({
     });
   }
 
-  return (
-    <nav aria-label={navigationLabel} style={PHI_SIDEBAR_NAVIGATION_LANDMARK_STYLE}>
+  const menu = (
     <PhiMenuControl
       mode="inline"
       menuTheme={menuTheme}
       selectedKeys={collectPhiSelectedNavKeys(pathname, items, availableLocales)}
-      items={mapPhiNavItems(
-        runtime.locale.current,
-        runtime.area,
-        pathname,
-        items,
-        availableLocales,
-        { onAction: handleAction },
-      )}
+      items={preview
+        ? mapPhiNavItemsStatic(items)
+        : mapPhiNavItems(runtime.locale.current, runtime.area, pathname, items, availableLocales, { onAction: handleAction })}
       collapsed={presentation.collapsed}
       collapsedWidth={presentation.collapsedWidth}
       inlineIndent={presentation.collapsed ? 0 : 16}
       fontFamily={presentation.fontFamily}
       fontSize={presentation.fontSize}
     />
+  );
+
+  // A preview of the menu on the Builder's canvas is not the Site's navigation: no landmark.
+  return preview ? menu : (
+    <nav aria-label={navigationLabel} style={PHI_SIDEBAR_NAVIGATION_LANDMARK_STYLE}>
+      {menu}
     </nav>
   );
 }
 
-export function PhiSidebarNavigationWidgetPreviewClient({
-  config,
-  runtime: _runtime,
-  items,
-  menuTheme,
-}: Omit<PhiSidebarNavigationWidgetClientProps, "navigationLabel">) {
-  void _runtime;
-  const pathname = usePhiPathname();
-  const presentation = usePhiSidebarMenuPresentation(config);
+export function PhiSidebarNavigationWidgetClient(props: PhiSidebarNavigationWidgetClientProps) {
+  return <PhiSidebarNavigationMenu {...props} preview={false} />;
+}
 
-  // A preview of the menu on the Builder's canvas, not the Site's navigation: no landmark.
-  return (
-    <PhiMenuControl
-      mode="inline"
-      menuTheme={menuTheme}
-      selectedKeys={collectPhiSelectedNavKeys(pathname, items, [])}
-      items={mapPhiNavItemsStatic(items)}
-      collapsed={presentation.collapsed}
-      collapsedWidth={presentation.collapsedWidth}
-      inlineIndent={presentation.collapsed ? 0 : 16}
-      fontFamily={presentation.fontFamily}
-      fontSize={presentation.fontSize}
-    />
-  );
+export function PhiSidebarNavigationWidgetPreviewClient(props: Omit<PhiSidebarNavigationWidgetClientProps, "navigationLabel">) {
+  return <PhiSidebarNavigationMenu {...props} navigationLabel="" preview />;
 }

@@ -2,9 +2,7 @@ import { localizeAreaPath } from "../../../../../helpers/locale";
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
 import type { PhiAccountWidgetConfig } from "./client";
 import { PHI_ACCOUNT_WIDGET_DEFINITION } from "./config";
-import { PhiAccountWidget } from "./server";
-import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-render-client-types";
-import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
+import { PhiAccountWidget, PhiAccountWidgetPreview } from "./server";
 
 function readFirstName(value: string | null | undefined) {
   const normalized = value?.trim();
@@ -54,10 +52,7 @@ export const PHI_ACCOUNT_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiAccountWidge
       }
     />
   ),
-  renderPreview: () => (
-    <PhiRuntimeModuleRenderClientHost
-      type={PhiRuntimeRenderClientType.AccountPreview}
-      componentProps={{}}
-    />
+  renderPreview: ({ widget, runtime, config }) => (
+    <PhiAccountWidgetPreview key={`widget-preview-${widget.id}`} runtime={runtime} config={config} />
   ),
 };

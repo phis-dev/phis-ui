@@ -1,3 +1,4 @@
+import type { PhiAccountMenuLabels } from "../../menus/phi-account-menu";
 import {
   PHI_MEDIA_UPLOAD_DEFAULT_LABELS,
   type PhiMediaUploadLabels,
@@ -135,6 +136,8 @@ export type PhiAuthoringToolsLabels = {
     keyRequired: string;
     keysUnique: string;
   };
+  /** The account menu as the canvas shows it for a sample viewer; the live menu has its own set. */
+  accountMenu: PhiAccountMenuLabels;
   iconPicker: PhiIconPickerControlLabels;
 };
 
@@ -237,6 +240,11 @@ export const PHI_AUTHORING_TOOLS_DEFAULT_LABELS: PhiAuthoringToolsLabels = {
     deleteRow: "Delete %1",
     keyRequired: "Every entry requires a key.",
     keysUnique: "Entry keys must be unique.",
+  },
+  accountMenu: {
+    trigger: { account: "Account" },
+    guest: { login: "Login", register: "Register" },
+    areas: { title: "Go to" },
   },
   iconPicker: PHI_ICON_PICKER_CONTROL_DEFAULT_LABELS,
 };

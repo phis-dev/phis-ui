@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  PHI_LETTER_SPACING_STEPS,
   type PhiLetterSpacingStep,
   type PhiTextTransform,
 } from "../../../../../components/widgets/config/text-case-vocabulary";
@@ -21,11 +20,11 @@ import type { PhiClientBlockBaseProps, PhiCmsInstanceId, PhiRenderableBlockRende
 import type { PhiTextTone } from "../../../../../components/widgets/config/text-tone";
 import type { PhiSimpleTextMark } from "../../../../../types/core-widget-placements";
 import { hasPhiSimpleTextMark } from "./marks";
+import { PHI_SIMPLE_TEXT_GAP, resolvePhiSimpleTextStyle } from "./style";
 import type { PhiWidgetFontFamilyKey, PhiWidgetFontSizeKey } from "../../../../../types/site-theme";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 
-const PHI_LINE_HEIGHT_LG = 1.6;
 
 export type PhiSimpleTextWidgetClientLabels = {
   text: string;
@@ -177,20 +176,17 @@ export function PhiSimpleTextWidgetClient({
    */
   const contentColor = link ? undefined : textColor;
 
+  const look = resolvePhiSimpleTextStyle({
+    fontSize: resolvedFontSize,
+    fontFamily: resolvedFontFamily,
+    color: contentColor,
+    tone: config?.tone,
+    textTransform: config?.textTransform,
+    letterSpacing: config?.letterSpacing,
+  });
+
   const contentNode = (
-    <PhiFlexControl
-      align="center"
-      gap={8}
-      style={{
-        width: "fit-content",
-        maxWidth: "100%",
-        minWidth: 0,
-        fontSize: resolvedFontSize ?? "inherit",
-        lineHeight: resolvedFontSize ? PHI_LINE_HEIGHT_LG : "inherit",
-        color: contentColor ?? undefined,
-        fontFamily: resolvedFontFamily,
-      }}
-    >
+    <PhiFlexControl align="center" gap={PHI_SIMPLE_TEXT_GAP} style={{ ...look.wrapper, color: contentColor ?? undefined }}>
       {iconValue ? <PhiIcon name={iconValue} size="1.25em" /> : null}
       <PhiTypographyControl
         type={config?.tone}
@@ -199,14 +195,7 @@ export function PhiSimpleTextWidgetClient({
         underline={styleValue.underline}
         delete={styleValue.delete}
         code={styleValue.code}
-        style={{
-          color: contentColor ?? "inherit",
-          fontSize: resolvedFontSize ?? "inherit",
-          lineHeight: resolvedFontSize ? PHI_LINE_HEIGHT_LG : "inherit",
-          ...(resolvedFontFamily ? { fontFamily: resolvedFontFamily } : {}),
-          ...(config?.textTransform === "uppercase" ? { textTransform: "uppercase" } : {}),
-          ...(config?.letterSpacing ? { letterSpacing: PHI_LETTER_SPACING_STEPS[config.letterSpacing] } : {}),
-        }}
+        style={{ color: contentColor ?? "inherit", ...look.text }}
       >
         {textValue}
       </PhiTypographyControl>

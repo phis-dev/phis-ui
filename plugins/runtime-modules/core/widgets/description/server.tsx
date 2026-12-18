@@ -1,22 +1,11 @@
-import type { CSSProperties } from "react";
 import { trWidgetText } from "../../../../../server-helpers/translate";
 import type { PhiTextSource } from "../../../../../helpers/text-source";
 import type { PhiBlockRuntime, PhiServerBlockBaseProps } from "../../../../../types";
 import { maskPhiTextPlaceholders, resolvePhiTextPlaceholders } from "../../../../../helpers/text-placeholders";
 import type { PhiCmsDescriptionWidgetConfig } from "./config";
-import type { PhiTextTone } from "../../../../../components/widgets/config/text-tone";
-import { PhiBulletListControl } from "../../../../../components/controls/phi-bullet-list-control";
-import {
-  buildPhiBulletListTree,
-  resolvePhiBulletListStyle,
-  type PhiBulletListEntry,
-} from "../../../../../components/widgets/shared/bullet-list-vocabulary";
-import {
-  PHI_COLOR,
-  PHI_FONT_SIZE,
-  PHI_LINE_HEIGHT,
-  PHI_SPACE,
-} from "../../../../../theme/antd-css-var-contract";
+import type { PhiBulletListEntry } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
+import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
+import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 
 export type PhiDescriptionWidgetLabels = {
   eyebrow?: string;
@@ -58,19 +47,10 @@ async function translateLabel(
   return resolvePhiTextPlaceholders(translated, masked.names, runtime, values);
 }
 
-function resolveDescriptionToneColor(tone: PhiTextTone | undefined) {
-  switch (tone) {
-    case "success":
-      return PHI_COLOR.success;
-    case "warning":
-      return PHI_COLOR.warning;
-    case "danger":
-      return PHI_COLOR.error;
-    default:
-      return PHI_COLOR.textSecondary;
-  }
-}
-
+/**
+ * Translates and fills the sentences, then hands the drawing to the Client (`client.tsx`), which is the one
+ * rendering of this Widget -- the Builder's canvas draws the same component, so a look is changed once.
+ */
 export async function PhiDescriptionWidget({
   labels,
   config,
@@ -88,106 +68,21 @@ export async function PhiDescriptionWidget({
     Promise.all(
       (labels.asideItems ?? config?.asideItems ?? []).map(async (entry) => ({
         ...entry,
+        // The values are filled in already; the Client must not substitute `%1` a second time.
+        values: undefined,
         text: await translateLabel(locale, entry.text, runtime, translate, config?.textSource, entry.values),
       })),
     ),
   ]);
-  const resolvedAsideItems = buildPhiBulletListTree(
-    asideEntries.filter((entry) => Boolean(entry.text)),
-    (entry) => entry.text,
-  );
-  const stackStyle: CSSProperties = {
-    display: "grid",
-    gap: PHI_SPACE.lg,
-    width: "100%",
-  };
-  const subStackStyle: CSSProperties = {
-    display: "grid",
-    gap: PHI_SPACE.sm,
-    width: "100%",
-  };
+  const asideItems = asideEntries.flatMap((entry): PhiBulletListEntry[] => (entry.text ? [{ ...entry, text: entry.text }] : []));
 
   return (
-    <div style={stackStyle}>
-      {eyebrow ? (
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            width: "fit-content",
-            borderRadius: "9999px",
-            paddingInline: PHI_SPACE.sm,
-            paddingBlock: PHI_SPACE.xxs,
-            fontSize: PHI_FONT_SIZE.sm,
-            fontWeight: 600,
-            letterSpacing: "0.04em",
-            color: PHI_COLOR.textTertiary,
-            borderColor: PHI_COLOR.borderSecondary,
-            background: PHI_COLOR.fillQuaternary,
-            borderStyle: "solid",
-            borderWidth: 1,
-          }}
-        >
-          {eyebrow}
-        </span>
-      ) : null}
-      {title || description ? (
-        <div>
-          {title ? (
-            <h2
-              style={{
-                margin: 0,
-                marginBottom: description ? PHI_SPACE.xs : 0,
-                color: PHI_COLOR.textHeading,
-                fontSize: PHI_FONT_SIZE.heading2,
-                lineHeight: PHI_LINE_HEIGHT.heading2,
-                fontWeight: 600,
-              }}
-            >
-              {title}
-            </h2>
-          ) : null}
-          {description ? (
-            <p
-              style={{
-                margin: 0,
-                marginBottom: 0,
-                color: resolveDescriptionToneColor(config?.tone),
-                fontSize: PHI_FONT_SIZE.base,
-                lineHeight: PHI_LINE_HEIGHT.base,
-              }}
-            >
-              {description}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      {asideTitle || resolvedAsideItems.length > 0 ? (
-        <div style={subStackStyle}>
-          {asideTitle ? (
-            <span
-              style={{
-                display: "block",
-                fontSize: PHI_FONT_SIZE.base,
-                lineHeight: PHI_LINE_HEIGHT.base,
-                color: PHI_COLOR.textHeading,
-                fontWeight: 600,
-              }}
-            >
-              {asideTitle}
-            </span>
-          ) : null}
-          {/* The entries' type is set around the list, so a marker centres on the line the text has. */}
-          <div style={{ color: PHI_COLOR.text, fontSize: PHI_FONT_SIZE.base, lineHeight: PHI_LINE_HEIGHT.base }}>
-            <PhiBulletListControl items={resolvedAsideItems} listStyle={resolvePhiBulletListStyle(config?.asideList)} />
-          </div>
-        </div>
-      ) : null}
-      {footer ? (
-        <p style={{ margin: 0, color: PHI_COLOR.textTertiary }}>
-          {footer}
-        </p>
-      ) : null}
-    </div>
+    <PhiRuntimeModuleRenderClientHost
+      type={PhiCmsWidgetType.Description}
+      componentProps={{
+        labels: { eyebrow, title, description, asideTitle, asideItems, footer },
+        config: { tone: config?.tone, asideList: config?.asideList },
+      }}
+    />
   );
 }

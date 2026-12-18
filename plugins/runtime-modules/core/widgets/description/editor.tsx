@@ -7,6 +7,7 @@ import { PHI_COLOR } from "../../../../../theme/antd-css-var-contract";
 import { resolvePhiEyebrowTypeStyle } from "../../../../../components/widgets/shared/eyebrow-style";
 
 import type { PhiCmsDescriptionWidgetConfig } from "./config";
+import { resolvePhiDescriptionStyle } from "./style";
 import { PhiTextControl } from "../../../../../components/controls/phi-text-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { resolvePhiDescriptionEditorSections } from "../../../../../components/widgets/client/description-editor-sections";
@@ -56,6 +57,7 @@ export function PhiDescriptionWidgetEditor({
   onChange,
 }: PhiDescriptionWidgetEditorProps) {
   const { token } = usePhiConfig();
+  const look = resolvePhiDescriptionStyle(token, config?.tone);
   const resolvedConfig = useMemo(() => resolveEditorConfig(config), [config]);
   const [draftState, setDraftState] = useState(() => ({ source: config, value: resolvedConfig }));
   const draft = draftState.source === config ? draftState.value : resolvedConfig;
@@ -94,10 +96,10 @@ export function PhiDescriptionWidgetEditor({
   return (
     <PhiFlexControl
       vertical
-      gap={16}
+      gap={look.stackGap}
       style={{ width: "100%", minWidth: 0 }}
     >
-      <PhiFlexControl vertical gap={10} style={{ width: "100%", minWidth: 0 }}>
+      <PhiFlexControl vertical gap={look.stackGap} style={{ width: "100%", minWidth: 0 }}>
         {sections.eyebrowTag ? (
           <div style={{ ...resolvePhiEyebrowTypeStyle(token), color: PHI_COLOR.textTertiary }}>
             <PhiTextControl
@@ -146,10 +148,10 @@ export function PhiDescriptionWidgetEditor({
               onBlur={() => commitField("title")}
               style={{
                 ...EDITOR_TEXTAREA_STYLE,
-                fontSize: "var(--phi-font-size-heading-2, 2rem)",
-                lineHeight: 1.2,
+                fontSize: look.titleFontSize,
+                lineHeight: look.titleLineHeight,
                 fontWeight: 600,
-                marginBottom: draft.description ? "var(--phi-padding-xs)" : 0,
+                marginBottom: draft.description ? look.titleGap : 0,
               }}
             />
             <PhiTextControl
@@ -163,15 +165,15 @@ export function PhiDescriptionWidgetEditor({
               onBlur={() => commitField("description")}
               style={{
                 ...EDITOR_TEXTAREA_STYLE,
-                color: "var(--phi-color-text-secondary)",
-                fontSize: "var(--phi-font-size)",
-                lineHeight: 1.5,
+                color: look.descriptionColor,
+                fontSize: look.bodyFontSize,
+                lineHeight: look.bodyLineHeight,
               }}
             />
           </div>
         ) : null}
         {sections.aside ? (
-          <PhiFlexControl vertical gap={12} style={{ width: "100%" }}>
+          <PhiFlexControl vertical gap={look.asideGap} style={{ width: "100%" }}>
             <PhiTextControl
               presentation="textarea"
               value={draft.asideTitle}

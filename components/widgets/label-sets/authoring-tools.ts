@@ -11,6 +11,7 @@ import {
 } from "../label-types/authoring-tools";
 import { getPhiMediaUploadLabels } from "../../media/label-sets/media-upload";
 import { getPhiIconPickerLabels } from "./icon-picker";
+import { getPhiAccountMenuLabels } from "./account";
 
 /**
  * Every one of these is a caption on a button, so none of them is a message label: they name what the
@@ -124,10 +125,11 @@ const PHI_AUTHORING_TOOLS_LABEL_SET = definePhiLabelSet({
 export async function getPhiAuthoringToolsLabels(
   options: PhiGlobalTranslatorOptions,
 ): Promise<PhiAuthoringToolsLabels> {
-  const [labels, iconPicker, upload] = await Promise.all([
+  const [labels, iconPicker, upload, accountMenu] = await Promise.all([
     getPhiLabelSet(options, PHI_AUTHORING_TOOLS_LABEL_SET),
     getPhiIconPickerLabels(options),
     getPhiMediaUploadLabels(options),
+    getPhiAccountMenuLabels(options),
   ]);
   return {
     text: {
@@ -253,6 +255,11 @@ export async function getPhiAuthoringToolsLabels(
       deleteRow: labels.static_timeline_delete_row,
       keyRequired: labels.static_timeline_key_required,
       keysUnique: labels.static_timeline_keys_unique,
+    },
+    accountMenu: {
+      trigger: accountMenu.trigger,
+      guest: accountMenu.guest,
+      areas: { title: accountMenu.areas.title },
     },
     iconPicker,
   };

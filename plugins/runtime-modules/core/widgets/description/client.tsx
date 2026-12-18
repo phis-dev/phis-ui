@@ -15,8 +15,8 @@ import {
 } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
 import { PHI_COLOR } from "../../../../../theme/antd-css-var-contract";
 import { resolvePhiEyebrowTypeStyle } from "../../../../../components/widgets/shared/eyebrow-style";
+import { resolvePhiDescriptionStyle } from "./style";
 import { resolvePhiTextPlaceholders } from "../../../../../helpers/text-placeholders";
-const PHI_LINE_HEIGHT_BASE = 1.5;
 
 export type PhiDescriptionWidgetClientLabels = {
   eyebrow?: string;
@@ -37,13 +37,14 @@ export function PhiDescriptionWidgetClient({
   config,
 }: PhiDescriptionWidgetClientProps) {
   const { token } = usePhiConfig();
+  const look = resolvePhiDescriptionStyle(token, config?.tone);
   const asideItems = buildPhiBulletListTree(
     (labels.asideItems ?? []).filter((entry) => Boolean(entry.text)),
     (entry) => resolvePhiTextPlaceholders(entry.text, [], undefined, entry.values),
   );
 
   return (
-    <PhiFlexControl vertical gap={token.paddingLG} style={{ width: "100%" }}>
+    <PhiFlexControl vertical gap={look.stackGap} style={{ width: "100%" }}>
       {labels.eyebrow ? (
         // The shared eyebrow (`resolvePhiEyebrowTypeStyle`), as a Card's and a Markdown text's: no pill. Its
         // distance to the title is this Flex's `gap`, so it carries no margin of its own.
@@ -57,7 +58,11 @@ export function PhiDescriptionWidgetClient({
       {labels.title || labels.description ? (
         <div>
           {labels.title ? (
-            <PhiTypographyControl presentation="title" level={2} style={{ marginBottom: labels.description ? token.paddingXS : 0 }}>
+            <PhiTypographyControl
+              presentation="title"
+              level={2}
+              style={{ marginBottom: labels.description ? look.titleGap : 0, fontSize: look.titleFontSize, lineHeight: look.titleLineHeight }}
+            >
               {labels.title}
             </PhiTypographyControl>
           ) : null}
@@ -66,9 +71,9 @@ export function PhiDescriptionWidgetClient({
               type={config?.tone}
               style={{
                 marginBottom: 0,
-                color: config?.tone ? undefined : token.colorTextSecondary,
-                fontSize: token.fontSize,
-                lineHeight: PHI_LINE_HEIGHT_BASE,
+                color: look.descriptionColor,
+                fontSize: look.bodyFontSize,
+                lineHeight: look.bodyLineHeight,
               }}
             >
               {labels.description}
@@ -77,20 +82,20 @@ export function PhiDescriptionWidgetClient({
         </div>
       ) : null}
       {labels.asideTitle || asideItems.length > 0 ? (
-        <PhiFlexControl vertical gap={token.paddingMD} style={{ width: "100%" }}>
+        <PhiFlexControl vertical gap={look.asideGap} style={{ width: "100%" }}>
           {labels.asideTitle ? (
             <PhiTypographyControl
               strong
               style={{
-                fontSize: token.fontSize,
-                lineHeight: PHI_LINE_HEIGHT_BASE,
+                fontSize: look.bodyFontSize,
+                lineHeight: look.bodyLineHeight,
                 color: token.colorTextHeading,
               }}
             >
               {labels.asideTitle}
             </PhiTypographyControl>
           ) : null}
-          <div style={{ color: token.colorText, fontSize: token.fontSize, lineHeight: token.lineHeight }}>
+          <div style={{ color: token.colorText, fontSize: look.bodyFontSize, lineHeight: look.bodyLineHeight }}>
             <PhiBulletListControl items={asideItems} listStyle={resolvePhiBulletListStyle(config?.asideList)} />
           </div>
         </PhiFlexControl>

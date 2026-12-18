@@ -23,6 +23,7 @@ import {
   type PhiSimpleTextWidgetRenderableConfig,
 } from "./config";
 import { hasPhiSimpleTextMark } from "./marks";
+import { PHI_SIMPLE_TEXT_GAP, resolvePhiSimpleTextStyle } from "./style";
 import { resolvePhiWidgetFontFamily } from "../../../../../components/widgets/helpers/font-family";
 import { resolvePhiWidgetFontSize } from "../../../../../components/widgets/helpers/font-size";
 import { PHI_Z_INDEX } from "../../../../../theme/phi-tokens";
@@ -170,20 +171,17 @@ export function PhiSimpleTextWidgetEditor({
     : resolvePhiWidgetFontFamily(config?.fontFamily, fonts, token);
   const resolvedFontSize = resolvePhiWidgetFontSize(config?.fontSize, token, "base");
 
+  const look = resolvePhiSimpleTextStyle({
+    fontSize: resolvedFontSize,
+    fontFamily: resolvedFontFamily,
+    color: config?.color ?? undefined,
+    tone: config?.tone,
+    textTransform: config?.textTransform,
+    letterSpacing: config?.letterSpacing,
+  });
+
   return (
-    <PhiFlexControl
-      align="center"
-      gap={8}
-      style={{
-        width: "fit-content",
-        maxWidth: "100%",
-        minWidth: 0,
-        fontSize: resolvedFontSize ?? "inherit",
-        lineHeight: resolvedFontSize ? 1.6 : "inherit",
-        color: config?.color ?? undefined,
-        fontFamily: resolvedFontFamily,
-      }}
-    >
+    <PhiFlexControl align="center" gap={PHI_SIMPLE_TEXT_GAP} style={look.wrapper}>
       {config?.icon ? <PhiIcon name={config.icon} size="1.25em" /> : null}
       <PhiInlineTextEditor
         value={draftText}
@@ -222,13 +220,11 @@ export function PhiSimpleTextWidgetEditor({
            * a header strip stood higher than everything beside it for.
            */
           minHeight: 0,
-          fontSize: resolvedFontSize ?? "inherit",
-          lineHeight: resolvedFontSize ? 1.6 : "inherit",
+          ...look.text,
           fontWeight: hasPhiSimpleTextMark(config, "bold") ? 600 : undefined,
           fontStyle: hasPhiSimpleTextMark(config, "italic") ? "italic" : undefined,
           textDecoration: textDecoration || undefined,
-          color: config?.color ?? undefined,
-          fontFamily: resolvedFontFamily,
+          color: config?.color ?? look.toneColor,
           /*
            * The page shows through: an edit in place must not paint over what is behind the text.
            *
