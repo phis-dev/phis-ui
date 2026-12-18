@@ -444,8 +444,10 @@ function PhiMarkdownCodeBlock({
     </pre>
   );
   if (!copyLabels) return pre;
+  // The wrapper is the grid item now, and a grid item is never narrower than its content unless told
+  // so: without minWidth 0 a long line pushes it past the text's width instead of scrolling the pre.
   return (
-    <div style={{ position: "relative", ...spacing }}>
+    <div style={{ position: "relative", minWidth: 0, ...spacing }}>
       {pre}
       <PhiMarkdownCodeCopyButton text={block.tokens.map((codeToken) => codeToken.text).join("")} labels={copyLabels} />
     </div>
