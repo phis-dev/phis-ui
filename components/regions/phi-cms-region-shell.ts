@@ -37,6 +37,7 @@ import { resolvePhiRenderableBlockGeometry } from "../../types/renderable-block-
 import { createPhiSignalAddress } from "../../types/signals";
 import type { PhiCmsRegionReveal } from "../../types/cms-presets";
 import { readPhiCmsRegionReveal } from "../../helpers/region-page-scope";
+import { readPhiCmsRegionOffsetFrom } from "../../helpers/region-offset-from";
 import { resolvePhiPaddingStyle } from "../layouts/phi-layout-contract";
 import {
   PHI_SHELL_STICKY_BOTTOM_PROPERTY,
@@ -396,7 +397,13 @@ export function resolvePhiCmsRegionShell({
   const stuckTop = !stuck || footerSticks
     ? undefined
     : isHeader && regionKey !== "header_top"
-      ? `calc(${topCss} + var(--phi-shell-header-top-stack, 0px))`
+      ? regionKey === "header_bottom"
+        // `offsetFrom: "header"` counts from the bottom of `header_main` (SHELL.md "`header_bottom` and `header_main`"),
+        // which publishes what it holds; the default `window` counts from the window's top, under `header_top`.
+        ? readPhiCmsRegionOffsetFrom(regionKey, config) === "header"
+          ? `calc(${topCss} + var(--phi-shell-header-top-stack, 0px) + var(--phi-shell-header-main-stack, 0px))`
+          : `calc(${topCss} + var(--phi-shell-header-top-stack, 0px))`
+        : `calc(${topCss} + var(--phi-shell-header-top-stack, 0px))`
       : siderUnderHeader
         ? resolvePhiCmsRegionSiderStuckTop(topCss)
         : top;

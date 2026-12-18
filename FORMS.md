@@ -729,6 +729,10 @@ of Core's type `button` (`PHI_FORM_FIELD_PROVIDER_KEYS.button`, the contract's
   `config.variant` (`normal`, `primary`, `dashed`, `subtle`, `link`, `gradient`, `glass`, as the `actions`
   take) are its look, read strictly (`components/forms/button-field.ts`); its field type declares them as
   its `settingsFields`. It is drawn in the Form's size, as wide as its words (`PhiButtonFormControl`).
+- **Words that change while it is shown.** A controller that knows better words -- a countdown on a resend
+  button -- sends `labelsSet` ([Form Widget inputs](#form-widget)): `{ labels: { "<fieldKey>": { controlLabel } } }`
+  replaces the button's `controlLabel` for as long as it is set, the same signal that moves a value. The
+  text arrives translated, like `valuesSet` values, and is drawn as it is.
 - **Placement and conditions** are a field's: `placement`, `heading`, `visibleWhen`, `disabledWhen`. A
   button stands on the control tracks by default, under the inputs as the submit does; beside an input it
   takes a range of its own. It is disabled while the Form submits, as every field is.
@@ -1615,6 +1619,7 @@ Inputs (`runtimeSignals.listens`):
 | `close` | `dialog/close` | `none`; resets the Form and emits `cancel` |
 | `reload` | `reload/activate` | `none`; reloads the open record |
 | `valuesSet` | `values/change` | `json`, `form-values` schema; lays the values over the named fields without making the Form dirty |
+| `labelsSet` | `labels/change` | `json`, `form-labels` schema, `{ labels: { <fieldKey>: { label?, controlLabel?, description? } \| null } }`; replaces that field's text with the sender's already translated words while set. A key's entry replaces what was set for it, a property left out or `null` is the descriptor's text, a `null` key takes the field back; the whole value is refused (dev warning) when anything is not a string. `label` and `description` only replace what the descriptor declared. `reset` and `reload` take every set text back |
 | `conditionStateChange` | `condition/change` | `json`, `runtime-condition-state` schema |
 
 - A `submit` signal is dropped while the form holds values validation has already refused and nothing has

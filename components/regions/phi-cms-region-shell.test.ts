@@ -233,6 +233,40 @@ describe("a stuck Footer", () => {
   });
 });
 
+describe("a stuck Header band", () => {
+  it("header_bottom counts its offset from the bottom of header_main with offsetFrom header", () => {
+    const shell = resolve({ regionKey: "header_bottom", config: { flags: PhiCmsFlags.Sticky, offsetTop: 0, offsetFrom: "header" } });
+    expect(shell.style.top).toBe(
+      "calc(0px + var(--phi-shell-header-top-stack, 0px) + var(--phi-shell-header-main-stack, 0px))",
+    );
+  });
+
+  it("header_bottom counts from the window's top by default, and with offsetFrom window", () => {
+    for (const config of [
+      { flags: PhiCmsFlags.Sticky, offsetTop: 8 },
+      { flags: PhiCmsFlags.Sticky, offsetTop: 8, offsetFrom: "window" as const },
+    ]) {
+      expect(resolve({ regionKey: "header_bottom", config }).style.top).toBe(
+        "calc(8px + var(--phi-shell-header-top-stack, 0px))",
+      );
+    }
+  });
+
+  it("header_bottom refuses an offsetFrom that is not one of the modes", () => {
+    expect(() => resolve({ regionKey: "header_bottom", config: { flags: PhiCmsFlags.Sticky, offsetFrom: "main" as never } })).toThrow();
+  });
+
+  it("no other band reads offsetFrom", () => {
+    const shell = resolve({ regionKey: "header_main", config: { flags: PhiCmsFlags.Sticky, offsetTop: 4, offsetFrom: "header" } });
+    expect(shell.style.top).toBe("calc(4px + var(--phi-shell-header-top-stack, 0px))");
+  });
+
+  it("header_main stands under header_top only", () => {
+    const shell = resolve({ regionKey: "header_main", config: { flags: PhiCmsFlags.Sticky, offsetTop: 4 } });
+    expect(shell.style.top).toBe("calc(4px + var(--phi-shell-header-top-stack, 0px))");
+  });
+});
+
 describe("a stuck Sider", () => {
   it("stands under the Header's measured bottom, its offset added", () => {
     const shell = resolve({ regionKey: "sider_right", config: { flags: PhiCmsFlags.Sticky, offsetTop: 16 } });

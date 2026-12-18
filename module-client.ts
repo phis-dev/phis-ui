@@ -4,6 +4,7 @@ import type { PhiRuntimeModuleControllerClient } from "./components/runtime/runt
 import type { PhiRuntimeModuleRenderClient } from "./components/runtime/runtime-module-render-client-manifest";
 import type { PhiRuntimeModuleId } from "./types/cms-module-descriptors";
 import type { PhiMediaSourceClientDefinition } from "./types/media-source";
+import type { PhiPaymentCheckoutAdapterClientDefinition } from "./types/payments";
 import type {
   PhiRuntimeModuleCalendarAdapterClientDefinition,
   PhiRuntimeModuleDataProviderClientDefinition,
@@ -37,6 +38,12 @@ export type PhiModuleClientContribution = {
    */
   uiProvider?: PhiRuntimeModuleUiProvider;
   dataProviders?: readonly PhiRuntimeModuleDataProviderClientDefinition[];
+  /**
+   * The Module's payment checkout adapters, matching `paymentCheckoutAdapters` of its definition. Per
+   * Module, not per package: an adapter is addressed by Module id and key, and loads only where that
+   * Module is active. `load` is a lazy `import()`.
+   */
+  paymentCheckoutAdapters?: readonly PhiPaymentCheckoutAdapterClientDefinition[];
 };
 
 export type PhiModuleClientContributions = {

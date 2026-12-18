@@ -7,10 +7,14 @@ import type { PhiResolvedCmsAreaPresetTree } from "../../types/cms";
 import type { PhiCmsSiteBridge } from "../../types/cms-plugins";
 import { PhiCmsShell, PhiShellSkipLink } from "../shell/phi-cms-shell";
 import {
+  PHI_SHELL_HEADER_MAIN_STACK_PROPERTY,
   PHI_SHELL_HEADER_TOP_EXTENT_PROPERTY,
   PHI_SHELL_HEADER_TOP_STACK_PROPERTY,
   readPhiShellChromePanePixels,
+  resolvePhiShellHeaderBottomPaneStickyTop,
+  resolvePhiShellHeaderMainStack,
   resolvePhiShellHeaderPaneStickyTop,
+  resolvePhiShellHeaderSinglePane,
   type PhiShellChromePaneBand,
 } from "../root/phi-shell-chrome-overlay";
 import { PhiCmsLayoutRenderer, PhiCmsOverlayRenderer } from "./phi-cms-layout-renderer";
@@ -20,6 +24,8 @@ import {
   readPhiCmsRegionReveal,
   resolvePhiCmsRegionPageScope,
 } from "../../helpers/region-page-scope";
+import { readPhiCmsRegionOffsetFrom } from "../../helpers/region-offset-from";
+import type { PhiCmsRegionKey } from "../../types/cms-presets";
 
 import { hasRenderableRegionRoot } from "./phi-cms-region-helpers";
 import { loadPhiCmsAreaRenderControllers, loadPhiCmsAreaRenderScope } from "./phi-cms-area-render-scope";
@@ -104,7 +110,11 @@ function findRegion(tree: PhiResolvedCmsAreaPresetTree, regionType: number) {
 }
 
 /** One Header band as the Chrome pane's sticky offset reads it. */
-function readPhiShellChromePaneBand(config: unknown): PhiShellChromePaneBand {
+function isPhiRegionConfigHidden(config: unknown): boolean {
+  return config != null && typeof config === "object" && (config as { visibility?: unknown }).visibility === "hidden";
+}
+
+function readPhiShellChromePaneBand(config: unknown, regionKey?: PhiCmsRegionKey): PhiShellChromePaneBand {
   if (config == null || typeof config !== "object") {
     return null;
   }
@@ -121,6 +131,8 @@ function readPhiShellChromePaneBand(config: unknown): PhiShellChromePaneBand {
     sticky: hasPhiFlag(typeof flags === "number" ? flags : 0, PhiCmsFlags.Sticky),
     offsetTop: typeof offsetTop === "string" || typeof offsetTop === "number" ? offsetTop : null,
     height: typeof height === "string" || typeof height === "number" ? height : null,
+    // `header_bottom` alone states where its `offsetTop` counts from; a bad value throws, as the Region does.
+    ...(regionKey === "header_bottom" ? { offsetFrom: readPhiCmsRegionOffsetFrom(regionKey, config as Record<string, unknown>) } : {}),
   };
 }
 
@@ -298,6 +310,7 @@ export async function PhiCmsAreaBoundary({
         calendarAdapterDescriptors={[
           ...runtimeModuleScope.moduleSet.calendarAdapterDescriptorsByKey.values(),
         ]}
+        paymentCheckoutAdapterDescriptorsById={runtimeModuleScope.moduleSet.paymentCheckoutAdapterDescriptorsById}
         mediaSourceDescriptors={[
           ...runtimeModuleScope.moduleSet.mediaSourceDescriptorsByKey.values(),
         ]}
@@ -497,12 +510,30 @@ export async function PhiCmsAreaShell({
     ...(headerMainBandRoom == null ? {} : { "--phi-shell-band-main": `${headerMainBandRoom}px` }),
     ...(headerBottomBandRoom == null ? {} : { "--phi-shell-band-bottom": `${headerBottomBandRoom}px` }),
   } as Record<`--phi-shell-band-${string}`, string>;
-  const headerPaneStickyTop = resolvePhiShellHeaderPaneStickyTop(
+  const headerMainBand = hasRenderableHeaderMain && !isPhiRegionConfigHidden(headerMainRegion?.config)
+    ? readPhiShellChromePaneBand(headerMainRegion?.config)
+    : null;
+  // What the Page-owned `header_bottom` stands under (SHELL.md "Header bands"); written for first paint.
+  const headerMainStack = resolvePhiShellHeaderMainStack(headerMainBand);
+  const headerBottomPaneStickyTop = pageHeaderBottom && !isPhiRegionConfigHidden(pageHeaderBottom.config)
+    ? resolvePhiShellHeaderBottomPaneStickyTop(readPhiShellChromePaneBand(pageHeaderBottom.config, "header_bottom"))
+    : null;
+  const headerPaneMainBand = hasRenderableHeaderMain ? readPhiShellChromePaneBand(headerMainRegion?.config) : null;
+  const headerBottomBand = pageHeaderBottom && !isPhiRegionConfigHidden(pageHeaderBottom.config)
+    ? readPhiShellChromePaneBand(pageHeaderBottom.config, "header_bottom")
+    : null;
+  // Without a left Sider one Header pane can span all three bands, where the bands' stickiness allows it.
+  const headerSinglePane = resolvePhiShellHeaderSinglePane(
     headerTopBand,
-    hasRenderableHeaderMain ? readPhiShellChromePaneBand(headerMainRegion?.config) : null,
+    headerPaneMainBand,
+    headerBottomBand,
     headerTopBehaviour,
     headerTopRoom,
   );
+  const headerPaneSpansBottom = headerSinglePane.single && headerBottomBand != null;
+  const headerPaneStickyTop = headerPaneSpansBottom
+    ? headerSinglePane.stickyTop
+    : resolvePhiShellHeaderPaneStickyTop(headerTopBand, headerPaneMainBand, headerTopBehaviour, headerTopRoom);
 
   /*
    * What only the Regions drawn here use: their Modules' Client doors and the `area` Controllers they run
@@ -540,11 +571,14 @@ export async function PhiCmsAreaShell({
     <PhiCmsShell
       content={children}
       headerPaneStickyTop={headerPaneStickyTop}
+      headerBottomPaneStickyTop={headerBottomPaneStickyTop}
+      headerPaneSpansBottom={headerPaneSpansBottom}
       headerBandRoom={headerBandRoom}
       headerTopRoom={headerTopBehaviour == null ? undefined : {
         [PHI_SHELL_HEADER_TOP_EXTENT_PROPERTY]: `${headerTopRoom.extent}px`,
         [PHI_SHELL_HEADER_TOP_STACK_PROPERTY]: `${headerTopRoom.stack}px`,
       }}
+      headerMainRoom={headerMainStack > 0 ? { [PHI_SHELL_HEADER_MAIN_STACK_PROPERTY]: `${headerMainStack}px` } : undefined}
       headerTop={hasRenderableHeaderTop ? (
         <PhiCmsLayoutRenderer
           tree={filteredLayoutTree!}

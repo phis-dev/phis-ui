@@ -24,6 +24,7 @@ import {
 } from "./form-provider-contract";
 import { checkPhiFormDescriptorFields } from "./form-descriptor-field-check";
 import { readPhiFormButtonFieldConfig } from "./button-field";
+import { readPhiRuntimeFormLabelsSignalValue, type PhiFormFieldTextOverride } from "./runtime-form-state";
 
 /*
  * The `button` field (FORMS.md, "Buttons among the fields"): a button standing among the fields that holds
@@ -68,7 +69,7 @@ const corners = { topLeft: "rounded", topRight: "rounded", bottomRight: "rounded
 const siteTheme = { preset: "phis", mode: "light", shape: { controls: corners } } as never;
 const themeState = resolvePhiRootThemeState({ siteTheme, fonts: {}, presets: PHI_CORE_THEME_PRESET_PLUGINS });
 
-function mount(initialValues: Record<string, unknown> = {}, submitOnEnter = false) {
+function mount(initialValues: Record<string, unknown> = {}, submitOnEnter = false, textOverrides?: Record<string, PhiFormFieldTextOverride>) {
   const onSubmit = vi.fn();
   const onCommand = vi.fn();
   const onValidationFailed = vi.fn();
@@ -91,6 +92,7 @@ function mount(initialValues: Record<string, unknown> = {}, submitOnEnter = fals
           ref={ref}
           descriptor={DESCRIPTOR}
           labels={{}}
+          textOverrides={textOverrides}
           initialValues={initialValues}
           submitOnEnter={submitOnEnter}
           onSubmit={onSubmit}
@@ -255,5 +257,43 @@ describe("the button field", () => {
       'Field "city": placeholderWhen reads "go", a button, which holds no value.',
       'Field "plan2": options[0].disabledWhen reads "go", a button, which holds no value.',
     ]);
+  });
+});
+
+describe("text laid over the descriptor's (`labelsSet`)", () => {
+  it("draws a button's words, a label and a description as sent, already translated, and the rest as declared", async () => {
+    mount({}, false, {
+      preview: { controlLabel: "Vorschau", label: "Schau", description: "Oeffnet." },
+      title: { label: "Titel" },
+      plan: { controlLabel: "Choose Pro again in 0:42" },
+    });
+    expect(await screen.findByRole("button", { name: "Vorschau" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
+    expect(screen.getByText("Schau")).toBeTruthy();
+    expect(screen.getByText("Titel")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose Pro again in 0:42" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("gives no label to a field the descriptor drew without one", async () => {
+    mount({}, false, { intent: { label: "Nope" } });
+    expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.queryByText("Nope")).toBeNull();
+  });
+});
+
+describe("reading a `labelsSet` value", () => {
+  it("reads strings per field, and null as a field taken back", () => {
+    expect(readPhiRuntimeFormLabelsSignalValue({
+      labels: { a: { controlLabel: "x", label: null }, b: null, c: {} },
+    })).toEqual({ labels: { a: { controlLabel: "x" }, b: null, c: null } });
+  });
+
+  it("refuses the whole value for the wrong kind", () => {
+    expect(readPhiRuntimeFormLabelsSignalValue(null)).toBeNull();
+    expect(readPhiRuntimeFormLabelsSignalValue({ labels: "x" })).toBeNull();
+    expect(readPhiRuntimeFormLabelsSignalValue({ labels: { a: "x" } })).toBeNull();
+    expect(readPhiRuntimeFormLabelsSignalValue({ labels: { a: { controlLabel: 3 } } })).toBeNull();
+    expect(readPhiRuntimeFormLabelsSignalValue({ labels: { ok: { label: "y" }, a: { color: "red" } } })).toBeNull();
   });
 });

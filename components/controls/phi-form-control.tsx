@@ -78,6 +78,7 @@ import {
   type PhiFormResponsiveMode,
 } from "../forms/form-descriptor-contract";
 import { resolvePhiFormDerivedProposals } from "../forms/form-derive";
+import type { PhiFormFieldTextOverride } from "../forms/runtime-form-state";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiFormFieldLabelText } from "../forms/form-field-row";
 import { readPhiMoneyFieldCurrencyFieldKey } from "../forms/money-field-currency-key";
@@ -127,6 +128,12 @@ export type PhiFormControlProps = {
    */
   getPopupContainer?: PhiFormPopupContainer;
   conditionControllerStates?: Readonly<Record<string, Record<string, unknown>>>;
+  /**
+   * Words laid over the descriptor's own for the fields they name (`labelsSet`, FORMS.md): already
+   * translated by whoever sent them, so they are drawn as they are, not looked up in `labels`. A field
+   * with no entry, or an entry without the property, keeps the descriptor's text.
+   */
+  textOverrides?: Readonly<Record<string, PhiFormFieldTextOverride>>;
   /**
    * The fields whose field type belongs to a Module that is not active in this Area. Each says so in the
    * place of its control instead of failing as a missing Provider, and its value is neither validated nor
@@ -305,17 +312,14 @@ function resolveFieldRules(field: PhiFormFieldDescriptor) {
  * reaches the field as its description instead (`descriptionId`).
  */
 function renderLabel(
-  field: PhiFormFieldDescriptor,
   label: string,
   labelTextId: string,
-  labels?: Readonly<Record<string, string>>,
-  formConfig?: Readonly<Record<string, unknown>>,
+  description?: string,
 ) {
-  if (!field.description) {
+  if (!description) {
     return <span id={labelTextId}>{label}</span>;
   }
 
-  const description = resolvePhiFormText(field.description, labels, formConfig);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35em" }}>
       <span id={labelTextId}>{label}</span>
@@ -409,6 +413,7 @@ function PhiResolvedFormFieldControl({
   field,
   label,
   description,
+  controlLabelOverride,
   labels,
   formConfig,
   placeholder,
@@ -456,6 +461,8 @@ function PhiResolvedFormFieldControl({
   formValues?: Record<string, unknown> | null;
   label?: string;
   description?: string;
+  /** The words `labelsSet` laid over the field's `controlLabel` (already translated). */
+  controlLabelOverride?: string;
   labels?: Readonly<Record<string, string>>;
   formConfig?: Readonly<Record<string, unknown>>;
   placeholder?: string;
@@ -565,10 +572,16 @@ function PhiResolvedFormFieldControl({
   useEffect(() => {
     onResolvedOptions?.(resolvedOptions.options);
   }, [onResolvedOptions, resolvedOptions.options]);
-  const { errors } = Form.Item.useStatus();
+  const { errors, status } = Form.Item.useStatus();
+  /*
+   * A validation that starts clears the field's messages (rc-field-form), and the answer comes a tick later: reported
+   * as it is, the line under the field was removed and drawn again on every keystroke while the sentence stayed the
+   * same, and everything below it jumped down, up and down. The messages stand until the answer is in.
+   */
   useEffect(() => {
+    if (status === "validating") return;
     onErrors(errors);
-  }, [errors, onErrors]);
+  }, [errors, onErrors, status]);
   const describedBy = [descriptionId, itemDescribedBy].filter(Boolean).join(" ") || undefined;
   const invalid = itemInvalid === "true";
   const required = itemRequired === "true";
@@ -578,7 +591,7 @@ function PhiResolvedFormFieldControl({
   );
   const Control = provider.Control;
   const controlLabel = field.controlLabel
-    ? resolvePhiFormText(field.controlLabel, labels, formConfig)
+    ? controlLabelOverride ?? resolvePhiFormText(field.controlLabel, labels, formConfig)
     : undefined;
   // How wide the Control stands in its column (FORMS.md, "Control widths"; `.phi-form-control-width`).
   const width = resolvePhiFormFieldWidth(field);
@@ -654,6 +667,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   size: statedSize,
   getPopupContainer,
   conditionControllerStates = PHI_FORM_NO_CONTROLLER_STATES,
+  textOverrides,
   unavailableFieldKeys,
   mediaLimits,
   addonId,
@@ -1166,7 +1180,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
         ) as CSSProperties;
 
         if (!provider && unavailableKeys.has(field.key)) {
-          const unavailableLabel = field.label ? resolvePhiFormText(field.label, labels, formConfig) : undefined;
+          const unavailableLabel = field.label ? textOverrides?.[field.key]?.label ?? resolvePhiFormText(field.label, labels, formConfig) : undefined;
           return (
             <div key={field.key} className="phi-form-cell phi-form-cell--control" style={cellProperties("control")}>
               <PhiAlertControl
@@ -1197,18 +1211,20 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
          * never declared, so a consent field announced itself as "termsAccepted" -- an identifier read
          * by whoever had to fill the form in.
          */
+        const textOverride = textOverrides?.[field.key];
+        // Text replaces text: a field the descriptor gave no label keeps none, its layout was drawn without one.
         const labelText = field.label
-          ? resolvePhiFormText(field.label, labels, formConfig)
+          ? textOverride?.label ?? resolvePhiFormText(field.label, labels, formConfig)
           : undefined;
         const providerLabel = labelText;
         const providerDescription = field.description
-          ? resolvePhiFormText(field.description, labels, formConfig)
+          ? textOverride?.description ?? resolvePhiFormText(field.description, labels, formConfig)
           : undefined;
         const fieldDomId = resolvePhiFormFieldDomId(formDomName, field.key);
         const labelTextId = `${fieldDomId}_label`;
         const descriptionId = providerDescription ? `${fieldDomId}_description` : undefined;
         const renderedFieldLabel = labelText
-          ? renderLabel(field, labelText, labelTextId, labels, formConfig)
+          ? renderLabel(labelText, labelTextId, providerDescription)
           : null;
         const dependencies = rules.flatMap((rule) => {
           const dependency =
@@ -1253,7 +1269,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                   }}
                 >
                   <PhiFormFieldLabelText required={false}>
-                    {renderLabel(field, labelText, buttonLabelId, labels, formConfig)}
+                    {renderLabel(labelText, buttonLabelId, providerDescription)}
                   </PhiFormFieldLabelText>
                 </div>
               ) : null}
@@ -1264,7 +1280,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                     field={field}
                     label={labelText}
                     description={providerDescription}
-                    controlLabel={resolvePhiFormText(field.controlLabel!, labels, formConfig)}
+                    controlLabel={textOverride?.controlLabel ?? resolvePhiFormText(field.controlLabel!, labels, formConfig)}
                     labels={labels}
                     formConfig={formConfig}
                     size={size}
@@ -1373,6 +1389,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                   field={field}
                   label={providerLabel}
                   description={providerDescription}
+                  controlLabelOverride={textOverride?.controlLabel}
                   labels={labels}
                   formConfig={formConfig}
                   placeholder={

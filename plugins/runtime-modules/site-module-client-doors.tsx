@@ -21,6 +21,10 @@ import {
   useOptionalPhiRuntimeModuleCalendarAdapterClientManifest,
 } from "../../components/runtime/runtime-module-calendar-adapter-client-manifest";
 import {
+  PhiRuntimeModulePaymentCheckoutAdapterClientManifestProvider,
+  useOptionalPhiRuntimeModulePaymentCheckoutAdapterClientManifest,
+} from "../../components/runtime/runtime-module-payment-checkout-adapter-client-manifest";
+import {
   PhiRuntimeModuleMediaSourceClientManifestProvider,
   useOptionalPhiRuntimeModuleMediaSourceClientManifest,
 } from "../../components/runtime/runtime-module-media-source-client-manifest";
@@ -53,6 +57,7 @@ export function openPhiSiteModuleClientDoor(
     const render = useOptionalPhiRuntimeModuleRenderClientManifest();
     const dataProvider = useOptionalPhiRuntimeModuleDataProviderClientManifest();
     const calendarAdapter = useOptionalPhiRuntimeModuleCalendarAdapterClientManifest();
+    const paymentCheckoutAdapter = useOptionalPhiRuntimeModulePaymentCheckoutAdapterClientManifest();
     const mediaSource = useOptionalPhiRuntimeModuleMediaSourceClientManifest();
     const uiProvider = useOptionalPhiRuntimeModuleUiProviderClientManifest();
     const manifests = useMemo(() => extendWithPhiSiteModuleClientManifests(
@@ -62,14 +67,16 @@ export function openPhiSiteModuleClientDoor(
         render: render ?? EMPTY,
         dataProvider: dataProvider ?? EMPTY,
         calendarAdapter: calendarAdapter ?? EMPTY,
+        paymentCheckoutAdapter: paymentCheckoutAdapter ?? EMPTY,
         mediaSource: mediaSource ?? EMPTY,
         uiProvider: uiProvider ?? EMPTY,
       },
-    ), [calendarAdapter, controller, dataProvider, mediaSource, moduleIds, render, uiProvider]);
+    ), [calendarAdapter, controller, dataProvider, mediaSource, moduleIds, paymentCheckoutAdapter, render, uiProvider]);
     return (
       <PhiRuntimeModuleControllerClientManifestProvider manifest={manifests.controller}>
         <PhiRuntimeModuleRenderClientManifestProvider manifest={manifests.render}>
           <PhiRuntimeModuleCalendarAdapterClientManifestProvider manifest={manifests.calendarAdapter}>
+            <PhiRuntimeModulePaymentCheckoutAdapterClientManifestProvider manifest={manifests.paymentCheckoutAdapter}>
             <PhiRuntimeModuleDataProviderClientManifestProvider manifest={manifests.dataProvider}>
               <PhiRuntimeModuleMediaSourceClientManifestProvider manifest={manifests.mediaSource}>
                 <PhiRuntimeModuleUiProviderClientManifestProvider manifest={manifests.uiProvider}>
@@ -77,6 +84,7 @@ export function openPhiSiteModuleClientDoor(
                 </PhiRuntimeModuleUiProviderClientManifestProvider>
               </PhiRuntimeModuleMediaSourceClientManifestProvider>
             </PhiRuntimeModuleDataProviderClientManifestProvider>
+            </PhiRuntimeModulePaymentCheckoutAdapterClientManifestProvider>
           </PhiRuntimeModuleCalendarAdapterClientManifestProvider>
         </PhiRuntimeModuleRenderClientManifestProvider>
       </PhiRuntimeModuleControllerClientManifestProvider>

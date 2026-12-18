@@ -315,6 +315,7 @@ const PHI_RUNTIME_MODULE_OWNERSHIP: Readonly<Record<string, readonly [module: st
   "signals/drag-drop": ["core", "drag-drop"],
   "signals/form-error": ["core", "form-error"],
   "signals/form-field": ["core", "form-field"],
+  "signals/form-labels": ["core", "form-labels"],
   "signals/form-result": ["core", "form-result"],
   "signals/form-state": ["core", "form-state"],
   "signals/form-submit": ["core", "form-submit"],

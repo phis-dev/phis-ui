@@ -137,6 +137,7 @@ export type {
   PhiRuntimeModule,
   PhiRuntimeModuleAuthoringClientProps,
   PhiRuntimeModuleCalendarAdapterClientDefinition,
+  PhiRuntimeModulePaymentCheckoutAdapterClientDefinition,
   PhiRuntimeModuleCatalog,
   PhiRuntimeModuleCatalogEntry,
   PhiRuntimeModuleClientWidgetDefinition,

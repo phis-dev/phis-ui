@@ -63,6 +63,12 @@ export type PhiCmsRegionConfig = Record<string, unknown> & PhiCmsContainerChrome
   fontSize?: CSSProperties["fontSize"];
   lineHeight?: CSSProperties["lineHeight"];
   offsetTop?: PhiCssLength;
+  /**
+   * Where a sticky `header_bottom` counts its `offsetTop` from (SHELL.md "`header_bottom` and `header_main`"):
+   * `window` from the top of the window (under `header_top`), so the band may slide over `header_main`;
+   * `header` from the bottom of `header_main`. Absent reads as `window`. Only `header_bottom` reads it.
+   */
+  offsetFrom?: PhiCmsRegionOffsetFrom;
   /** The air below a `Sticky` `footer_bottom` when it sticks to the viewport's bottom; nobody else reads it. */
   offsetBottom?: PhiCssLength;
   zIndex?: number;
@@ -124,6 +130,10 @@ export type PhiCmsRegionPageScope = {
 export type PhiCmsResolvedRegionPageScope =
   | { mode: "root" }
   | { mode: "include" | "exclude"; paths: string[]; prefixes: string[] };
+
+/** Where a sticky `header_bottom` counts its `offsetTop` from: the window's top, or the bottom of `header_main`. */
+export const PHI_CMS_REGION_OFFSET_FROM_MODES = ["window", "header"] as const;
+export type PhiCmsRegionOffsetFrom = (typeof PHI_CMS_REGION_OFFSET_FROM_MODES)[number];
 
 /**
  * How a Region comes into view: `always` stands where it is, `hover` stays out of sight until the pointer

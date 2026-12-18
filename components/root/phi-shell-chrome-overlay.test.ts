@@ -7,7 +7,10 @@ import {
   resolvePhiShellChromePaneShadow,
   resolvePhiShellChromePaneShadows,
   resolvePhiShellChromePaneStickyTop,
+  resolvePhiShellHeaderBottomPaneStickyTop,
+  resolvePhiShellHeaderMainStack,
   resolvePhiShellHeaderPaneStickyTop,
+  resolvePhiShellHeaderSinglePane,
 } from "./phi-shell-chrome-overlay";
 
 /**
@@ -350,5 +353,105 @@ describe("resolvePhiShellChromePaneShadows", () => {
     });
     expect(variables["--phi-shell-chrome-shadow-header"]).toBe("0px 2px 8px rgba(0, 0, 0, 0.08)");
     expect(variables["--phi-shell-chrome-shadow-footer"]).toBeUndefined();
+  });
+});
+
+describe("the room header_main holds for header_bottom", () => {
+  it("is its offset plus its height while it sticks", () => {
+    expect(resolvePhiShellHeaderMainStack({ sticky: true, offsetTop: 8, height: "72px" })).toBe(80);
+    expect(resolvePhiShellHeaderMainStack({ sticky: true, height: 55 })).toBe(55);
+  });
+
+  it("is nothing where the band is absent, does not stick, or states no pixel height", () => {
+    expect(resolvePhiShellHeaderMainStack(null)).toBe(0);
+    expect(resolvePhiShellHeaderMainStack({ sticky: false, offsetTop: 0, height: "72px" })).toBe(0);
+    expect(resolvePhiShellHeaderMainStack({ sticky: true, offsetTop: 0, height: "5rem" })).toBe(0);
+    expect(resolvePhiShellHeaderMainStack({ sticky: true, offsetTop: 0 })).toBe(0);
+  });
+
+  it("leaves the pane's own offset alone: it reads header_top and header_main, never header_bottom", () => {
+    expect(resolvePhiShellChromePaneStickyTop([null, { sticky: true, offsetTop: 0, height: 72 }])).toBe("0px");
+  });
+});
+
+describe("resolvePhiShellHeaderBottomPaneStickyTop", () => {
+  const stack = "var(--phi-shell-header-top-stack, 0px) + var(--phi-shell-header-main-stack, 0px)";
+
+  it("sticks at the band's own sticky top, its offsetTop added, under header_main in header mode", () => {
+    const header = { sticky: true, offsetFrom: "header" } as const;
+    expect(resolvePhiShellHeaderBottomPaneStickyTop(header)).toBe(`calc(0px + ${stack})`);
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ ...header, offsetTop: "12px" })).toBe(`calc(12px + ${stack})`);
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ ...header, offsetTop: 8 })).toBe(`calc(8px + ${stack})`);
+  });
+
+  it("counts from the window's top by default: no main stack, the band may slide over header_main", () => {
+    const own = "var(--phi-shell-header-top-stack, 0px)";
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ sticky: true })).toBe(`calc(0px + ${own})`);
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ sticky: true, offsetFrom: "window", offsetTop: 8 })).toBe(`calc(8px + ${own})`);
+  });
+
+  it("stays in the flow where the band does not stick or the offset is not a pixel value", () => {
+    expect(resolvePhiShellHeaderBottomPaneStickyTop(null)).toBeNull();
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ sticky: false, offsetTop: 4 })).toBeNull();
+    expect(resolvePhiShellHeaderBottomPaneStickyTop({ sticky: true, offsetTop: "2rem" })).toBeNull();
+  });
+});
+
+describe("resolvePhiShellHeaderSinglePane", () => {
+  const initial = { extent: 0, stack: 0 };
+  type Band = { sticky?: boolean; offsetTop?: string | number; height?: string; offsetFrom?: "window" | "header" };
+  const top: Band = { sticky: true, height: "30px" };
+  const main: Band = { sticky: true, height: "44px" };
+  const bottom: Band = { sticky: true, height: "50px", offsetFrom: "header" };
+  const run = (t: Band | null, m: Band | null, b: Band | null, behaviour = null) =>
+    resolvePhiShellHeaderSinglePane(t, m, b, behaviour, initial);
+
+  it("no header_bottom: one pane, the top/main derivation", () => {
+    expect(run(null, main, null)).toEqual({ single: true, stickyTop: "0px" });
+    expect(run(null, { ...main, sticky: false }, null)).toEqual({ single: true, stickyTop: null });
+  });
+
+  it("nothing sticks: one pane in the flow", () => {
+    expect(run(null, { ...main, sticky: false }, { ...bottom, sticky: false })).toEqual({ single: true, stickyTop: null });
+  });
+
+  it("header mode, main and bottom stick at offset 0: one pane at 0", () => {
+    expect(run(null, main, bottom)).toEqual({ single: true, stickyTop: "0px" });
+    expect(run(top, main, bottom)).toEqual({ single: true, stickyTop: "0px" });
+  });
+
+  it("main scrolls away, bottom sticks: one pane rising by main's height", () => {
+    expect(run(null, { ...main, sticky: false }, bottom)).toEqual({ single: true, stickyTop: "-44px" });
+    // `window` and `header` agree where there is no stack to count.
+    expect(run(null, { ...main, sticky: false }, { ...bottom, offsetFrom: "window" })).toEqual({ single: true, stickyTop: "-44px" });
+  });
+
+  it("main sticks, bottom does not: two panes", () => {
+    expect(run(null, main, { ...bottom, sticky: false }).single).toBe(false);
+  });
+
+  it("top sticks, main does not, bottom sticks: two panes", () => {
+    expect(run(top, { ...main, sticky: false }, bottom).single).toBe(false);
+  });
+
+  it("header mode, bottom with an offsetTop above 0 or not in pixels: two panes", () => {
+    expect(run(null, main, { ...bottom, offsetTop: "8px" }).single).toBe(false);
+    expect(run(null, main, { ...bottom, offsetTop: "2rem" }).single).toBe(false);
+  });
+
+  it("main scrolls away with unknown height: two panes", () => {
+    expect(run(null, { sticky: false }, bottom).single).toBe(false);
+  });
+
+  it("window mode (the default), offsetTop 0 over a sticky main: the band slides over it, two panes", () => {
+    const window0 = { ...bottom, offsetFrom: "window" as const, offsetTop: 0 };
+    expect(run(null, main, window0).single).toBe(false);
+    expect(run(null, main, { ...bottom, offsetFrom: undefined }).single).toBe(false);
+  });
+
+  it("window mode, offsetTop equal to what header_main holds: where it stands anyway, one pane", () => {
+    expect(run(null, main, { ...bottom, offsetFrom: "window", offsetTop: 44 })).toEqual({ single: true, stickyTop: "0px" });
+    expect(run(null, { ...main, offsetTop: 4 }, { ...bottom, offsetFrom: "window", offsetTop: "48px" }).single).toBe(true);
+    expect(run(null, main, { ...bottom, offsetFrom: "window", offsetTop: 50 }).single).toBe(false);
   });
 });

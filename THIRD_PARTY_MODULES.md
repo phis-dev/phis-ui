@@ -510,6 +510,7 @@ Known gaps ([TODOS.md](./TODOS.md), "Media and Theme"):
 | An author chooses several pictures in a Form, in order | form field `media-assets` (the Asset ids) | [Media](#media-what-the-asset-module-already-does) |
 | Upload files into a Media Folder | Widget `area-upload`, or the Media library page | [Media](#media-what-the-asset-module-already-does) |
 | A list or table of records | `table` on a provider you register | [TABLES.md](./TABLES.md) |
+| A list whose chosen row shows its details below (master-detail) | `table` with `rowSelection: { mode: "single" }` on a resource with `rowActivation: true`; the selection goes to your Controller, which tells the detail Tables their filters. No click action, nothing new in `@phis/ui` | [TABLES.md](./TABLES.md#master-detail-select-a-row-show-it-below) |
 | Records as cards | `collection-view` (the Card Widget as a Collection) | [COLLECTIONS.md](./COLLECTIONS.md) |
 | Media library Assets as a collection of my Module's (a gallery) | `collection-view` drawn by the Media renderer (`PHI_MEDIA_LIBRARY_ITEM_RENDERER_KEY`), never a renderer of your own | [COLLECTIONS.md](./COLLECTIONS.md#the-media-renderer) |
 | A Collection for the record a Controller opened it for (a dialog with one listing's pictures) | `collection-view` with a listen route `capabilityId: "bindingParamsChange"`; the Controller sends `{ params: { id } }`, laid over `source.params` and handed to your Provider, the list read again from the first page | [COLLECTIONS.md](./COLLECTIONS.md#loading-and-signals) |
@@ -2877,6 +2878,13 @@ export const phiModuleClientContributions = definePhiModuleClientContributions({
 - `calendarAdapters` (beside `modules`) lists Calendar adapter Clients. Their Server descriptors are
   `calendarAdapters` in the definition, keyed `<owner>/calendars/<key>`. They come with the package's door,
   and a package that declares any has its door opened with every scope of its Areas.
+- `paymentCheckoutAdapters` (on a Module's entry in `modules`) lists that Module's payment checkout adapter
+  Clients, `{ key, load }`; `load` resolves `{ key, Checkout }`, where `Checkout` is a React component taking
+  `{ parameters, expiresAt, locale, onComplete, onError }` (`PhiPaymentCheckoutAdapterProps`). The Server descriptor
+  is `paymentCheckoutAdapters: [{ key }]` in the Module's definition. A payment provider's package ships this as a
+  Module with no Widgets; a Site draws it with `PhiPaymentCheckoutMount` from
+  `@phis/ui/runtime/payment-checkout-adapter-client`, given a provider's `provider-ui` plan. The Module's door opens
+  with every scope of its Areas, so keep the entry file light: load the provider's script inside `load`.
 - `mediaSources` (beside `modules`) lists media source Clients, `{ key, ownerModuleId, load }`
   ([Offering a media source](#offering-a-media-source)). Their Server descriptors are `mediaSources` in the
   definition, keyed `<owner>/<name>`. Like the adapters they come with the door, which opens with every

@@ -1109,10 +1109,12 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
               rootLayoutNodeId: SYNTHETIC_DEV_LAYOUT_IDS.layoutHeaderBottom,
               sortOrder: 5,
               config: {
+                // Under `header_main`, whatever height the Theme gives it (SHELL.md "`header_bottom` and `header_main`").
+                offsetFrom: "header",
+                offsetTop: 0,
                 flags: PhiCmsFlags.Sticky,
                 // No chrome of its own, for the reason given on `header_top` above.
                 size: { height: `${resolvePhiShellHeaderHeight(runtime.site.theme?.shell, "bottom")}px` },
-                offsetTop: resolvePhiShellHeaderHeight(runtime.site.theme?.shell, "main"),
               },
             }),
           ]

@@ -203,6 +203,7 @@ const controllerlessModuleDefinition = {
     ownerModuleId: CONTROLLERLESS_MODULE_ID,
     title: "Stock",
   }],
+  paymentCheckoutAdapters: [{ key: "embedded-checkout" }],
   calendarAdapters: [{
     key: CALENDAR_ADAPTER_KEY,
     ownerModuleId: CONTROLLERLESS_MODULE_ID,
@@ -350,6 +351,10 @@ assert.equal(moduleSet.calendarAdapterDescriptorsByKey.get(CALENDAR_ADAPTER_KEY)
   CONTROLLERLESS_MODULE_ID);
 assert.equal(moduleSet.mediaSourceDescriptorsByKey.get(MEDIA_SOURCE_KEY)?.ownerModuleId,
   CONTROLLERLESS_MODULE_ID);
+assert.deepEqual(
+  moduleSet.paymentCheckoutAdapterDescriptorsById.get(`${CONTROLLERLESS_MODULE_ID}#embedded-checkout`),
+  { key: "embedded-checkout" },
+);
 assert.equal(moduleSet.ownerModuleIdByControllerType.has(CONTROLLERLESS_MODULE_ID), false);
 assert.equal(loads.get(CONTROLLERLESS_MODULE_ID), undefined,
   "controllerless metadata resolution must not load the executable module");

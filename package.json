@@ -513,6 +513,12 @@
       "types": "./runtime-calendar-adapter-client.ts",
       "default": "./runtime-calendar-adapter-client.ts"
     },
+    "./runtime/payment-checkout-adapter-client": {
+      "import": "./runtime-payment-checkout-adapter-client.ts",
+      "require": "./runtime-payment-checkout-adapter-client.ts",
+      "types": "./runtime-payment-checkout-adapter-client.ts",
+      "default": "./runtime-payment-checkout-adapter-client.ts"
+    },
     "./runtime/media-source-client": {
       "import": "./runtime-media-source-client.ts",
       "require": "./runtime-media-source-client.ts",
@@ -970,6 +976,13 @@
         "createPhiRuntimeModuleMediaSourceClientManifest",
         "extendPhiRuntimeModuleMediaSourceClientManifest",
         "usePhiMediaSourceClientDefinitions"
+      ],
+      "./runtime/payment-checkout-adapter-client": [
+        "PhiPaymentCheckoutMount",
+        "PhiRuntimeModulePaymentCheckoutAdapterClientManifestProvider",
+        "createPhiRuntimeModulePaymentCheckoutAdapterClientManifest",
+        "extendPhiRuntimeModulePaymentCheckoutAdapterClientManifest",
+        "usePhiPaymentCheckoutAdapter"
       ],
       "./runtime/render-client": [
         "PhiRuntimeModuleRenderClientManifestProvider",

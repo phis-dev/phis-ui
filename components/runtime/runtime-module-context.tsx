@@ -8,6 +8,7 @@ import type {
 } from "../../types/cms-plugins";
 import type { PhiRuntimeDataProviderKey } from "../../types/runtime-data-provider";
 import type { PhiCalendarAdapterDescriptor, PhiCalendarAdapterKey } from "../../types/calendar";
+import type { PhiPaymentCheckoutAdapterDescriptor, PhiPaymentCheckoutAdapterId } from "../../types/payments";
 import type { PhiMediaSourceDescriptor, PhiMediaSourceKey } from "../../types/media-source";
 import type { PhiVideoProviderDescriptor, PhiVideoProviderKey } from "../../types/video";
 import type { PhiCollectionItemRendererDescriptor } from "../../types/collection-provider";
@@ -19,6 +20,8 @@ type PhiRuntimeModuleClientState = {
   widgetDefinitionsByType: ReadonlyMap<string, PhiRuntimeModuleClientWidgetDefinition>;
   dataProviderDescriptorsByKey: ReadonlyMap<PhiRuntimeDataProviderKey, PhiRuntimeModuleDataProviderDescriptor>;
   calendarAdapterDescriptorsByKey: ReadonlyMap<PhiCalendarAdapterKey, PhiCalendarAdapterDescriptor>;
+  /** The payment checkout adapters the Area's active Modules declare, by Module and key. */
+  paymentCheckoutAdapterDescriptorsById: ReadonlyMap<PhiPaymentCheckoutAdapterId, PhiPaymentCheckoutAdapterDescriptor>;
   /** The media sources the Area's active Modules declare; a source whose Module is not active is absent. */
   mediaSourceDescriptorsByKey: ReadonlyMap<PhiMediaSourceKey, PhiMediaSourceDescriptor>;
   /**
@@ -47,6 +50,7 @@ const EMPTY_RUNTIME_MODULE_STATE: PhiRuntimeModuleClientState = {
   widgetDefinitionsByType: new Map(),
   dataProviderDescriptorsByKey: new Map(),
   calendarAdapterDescriptorsByKey: new Map(),
+  paymentCheckoutAdapterDescriptorsById: new Map(),
   mediaSourceDescriptorsByKey: new Map(),
   videoProviderDescriptorsByKey: new Map(),
   collectionItemRendererKeys: null,
@@ -63,6 +67,7 @@ export function PhiRuntimeModuleProvider({
   widgetDefinitions = [],
   dataProviderDescriptors = [],
   calendarAdapterDescriptors = [],
+  paymentCheckoutAdapterDescriptorsById,
   mediaSourceDescriptors = [],
   videoProviderDescriptors = [],
   collectionItemRendererDescriptors,
@@ -74,6 +79,7 @@ export function PhiRuntimeModuleProvider({
   widgetDefinitions?: readonly PhiRuntimeModuleClientWidgetDefinition[];
   dataProviderDescriptors?: readonly PhiRuntimeModuleDataProviderDescriptor[];
   calendarAdapterDescriptors?: readonly PhiCalendarAdapterDescriptor[];
+  paymentCheckoutAdapterDescriptorsById?: ReadonlyMap<PhiPaymentCheckoutAdapterId, PhiPaymentCheckoutAdapterDescriptor>;
   mediaSourceDescriptors?: readonly PhiMediaSourceDescriptor[];
   videoProviderDescriptors?: readonly PhiVideoProviderDescriptor[];
   collectionItemRendererDescriptors?: readonly PhiCollectionItemRendererDescriptor[];
@@ -92,6 +98,7 @@ export function PhiRuntimeModuleProvider({
     calendarAdapterDescriptorsByKey: new Map(
       calendarAdapterDescriptors.map((descriptor) => [descriptor.key, descriptor]),
     ),
+    paymentCheckoutAdapterDescriptorsById: paymentCheckoutAdapterDescriptorsById ?? new Map(),
     mediaSourceDescriptorsByKey: new Map(
       mediaSourceDescriptors.map((descriptor) => [descriptor.key, descriptor]),
     ),
@@ -108,6 +115,7 @@ export function PhiRuntimeModuleProvider({
     layoutTypes,
     mediaSourceDescriptors,
     moduleIds,
+    paymentCheckoutAdapterDescriptorsById,
     videoProviderDescriptors,
     widgetDefinitions,
     widgetTypes,

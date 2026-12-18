@@ -129,6 +129,17 @@ export const PHI_FORM_WIDGET_DEFINITION = {
         valueType: "json",
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
       },
+      /*
+       * Words laid over the descriptor's own, per field: its label, a `button` field's words, its help.
+       * Already translated by whoever sends them; a reset or a reload takes them all back.
+       */
+      {
+        id: "labelsSet",
+        channel: "labels",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formLabels,
+      },
       { id: "conditionStateChange", channel: "condition", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState },
     ],
   },

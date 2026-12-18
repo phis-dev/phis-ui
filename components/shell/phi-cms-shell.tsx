@@ -39,11 +39,24 @@ export type PhiCmsShellProps = {
    */
   headerPaneStickyTop?: string | null;
   /**
+   * Where the second Header pane, over the Page-owned `header_bottom` in the embedded topology, sticks:
+   * the band's own sticky top (`resolvePhiShellHeaderBottomPaneStickyTop`). Nothing where the band does
+   * not stick. Not read by the full-height-sider topology, whose one Header pane spans `header_bottom`.
+   */
+  headerBottomPaneStickyTop?: string | null;
+  /** One Header pane over all three bands in the embedded topology without a Sider (SHELL.md "panes"). */
+  headerPaneSpansBottom?: boolean;
+  /**
    * The room a browser-decided `header_top` holds, as the server sees it for this Page (SHELL.md
    * "Region visibility per Page"). Set on the Shell element, where the Region updates it later and the
    * pane and the bands below read it.
    */
   headerTopRoom?: Record<`--phi-shell-header-top-${string}`, string>;
+  /**
+   * What a sticky `header_main` holds under the viewport's top (`--phi-shell-header-main-stack`), which a
+   * sticky `header_bottom` counts its `offsetTop` from. Absent where `header_main` does not stick.
+   */
+  headerMainRoom?: Record<`--phi-shell-header-main-${string}`, string>;
   /**
    * The room the Header bands hold, as far as the configs state it (`--phi-shell-band-top`,
    * `--phi-shell-band-main`, and `--phi-shell-band-bottom` where the Page states it): what a Hero stands
@@ -102,15 +115,18 @@ const PHI_SHELL_CHROME_PANE_SHADOW_SOURCE: Record<PhiShellChromePaneName, string
 function PhiShellChromePane({
   family,
   stickyTop,
+  spansFamily = false,
 }: {
   family: PhiShellChromePaneName;
   stickyTop?: string | null;
+  spansFamily?: boolean;
 }) {
   const boxShadow = `var(--phi-shell-chrome-shadow-${PHI_SHELL_CHROME_PANE_SHADOW_SOURCE[family]}, none)`;
   return (
     <div
       aria-hidden
       className={`phi-shell-chrome-pane phi-shell-chrome-pane--${family}`}
+      data-phi-shell-pane-span={spansFamily ? "family" : undefined}
       style={
         stickyTop == null
           ? { ...PHI_SHELL_CHROME_PANE_PAINT, boxShadow }
@@ -135,11 +151,14 @@ export function PhiCmsShell({
   footerBottom,
   drawer,
   headerPaneStickyTop,
+  headerBottomPaneStickyTop,
+  headerPaneSpansBottom = false,
   headerTopRoom,
+  headerMainRoom,
   headerBandRoom,
 }: PhiCmsShellProps) {
-  const roomStyle = headerTopRoom || headerBandRoom
-    ? { ...headerTopRoom, ...headerBandRoom } as CSSProperties
+  const roomStyle = headerTopRoom || headerMainRoom || headerBandRoom
+    ? { ...headerTopRoom, ...headerMainRoom, ...headerBandRoom } as CSSProperties
     : undefined;
   const hasLeftFullHeightSidebar = siderLeftFullHeight && Boolean(siderLeft);
   const shellVariant = hasLeftFullHeightSidebar
@@ -199,11 +218,19 @@ export function PhiCmsShell({
     >
       {siderDrawer}
       {/*
-        Two Header panes here, not one: `header_bottom` sits beside the Sider in this topology, so the
-        family is an L and a grid item cannot be one. The seam falls on the row the Sider starts in.
+        With a Sider, two Header panes: `header_bottom` sits beside it, so the family is an L and a grid
+        item cannot be one; the seam falls on the row the Sider starts in. Without one the family is a
+        rectangle and one pane spans it (`headerPaneSpansBottom`), unless the bands' stickiness cannot be
+        served by one sticky pane, which keeps the two.
       */}
-      {headerTop || headerMain ? <PhiShellChromePane family="header" stickyTop={headerPaneStickyTop} /> : null}
-      {headerBottom ? <PhiShellChromePane family="header-bottom" /> : null}
+      {headerPaneSpansBottom && !siderLeft && hasHeader
+        ? <PhiShellChromePane family="header" stickyTop={headerPaneStickyTop} spansFamily />
+        : (
+          <>
+            {headerTop || headerMain ? <PhiShellChromePane family="header" stickyTop={headerPaneStickyTop} /> : null}
+            {headerBottom ? <PhiShellChromePane family="header-bottom" stickyTop={headerBottomPaneStickyTop} /> : null}
+          </>
+        )}
       {siderLeft ? <PhiShellChromePane family="sider" /> : null}
       {siderRight ? <PhiShellChromePane family="sider-right" /> : null}
       {hasFooter ? <PhiShellChromePane family="footer" /> : null}

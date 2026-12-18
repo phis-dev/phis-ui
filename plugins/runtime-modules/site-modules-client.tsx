@@ -6,6 +6,7 @@ import type {
   PhiRuntimeModuleDataProviderClientDefinition,
 } from "../../types/cms-plugins";
 import type { PhiMediaSourceClientDefinition } from "../../types/media-source";
+import type { PhiPaymentCheckoutAdapterClientEntry } from "../../types/payments";
 import type { PhiRuntimeModuleControllerClientAreaContribution } from "./area-contributions-controller-client";
 import type {
   PhiRuntimeModuleUiProviderClientDefinition,
@@ -36,7 +37,7 @@ export type PhiSiteModuleClientContributions = {
 
 /**
  * What one opened door adds to the Area's Client manifests: its Modules' Controllers, Render Clients,
- * Data Providers and UI providers, and the package's Calendar adapters and media sources, which resolve
+ * Data Providers, UI providers and payment checkout adapters, and the package's Calendar adapters and media sources, which resolve
  * by key wherever the door is open.
  */
 export type PhiSiteModuleClientDoorContributions = {
@@ -45,6 +46,7 @@ export type PhiSiteModuleClientDoorContributions = {
   dataProviders: readonly PhiRuntimeModuleDataProviderClientDefinition[];
   uiProviders: readonly PhiRuntimeModuleUiProviderClientDefinition[];
   calendarAdapters: readonly PhiRuntimeModuleCalendarAdapterClientDefinition[];
+  paymentCheckoutAdapters: readonly PhiPaymentCheckoutAdapterClientEntry[];
   mediaSources: readonly PhiMediaSourceClientDefinition[];
 };
 

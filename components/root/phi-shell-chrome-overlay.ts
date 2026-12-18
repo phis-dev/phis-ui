@@ -11,7 +11,7 @@ import {
 import type { PhiBackgroundFilter, PhiGlassLayoutEffectId, PhiShadow } from "../../types/layout-style";
 import type { PhiSiteThemeRoot } from "../../types/site-theme";
 import type { PhiThemeMode } from "../../theme/phi-theme-presets";
-import type { PhiCmsRegionReveal } from "../../types/cms-presets";
+import type { PhiCmsRegionOffsetFrom, PhiCmsRegionReveal } from "../../types/cms-presets";
 
 /**
  * The Shell Chrome Overlay (SHELL.md "Root Background and Shell Backdrop Layers").
@@ -243,6 +243,8 @@ export type PhiShellChromePaneBand = {
   sticky?: boolean;
   offsetTop?: string | number | null;
   height?: string | number | null;
+  /** Read for `header_bottom` only: where its `offsetTop` counts from (`PhiCmsRegionConfig.offsetFrom`). */
+  offsetFrom?: PhiCmsRegionOffsetFrom;
 } | null | undefined;
 
 export function readPhiShellChromePanePixels(value: string | number | null | undefined): number | null {
@@ -308,6 +310,37 @@ export const PHI_SHELL_HEADER_TOP_EXTENT_PROPERTY = "--phi-shell-header-top-exte
 export const PHI_SHELL_HEADER_TOP_STACK_PROPERTY = "--phi-shell-header-top-stack";
 
 /**
+ * The room `header_main` holds under the viewport's top while it sticks: its own `offsetTop` plus its
+ * height, published on the Shell element. A `header_bottom` with `offsetFrom: "header"` counts its
+ * `offsetTop` from the bottom of this (SHELL.md "`header_bottom` and `header_main`"), so `0` means directly
+ * under the main band whatever its height in the Theme; the default `window` ignores it.
+ * Unlike `header_top`'s room it is never decided by the browser: the server writes it from the Region
+ * config for the Page it renders, and it stays. Unset it reads `0px`.
+ */
+export const PHI_SHELL_HEADER_MAIN_STACK_PROPERTY = "--phi-shell-header-main-stack";
+
+/**
+ * How much of the viewport's top `header_main` holds while the Page scrolls: `offsetTop + height` for a
+ * sticky band with a pixel height, and nothing otherwise.
+ *
+ * - Absent or hidden band: `0`, there is nothing to stand under.
+ * - Not sticky: `0`. The band scrolls away, so a sticky `header_bottom` ends up at the top (under
+ *   `header_top`) and not under a band that is no longer there. At rest it stands in the flow below it.
+ * - Sticky without a pixel height: `0` as well; an unknown height is never guessed (a Region of an Area
+ *   preset always has one, the Shell record's).
+ */
+export function resolvePhiShellHeaderMainStack(headerMain: PhiShellChromePaneBand): number {
+  if (headerMain == null || headerMain.sticky !== true) {
+    return 0;
+  }
+  const height = readPhiShellChromePanePixels(headerMain.height);
+  if (height == null) {
+    return 0;
+  }
+  return (readPhiShellChromePanePixels(headerMain.offsetTop) ?? 0) + height;
+}
+
+/**
  * The Header's measured bottom: the lowest bottom of every Header band stuck right now, written on the
  * Shell by `usePhiShellStickyTop` (components/shell/use-phi-shell-sticky-top.ts). A sticky Table header
  * and a stuck Sider stand under it; unset, it reads `0px`.
@@ -347,11 +380,20 @@ export function resolvePhiShellHeaderPaneStickyTop(
   behaviour: PhiShellHeaderTopBehaviour | null,
   initial: { extent: number; stack: number },
 ): string | null {
+  return resolvePhiShellHeaderPaneBands(headerTop, [headerMain], behaviour, initial);
+}
+
+function resolvePhiShellHeaderPaneBands(
+  headerTop: PhiShellChromePaneBand,
+  lower: readonly PhiShellChromePaneBand[],
+  behaviour: PhiShellHeaderTopBehaviour | null,
+  initial: { extent: number; stack: number },
+): string | null {
   if (headerTop == null || behaviour == null || (!behaviour.scoped && behaviour.reveal === "always")) {
-    return resolvePhiShellChromePaneStickyTop([headerTop, headerMain]);
+    return resolvePhiShellChromePaneStickyTop([headerTop, ...lower]);
   }
   if (behaviour.reveal === "hover") {
-    return resolvePhiShellChromePaneStickyTop([null, headerMain]);
+    return resolvePhiShellChromePaneStickyTop([null, ...lower]);
   }
   const extent = `var(${PHI_SHELL_HEADER_TOP_EXTENT_PROPERTY}, ${initial.extent}px)`;
   if (behaviour.reveal === "scroll-up") {
@@ -359,14 +401,91 @@ export function resolvePhiShellHeaderPaneStickyTop(
     return `calc(${offsetTop}px - ${extent} + var(${PHI_SHELL_HEADER_TOP_STACK_PROPERTY}, ${initial.stack}px))`;
   }
   if (headerTop.sticky === true) {
-    return resolvePhiShellChromePaneStickyTop([headerTop, headerMain]);
+    return resolvePhiShellChromePaneStickyTop([headerTop, ...lower]);
   }
   // Unknown travel stays unknown: the same refusal as for a band without a pixel height.
   if (readPhiShellChromePanePixels(headerTop.height) == null) {
     return null;
   }
-  const below = resolvePhiShellChromePaneStickyTop([null, headerMain]);
+  const below = resolvePhiShellChromePaneStickyTop([null, ...lower]);
   return below == null ? null : `calc(${below} - ${extent})`;
+}
+
+/**
+ * The one Header pane of the embedded topology without a left Sider, where the family is a rectangle
+ * (`header_bottom` is as wide as the other bands) and one pane can cover all three bands. Answers
+ * `single: false` where one sticky pane cannot serve the bands; the Shell then keeps its two panes.
+ *
+ * One pane stands for every band from the first sticky one down, so it serves only
+ * - no `header_bottom` (nothing to cover),
+ * - a `header_bottom` that does not stick while nothing above it sticks either (the pane stays in the
+ *   flow with everything),
+ * - a sticky `header_bottom` without a gap under `header_main` (`offsetFrom: "header"` and `offsetTop` 0, or
+ *   `window` and an `offsetTop` equal to what `header_main` holds, which is where the band sticks anyway;
+ *   anything else slides over `header_main` or leaves a gap) whose lower bands all stick
+ *   from the first sticky one on (a non-sticky band below a sticky one would stay covered after it
+ *   scrolled away).
+ */
+export function resolvePhiShellHeaderSinglePane(
+  headerTop: PhiShellChromePaneBand,
+  headerMain: PhiShellChromePaneBand,
+  headerBottom: PhiShellChromePaneBand,
+  behaviour: PhiShellHeaderTopBehaviour | null,
+  initial: { extent: number; stack: number },
+): { single: boolean; stickyTop: string | null } {
+  const topOnly = resolvePhiShellHeaderPaneStickyTop(headerTop, headerMain, behaviour, initial);
+  if (headerBottom == null) {
+    return { single: true, stickyTop: topOnly };
+  }
+  const topSticks = headerTop != null && (headerTop.sticky === true || behaviour?.reveal === "scroll-up");
+  if (headerBottom.sticky !== true) {
+    const anySticky = topSticks || headerMain?.sticky === true;
+    return anySticky ? { single: false, stickyTop: topOnly } : { single: true, stickyTop: null };
+  }
+  const offsetTop = headerBottom.offsetTop == null ? 0 : readPhiShellChromePanePixels(headerBottom.offsetTop);
+  // The gap under `header_main`: with `window` the band counts from the window's top, so what `header_main`
+  // holds is already part of its offset; with `header` it is not.
+  const gap = offsetTop == null
+    ? null
+    : headerBottom.offsetFrom === "header"
+      ? offsetTop
+      : offsetTop - resolvePhiShellHeaderMainStack(headerMain);
+  if (gap !== 0) {
+    return { single: false, stickyTop: topOnly };
+  }
+  // Stickiness of the bands the pane covers, top to bottom; `hover` takes no room, so `header_top` is left out.
+  const sticks = [
+    ...(headerTop == null || behaviour?.reveal === "hover" ? [] : [topSticks]),
+    ...(headerMain == null ? [] : [headerMain.sticky === true]),
+    true,
+  ];
+  const firstSticky = sticks.indexOf(true);
+  if (sticks.slice(firstSticky).includes(false)) {
+    return { single: false, stickyTop: topOnly };
+  }
+  const stickyTop = resolvePhiShellHeaderPaneBands(headerTop, [headerMain, headerBottom], behaviour, initial);
+  return stickyTop == null ? { single: false, stickyTop: topOnly } : { single: true, stickyTop };
+}
+
+/**
+ * Where the second Header pane, the one over `header_bottom` in the embedded topology, sticks.
+ *
+ * Exactly where the band sticks: its own `offsetTop` plus what `header_top` holds, and what `header_main`
+ * holds where the band counts from it (`offsetFrom: "header"`), the same expression the Region renderer
+ * writes for the band. A pane that stayed in the flow would scroll
+ * away behind a band that stays. A band that does not stick leaves the pane in the flow, and so does an
+ * `offsetTop` that is not a pixel value, which is never guessed.
+ */
+export function resolvePhiShellHeaderBottomPaneStickyTop(headerBottom: PhiShellChromePaneBand): string | null {
+  if (headerBottom?.sticky !== true) {
+    return null;
+  }
+  const offsetTop = headerBottom.offsetTop == null ? 0 : readPhiShellChromePanePixels(headerBottom.offsetTop);
+  if (offsetTop == null) {
+    return null;
+  }
+  const mainStack = headerBottom.offsetFrom === "header" ? ` + var(${PHI_SHELL_HEADER_MAIN_STACK_PROPERTY}, 0px)` : "";
+  return `calc(${offsetTop}px + var(${PHI_SHELL_HEADER_TOP_STACK_PROPERTY}, 0px)${mainStack})`;
 }
 
 /**

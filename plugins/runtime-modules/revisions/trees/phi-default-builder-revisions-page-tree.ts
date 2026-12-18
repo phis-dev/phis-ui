@@ -261,9 +261,11 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
         rootLayoutNodeId: PHI_REVISIONS_PAGE_LAYOUT_IDS.layoutHeaderBottom,
         sortOrder: 5,
         config: {
+          // Under `header_main`, whatever height the Theme gives it (SHELL.md "`header_bottom` and `header_main`").
+          offsetFrom: "header",
+          offsetTop: 0,
           flags: PhiCmsFlags.Sticky,
           size: { height: `${resolvePhiShellHeaderHeight(runtime.site.theme?.shell, "bottom")}px` },
-          offsetTop: resolvePhiShellHeaderHeight(runtime.site.theme?.shell, "main"),
         },
       }),
       nodes.region({

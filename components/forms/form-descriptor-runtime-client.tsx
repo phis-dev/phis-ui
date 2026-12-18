@@ -20,7 +20,11 @@ import { collectPhiRuntimeValueConditions } from "../../types/runtime-condition"
 import { readPhiFormRecordOpenKey, usePhiFormRecordSource } from "./form-record-source";
 import { usePhiIntlLocale, usePhiIntlTimeZone } from "../root/phi-intl-locale";
 import { PhiFormControl, type PhiFormControlFormInstance, type PhiFormControlProps } from "../controls/phi-form-control";
-import { readPhiRuntimeFormValuesSignalValue } from "./runtime-form-state";
+import {
+  readPhiRuntimeFormLabelsSignalValue,
+  readPhiRuntimeFormValuesSignalValue,
+  type PhiFormFieldTextOverride,
+} from "./runtime-form-state";
 import { resolvePhiFormErrorText, resolvePhiFormText } from "./form-descriptor-contract";
 import { resolvePhiFormWidgetSuccessText } from "./form-success-text";
 import { PHI_FORM_RECORD_TITLE_CAPABILITY, resolvePhiFormRecordTitle } from "./form-record-title";
@@ -80,6 +84,8 @@ export function PhiFormDescriptorRuntimeClient({
   // Values that arrived through `valuesSet` before the form was there to take them.
   const pendingValuesRef = useRef<Record<string, unknown> | null>(null);
   const valuesRequestedRef = useRef(false);
+  // The words `labelsSet` laid over the descriptor's, until a reset or a reload takes them back.
+  const [textOverrides, setTextOverrides] = useState<Record<string, PhiFormFieldTextOverride>>({});
   const identity = usePhiSignalIdentity();
   // Where the placement says nothing about Enter, a dialog's body answers it (FORMS.md, `submitOnEnter`).
   const inDialogBody = usePhiInDialogBody();
@@ -236,6 +242,7 @@ export function PhiFormDescriptorRuntimeClient({
 
   const requestReset = useCallback((correlationId = createPhiSignalCorrelationId()) => {
     formRef.current?.resetFields();
+    setTextOverrides({});
     formClient.reset({ correlationId });
     emitCapability("resetValues", { values: startValues }, correlationId);
     emitCapability("stateChange", { dirty: false, valid: true }, correlationId);
@@ -284,6 +291,7 @@ export function PhiFormDescriptorRuntimeClient({
   ) => {
     setLoading(true);
     setError(null);
+    setTextOverrides({});
     const abortController = beginRecordLoad();
     const signal = abortController.signal;
     try {
@@ -364,6 +372,20 @@ export function PhiFormDescriptorRuntimeClient({
       if (!rejectedRef.current) requestSubmit(signal.correlationId);
     } else if (route.capabilityId === "reset") {
       requestReset(signal.correlationId);
+    } else if (route.capabilityId === "labelsSet") {
+      const payload = readPhiRuntimeFormLabelsSignalValue(signal.value);
+      if (!payload) {
+        if (process.env.NODE_ENV !== "production") console.warn("Form `labelsSet` ignored: expected { labels: { <fieldKey>: { label?, controlLabel?, description? } | null } } of strings.");
+        return;
+      }
+      setTextOverrides((current) => {
+        const next = { ...current };
+        for (const [fieldKey, words] of Object.entries(payload.labels)) {
+          if (words) next[fieldKey] = words;
+          else delete next[fieldKey];
+        }
+        return next;
+      });
     } else if (route.capabilityId === "valuesSet") {
       const payload = readPhiRuntimeFormValuesSignalValue(signal.value);
       if (!payload) return;
@@ -589,6 +611,7 @@ export function PhiFormDescriptorRuntimeClient({
           }
         }}
         conditionControllerStates={conditionControllerStates}
+        textOverrides={textOverrides}
         unavailableFieldKeys={unavailableFieldKeys}
         mediaLimits={mediaLimits}
         addonId={addonId}

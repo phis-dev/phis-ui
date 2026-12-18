@@ -3,6 +3,11 @@ import type { PhiCmsAreaKey } from "../../constants/cms-areas";
 import type { PhiCmsRenderIssue, PhiRuntimeControllerSetting } from "../../types/cms-plugins";
 import type { PhiRuntimeDataProviderKey } from "../../types/runtime-data-provider";
 import type { PhiCalendarAdapterKey } from "../../types/calendar";
+import {
+  phiPaymentCheckoutAdapterId,
+  type PhiPaymentCheckoutAdapterDescriptor,
+  type PhiPaymentCheckoutAdapterId,
+} from "../../types/payments";
 import type { PhiMediaSourceDescriptor, PhiMediaSourceKey } from "../../types/media-source";
 import type { PhiVideoProviderDescriptor, PhiVideoProviderKey } from "../../types/video";
 import type { PhiFormProviderKey } from "../../types/form-descriptor";
@@ -129,6 +134,14 @@ function loadModule(
       );
     }
     if (
+      JSON.stringify(runtimeModule.paymentCheckoutAdapters ?? []) !==
+      JSON.stringify(catalogEntry.definition.paymentCheckoutAdapters ?? [])
+    ) {
+      throw new Error(
+        `Runtime module "${moduleId}" payment checkout adapter descriptors do not match its catalog definition.`,
+      );
+    }
+    if (
       JSON.stringify(runtimeModule.mediaSources ?? []) !==
       JSON.stringify(catalogEntry.definition.mediaSources ?? [])
     ) {
@@ -250,6 +263,7 @@ export async function resolvePhiRuntimeModuleSet({
       ? T
       : never
   >();
+  const paymentCheckoutAdapterDescriptorsById = new Map<PhiPaymentCheckoutAdapterId, PhiPaymentCheckoutAdapterDescriptor>();
   const mediaSourceDescriptorsByKey = new Map<PhiMediaSourceKey, PhiMediaSourceDescriptor>();
   const videoProviderDescriptorsByKey = new Map<PhiVideoProviderKey, PhiVideoProviderDescriptor>();
   const formFieldTypeProviderDescriptorsByKey = new Map<
@@ -330,6 +344,13 @@ export async function resolvePhiRuntimeModuleSet({
         throw new Error(`Calendar adapter "${descriptor.key}" is owned by more than one runtime module.`);
       }
       calendarAdapterDescriptorsByKey.set(descriptor.key, descriptor);
+    }
+    for (const descriptor of definition.paymentCheckoutAdapters ?? []) {
+      const id = phiPaymentCheckoutAdapterId(definition.moduleId, descriptor.key);
+      if (paymentCheckoutAdapterDescriptorsById.has(id)) {
+        throw new Error(`Payment checkout adapter "${id}" is declared twice.`);
+      }
+      paymentCheckoutAdapterDescriptorsById.set(id, descriptor);
     }
     for (const descriptor of definition.mediaSources ?? []) {
       if (mediaSourceDescriptorsByKey.has(descriptor.key)) {
@@ -421,6 +442,7 @@ export async function resolvePhiRuntimeModuleSet({
     layoutDefinitionsByType,
     dataProviderDescriptorsByKey,
     calendarAdapterDescriptorsByKey,
+    paymentCheckoutAdapterDescriptorsById,
     mediaSourceDescriptorsByKey,
     videoProviderDescriptorsByKey,
     formFieldTypeProviderDescriptorsByKey,

@@ -863,6 +863,33 @@ the Table has not loaded keeps what was last read of it, or is absent. When a re
 for the current selection, the Table emits `selectionChange` again with the same identities, so a
 receiver must treat an unchanged identity set as a refresh, not as a new choice.
 
+### Master-detail: select a row, show it below
+
+A page whose Table lists things and shows the chosen one under it is built from the Table's selection, not from a
+click action. Nothing here is new; these pages already do it.
+
+1. **On the resource**: declare `rowActivation: true` in the Provider descriptor. It says a row stands for a thing a
+   person opens; without it a row click does nothing and only the selection column selects.
+2. **On the Table placement**: `features.rowSelection: { mode: "single" }` (add `preserveSelectedRowIdentities: true`
+   when the list pages). A click on the row then replaces the selection, exactly as the radio does.
+3. **The signal**: the Table emits `selectionChange` (channel `selection`, action `change`, schema
+   `PHI_SIGNAL_VALUE_SCHEMAS.tableSelection`, value `{ selectedRowIdentities }`). Route it to the Module's **Controller**
+   (`receiver` its address). Core's selection is generic, so the meaning is translated there (SIGNALS.md, "Naming a
+   value, and translating one"); no Widget listens to it directly.
+4. **The Controller** declares a `selectionChange` listen and emits what the details take: `filtersChange` filters
+   (`tableFilters`, for example `{ keyId }`) to the Table or Tables below, which listen with a `filtersChange` route
+   (channel `filters`). A `record` Widget below listens for `recordOpen` (a `tableAction` value) instead, so the
+   Controller emits that for it.
+5. **With nothing selected** the Controller sends empty filters, and the detail Table shows its `emptyState` (or the
+   resource's `unselected` state), so the area below is calm rather than wrong.
+
+Reference pages: `phis-licenses/src/trees/admin-page-tree.ts` (`buildPhisLicencesSupportPageTree`: keys list, its
+devices and log below; Controller in `phis-licenses/src/controller/definition.ts` and `signals.ts`; resource flag in
+`phis-licenses/src/data-providers.ts`), `plugins/runtime-modules/groups/trees/phi-default-app-groups-page-tree.ts`,
+`plugins/runtime-modules/threads/trees/phi-default-threads-page-tree.ts`, and `phis-support/src/route-tree.ts`.
+The click behaviour itself is `plugins/runtime-modules/core/widgets/table/client.tsx` (`onRowActivate`). A module
+example for orders is the shop's customer Orders page, `phis-shop/src/trees/my-orders-page-tree.ts`.
+
 ### Disabled conditions
 
 Toolbar, bulk, row-selection, row-action, and inline-edit disablement use the shared `disabledWhen`

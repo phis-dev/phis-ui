@@ -507,6 +507,11 @@
   grid-area: header_bottom;
 }
 
+/* No Sider: the family is a rectangle, and one pane spans it when the bands' stickiness allows (SHELL.md "panes"). */
+.shell-sider-embedded--no-sider .phi-shell-chrome-pane--header[data-phi-shell-pane-span="family"] {
+  grid-row: header_top-start / header_bottom-end;
+}
+
 .shell-sider-embedded .phi-shell-chrome-pane--sider {
   grid-area: sider;
   position: sticky;
@@ -566,6 +571,7 @@
 .shell-sider-full:has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"])[data-phi-shell-own-ground]) > .phi-shell-chrome-pane--header,
 .shell-sider-embedded:has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"])[data-phi-shell-own-ground]) > .phi-shell-chrome-pane--header,
 .shell-sider-embedded:has(> [data-phi-region-key="header_bottom"][data-phi-shell-own-ground]) > .phi-shell-chrome-pane--header-bottom,
+.shell-sider-embedded--no-sider:has(> [data-phi-region-key="header_bottom"][data-phi-shell-own-ground]) > .phi-shell-chrome-pane--header[data-phi-shell-pane-span="family"],
 [data-phi-shell-chrome-panes="true"]:has(> [data-phi-region-key="sider_left"][data-phi-shell-own-ground]) > .phi-shell-chrome-pane--sider,
 [data-phi-shell-chrome-panes="true"]:has(> [data-phi-region-key="sider_right"][data-phi-shell-own-ground]) > .phi-shell-chrome-pane--sider-right,
 [data-phi-shell-chrome-panes="true"]:has(> :is([data-phi-region-key="footer_top"], [data-phi-region-key="footer_main"], [data-phi-region-key="footer_bottom"])[data-phi-shell-own-ground]) > .phi-shell-chrome-pane--footer {
@@ -578,6 +584,8 @@
   > .phi-cms-region-shell[data-phi-shell-chrome="true"]:is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"]),
 .shell-sider-embedded:has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"])[data-phi-shell-own-ground])
   > .phi-cms-region-shell[data-phi-shell-chrome="true"]:is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"]),
+.shell-sider-embedded--no-sider:has(> .phi-shell-chrome-pane--header[data-phi-shell-pane-span="family"]):has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"])[data-phi-shell-own-ground])
+  > .phi-cms-region-shell[data-phi-shell-chrome="true"]:is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"]),
 [data-phi-shell-chrome-panes="true"]:has(> :is([data-phi-region-key="footer_top"], [data-phi-region-key="footer_main"], [data-phi-region-key="footer_bottom"])[data-phi-shell-own-ground])
   > .phi-cms-region-shell[data-phi-shell-chrome="true"]:is([data-phi-region-key="footer_top"], [data-phi-region-key="footer_main"], [data-phi-region-key="footer_bottom"]) {
   --phi-region-chrome-image: var(--phi-shell-chrome-image, none);
@@ -593,7 +601,8 @@
  */
 .shell-sider-full:has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"])[data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--header,
 .shell-sider-embedded:has(> :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"])[data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--header,
-.shell-sider-embedded:has(> [data-phi-region-key="header_bottom"][data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--header-bottom {
+.shell-sider-embedded:has(> [data-phi-region-key="header_bottom"][data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--header-bottom,
+.shell-sider-embedded--no-sider:has(> [data-phi-region-key="header_bottom"][data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--header[data-phi-shell-pane-span="family"] {
   --phi-shell-chrome-shadow-header: none;
 }
 [data-phi-shell-chrome-panes="true"]:has(> [data-phi-region-key="sider_left"][data-phi-shell-own-ground="box"]) > .phi-shell-chrome-pane--sider {

@@ -99,7 +99,7 @@ assert.deepEqual(PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS.doors, []);
 // Calendar adapters and media sources, which resolve by key wherever the door is open.
 const shopClient = {
   modules: [
-    { moduleId: "@acme/shop/modules/storefront", Controller: () => null, renderClients: [["@acme/shop/cart", () => null]], dataProviders: [{ key: "@acme/shop/orders" }] },
+    { moduleId: "@acme/shop/modules/storefront", paymentCheckoutAdapters: [{ key: "embedded-checkout", load: async () => null }], Controller: () => null, renderClients: [["@acme/shop/cart", () => null]], dataProviders: [{ key: "@acme/shop/orders" }] },
     { moduleId: "@acme/shop/modules/reports", dataProviders: [{ key: "@acme/shop/reports" }] },
   ],
   calendarAdapters: [{ key: "@acme/shop/calendars/deliveries" }],
@@ -115,6 +115,7 @@ const emptyManifests = () => ({
   render: new Map(),
   dataProvider: new Map(),
   calendarAdapter: new Map(),
+  paymentCheckoutAdapter: new Map(),
   mediaSource: new Map(),
   uiProvider: new Map(),
 }) as unknown as Parameters<typeof extendWithPhiSiteModuleClientManifests>[1];
@@ -131,6 +132,8 @@ assert.ok(!publicManifests.dataProvider.has("@acme/shop/reports"), "a door must 
 // ...and the package's Calendar adapters and media sources.
 assert.ok(publicManifests.calendarAdapter.has("@acme/shop/calendars/deliveries"), "Calendar adapters come with the door");
 assert.ok(publicManifests.mediaSource.has("@acme/shop/stock"), "media sources come with the door");
+// Payment checkout adapters are per Module: placed with their Module, addressed by Module id and key.
+assert.ok(publicManifests.paymentCheckoutAdapter.has("@acme/shop/modules/storefront#embedded-checkout"));
 // A door opened twice in one scope is a wiring error, refused where it opens.
 assert.throws(
   () => extendWithPhiSiteModuleClientManifests(

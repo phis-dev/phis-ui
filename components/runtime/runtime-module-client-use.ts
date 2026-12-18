@@ -4,6 +4,7 @@ import type {
   PhiRuntimeControllerSetting,
   PhiRuntimeModuleId,
 } from "../../types/cms-plugins";
+import { phiPaymentCheckoutAdapterModuleId } from "../../types/payments";
 import { treeNamesPhiRuntimeModule } from "./runtime-module-names";
 
 /**
@@ -17,7 +18,9 @@ import { treeNamesPhiRuntimeModule } from "./runtime-module-names";
  * - the scope mounts its Controller, whoever asked for it;
  * - a node of the scope needs its UI provider (the registry's `uiProviderModuleIds`);
  * - it declares Calendar adapters or media sources. Those resolve by key wherever a date or a Media
- *   picker renders, which no tree states, so their Modules' doors open with every scope.
+ *   picker renders, which no tree states, so their Modules' doors open with every scope;
+ * - it declares payment checkout adapters, which the order page of a payment provider asks for by Module id and
+ *   key, again with no tree naming the Module.
  */
 export function collectPhiRuntimeModuleClientUse({
   trees,
@@ -28,7 +31,7 @@ export function collectPhiRuntimeModuleClientUse({
   trees: readonly PhiResolvedCmsRenderableTree[];
   moduleSet: Pick<
     PhiResolvedRuntimeModuleSet,
-    "activeModuleIds" | "ownerModuleIdByControllerType" | "calendarAdapterDescriptorsByKey" | "mediaSourceDescriptorsByKey"
+    "activeModuleIds" | "ownerModuleIdByControllerType" | "calendarAdapterDescriptorsByKey" | "mediaSourceDescriptorsByKey" | "paymentCheckoutAdapterDescriptorsById"
   >;
   controllerSettings?: readonly Pick<PhiRuntimeControllerSetting, "type">[] | null;
   uiProviderModuleIds?: ReadonlySet<PhiRuntimeModuleId> | null;
@@ -43,6 +46,7 @@ export function collectPhiRuntimeModuleClientUse({
   }
   for (const moduleId of uiProviderModuleIds ?? []) used.add(moduleId);
   for (const descriptor of moduleSet.calendarAdapterDescriptorsByKey.values()) used.add(descriptor.ownerModuleId);
+  for (const id of moduleSet.paymentCheckoutAdapterDescriptorsById.keys()) used.add(phiPaymentCheckoutAdapterModuleId(id));
   for (const descriptor of moduleSet.mediaSourceDescriptorsByKey.values()) used.add(descriptor.ownerModuleId);
   return [...used].filter((moduleId) => moduleSet.activeModuleIds.has(moduleId)).sort();
 }

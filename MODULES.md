@@ -1492,6 +1492,18 @@ graph leakage are hard validation errors.
   held flat rather than per Area, and it is offered only where its Module is active. What is chosen is
   imported as an ordinary Asset and nothing stores a reference into the source
   ([THIRD_PARTY_MODULES.md](./THIRD_PARTY_MODULES.md#offering-a-media-source)).
+- A Module may offer a payment checkout adapter: the browser half of a payment provider, drawn in place where
+  a payment plan of kind `provider-ui` names the Module and an adapter key. The Server descriptor is
+  `paymentCheckoutAdapters: [{ key }]` in the definition (the Module owns it; the key is lower-case words
+  joined by hyphens, the Module id is the namespace), the Client half is `paymentCheckoutAdapters` of that
+  Module's entry in `phiModuleClientContributions`, `{ key, load }` with `load` a lazy `import()` of
+  `{ key, Checkout }`. Adapters are addressed by Module id and key, so two Modules may use one key, and they
+  are provider-neutral: phis-ui draws whatever component the Module's package ships. A Module that declares one
+  has its door opened with every scope, like a Calendar adapter, since no tree names it. The caller draws it
+  with `<PhiPaymentCheckoutMount plan locale onComplete onError />` (`@phis/ui/runtime/payment-checkout-adapter-client`);
+  the adapter receives the plan's `parameters` and `expiresAt`. `onComplete` says the buyer finished in the
+  form and is no proof of payment (the caller re-reads the order); `onError` carries a message for a form that
+  could not load or broke, and the caller offers the retry. Nothing falls back to a redirect.
 - The Builder additionally receives the Authoring manifest (`loadAuthoring` per installed target-Area
   Module) and Data Provider `loadAuthoring` edges for providers whose `authoringMode` is `read` or `edit`.
   Live-only providers stay unavailable in authoring.

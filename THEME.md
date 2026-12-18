@@ -383,7 +383,8 @@ instance config:
 - `header`, `sider`, `footer`: each with family-level `light` / `dark` and metrics, and per-Region entries
   `header.top | main | bottom`, `sider.left | right`, `footer.top | main | bottom`. Each entry has
   `light` / `dark` `{ background?, color? }` plus `height`, `width`, `collapsedWidth`, `sticky`, `offsetTop`,
-  and `zIndex`.
+  and `zIndex`. A Page's sticky `header_bottom` with `offsetFrom: "header"` stands under `header_main` at whatever
+  `height` and `offsetTop` this record gives it (SHELL.md "`header_bottom` and `header_main`"); no preset repeats it.
 
 A surface value resolves Region-specific, then family-level, then global; the dark Header main and Sider
 fall back to `#001529`. Metrics feed the default presets and the Shell bridge variables

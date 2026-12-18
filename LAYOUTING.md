@@ -462,7 +462,10 @@ Regions own shell and page placement rather than child topology. They may config
   bit, never as a boolean field;
 - a `surface` (see [Surface](#surface));
 - `padding`, `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft`;
-- `offsetTop`, the distance a `Sticky` or `FullHeight` Sider keeps from the top it sticks to, and
+- `offsetTop`, the distance a `Sticky` or `FullHeight` Sider keeps from the top it sticks to (a sticky
+  `header_bottom` counts it from the top of the window, or from the bottom of `header_main` with its
+  `offsetFrom: "header"`, `0` then being directly under it, SHELL.md "`header_bottom` and `header_main`"),
+  `offsetFrom`, `window` (default) or `header`, read on `header_bottom` alone, and
   `offsetBottom`, the air below a `Sticky` `footer_bottom` above the viewport's bottom edge -- no other
   Region reads it;
 - `heroOverlap`, read on `content` alone and only where the Page has a Hero: how far the content reaches

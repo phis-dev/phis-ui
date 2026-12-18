@@ -120,6 +120,7 @@ export const PHI_SIGNAL_VALUE_SCHEMAS = {
   controlOptions: createPhiSharedSignalValueSchema("control-options"),
   dragDrop: createPhiSharedSignalValueSchema("drag-drop"),
   formError: createPhiSharedSignalValueSchema("form-error"),
+  formLabels: createPhiSharedSignalValueSchema("form-labels"),
   formField: createPhiSharedSignalValueSchema("form-field"),
   formResult: createPhiSharedSignalValueSchema("form-result"),
   formSubmit: createPhiSharedSignalValueSchema("form-submit"),

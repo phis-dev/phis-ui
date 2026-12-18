@@ -54,6 +54,11 @@ import type {
 } from "./calendar";
 export type { PhiRuntimeModuleFormDefinition } from "../components/forms/form-registry";
 import type { PhiMediaSourceDescriptor, PhiMediaSourceKey } from "./media-source";
+import type {
+  PhiPaymentCheckoutAdapterClientDefinition,
+  PhiPaymentCheckoutAdapterDescriptor,
+  PhiPaymentCheckoutAdapterId,
+} from "./payments";
 import type { PhiBuilderAreaKey } from "../constants/cms-areas";
 import type { PhiBuilderNavigationTree } from "../helpers/cms-navigation-catalog";
 import type { PhiBuilderActivePageCatalog } from "../helpers/cms-page-catalog";
@@ -1279,6 +1284,13 @@ export type PhiRuntimeModuleDefinition = {
   collectionItemRenderers?: readonly import("./collection-provider").PhiCollectionItemRendererDescriptor[];
   calendarAdapters?: readonly PhiCalendarAdapterDescriptor[];
   /**
+   * Payment checkout adapters this Module offers: the browser half of a payment provider, drawn in place
+   * where a payment plan of kind `provider-ui` names this Module and key. The Module owns them (the key
+   * is its own, the Module id is the namespace). The Client half is `paymentCheckoutAdapters` of the
+   * Module's entry in `phiModuleClientContributions`.
+   */
+  paymentCheckoutAdapters?: readonly PhiPaymentCheckoutAdapterDescriptor[];
+  /**
    * Media sources this Module offers the Media picker: somewhere else a file can be taken from. The
    * picker lists them beside the Site's library when the Module is active in the Area, and imports what
    * is chosen as an ordinary Asset. The Client half is `mediaSources` of `phiModuleClientContributions`.
@@ -1401,6 +1413,7 @@ export type PhiRuntimeModuleDataProviderClientDefinition = {
 };
 
 export type PhiRuntimeModuleCalendarAdapterClientDefinition = PhiCalendarAdapterClientDefinition;
+export type PhiRuntimeModulePaymentCheckoutAdapterClientDefinition = PhiPaymentCheckoutAdapterClientDefinition;
 
 export type PhiRuntimeModule = PhiRuntimeModuleDefinition & {
   controllerDefinition?: PhiRuntimeControllerDefinition<unknown, unknown>;
@@ -1500,6 +1513,7 @@ export type PhiResolvedRuntimeModuleSet = {
   layoutDefinitionsByType: ReadonlyMap<string, PhiRuntimeModuleLayoutDefinition>;
   dataProviderDescriptorsByKey: ReadonlyMap<PhiRuntimeDataProviderKey, PhiRuntimeModuleDataProviderDescriptor>;
   calendarAdapterDescriptorsByKey: ReadonlyMap<PhiCalendarAdapterKey, PhiCalendarAdapterDescriptor>;
+  paymentCheckoutAdapterDescriptorsById: ReadonlyMap<PhiPaymentCheckoutAdapterId, PhiPaymentCheckoutAdapterDescriptor>;
   mediaSourceDescriptorsByKey: ReadonlyMap<PhiMediaSourceKey, PhiMediaSourceDescriptor>;
   videoProviderDescriptorsByKey: ReadonlyMap<
     import("./video").PhiVideoProviderKey,

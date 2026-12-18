@@ -397,8 +397,70 @@ offset that includes it, and the bands below a `scroll-up` band stick under it. 
 on the Shell element as `--phi-shell-header-top-extent` (the height of its track) and
 `--phi-shell-header-top-stack` (the part of the viewport's top it holds right now), and the server writes
 both for the Page it renders, so the first paint is already right. The pane's offset and the sticky
-`top` of `header_main` and `header_bottom` read them; where no band publishes them they resolve to the
+`top` of `header_main` and `header_bottom` read them (`header_bottom` also `--phi-shell-header-main-stack` with `offsetFrom: "header"`, below); where no band publishes them they resolve to the
 configured offsets unchanged. A preview ignores both settings and shows the Region where it stands.
+
+### `header_bottom` and `header_main`
+
+A sticky `header_bottom` counts its `offsetTop` from the point its Region config names, `offsetFrom`
+(`PhiCmsRegionConfig.offsetFrom`, read by `header_bottom` alone, absent reads as `window`; a stored value
+that is neither is a `PhiConfigError`):
+
+| `offsetFrom` | `offsetTop` counts from | Sticky `top` |
+| --- | --- | --- |
+| `window` (default) | the top of the window, under `header_top` | `offsetTop + --phi-shell-header-top-stack` |
+| `header` | the bottom of `header_main` | `offsetTop + --phi-shell-header-top-stack + --phi-shell-header-main-stack` |
+
+With `window` the band may slide over `header_main` (and `header_top`) as the Page scrolls, which is what a
+provider that wants the band over the main band states. With `header`, `offsetTop: 0` sticks directly under
+the main band whatever height the Theme gives it; the Builder's own Pages and the Shop's bands use it. The
+Builder Inspector offers the choice next to `offsetTop` on `header_bottom` only.
+
+`header_main` publishes what it holds on the Shell element as `--phi-shell-header-main-stack`: its own
+`offsetTop` plus its height, written by the server from the Region config for the Page it renders
+(`resolvePhiShellHeaderMainStack`). It is published whatever `offsetFrom` says; only `header` adds it. Unlike
+`header_top`'s room it is never changed by the browser. It is `0px` (and the property is simply not written)
+when
+
+- `header_main` is absent or hidden: there is nothing to stand under, the band sticks at its offset under
+  `header_top`;
+- `header_main` does not stick: it scrolls away, so the band sticks at the top (under `header_top`) rather
+  than under a band that has gone;
+- `header_main` sticks but states no pixel height: an unknown height is not guessed. The Region presets
+  always state it (the Shell record's, `resolvePhiShellHeaderHeight`).
+
+A preset that wants the band under the main band states `offsetFrom: "header"` and never puts the main band's
+height into `header_bottom`'s `offsetTop`; it is the air between the two bands. The Header pane is not
+affected by the reference in its own offset: it reads only `header_top` and `header_main`, covers the whole
+Header family and sticks at the offset derived from those two, so it covers `header_main` and
+`header_bottom` as one surface without a seam where the band stands under the main band. If `header_main`
+does not stick, the pane does not stick either.
+
+In the embedded topology with a left Sider the Header has a second pane over `header_bottom` (the family is
+an L). It sticks with the band: at the band's own sticky top (the table above; `--phi-shell-header-main-stack` only with `offsetFrom: "header"`), read from the Page's `header_bottom` config
+(`resolvePhiShellHeaderBottomPaneStickyTop`), and below the band in z-order. A `header_bottom` that does not
+stick leaves its pane in the flow. The full-height-sider topology has one Header pane spanning
+`header_bottom`, so nothing changes there.
+
+Without a left Sider (`shell-sider-embedded--no-sider`) the family is a rectangle and ONE pane spans
+`header_top-start / header_bottom-end` (`data-phi-shell-pane-span="family"`), so no seam appears between
+`header_main` and `header_bottom`. It sticks at the offset derived from all bands
+(`resolvePhiShellHeaderSinglePane`). One sticky pane keeps covering every band below the first sticky one,
+so it serves only these cases and the Shell keeps its two panes otherwise:
+
+| `header_main` | `header_bottom` | Panes |
+| --- | --- | --- |
+| any | absent or hidden | one |
+| not sticky | not sticky (nothing above sticks) | one, in the flow |
+| sticky | sticky, no gap under it (`header`: `offsetTop` 0; `window`: `offsetTop` equals what `header_main` holds) | one, at the main/top offset |
+| not sticky, known height | sticky, no gap under it (`offsetTop` 0 in both modes) | one, at `-height` |
+| sticky | not sticky | two (one pane would keep covering the band that scrolled away) |
+| any | sticky, a gap under `header_main` (`header`: `offsetTop` > 0; `window`: `offsetTop` above what it holds) or not in pixels | two (a gap would be covered) |
+| sticky | sticky, `window` with `offsetTop` below what `header_main` holds (the default 0) | two (the band slides over `header_main`) |
+| not sticky, no pixel height | sticky | two (travel unknown) |
+| not sticky below a sticky `header_top` | sticky | two |
+
+A band with a ground of its own gives the single pane way as it does the full-height one.
 
 The code presets for Public and App bring no `header_top`. Public's main band carries the Brand,
 navigation and actions. App's main band places the Brand on the left, the current Page title as a caption

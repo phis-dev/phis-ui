@@ -7,6 +7,10 @@ import {
   type PhiRuntimeModuleCalendarAdapterClientManifest,
 } from "../../components/runtime/runtime-module-calendar-adapter-client-manifest";
 import {
+  extendPhiRuntimeModulePaymentCheckoutAdapterClientManifest,
+  type PhiRuntimeModulePaymentCheckoutAdapterClientManifest,
+} from "../../components/runtime/runtime-module-payment-checkout-adapter-client-manifest";
+import {
   extendPhiRuntimeModuleMediaSourceClientManifest,
   type PhiRuntimeModuleMediaSourceClientManifest,
 } from "../../components/runtime/runtime-module-media-source-client-manifest";
@@ -46,6 +50,7 @@ export type PhiSiteModuleClientManifests = {
   render: PhiRuntimeModuleRenderClientManifest;
   dataProvider: PhiRuntimeModuleDataProviderClientManifest;
   calendarAdapter: PhiRuntimeModuleCalendarAdapterClientManifest;
+  paymentCheckoutAdapter: PhiRuntimeModulePaymentCheckoutAdapterClientManifest;
   mediaSource: PhiRuntimeModuleMediaSourceClientManifest;
   uiProvider: PhiRuntimeModuleUiProviderClientManifest;
 };
@@ -62,6 +67,8 @@ export function readPhiSiteModuleClientDoorContributions(
     renderClients: modules.flatMap((contribution) => contribution.renderClients ?? []),
     dataProviders: modules.flatMap((contribution) => contribution.dataProviders ?? []),
     uiProviders: modules.flatMap(({ moduleId, uiProvider }) => uiProvider ? [{ moduleId, Provider: uiProvider }] : []),
+    paymentCheckoutAdapters: modules.flatMap(({ moduleId, paymentCheckoutAdapters }) =>
+      (paymentCheckoutAdapters ?? []).map((adapter) => ({ moduleId, ...adapter }))),
     calendarAdapters: client.calendarAdapters ?? [],
     mediaSources: client.mediaSources ?? [],
   };
@@ -77,6 +84,10 @@ export function extendWithPhiSiteModuleClientManifests(
     render: extendPhiRuntimeModuleRenderClientManifest(base.render, contributions.renderClients),
     dataProvider: extendPhiRuntimeModuleDataProviderClientManifest(base.dataProvider, contributions.dataProviders),
     calendarAdapter: extendPhiRuntimeModuleCalendarAdapterClientManifest(base.calendarAdapter, contributions.calendarAdapters),
+    paymentCheckoutAdapter: extendPhiRuntimeModulePaymentCheckoutAdapterClientManifest(
+      base.paymentCheckoutAdapter,
+      contributions.paymentCheckoutAdapters,
+    ),
     mediaSource: extendPhiRuntimeModuleMediaSourceClientManifest(base.mediaSource, contributions.mediaSources),
     uiProvider: extendPhiRuntimeModuleUiProviderClientManifest(base.uiProvider, contributions.uiProviders),
   };

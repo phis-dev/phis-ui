@@ -21,6 +21,7 @@ import type { PhiRuntimeDataProviderKey } from "../../types/runtime-data-provide
 import { PHI_RECORD_FIELD_KINDS } from "../../constants/record-field-kinds";
 import type { PhiRecordDeclaration } from "../../types/record-provider";
 import { isPhiCalendarAdapterKey, type PhiCalendarAdapterKey } from "../../types/calendar";
+import { isPhiPaymentCheckoutAdapterKey } from "../../types/payments";
 import type { PhiMediaSourceKey } from "../../types/media-source";
 import {
   collectPhiVideoProviderDescriptorErrors,
@@ -859,6 +860,16 @@ export function createPhiRuntimeModuleCatalog(
       }
       ownerModuleIdByCalendarAdapterKey.set(adapter.key, definition.moduleId);
     }
+    const paymentAdapterKeys = new Set<string>();
+    for (const adapter of definition.paymentCheckoutAdapters ?? []) {
+      if (!isPhiPaymentCheckoutAdapterKey(adapter.key)) {
+        throw new Error(`${definition.moduleId}: invalid payment checkout adapter key "${adapter.key}".`);
+      }
+      if (paymentAdapterKeys.has(adapter.key)) {
+        throw new Error(`${definition.moduleId}: payment checkout adapter "${adapter.key}" is declared twice.`);
+      }
+      paymentAdapterKeys.add(adapter.key);
+    }
     for (const source of definition.mediaSources ?? []) {
       if (!isPhiNamespacedRuntimeKey(source.key)) {
         throw new Error(`${definition.moduleId}: invalid media source key "${source.key}".`);
@@ -1028,6 +1039,7 @@ export function createPhiRuntimeModuleCatalog(
       (entry.themes?.length ?? 0) + (entry.themeBlocks?.length ?? 0) +
       (entry.dashboardCards ? 1 : 0) +
       (definition.dataProviders?.length ?? 0) + (definition.calendarAdapters?.length ?? 0) +
+      (definition.paymentCheckoutAdapters?.length ?? 0) +
       (definition.mediaSources?.length ?? 0) +
       (definition.videoProviders?.length ?? 0) + (definition.collectionItemRenderers?.length ?? 0) +
       (definition.icons?.length ?? 0) +

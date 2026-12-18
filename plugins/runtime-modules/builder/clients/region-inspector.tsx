@@ -6,7 +6,8 @@ import type { PhiInspectorSurfaceLabels } from "./inspector-surface-labels";
 import { PhiGeometryControl } from "../../../../components/controls/phi-geometry-control";
 import { PhiViewportVisibilityControl } from "../../../../components/controls/phi-viewport-visibility-control";
 import { PhiPaddingControl } from "../../../../components/controls/phi-padding-control";
-import type { PhiGeometryWidgetLabels } from "../../../../components/widgets/label-types/geometry";
+import { PHI_GEOMETRY_WIDGET_DEFAULT_LABELS, type PhiGeometryWidgetLabels } from "../../../../components/widgets/label-types/geometry";
+import { PHI_CMS_REGION_OFFSET_FROM_DEFAULT } from "../../../../helpers/region-offset-from";
 import type { PhiBackgroundWidgetLabels } from "../../../../components/widgets/label-types/background";
 import type { PhiBorderWidgetLabels } from "../../../../components/widgets/label-types/border";
 import type { PhiColorPickerLabels } from "../../../../components/widgets/label-types/color-picker";
@@ -34,7 +35,7 @@ import { PhiCmsFlags } from "../../../../constants/phi-cms";
 import { PHI_CMS_REGION_COLLAPSE_BAR_BRAND_INSET_DEFAULT, phiCmsRegionHasCollapseBar } from "../../../../helpers/region-collapse-bar-brand";
 import { PHI_SPACING_SCALE_KEYS } from "../../../../components/widgets/config/spacing-options";
 import { PHI_SPACING_SCALE_DEFAULT_LABELS } from "../../../../components/widgets/label-types/spacing-scale";
-import type { PhiCmsRegionKey } from "../../../../types/cms-presets";
+import { PHI_CMS_REGION_OFFSET_FROM_MODES, type PhiCmsRegionKey } from "../../../../types/cms-presets";
 const PHI_GAP_SM = "var(--phi-padding-sm)";
 
 const REGION_PADDING_KEYS = [
@@ -144,6 +145,32 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
                       onChange={(geometry) => updateDraft(geometry)}
                       labels={geometryLabels}
                     />
+                    {/* SHELL.md "`header_bottom` and `header_main`": only `header_bottom` reads where its offset counts from. */}
+                    {selectedRegionKey === "header_bottom" ? renderPhiInspectorConfigField({
+                      field: {
+                        key: "offsetFrom",
+                        type: "choice",
+                        label: (geometryLabels ?? PHI_GEOMETRY_WIDGET_DEFAULT_LABELS).fields.offsetFrom,
+                        options: PHI_CMS_REGION_OFFSET_FROM_MODES.map((value) => ({
+                          value,
+                          label: (geometryLabels ?? PHI_GEOMETRY_WIDGET_DEFAULT_LABELS).offsetFromOptions[value],
+                        })),
+                      },
+                      value: effectiveDraft.regionConfig?.offsetFrom ?? PHI_CMS_REGION_OFFSET_FROM_DEFAULT,
+                      defaultValue: PHI_CMS_REGION_OFFSET_FROM_DEFAULT,
+                      config: effectiveDraft.regionConfig ?? {},
+                      disabled: isPreviewMode || !onDraftChange || !effectiveDraft.sticky,
+                      onChange: (patch) => {
+                        const next = { ...(effectiveDraft.regionConfig ?? {}) };
+                        // Absent is `window`: a band that counts from the window's top stores nothing.
+                        if (patch.offsetFrom == null || patch.offsetFrom === PHI_CMS_REGION_OFFSET_FROM_DEFAULT) {
+                          delete next.offsetFrom;
+                        } else {
+                          next.offsetFrom = patch.offsetFrom;
+                        }
+                        updateDraft({ regionConfig: next });
+                      },
+                    }) : null}
                     {stickyEdge === "bottom" ? renderPhiInspectorConfigField({
                       field: { key: "offsetBottom", type: "length", label: geometryLabels?.fields.offsetBottom ?? "Offset bottom", min: 0 },
                       value: effectiveDraft.regionConfig?.offsetBottom,

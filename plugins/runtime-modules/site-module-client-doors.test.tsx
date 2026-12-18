@@ -58,6 +58,7 @@ const moduleSet = {
   ownerModuleIdByControllerType: new Map([["@acme/shop/modules/shop/controller/default", SHOP]]),
   calendarAdapterDescriptorsByKey: new Map(),
   mediaSourceDescriptorsByKey: new Map(),
+  paymentCheckoutAdapterDescriptorsById: new Map(),
 } as unknown as Parameters<typeof collectPhiRuntimeModuleClientUse>[0]["moduleSet"];
 
 describe("which Modules a rendered scope uses", () => {
