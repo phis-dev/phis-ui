@@ -31,6 +31,7 @@ import { resolvePhiButtonIcon } from "../../../../../components/widgets/client/s
 import { usePhiControlSignalController } from "../../../../../components/widgets/client/shared/phi-control-signals";
 import { PhiWidgetFailure } from "../../../../../components/widgets/shared/widget-failure-client";
 import {
+  readPhiSiteAddressMetaChoice,
   readPhiSiteAddressTile,
   readPhiSiteAddressToolFailure,
   resolvePhiSiteAddressTileActions,
@@ -170,6 +171,17 @@ export function PhiSiteAddressCollectionViewBinding({
     typeKey: "collection-action",
   });
 
+  /*
+   * The choice the Provider states in its answer (`meta.selectedAddressId`): adopted when an answer brings a
+   * different one than the answer before, so a choice made here is not undone by the same answer read again.
+   */
+  const metaChoice = readPhiSiteAddressMetaChoice(binding.data?.meta);
+  const [seenMetaChoice, setSeenMetaChoice] = useState<number | null | undefined>(undefined);
+  if (metaChoice !== seenMetaChoice) {
+    setSeenMetaChoice(metaChoice);
+    if (metaChoice !== undefined) setChosenId(metaChoice);
+  }
+
   const tiles = useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: "region", fallback: "code" });
     return (binding.data?.items ?? []).flatMap((item) => {
@@ -271,13 +283,18 @@ export function PhiSiteAddressCollectionViewBinding({
     );
   }
 
-  const items = tiles.map((tile) => (
+  const items = tiles.map((tile) => {
+    const chosen = selectable && chosenId === tile.id;
+    const card = (
     <PhiCardControl
       key={tile.id}
       size="small"
       title={tile.title}
       toolbar={renderActions(tile)}
-      style={selectable && chosenId === tile.id ? { borderColor: token.colorPrimary } : undefined}
+      style={{
+        flex: "1 1 auto",
+        ...(chosen ? { borderColor: token.colorPrimary, boxShadow: `0 0 0 1px ${token.colorPrimary}` } : {}),
+      }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: token.paddingXS }}>
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -299,7 +316,21 @@ export function PhiSiteAddressCollectionViewBinding({
         ) : null}
       </div>
     </PhiCardControl>
-  ));
+    );
+    // A tile that can be chosen is chosen by pressing anywhere on it, but not by the buttons on it.
+    return selectable ? (
+      <div
+        key={tile.id}
+        style={{ display: "flex", flexDirection: "column", minWidth: 0, cursor: "pointer" }}
+        data-chosen={chosen ? "true" : undefined}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest("button, a")) choose(tile);
+        }}
+      >
+        {card}
+      </div>
+    ) : card;
+  });
 
   const mode = presentation.mode;
   const gap = presentation.gap;

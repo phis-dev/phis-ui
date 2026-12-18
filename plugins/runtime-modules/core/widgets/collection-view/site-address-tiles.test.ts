@@ -4,6 +4,7 @@ import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { toPhiSiteAddressRow } from "../../../../../helpers/site-address-row";
 import { PHI_COLLECTION_VIEW_WIDGET_DEFINITION } from "./config";
 import {
+  readPhiSiteAddressMetaChoice,
   readPhiSiteAddressTile,
   readPhiSiteAddressToolFailure,
   resolvePhiSiteAddressTileActions,
@@ -24,12 +25,12 @@ const ACTIONS = ["edit", "makeDefaultBilling", "makeDefaultShipping", "delete"].
 
 /** The address renderer (COLLECTIONS.md, "The address renderer"). */
 describe("an address tile", () => {
-  it("names the company and the name, the parts a line each, the country in words, and the marks in order", () => {
+  it("names the company and the name, the parts a line each, the country in words, and the marks in order, a default standing for its plain mark", () => {
     expect(readPhiSiteAddressTile(ROW, COUNTRY)).toEqual({
       id: 3,
       title: "Analytical Engines",
       lines: ["Ada Lovelace", "Main 1", "3000 Bern", "Switzerland"],
-      purposes: ["billing", "shipping", "defaultShipping"],
+      purposes: ["billing", "defaultShipping"],
       sharedWith: [],
       defaultBilling: false,
       defaultShipping: true,
@@ -67,5 +68,16 @@ describe("an address tile", () => {
     expect(parse({ selection: { mode: "single" } })).toEqual({ mode: "single" });
     expect(parse({})).toBeUndefined();
     expect(() => parse({ selection: { mode: "multiple" } })).toThrow(/features\.selection\.mode/u);
+  });
+});
+
+describe("an address choice stated by the Provider", () => {
+  it("reads the address id from the answer's meta, null for none, and nothing otherwise", () => {
+    expect(readPhiSiteAddressMetaChoice({ selectedAddressId: 7 })).toBe(7);
+    expect(readPhiSiteAddressMetaChoice({ selectedAddressId: null })).toBeNull();
+    expect(readPhiSiteAddressMetaChoice({ selectedAddressId: "7" })).toBeUndefined();
+    expect(readPhiSiteAddressMetaChoice({ selectedAddressId: 0 })).toBeUndefined();
+    expect(readPhiSiteAddressMetaChoice({})).toBeUndefined();
+    expect(readPhiSiteAddressMetaChoice(undefined)).toBeUndefined();
   });
 });

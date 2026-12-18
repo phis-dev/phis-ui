@@ -85,10 +85,11 @@ export type PhiCmsCollectionViewWidgetConfig = PhiCmsWidgetConfigBase & {
       mediaType?: PhiMediaKindValue;
     };
     /**
-     * Choosing an item, prepared for the Shop's checkout (an address to deliver to) and read by the address
+     * Choosing an item (the Shop's checkout chooses an address with it) and read by the address
      * renderer (`PHI_SITE_ADDRESS_ITEM_RENDERER_KEY`) only: `single` lets one tile be chosen, and the choice
      * goes out on the Widget's `selection` output as `{ addressId }` (`site-address-selection`, the
-     * resource's `selectionValueSchema`). Absent: nothing is chosen. Nothing reads the choice yet.
+     * resource's `selectionValueSchema`). Absent: nothing is chosen. A Provider can state the chosen tile in
+     * its answer's `meta.selectedAddressId`.
      */
     selection?: {
       mode: "single";

@@ -91,6 +91,7 @@ export function PhiImageWidgetEditor({ config, onChange }: PhiImageWidgetEditorP
         config={config ?? undefined}
         resolvedAsset={resolvedAssetDetails}
         focalRect={resolvedAssetDetails?.focalRect ?? null}
+        authoringCanvas
       />
       {assetId != null ? (
         <PhiTypographyControl

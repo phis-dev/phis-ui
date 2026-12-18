@@ -57,13 +57,33 @@ function readPhiCsrfCookie(): string {
   return "";
 }
 
+let inFlightToken: Promise<string> | null = null;
+
 /**
  * The token this browser already holds, or a fresh one where it holds none.
  *
- * For a request that goes out for whoever sends it, such as a Form submit: reading the cookie keeps the
- * pair Core may have rotated -- sign-in replaces it -- instead of minting another beside it, and a
- * fetch only happens once per browser. What the server compares is the header against that same cookie.
+ * Reading the cookie keeps the pair Core may have rotated -- sign-in replaces it -- instead of minting
+ * another beside it; it is read on every call, never kept in memory. Where there is none, callers that
+ * ask at the same time share ONE request (two Widgets, a double mount in development), which is cleared
+ * when it settles. The shared request is not tied to any caller's `signal`: one caller giving up must not
+ * fail the others, so each caller only stops waiting for its own.
  */
 export async function readPhiCsrfToken(options: FetchPhiCsrfTokenOptions = {}): Promise<string> {
-  return readPhiCsrfCookie() || fetchPhiCsrfToken(options);
+  const held = readPhiCsrfCookie();
+  if (held) return held;
+  const { signal, ...rest } = options;
+  if (!inFlightToken) {
+    const request = fetchPhiCsrfToken(rest);
+    inFlightToken = request;
+    const clear = () => { if (inFlightToken === request) inFlightToken = null; };
+    request.then(clear, clear);
+  }
+  const shared = inFlightToken;
+  if (!signal) return shared;
+  if (signal.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+  return new Promise<string>((resolve, reject) => {
+    const abort = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    signal.addEventListener("abort", abort, { once: true });
+    shared.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
 }

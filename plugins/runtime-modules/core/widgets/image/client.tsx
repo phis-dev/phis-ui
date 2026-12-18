@@ -12,6 +12,7 @@ import { PhiEmptyControl } from "../../../../../components/controls/phi-empty-co
 import { PhiImageControl } from "../../../../../components/controls/phi-image-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
+import { PhiIcon } from "../../../../../components/shell/phi-icon";
 import { resolvePhiPictureSurface } from "../../../../../components/media/picture-surface";
 
 function formatImageSize(value: number | string | null | undefined) {
@@ -33,6 +34,8 @@ export type PhiImageWidgetProps = PhiClientBlockBaseProps<
   resolvedAsset?: PhiMediaAsset | null;
   focalRect?: unknown;
   authoringAssetVariantPreview?: boolean;
+  /** True on the Editor canvas (the Image's editor passes it); a live page never sets it. */
+  authoringCanvas?: boolean;
 };
 
 function resolveImageDimension(
@@ -53,6 +56,7 @@ export function PhiImageWidget({
   resolvedAsset,
   focalRect,
   authoringAssetVariantPreview = false,
+  authoringCanvas = false,
 }: PhiImageWidgetProps) {
   const { token } = usePhiConfig();
   const sourceKind = config?.sourceKind ?? "url";
@@ -107,6 +111,69 @@ export function PhiImageWidget({
    */
   const pictureSurface = resolvePhiPictureSurface(config?.surface);
   const radiusStyle = pictureSurface.corners;
+
+  /* A stated size is the box's size exactly: no text, no minimum height, nothing that spills out of it. */
+  const sizedBox = overrideSize && renderedWidth != null && renderedHeight != null;
+  const sizedPlaceholderStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    boxSizing: "border-box" as const,
+    width: renderedWidth,
+    height: renderedHeight,
+    overflow: "hidden",
+    ...radiusStyle,
+    border: `1px dashed ${token.colorBorderSecondary}`,
+    background: token.colorBgContainer,
+    color: token.colorTextTertiary,
+  };
+
+  if (!renderUrl && config?.recordField) {
+    /*
+     * A picture bound to a field of the page record, with none to show: a live page draws nothing, as
+     * every Widget bound to a field the record lacks (MODULES.md); the canvas only says where the
+     * picture comes from, never that no source is configured.
+     */
+    if (!authoringCanvas) {
+      return null;
+    }
+    const recordText = `${labels.recordSource} ${config.recordField}`;
+    if (sizedBox) {
+      return (
+        <div title={recordText} aria-label={recordText} role="img" style={sizedPlaceholderStyle}>
+          <PhiIcon name="picture" size="inherit" />
+        </div>
+      );
+    }
+    return (
+      <PhiFlexControl
+        align="center"
+        justify="center"
+        style={{
+          minHeight: 160,
+          width: renderedWidth ?? "100%",
+          height: renderedHeight,
+          ...radiusStyle,
+          border: `1px dashed ${token.colorBorderSecondary}`,
+          background: token.colorBgContainer,
+          color: token.colorTextSecondary,
+          padding: token.paddingLG,
+          textAlign: "center",
+        }}
+      >
+        <PhiTypographyControl type="secondary">{recordText}</PhiTypographyControl>
+      </PhiFlexControl>
+    );
+  }
+
+  if (!renderUrl && sizedBox) {
+    const emptyText = `${labels.emptyTitle}: ${labels.emptyDescription}`;
+    return (
+      <div title={emptyText} aria-label={emptyText} role="img" style={sizedPlaceholderStyle}>
+        <PhiIcon name="picture" size="inherit" />
+      </div>
+    );
+  }
 
   if (!renderUrl) {
     return (

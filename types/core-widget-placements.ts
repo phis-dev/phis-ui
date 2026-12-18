@@ -628,6 +628,10 @@ export type PhiCollectionViewWidgetPlacement = PhiWidgetPlacementBase & {
       folderPath?: string;
       mediaType?: PhiMediaKindValue;
     };
+    /** Choosing an item, as `PhiCmsCollectionViewWidgetConfig` states it: `single`, read by the address renderer only. */
+    selection?: {
+      mode: "single";
+    };
     pagination?: {
       enabled: boolean;
       pageSize?: number;

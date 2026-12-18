@@ -1,4 +1,4 @@
-import { fetchPhiCsrfToken } from "./csrf-token";
+import { readPhiCsrfToken } from "./csrf-token";
 
 /**
  * A JSON request from the browser to this Site's own routes, as the session that is looking.
@@ -10,7 +10,7 @@ import { fetchPhiCsrfToken } from "./csrf-token";
  * and never throws for a status. The caller decides what a 403 is.
  *
  * It does throw where no answer came back at all: the network, an abort, or a CSRF token that could
- * not be had, which `fetchPhiCsrfToken` refuses on purpose (see there).
+ * not be had, which `readPhiCsrfToken` refuses on purpose (see there).
  *
  * A Form never comes through here. A Form submits through its handler Provider and the Site Form
  * gateway ([FORMS.md](../FORMS.md)); this is for what no Form expresses -- a read, a single delete
@@ -79,7 +79,7 @@ export async function requestPhiJson<T = Record<string, unknown>>(
     headers["content-type"] = "application/json";
   }
   if (options.csrf) {
-    headers["x-csrf-token"] = await fetchPhiCsrfToken({
+    headers["x-csrf-token"] = await readPhiCsrfToken({
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.csrfUnavailableMessage ? { unavailableMessage: options.csrfUnavailableMessage } : {}),
     });

@@ -39,7 +39,11 @@ function descriptor(
   } as PhiCmsRoutePresetDescriptor;
 }
 
-async function instantiate(route: PhiCmsRoutePresetDescriptor, assets: Record<string, number> = {}) {
+async function instantiate(
+  route: PhiCmsRoutePresetDescriptor,
+  assets: Record<string, number> = {},
+  renderMode?: "live" | "preview" | "editor",
+) {
   const loadModuleMedia = vi.fn(async () => ({ assets: { "@acme/site": assets }, folders: {} }));
   const tree = await instantiatePhiCmsRoutePreset({
     binding: { descriptor: route, params: {} } as PhiCmsRoutePresetBinding,
@@ -50,6 +54,7 @@ async function instantiate(route: PhiCmsRoutePresetDescriptor, assets: Record<st
     runtime,
     loadModuleMedia,
     translateRouteText: (source) => `de:${source}`,
+    ...(renderMode ? { renderMode } : {}),
   });
   return { tree, loadModuleMedia };
 }
@@ -88,5 +93,24 @@ describe("a route's own meta", () => {
   it("refuses an empty description or a share picture without a key", () => {
     expect(() => compilePhiCmsRoutePattern(descriptor({ description: " " }))).toThrow(/description must not be empty/);
     expect(() => compilePhiCmsRoutePattern(descriptor({ shareImage: { asset: "" } }))).toThrow(/share image must name/);
+  });
+});
+
+describe("the render mode a route tree is built for", () => {
+  function recording(seen: string[]) {
+    return descriptor({
+      loadTree: ({ page, renderMode }) => {
+        seen.push(renderMode);
+        return { page, regions: [], overlays: [], layoutNodes: [], contentWidgets: [] };
+      },
+    });
+  }
+
+  it("is live unless the caller says otherwise, and is handed to the loader as given", async () => {
+    const seen: string[] = [];
+    await instantiate(recording(seen));
+    await instantiate(recording(seen), {}, "editor");
+    await instantiate(recording(seen), {}, "preview");
+    expect(seen).toEqual(["live", "editor", "preview"]);
   });
 });

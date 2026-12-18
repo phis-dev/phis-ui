@@ -323,14 +323,15 @@ items as the addresses of a Site's book (`PhisSiteAddress`), one `PhiCardControl
 -- `presentation.mode`, `gap` and `minColumnWidth` as for any View, no layout of its own
 (`plugins/runtime-modules/core/widgets/collection-view/site-address-binding.tsx`). Its first users are the
 App profile's Addresses panel (`collections/app-addresses`) and the Accounting customer file
-(`collections/threads-customer-file-addresses`, read-only); the Shop's checkout is to be the next.
+(`collections/threads-customer-file-addresses`, read-only); the Shop's checkout chooses its billing and shipping address with it.
 
 - **Items** in the shape `toPhiSiteAddressRow` answers (`helpers/site-address-row.ts`): `id`, the parts
   (`companyName`, `name`, `line1`, `line2`, `postalCode`, `city`, `region`, `country`), `purposes` and the
   five marks. `id` is the address id and the item's key, so `itemIdentityPath` is `"id"`; an item without a
   positive whole id is not drawn. A tile's heading is the company where there is one, else the name; the
   body is the name under a company, then each part a line, the country named in the reader's language;
-  the purposes and defaults are tags, the defaults in the Theme's processing colour, and so is the person's
+  the purposes and defaults are tags, the defaults in the Theme's processing colour (a default stands for its
+  plain purpose: a default billing address shows no separate billing tag), and so is the person's
   wish for billing documents by post (`paperDocuments`, `PhisSiteAddressFlags.PaperDocuments`, contracts
   0.11.1), which the App's address Forms set beside the purposes (`readPhiSiteAddressTile`,
   `site-address-tiles.ts`). An item may carry `sharedWith`, the display names of the Add-ons the address is
@@ -352,12 +353,17 @@ App profile's Addresses panel (`collections/app-addresses`) and the Accounting c
   `{ actionKey, query }` -- the App's `create` opens its add dialog. Each must be declared by the resource
   at resource scope; one it does not declare is the Widget's failure (`readPhiSiteAddressToolFailure`),
   never a button that does nothing. `features.tools.reload` adds the reload.
-- **Choosing an address, prepared**: `features.selection: { mode: "single" }` puts a Choose on every tile
-  and says the chosen address on the View's `selection` output as `{ addressId }`, under the resource's
-  `selectionValueSchema`, `PHI_SIGNAL_VALUE_SCHEMAS.siteAddressSelection` (`site-address-selection`). It is
-  read by this renderer only, strictly (a mode other than `single` is a config error), and a resource that
-  declares no `selectionValueSchema` makes it the Widget's failure. Nothing reads the choice yet: it is
-  there for the Shop's checkout, which is not built.
+- **Choosing an address**: `features.selection: { mode: "single" }` puts a Choose on every tile (and
+  pressing anywhere on a tile but its buttons chooses it), marks the chosen tile with a border in the
+  Theme's primary colour, and says the chosen address on the View's `selection` output as `{ addressId }`,
+  under the resource's `selectionValueSchema`, `PHI_SIGNAL_VALUE_SCHEMAS.siteAddressSelection`
+  (`site-address-selection`). The Provider can state which address stands chosen -- the Shop's checkout
+  holds the choice in its Controller -- in the answer's `meta.selectedAddressId` (an address id, or `null`
+  for none): the tile is marked when an answer brings a different one than the answer before, so a choice
+  made on the View is not undone by the same answer read again, and no announcement is made for it.
+  It is read by this renderer only, strictly (a
+  mode other than `single` is a config error), and a resource that declares no `selectionValueSchema`
+  makes it the Widget's failure. The Shop's checkout reads it.
 - **Labels** are the placement's `presentation.labels`, in the reader's language from the Page's Label
   Set, laid over the renderer's English group by group (`PhiSiteAddressRendererLabels`): `purposes`
   (`billing`, `shipping`, `defaultBilling`, `defaultShipping`, `paperDocuments`), `actions` (`edit`, `remove`,

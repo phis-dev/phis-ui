@@ -421,6 +421,8 @@ record's source text instead of its localized version.
   configured `fit` and `objectPosition`, with the focal rectangle as the position fallback. A generated
   `cover` variant is already the server-owned focal crop and renders proportionally with centered cover;
   it is never stretched or cropped again.
+  An Image bound to a record field (`recordField`) with no picture to show draws nothing on a live page; the
+  Editor canvas shows a quiet placeholder ("From the record: <field>"), icon-only inside a stated `imageSize`.
 - The Breadcrumb Widget (`breadcrumb`) draws, in this order: the Site's name (or `rootLabel`), the Area's key
   (switched off with `showArea: false`), then one item per segment of the request's path
   (`runtime.page.path`, `showPath: false` leaves them out). The segments are the concrete path, decoded,

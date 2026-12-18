@@ -66,6 +66,14 @@ describe("requestPhiJson", () => {
     });
   });
 
+  it("sends the cookie's token without fetching one", async () => {
+    vi.stubGlobal("document", { cookie: "phis_csrf=cookie-tok" });
+    const fetchMock = stubFetch(jsonResponse({ ok: true }));
+    await requestPhiJson("/api/x", { method: "POST", csrf: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(requestAt(fetchMock, 0).headers["x-csrf-token"]).toBe("cookie-tok");
+  });
+
   it("fetches a CSRF token first where asked and sends it", async () => {
     const fetchMock = stubFetch(jsonResponse({ token: " t0k " }), jsonResponse({ ok: true }));
     const reply = await requestPhiJson("/api/auth/account/sessions/s1", { method: "DELETE", csrf: true });
@@ -98,11 +106,10 @@ describe("requestPhiJson", () => {
     await expect(requestPhiJson("/api/x")).resolves.toEqual({ ok: false, status: 502, payload: null });
   });
 
-  it("passes the abort signal to both requests", async () => {
+  it("passes the abort signal to the request, and lets it stop waiting for a shared token", async () => {
     const fetchMock = stubFetch(jsonResponse({ token: "t" }), jsonResponse({}));
     const controller = new AbortController();
     await requestPhiJson("/api/x", { method: "POST", csrf: true, signal: controller.signal });
-    expect(requestAt(fetchMock, 0).init.signal).toBe(controller.signal);
     expect(requestAt(fetchMock, 1).init.signal).toBe(controller.signal);
   });
 });

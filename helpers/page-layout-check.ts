@@ -174,7 +174,9 @@ export function checkPhiPagePresetLayout(tree: PhiResolvedCmsPageTree): PhiPageL
   }
 
   const heroRootId = heroRegion?.rootLayoutNodeId;
-  // A band under the Header keeps its sides on the small step without a Surface; nothing above or below.
+  // A band under the Header keeps its sides on the small step without a Surface (on the base step in Public,
+  // where it lines up with the `header_main` row); nothing above or below. The Area is the Page's `areaMask`.
+  const bandSideStep = resolvePhiPageInset(tree.page?.areaMask) === PHI_PAGE.padding ? "base" : "sm";
   const headerBottomRootId = tree.regions
     .find((region) => region.regionType === PhiCmsRegionType.HeaderBottom)?.rootLayoutNodeId;
   /*
@@ -226,11 +228,11 @@ export function checkPhiPagePresetLayout(tree: PhiResolvedCmsPageTree): PhiPageL
     if (node.id === headerBottomRootId) {
       const sideSteps = ["paddingLeft", "paddingRight"].map((key) => stepOf(config[key]));
       const blocks = ["paddingTop", "paddingBottom"].map((key) => stepOf(config[key]));
-      if (sideSteps.some((step) => step !== "sm") || blocks.some((step) => step != null && step !== "none")
+      if (sideSteps.some((step) => step !== bandSideStep) || blocks.some((step) => step != null && step !== "none")
         || (config.padding != null && stepOf(config.padding) !== "none")) {
         findings.push({
           node: nameOf(node),
-          message: "A band under the Header states `padding: 0` and its sides `PHI_SPACE.sm`.",
+          message: `A band under the Header states \`padding: 0\` and its sides \`PHI_SPACE.${bandSideStep}\` (\`base\` in Public, \`sm\` in every other Area).`,
         });
       }
       continue;

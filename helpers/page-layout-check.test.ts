@@ -44,7 +44,7 @@ function page(overrides: {
     ],
     layoutNodes: [
       layout(1, null, "content", {}),
-      layout(2, 1, "flex-vertical", { gap: PHI_SPACE.md, padding: 0 }),
+      layout(2, 1, "flex-vertical", { gap: PHI_SPACE.base, padding: 0 }),
       layout(3, 2, "flex-vertical", { padding: PHI_SPACE.md, surface: CARD }),
       layout(4, 2, "grid", { padding: 0 }),
       ...(overrides.nodes ?? []),
@@ -143,6 +143,25 @@ describe("checkPhiPagePresetLayout", () => {
     expect(checkPhiPagePresetLayout(page({ areaMask: app }))).toEqual([]);
     expect(checkPhiPagePresetLayout(page({ areaMask: app, content: resolvePhiPageInsetConfig(PUBLIC) }))).toHaveLength(1);
     expect(checkPhiPagePresetLayout(page({ content: resolvePhiPageInsetConfig(app) }))).toHaveLength(1);
+  });
+
+  it("wants a band under the Header on the base step in Public and the small step elsewhere", () => {
+    const app = resolvePhiCmsAreaMask("app");
+    const band = (areaMask: number, side: unknown) => checkPhiPagePresetLayout({
+      ...page({ areaMask }),
+      regions: [
+        ...page({ areaMask }).regions,
+        { id: -3, regionType: PhiCmsRegionType.HeaderBottom, rootLayoutNodeId: 20, config: {} },
+      ],
+      layoutNodes: [
+        ...page({ areaMask }).layoutNodes,
+        layout(20, null, "flex", { padding: 0, paddingLeft: side, paddingRight: side }),
+      ],
+    } as unknown as PhiResolvedCmsPageTree);
+    expect(band(PUBLIC, PHI_SPACE.base)).toEqual([]);
+    expect(band(PUBLIC, PHI_SPACE.sm)).toHaveLength(1);
+    expect(band(app, PHI_SPACE.sm)).toEqual([]);
+    expect(band(app, PHI_SPACE.base)).toHaveLength(1);
   });
 
   it("refuses a distance spelled out", () => {

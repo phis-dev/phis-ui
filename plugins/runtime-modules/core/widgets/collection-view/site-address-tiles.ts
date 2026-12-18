@@ -59,7 +59,10 @@ export function readPhiSiteAddressTile(
     title: company || name,
     lines: [company ? name : "", text(item.line1), text(item.line2), place, text(item.region), country ? countryName(country) : "", text(item.email), text(item.phone)]
       .filter(Boolean),
-    purposes: PHI_SITE_ADDRESS_PURPOSES.filter((purpose) => marks.includes(purpose)),
+    // A default says the plain purpose already: "Default billing address" is a billing address, so the tile shows the one tag (owner, 2026-12-18).
+    purposes: PHI_SITE_ADDRESS_PURPOSES.filter((purpose) => marks.includes(purpose)
+      && !(purpose === "billing" && marks.includes("defaultBilling"))
+      && !(purpose === "shipping" && marks.includes("defaultShipping"))),
     sharedWith: [...new Set((Array.isArray(item.sharedWith) ? item.sharedWith : []).map(text).filter(Boolean))],
     defaultBilling: item.defaultBilling === true,
     defaultShipping: item.defaultShipping === true,
@@ -104,4 +107,14 @@ export function readPhiSiteAddressToolFailure({
     return `The address tiles offer a choice, and resource "${resource?.resourceKey ?? "unknown"}" announces no selection schema.`;
   }
   return null;
+}
+
+/**
+ * The address a Provider states as chosen in an answer's `meta.selectedAddressId`: its id, `null` for
+ * none (a new address, say), `undefined` where the answer says nothing of it.
+ */
+export function readPhiSiteAddressMetaChoice(meta: Readonly<Record<string, unknown>> | undefined): number | null | undefined {
+  const id = meta?.selectedAddressId;
+  if (id === null) return null;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }

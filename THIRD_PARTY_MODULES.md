@@ -2107,7 +2107,7 @@ nodes.layout({
   typeKey: "flex-vertical",
   /* ... */
   /* The Page column of section 6b: the section gap, and no padding of its own. */
-  config: { gap: PHI_SPACE.md, anchor: { horizontal: "left", vertical: "top" } },
+  config: { gap: PHI_SPACE.base, anchor: { horizontal: "left", vertical: "top" } },
 });
 const fade = {
   kind: "color",
@@ -2348,7 +2348,7 @@ never a CSS string, never `clamp()`:
 | Role | Where | Step |
 | --- | --- | --- |
 | Page edge | `paddingTop` … `paddingLeft` of the Region `content` | the Theme's (`PHI_PAGE.padding`, `PHI_PAGE.signedInPadding`) |
-| Between sections | `gap` of the Page column | `md` |
+| Between sections | `gap` of the Page column | `base` |
 | Inside a surface | `padding` of a Layout that carries a Surface -- a band, a card, a Split Card | `md` |
 | Inside a section | `gap` of a section's own Layout: heading to content, card to card, button to button | `sm`, the Layout default: leave it unset |
 
@@ -2371,7 +2371,7 @@ can see.
 | Region | What goes there | Spacing |
 | --- | --- | --- |
 | `hero` | The Page's opening: its title, one or two sentences, its ways on, a picture or a ground. Only where the Page opens with a statement, and one per Page. | Its root Layout carries the Surface and `padding` `md`. The Shell adds the Header bands' height above it ([SHELL.md](./SHELL.md), "Hero at the top"); never pad for them yourself. |
-| `header_bottom` | A band under the Header that belongs to this Page: a breadcrumb, a sub-navigation, a notice. Not a second title. | `paddingLeft`/`paddingRight` `sm`, nothing above or below. |
+| `header_bottom` | A band under the Header that belongs to this Page: a breadcrumb, a sub-navigation, a notice. Not a second title. | `paddingLeft`/`paddingRight` on the root Layout (`padding: 0`): `base` in Public, so the band lines up with the `header_main` row, `sm` in every other Area; nothing above or below. The check reads the Area from the Page's `areaMask`. |
 | `sider_right` | What accompanies the text: a table of contents, related links. | `padding` none; the Region's `offsetTop` keeps it below the Header. |
 | `footer_top` | The Page's closing, when it is not a section of the content: a call to action, a newsletter. | Like a section with a Surface: `padding` `md`. |
 
@@ -2535,7 +2535,7 @@ describe("every preset tree keeps the tree contract", () => {
 
 ### Checklist for a Page preset
 
-- One `flex-vertical` Page column under `content`, `padding` none, `gap` `PHI_SPACE.md`.
+- One `flex-vertical` Page column under `content`, `padding` none, `gap` `PHI_SPACE.base`.
 - Every `padding` and `gap` is a `PHI_SPACE` step; none is a string, a number or a `clamp()`.
 - Every Layout config is one its parser takes (a Grid has 1, 2, 3, 4 or 6 columns, never 5);
   `checkPhiPagePresetLayout` reports it.

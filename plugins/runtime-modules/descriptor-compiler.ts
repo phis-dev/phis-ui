@@ -61,6 +61,7 @@ import type {
 import type { PhiRuntimeModuleCatalog } from "../../types/cms-plugins";
 import { resolvePhiRuntimeModuleSourceLocale } from "../../types/runtime-module-locale";
 import type { PhiBlockRuntime } from "../../types/widget-runtime";
+import type { PhiRenderableBlockRenderMode } from "../../types/renderable-block";
 import {
   canPhiViewerAccess,
   PHI_VIEWER_ACCESS_ANYONE,
@@ -2224,6 +2225,7 @@ export async function composePhiCmsActiveAreaOverlayPresets({
   path,
   runtime,
   loadModuleMedia,
+  renderMode = "live",
 }: {
   tree: PhiResolvedCmsAreaPresetTree;
   catalog: PhiCmsCompiledDescriptorCatalog;
@@ -2233,6 +2235,7 @@ export async function composePhiCmsActiveAreaOverlayPresets({
   path: string;
   runtime: PhiBlockRuntime;
   loadModuleMedia: PhiModuleMediaLoader;
+  renderMode?: PhiRenderableBlockRenderMode;
 }): Promise<PhiResolvedCmsAreaPresetTree> {
   const descriptors = (catalog.areaOverlaysByArea.get(area) ?? [])
     .filter((descriptor) => activeModuleIds.has(descriptor.ownerModuleId));
@@ -2257,6 +2260,7 @@ export async function composePhiCmsActiveAreaOverlayPresets({
       page,
       runtime: targetRuntime,
       catalog,
+      renderMode,
       media: createPhiModuleMediaResolver(descriptor.ownerModuleId, loadModuleMedia),
     }),
   ));
@@ -2304,6 +2308,7 @@ async function loadShellTree(
   page: PhiCmsPageNode,
   runtime: PhiBlockRuntime,
   loadModuleMedia: PhiModuleMediaLoader,
+  renderMode: PhiRenderableBlockRenderMode,
 ): Promise<PhiResolvedCmsPageTree> {
   let composedTree: PhiResolvedCmsPageTree | null = null;
   for (const source of descriptor.composition ?? []) {
@@ -2316,7 +2321,7 @@ async function loadShellTree(
       );
     }
     const sourceTree = omitPhiCmsShellCompositionNodes(
-      await loadShellTree(sourceDescriptor, catalog, page, runtime, loadModuleMedia),
+      await loadShellTree(sourceDescriptor, catalog, page, runtime, loadModuleMedia, renderMode),
       sourceDescriptor,
       source.omitRegionTypes ?? [],
       source.omitNodeKeys ?? [],
@@ -2327,6 +2332,7 @@ async function loadShellTree(
     page,
     runtime,
     catalog,
+    renderMode,
     media: createPhiModuleMediaResolver(descriptor.ownerModuleId, loadModuleMedia),
   });
   assertPhiCmsPresetTreeContract(ownTree, page, catalog.formDefinitionsById);
@@ -2340,6 +2346,7 @@ export async function instantiatePhiCmsAreaShellPreset({
   path,
   runtime,
   loadModuleMedia,
+  renderMode = "live",
 }: {
   binding: PhiCmsAreaShellPresetBinding;
   catalog: PhiCmsCompiledDescriptorCatalog;
@@ -2347,6 +2354,7 @@ export async function instantiatePhiCmsAreaShellPreset({
   path: string;
   runtime: PhiBlockRuntime;
   loadModuleMedia: PhiModuleMediaLoader;
+  renderMode?: PhiRenderableBlockRenderMode;
 }) {
   const page = createSyntheticPresetPage({ siteId, area: binding.descriptor.area, path });
   const tree = await loadShellTree(
@@ -2355,6 +2363,7 @@ export async function instantiatePhiCmsAreaShellPreset({
     page,
     resolveTargetRuntime(runtime, binding.descriptor.area),
     loadModuleMedia,
+    renderMode,
   );
   assertPhiCmsPresetTreeContract(tree, page, catalog.formDefinitionsById);
   return tree;
@@ -2369,6 +2378,7 @@ export async function instantiatePhiCmsRoutePreset({
   runtime,
   loadModuleMedia,
   translateRouteText,
+  renderMode = "live",
 }: {
   binding: PhiCmsRoutePresetBinding;
   catalog: PhiCmsCompiledDescriptorCatalog;
@@ -2378,6 +2388,8 @@ export async function instantiatePhiCmsRoutePreset({
   runtime: PhiBlockRuntime;
   loadModuleMedia: PhiModuleMediaLoader;
   translateRouteText?: (source: string) => string | Promise<string>;
+  /** The mode the tree is built for; the Builder opening a Page passes `editor`. */
+  renderMode?: PhiRenderableBlockRenderMode;
 }) {
   const descriptor = binding.descriptor;
   const page = createSyntheticPresetPage({
@@ -2391,6 +2403,7 @@ export async function instantiatePhiCmsRoutePreset({
     page,
     runtime: resolveTargetRuntime(runtime, descriptor.area),
     catalog,
+    renderMode,
     activeModuleIds,
     params: binding.params,
     media,

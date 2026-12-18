@@ -124,7 +124,7 @@ export function PhiAuthMethodsWidgetClient({
     const waiting = new AbortController();
     waitingRef.current = waiting;
     const run = (async () => {
-      const prepared = await preparePhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
+      const prepared = await preparePhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal, signal: waiting.signal });
       if (waiting.signal.aborted) return;
       preparedRef.current = prepared;
       const { isPhiPasskeyAutofillAvailable } = await import("../../webauthn");

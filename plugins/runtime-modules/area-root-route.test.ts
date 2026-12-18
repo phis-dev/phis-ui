@@ -101,6 +101,7 @@ async function resolveRootRedirect(
     page,
     runtime,
     catalog: compiled,
+    renderMode: "live",
     activeModuleIds,
     params: {},
     media: createPhiModuleMediaResolver(route.ownerModuleId, PHI_EMPTY_MODULE_MEDIA_LOADER),

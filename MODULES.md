@@ -1268,9 +1268,9 @@ addressed by its path.
 - **When the tree is built.** A route's `loadTree` runs while the request is being resolved, before the
   Page's record is read (`resolvePhiCmsRequest`, `server-helpers/cms-request.ts`: the tree is loaded, then
   `resolvePhiCmsPageRecord` reads the record the route names). It is handed `page`, `runtime`, `catalog`,
-  `activeModuleIds` and the route's `params`, and nothing else: no Registry, so no Provider can be read
+  `activeModuleIds`, the route's `params` and `renderMode`, and nothing else: no Registry, so no Provider can be read
   with `resolvePhiRecordSource` from there, and `runtime.page` is not yet set, so `runtime.page.record`
-  is absent. The Builder opens the same function by the Page's id and passes `params: {}`. A tree
+  is absent. The Builder opens the same function by the Page's id and passes `params: {}` and `renderMode: "editor"`; a request passes `"live"`. A tree whose initial state depends on the viewer (a signed-in visitor's account form, a frame only a staff level sees) builds the viewer-neutral, fullest variant for `editor`, because the Builder's first save stores that tree as the Page. A tree
   therefore cannot decide anything about the record while it is built. A section that is to be absent for
   a record without its content is done the other way round: its Widgets are bound to fields the record
   has only when it has the content, and a Widget bound to a field the record lacks draws nothing

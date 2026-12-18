@@ -96,15 +96,19 @@ export function PhiAuthWorkflowBody({
    */
   const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
   const passkeyPaths = PASSKEY_PATHS[mode];
-  const prepare = useCallback(() => {
+  const prepare = useCallback((signal?: AbortSignal) => {
     preparedRef.current = null;
-    preparePhiPasskeyOptions(passkeyPaths.options, labels.passkey.errors).then(
+    preparePhiPasskeyOptions(passkeyPaths.options, labels.passkey.errors, signal ? { signal } : {}).then(
       (prepared) => { preparedRef.current = prepared; },
       () => undefined,
     );
   }, [labels.passkey.errors, passkeyPaths.options]);
   useEffect(() => {
-    if (offersPasskey) prepare();
+    if (!offersPasskey) return undefined;
+    // A double mount (development) or a step that left cancels this one's request, not just ignores it.
+    const controller = new AbortController();
+    prepare(controller.signal);
+    return () => controller.abort();
   }, [offersPasskey, prepare]);
 
   async function finish(payload: CompletedStep, title: string) {

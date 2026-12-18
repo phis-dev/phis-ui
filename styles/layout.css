@@ -201,6 +201,15 @@
 }
 
 /*
+ * Ant Design's reset (`antd/dist/reset.css`, imported by `PhiRootLayout`) states `[hidden] { display: none !important }`,
+ * which no author rule without `!important` beats: the canvas lost every hidden block (the checkout's account Forms, its
+ * code Form) although it is meant to keep them drawn. The editor frame takes its `display` back here.
+ */
+.phi-slot-child[hidden][data-phi-block-render-mode="editor"] {
+  display: flex !important;
+}
+
+/*
  * A live Flex slot whose child draws nothing at the moment is not in the row or column, and neither is
  * the gap around it (LAYOUTING.md, "Slots"): a frame with nothing in it -- a Widget whose server half
  * answered `null`, a client half that draws nothing yet -- or a node whose condition does not hold in

@@ -69,12 +69,17 @@ function readBrowserFailure(messages: PhiAuthPasskeyMessages, failure: PhiWebAut
 export async function requestPhiPasskeyOptions(
   optionsPath: string,
   messages: PhiAuthPasskeyMessages,
-  input: { body?: JsonRecord; refusal?: (payload: unknown, status: number) => string | null } = {},
+  input: {
+    body?: JsonRecord;
+    refusal?: (payload: unknown, status: number) => string | null;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<unknown> {
   const reply = await requestPhiJson<{ options?: unknown }>(optionsPath, {
     method: "POST",
     csrf: true,
     csrfUnavailableMessage: messages.failed,
+    ...(input.signal ? { signal: input.signal } : {}),
     ...(input.body ? { body: input.body } : {}),
   });
   if (!reply.ok || !reply.payload?.options) {

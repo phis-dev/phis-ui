@@ -250,6 +250,11 @@ export function PhiButtonControl({
         showZero={badge.showZero}
         size="small"
         offset={iconOnly && iconOnlyInset > 0 ? [-iconOnlyInset, iconOnlyInset] : undefined}
+        /*
+         * Above the Button it wraps: in a joined group (`PhiCompactGroupControl`) every Button is positioned with a
+         * z-index of 2 to 4 (Ant Design's compact item border collapse), and the count's own `auto` put it behind.
+         */
+        styles={{ indicator: { zIndex: 5 } }}
       >
         {linked}
       </PhiLazyBadge>

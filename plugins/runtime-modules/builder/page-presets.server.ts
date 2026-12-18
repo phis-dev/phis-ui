@@ -215,6 +215,7 @@ async function buildPhiRegistryPresetPageTree({
     path,
     runtime,
     loadModuleMedia: createPhiModuleMediaLoader(runtime.site.key),
+    renderMode: "editor",
   }), {
     runtimeModuleCatalog,
     siteKey: runtime.site.key,

@@ -195,6 +195,7 @@ function collectPresetLoads(runtime: PhiBlockRuntime = englishRuntime): PresetLo
           page: { ...pageAt(descriptor.area, path), flags: descriptor.defaultPageFlags ?? 0 },
           runtime: runtimeInArea,
           catalog,
+          renderMode: "live",
           activeModuleIds,
           params,
           media: createPhiModuleMediaResolver(descriptor.ownerModuleId, PHI_EMPTY_MODULE_MEDIA_LOADER),
@@ -209,6 +210,7 @@ function collectPresetLoads(runtime: PhiBlockRuntime = englishRuntime): PresetLo
           page: pageAt(descriptor.area, "/"),
           runtime: { ...runtime, area: descriptor.area },
           catalog,
+          renderMode: "live",
           media: createPhiModuleMediaResolver(descriptor.ownerModuleId, PHI_EMPTY_MODULE_MEDIA_LOADER),
         }),
       });
@@ -221,6 +223,7 @@ function collectPresetLoads(runtime: PhiBlockRuntime = englishRuntime): PresetLo
           page: pageAt(descriptor.area, "/"),
           runtime: { ...runtime, area: descriptor.area },
           catalog,
+          renderMode: "live",
           media: createPhiModuleMediaResolver(descriptor.ownerModuleId, PHI_EMPTY_MODULE_MEDIA_LOADER),
         }),
       });

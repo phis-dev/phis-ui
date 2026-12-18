@@ -385,6 +385,19 @@
   height: 100%;
 }
 
+/*
+ * The Widget in a scaffold that fills (or stands at a Layout's stated width) fills the scaffold's content, as the page's
+ * frame rule makes it fill its slot (`layout.css`, "Everything in an inline-fill slot fills it"). The content is an inline
+ * flex row, so a Widget whose root is a Flex took the width of its words: the cart in a 494px slot stood at 173px and
+ * stacked its Subtotal letter by letter.
+ */
+:where(
+  .phi-builder-widget-scaffold[data-phi-slot-size-inline="fill"] > .phi-builder-widget-scaffold__content > *,
+  .phi-builder-widget-scaffold[data-phi-slot-size-inline="fixed"][data-phi-layout-explicit-width="true"] > .phi-builder-widget-scaffold__content > *
+) {
+  width: 100%;
+}
+
 /* The glyph is out of flow. Its box supplies a cross-axis minimum only for an editable Flex slot. */
 :is(
   :where([data-layout-axis="horizontal"][data-phi-block-render-mode="editor"])

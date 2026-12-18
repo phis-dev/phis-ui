@@ -2,6 +2,7 @@ import type { PhiCmsAreaKey } from "../constants/cms-areas";
 import type { PhiCmsRegionTypeValue } from "../constants/phi-cms";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "./cms";
 import type { PhiBlockRuntime } from "./widget-runtime";
+import type { PhiRenderableBlockRenderMode } from "./renderable-block";
 import type { PhiThemePresetPlugin } from "../theme/phi-theme-presets";
 import type {
   PhiThemeFontsBlock,
@@ -54,6 +55,12 @@ export type PhiCmsDescriptorBuildContext = {
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
   catalog: PhiCmsCompiledDescriptorCatalog;
+  /**
+   * The mode the tree is built for: `live` a visitor's request, `editor` the Builder opening a Page, whose
+   * first save stores this tree. A loader whose initial state depends on the viewer builds the
+   * viewer-neutral variant for `editor`.
+   */
+  renderMode: PhiRenderableBlockRenderMode;
   /**
    * The ids the Site's Media library holds for the names the owning Module's own package declares
    * (`phis.media`). Area shell, Area Overlay and route presets get it; a Theme preset or block loader has

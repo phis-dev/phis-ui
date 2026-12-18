@@ -202,6 +202,7 @@ Save rules:
 
 - saving `/builder/phis/ui/shells` persists the full current shell snapshot for the selected area
 - this persisted snapshot may still contain widgets or layout structures that originally came from the fallback preset
+- the snapshot a Module's Page or an Area shell is stored from is the `editor`-mode tree (`renderMode` of the loader context), not the tree a particular visitor would get live
 - after the first successful save, the DB snapshot becomes the only source of truth for that area shell
 - an Area stores one structure: a save under the effective shell while a structure of another shell is stored is refused by Core (409), and the Builder offers to clear the stored one first ("Clear and save"); the Module selection stays
 - the fallback preset is ignored after that, until the Site's override is deleted: Revisions offers it for an Area ("Clear Area", which removes the structure and keeps the Module selection: the selection is stored apart, in Modules revisions of its own) and for a Module's Page ("Reset to preset"). Deleting the override changes what is live at once and is the Publisher's act; the preset answers again with the same `PhiCmsInstanceId` values, and content written for its nodes stays bound to them (phis-server `CONTENT.md`, Reset)

@@ -84,6 +84,7 @@ const loadInstalledAreaShellPresetTrees = cache(async function loadInstalledArea
       path: resolveStructureAreaPath(area),
       runtime,
       loadModuleMedia: createPhiModuleMediaLoader(runtime.site.key),
+      renderMode: "editor",
     });
     return [area, tree] as const;
   }))).filter((entry) => entry != null);

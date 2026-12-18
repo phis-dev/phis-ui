@@ -13,6 +13,7 @@ const PHI_IMAGE_WIDGET_LABEL_SET = definePhiLabelSet({
   labels: {
     empty_title: PHI_IMAGE_WIDGET_DEFAULT_LABELS.emptyTitle,
     empty_description: definePhiMessageLabel(PHI_IMAGE_WIDGET_DEFAULT_LABELS.emptyDescription),
+    record_source: definePhiMessageLabel(PHI_IMAGE_WIDGET_DEFAULT_LABELS.recordSource),
   },
 });
 
@@ -23,5 +24,6 @@ export async function getPhiImageWidgetLabels(
   return {
     emptyTitle: labels.empty_title,
     emptyDescription: labels.empty_description,
+    recordSource: labels.record_source,
   };
 }
