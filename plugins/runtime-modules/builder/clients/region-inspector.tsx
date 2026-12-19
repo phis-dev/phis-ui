@@ -29,6 +29,9 @@ import { PhiTypographyControl } from "../../../../components/controls/phi-typogr
 import type { PhiInspectorRegionVisibilityLabels } from "../../../../components/widgets/label-types/inspector";
 import { PHI_INSPECTOR_WIDGET_DEFAULT_LABELS } from "../../../../components/widgets/label-types/inspector";
 import { PhiRegionVisibilityFields } from "./region-visibility-fields";
+import { PhiRegionBandFrameFields } from "./region-band-frame-fields";
+import type { PhiInspectorBandFrameLabels } from "../../../../components/widgets/label-types/inspector";
+import type { PhiCmsPageBandFrame } from "../../../../types/cms-presets";
 import { renderPhiInspectorConfigField } from "./inspector-config-field";
 import { hasPhiConfigFlag, hasPhiFlag, readPhiFlags, withPhiConfigFlag } from "../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
@@ -77,6 +80,12 @@ type PhiDeveloperBuilderRegionInspectorWidgetClientProps = {
   paddingLabels?: PhiPaddingWidgetLabels;
   surfaceLabels?: PhiInspectorSurfaceLabels;
   visibilityLabels?: PhiInspectorRegionVisibilityLabels;
+  bandFrameLabels?: PhiInspectorBandFrameLabels;
+  /**
+   * What the Area's Shell states for its Page bands (`pageBandFrame` of `header_main` and `footer_main`),
+   * keyed by the band; the (i) of a Page's frame switch says it.
+   */
+  shellPageBandFrames?: Partial<Record<"header_bottom" | "footer_top", PhiCmsPageBandFrame>>;
   renderMediaPicker?: PhiBackgroundControlProps["renderMediaPicker"];
 };
 
@@ -94,6 +103,8 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
   paddingLabels,
   surfaceLabels,
   visibilityLabels = PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.regionVisibility,
+  bandFrameLabels = PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.bandFrame,
+  shellPageBandFrames,
   renderMediaPicker,
 }: PhiDeveloperBuilderRegionInspectorWidgetClientProps) {
   const isPreviewMode = builderMode === "preview";
@@ -343,16 +354,37 @@ export function PhiDeveloperBuilderRegionInspectorWidgetClient({
                 key: "surface",
                 title: surfaceLabels?.section ?? "Surface",
                 children: (
-                  <PhiSurfaceControl
-                    disabled={isPreviewMode}
-                    value={effectiveDraft.surface ?? null}
-                    onChange={(surface) => updateDraft({ surface })}
-                    labels={surfaceLabels?.parts}
-                    backgroundLabels={backgroundLabels}
-                    borderLabels={borderLabels}
-                    colorPickerLabels={colorPickerLabels}
-                    renderMediaPicker={renderMediaPicker}
-                  />
+                  <div style={{ display: "grid", gap: PHI_GAP_SM, width: "100%" }}>
+                    <PhiSurfaceControl
+                      disabled={isPreviewMode}
+                      value={effectiveDraft.surface ?? null}
+                      onChange={(surface) => updateDraft({ surface })}
+                      labels={surfaceLabels?.parts}
+                      backgroundLabels={backgroundLabels}
+                      borderLabels={borderLabels}
+                      colorPickerLabels={colorPickerLabels}
+                      renderMediaPicker={renderMediaPicker}
+                    />
+                    {/* SHELL.md "The Shell's frame for a Page band": the Shell's default, or the Page's switch. */}
+                    <PhiRegionBandFrameFields
+                      regionKey={selectedRegionKey}
+                      regionConfig={effectiveDraft.regionConfig}
+                      regionSurface={effectiveDraft.surface ?? null}
+                      rootSurface={effectiveDraft.rootNode?.config?.surface}
+                      shellFrame={selectedRegionKey === "header_bottom" || selectedRegionKey === "footer_top"
+                        ? shellPageBandFrames?.[selectedRegionKey]
+                        : undefined}
+                      disabled={isPreviewMode}
+                      onChange={onDraftChange ? (regionConfig) => updateDraft({ regionConfig }) : undefined}
+                      labels={bandFrameLabels}
+                      paddingLabels={paddingLabels}
+                      surfaceLabels={surfaceLabels}
+                      backgroundLabels={backgroundLabels}
+                      borderLabels={borderLabels}
+                      colorPickerLabels={colorPickerLabels}
+                      renderMediaPicker={renderMediaPicker}
+                    />
+                  </div>
                 ),
               },
             ]}

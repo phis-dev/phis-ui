@@ -19,7 +19,7 @@ import { PhiRuntimeModuleRenderClientHost } from "../runtime/runtime-module-rend
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
 import { resolvePhiBackgroundMotion } from "../widgets/config/background";
 import { readPhiCmsRegionReveal } from "../../helpers/region-page-scope";
-import type { PhiCmsResolvedRegionPageScope } from "../../types/cms-presets";
+import type { PhiCmsPageBandFrame, PhiCmsResolvedRegionPageScope } from "../../types/cms-presets";
 import type { PhiSiderCollapseBarBrandData } from "./clients/sider-collapse-bar-brand";
 
 type PhiRuntimeShellTheme = NonNullable<NonNullable<PhiBlockRuntime["site"]["theme"]>["shell"]>;
@@ -45,6 +45,8 @@ export type PhiCmsRegionContainerProps = {
   rootPaintsGround?: boolean;
   /** Whether the Region's top Layout names a value per profile (`phiBlockGeometryQueriesRoom`). */
   rootQueriesRoom?: boolean;
+  /** The frame a Page band is drawn with (`resolvePhiCmsRegionBandFrame`), or null where it has none. */
+  bandFrame?: PhiCmsPageBandFrame | null;
 };
 
 export function PhiCmsRegionContainer({
@@ -63,6 +65,7 @@ export function PhiCmsRegionContainer({
   collapseBarBrand,
   rootPaintsGround = false,
   rootQueriesRoom = false,
+  bandFrame = null,
 }: PhiCmsRegionContainerProps) {
   const routeScope: Extract<PhiSignalScope, "area" | "page"> =
     isPhiCmsPageOwnedRegion(regionKey) ? "page" : "area";
@@ -102,6 +105,7 @@ export function PhiCmsRegionContainer({
         previewMode={previewMode}
         rootPaintsGround={rootPaintsGround}
         rootQueriesRoom={rootQueriesRoom}
+        bandFrame={bandFrame}
       >
         {children}
       </PhiCmsRegionStatic>
@@ -124,6 +128,7 @@ export function PhiCmsRegionContainer({
         collapseBarBrand,
         rootPaintsGround,
         rootQueriesRoom,
+        bandFrame,
         runtime: {
           siteKey: runtime.site.key,
           publicUrl: runtime.site.publicUrl ?? null,

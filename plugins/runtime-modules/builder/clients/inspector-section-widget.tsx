@@ -50,6 +50,7 @@ import type { PhiInspectorWidgetLabels } from "../../../../components/widgets/la
 import type { PhiInspectorWidgetReferenceOption } from "./inspector-config-field";
 import type { PhiRenderableBlockAnchor } from "../../../../types";
 import type { PhiCmsContentWidgetNode, PhiCmsLayoutRenderNode } from "../../../../types/cms";
+import type { PhiCmsPageBandFrame } from "../../../../types/cms-presets";
 import { readPhiSurface } from "../../../../types/surface";
 import type { PhiModuleIconSet } from "../../../../types/module-icons";
 import { PhiModuleIconsProvider } from "../../../../components/shell/phi-module-icons";
@@ -148,6 +149,9 @@ type PhiBuilderInspectorSectionWidgetClientProps = {
   gridLabels?: PhiInspectorWidgetLabels["grid"];
   fieldLabels?: PhiInspectorWidgetLabels["fields"];
   visibilityLabels?: PhiInspectorWidgetLabels["regionVisibility"];
+  bandFrameLabels?: PhiInspectorWidgetLabels["bandFrame"];
+  /** What the Area's Shell states for its Page bands, by band (`PhiDeveloperBuilderRegionInspectorWidgetClient`). */
+  shellPageBandFrames?: Partial<Record<"header_bottom" | "footer_top", PhiCmsPageBandFrame>>;
   colorPickerLabels?: PhiColorPickerLabels;
   iconPickerLabels?: PhiIconPickerControlLabels;
 };
@@ -337,6 +341,8 @@ export function PhiBuilderRegionInspectorSectionWidgetClient({
   section,
   signalRoutes,
   visibilityLabels,
+  bandFrameLabels,
+  shellPageBandFrames,
   geometryLabels,
   paddingLabels,
   backgroundLabels,
@@ -345,7 +351,7 @@ export function PhiBuilderRegionInspectorSectionWidgetClient({
   colorPickerLabels,
 }: PhiBuilderInspectorSectionWidgetClientProps) {
   const state = usePhiBuilderInspectorSectionState(signalRoutes);
-  return <PhiDeveloperBuilderRegionInspectorWidgetClient surfaceLabels={surfaceLabels} visibilityLabels={visibilityLabels} section={section} builderMode={state.builderMode} selectedStructureNodeKey={state.nodeKey} selectedStructureNodeKind={state.nodeKind} selectedRegionKey={state.selectedRegionKey} selectedRootRegionKey={state.selectedRootRegionKey} currentDraft={state.currentRegionDraft} onDraftChange={(patch) => state.emitInspectorControllerAction({ kind: "patchSelectedRegionDraft", patch })} geometryLabels={geometryLabels} backgroundLabels={backgroundLabels} borderLabels={borderLabels} colorPickerLabels={colorPickerLabels} paddingLabels={paddingLabels} renderMediaPicker={state.renderBackgroundMediaPicker} />;
+  return <PhiDeveloperBuilderRegionInspectorWidgetClient surfaceLabels={surfaceLabels} visibilityLabels={visibilityLabels} bandFrameLabels={bandFrameLabels} shellPageBandFrames={shellPageBandFrames} section={section} builderMode={state.builderMode} selectedStructureNodeKey={state.nodeKey} selectedStructureNodeKind={state.nodeKind} selectedRegionKey={state.selectedRegionKey} selectedRootRegionKey={state.selectedRootRegionKey} currentDraft={state.currentRegionDraft} onDraftChange={(patch) => state.emitInspectorControllerAction({ kind: "patchSelectedRegionDraft", patch })} geometryLabels={geometryLabels} backgroundLabels={backgroundLabels} borderLabels={borderLabels} colorPickerLabels={colorPickerLabels} paddingLabels={paddingLabels} renderMediaPicker={state.renderBackgroundMediaPicker} />;
 }
 
 export function PhiBuilderLayoutInspectorSectionWidgetClient({

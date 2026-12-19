@@ -58,6 +58,9 @@ type BuilderPersistedRegionConfig = {
   paddingRight?: number | string;
   paddingBottom?: number | string;
   paddingLeft?: number | string;
+  /** A Page band's frame, the Shell's and the Page's (SHELL.md "The Shell's frame for a Page band"). */
+  pageBandFrame?: unknown;
+  bandFrame?: unknown;
 };
 
 const BUILDER_REGION_KEYS = [...PHI_BUILDER_SHELL_REGION_KEYS, ...PHI_BUILDER_PAGE_REGION_KEYS] as const;
@@ -265,6 +268,12 @@ export function serializePhiDeveloperBuilderRegionConfig(
     base.surface = stripPhiResolvedAssetProjections(surface);
   } else {
     delete base.surface;
+  }
+  // The same for a band frame's Surface (SHELL.md "The Shell's frame for a Page band"), on either side.
+  for (const key of ["pageBandFrame", "bandFrame"] as const) {
+    if (base[key] != null && typeof base[key] === "object") {
+      base[key] = stripPhiResolvedAssetProjections(base[key]);
+    }
   }
 
   return base;

@@ -8,6 +8,7 @@ import { PhiCmsFlags } from "../../../../constants/phi-cms";
 import type { PhiDeveloperBuilderStructureCanvasProps } from "./structure-canvas";
 import {
   usePhiDeveloperBuilderStateValue,
+  usePhiDeveloperRegionDraft,
   usePhiDeveloperRegionDraftsValue,
 } from "../developer-workspace-store";
 import { usePhiBuilderRegionDraftHydration } from "./use-region-draft-hydration";
@@ -34,6 +35,7 @@ import {
   type PhiRegionWidgetLabels,
 } from "../../../../components/widgets/label-types/region";
 import { PhiStructureRegionScaffold } from "../widgets/structure-region/built-in";
+import { readPhiBuilderShellPageBandFrame } from "../page-band-frame-drafts";
 
 export function PhiDeveloperBuilderShellsWorkspaceWidgetClient({
   serverPreviewRegions,
@@ -102,6 +104,18 @@ export function PhiDeveloperBuilderShellsWorkspaceWidgetClient({
   const shellOwnerSubtitle = shellOwnerTitle
     ? regionLabels.structure.surface.shellOwner.replace("%1", shellOwnerTitle)
     : null;
+  /*
+   * The frames the Shell states for the Page bands (SHELL.md "The Shell's frame for a Page band"), drawn
+   * as empty cards in the page placeholder, from the drafts as the author edits them.
+   */
+  const headerMainDraftKey = getPhiBuilderRegionDraftKey(area, "header_main", pageKey);
+  const footerMainDraftKey = getPhiBuilderRegionDraftKey(area, "footer_main", pageKey);
+  const headerMainConfig = (usePhiDeveloperRegionDraft(headerMainDraftKey) ?? structureShellDrafts?.[headerMainDraftKey])?.regionConfig;
+  const footerMainConfig = (usePhiDeveloperRegionDraft(footerMainDraftKey) ?? structureShellDrafts?.[footerMainDraftKey])?.regionConfig;
+  const pageBandFrames = useMemo(() => ({
+    headerBottom: readPhiBuilderShellPageBandFrame("header_main", headerMainConfig),
+    footerTop: readPhiBuilderShellPageBandFrame("footer_main", footerMainConfig),
+  }), [footerMainConfig, headerMainConfig]);
   const siderLeftFullHeight = hasPhiConfigFlag(
     (siderLeftDraft ?? structureShellDrafts?.[siderLeftDraftKey])?.regionConfig,
     PhiCmsFlags.FullHeight,
@@ -142,6 +156,7 @@ export function PhiDeveloperBuilderShellsWorkspaceWidgetClient({
       <div style={{ minWidth: 0, width: "100%", minHeight: 0, flex: "1 1 auto" }}>
         <PhiStructureRegionLayout
         labels={regionLabels}
+        pageBandFrames={pageBandFrames}
         headerTop={renderStructureRegion("header_top", regionLabels.regions.headerTop.title, shellOwnerSubtitle)}
         headerMain={renderStructureRegion("header_main", regionLabels.regions.headerMain.title)}
         siderLeft={renderStructureRegion(

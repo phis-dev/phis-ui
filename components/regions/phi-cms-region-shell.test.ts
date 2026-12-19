@@ -384,3 +384,45 @@ describe("region shell landmark name", () => {
     expect(resolve({ regionKey: "sider_right" }).attributes["aria-label"]).toBeUndefined();
   });
 });
+
+/*
+ * A Page band in a frame (SHELL.md "The Shell's frame for a Page band"): the Surface on the content
+ * wrapper, the inset as the root's padding, and the band counts as a box of its own.
+ */
+describe("region shell band frame", () => {
+  const bandFrame = {
+    surface: { background: { base: { kind: "color", color: "#ffffff" } }, tone: "dark" },
+    inset: { top: "sm", inline: "base" },
+    minHeight: 56,
+  } as unknown as NonNullable<PhiCmsRegionShellInput["bandFrame"]>;
+
+  it("paints the content wrapper and stands it off the band's edge", () => {
+    const shell = resolve({ regionKey: "header_bottom", config: { paddingTop: 8 }, bandFrame });
+    const style = shell.style as Record<string, unknown>;
+    const content = shell.contentStyle as Record<string, unknown>;
+
+    expect(style.padding).toBe("var(--phi-padding-sm) var(--phi-padding) 0");
+    expect(style.boxSizing).toBe("border-box");
+    expect(content.backgroundColor).toBe("#ffffff");
+    expect(content.paddingTop).toBe("8px");
+    expect(content.minHeight).toBe("56px");
+    expect(content.borderTopLeftRadius).toBe("var(--phi-surface-radius, 0)");
+    expect(shell.contentClassName).toBe("phi-cms-region-shell__content phi-tone-dark");
+    expect(shell.frameTone).toBe("dark");
+    expect(shell.attributes["data-phi-shell-own-ground"]).toBe("box");
+    expect(shell.attributes["data-phi-shell-chrome"]).toBeUndefined();
+  });
+
+  it("lets a height the Page states win over the minimum", () => {
+    const shell = resolve({ regionKey: "header_bottom", config: { size: { height: "80px" } }, bandFrame });
+    expect((shell.contentStyle as Record<string, unknown>).minHeight).toBeUndefined();
+  });
+
+  it("leaves a band without a frame as it was", () => {
+    const shell = resolve({ regionKey: "header_bottom" });
+    expect((shell.style as Record<string, unknown>).padding).toBe(0);
+    expect(shell.contentClassName).toBe("phi-cms-region-shell__content");
+    expect(shell.frameGround).toBeNull();
+    expect(shell.frameTone).toBeNull();
+  });
+});

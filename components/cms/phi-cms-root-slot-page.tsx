@@ -97,13 +97,11 @@ export async function PhiCmsRootSlotPage({
     return null;
   }
 
+  const areaScope = await loadPhiCmsAreaRenderScope({ root, path, cmsBridge });
   const scope = await resolvePhiCmsPageRenderScope({
     cmsBridge,
     resolvedRequest,
-    areaRunControllerSettings: readPhiCmsAreaControllersAroundPage(
-      await loadPhiCmsAreaRenderScope({ root, path, cmsBridge }),
-      path,
-    ),
+    areaRunControllerSettings: readPhiCmsAreaControllersAroundPage(areaScope, path),
     regionTypes: [regionType],
   });
   const filteredRegion = findRenderableRegion(scope.filteredPageTree, regionType);
@@ -123,6 +121,11 @@ export async function PhiCmsRootSlotPage({
         regionTypes={[regionType]}
         stackGap={resolveSlotStackGap(regionType)}
         registry={scope.runtimeRegistry}
+        /*
+         * The Shell's Regions, for the frame it states around a Page band. The Area's root draws no Shell
+         * (`readPhiCmsAreaControllersAroundPage` cuts the same two branches), so there is none to take.
+         */
+        shellRegions={path?.length ? areaScope.filteredLayoutTree?.regions ?? [] : null}
       />
     </PhiCmsPageRuntimeHosts>
   );

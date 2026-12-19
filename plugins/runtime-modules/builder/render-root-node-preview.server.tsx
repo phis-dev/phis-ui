@@ -33,6 +33,7 @@ import { buildPhiBuilderRootNodeRenderableTree } from "./root-node-renderable-tr
 import { normalizePhiPaddingWidgetConfig } from "../../../types/cms-config";
 import { resolvePhiPaddingStyle } from "../../../components/layouts/phi-layout-contract";
 import type { PhiBuilderPreviewRuntime } from "./preview-runtime.server";
+import type { PhiCmsPageBandFrameShellRegion } from "../../../helpers/region-band-frame";
 
 type PhiBuilderRootNodePreviewInput = PhiBuilderRootNodeDraft;
 
@@ -68,6 +69,8 @@ type PhiBuilderRootNodeServerPreviewProps = {
   registry: PhiCmsRuntimeRenderRegistry;
   regionConfig?: Record<string, unknown> | null;
   extraPreviewNodes?: PhiBuilderPreviewSnapshotNodes;
+  /** The Area Shell's Regions, for the frame it states around a Page band (`PhiCmsLayoutRendererProps.shellRegions`). */
+  shellRegions?: readonly PhiCmsPageBandFrameShellRegion[] | null;
 };
 
 function buildPreviewTree(
@@ -196,12 +199,14 @@ export function PhiBuilderRegionServerPreview({
   regionKey,
   runtime,
   registry,
+  shellRegions = null,
 }: {
   snapshot: PhiBuilderPreviewSnapshot | null;
   draft?: PhiBuilderPreviewRegionDraft | null;
   regionKey: string;
   runtime: PhiBuilderPreviewRuntimeSource;
   registry: PhiCmsRuntimeRenderRegistry;
+  shellRegions?: readonly PhiCmsPageBandFrameShellRegion[] | null;
 }) {
   const area = snapshot?.area || "public";
   const pageKey = snapshot?.pageKey ?? null;
@@ -226,6 +231,7 @@ export function PhiBuilderRegionServerPreview({
       registry={registry}
       regionConfig={previewRegionConfig}
       extraPreviewNodes={extraPreviewNodes}
+      shellRegions={shellRegions}
     />
   );
 }
@@ -241,10 +247,16 @@ export function buildPhiBuilderServerPreviewRegions({
   snapshot,
   prepareRuntime,
   registry,
+  shellRegions = null,
 }: {
   snapshot: PhiBuilderPreviewSnapshot | null;
   prepareRuntime: () => Promise<PhiBuilderPreviewRuntime>;
   registry: PhiCmsRuntimeRenderRegistry;
+  /**
+   * The target Area Shell's Regions as the Builder reads them, where the previewed Regions are a Page's:
+   * its bands are drawn in the frame the Shell states (SHELL.md "The Shell's frame for a Page band").
+   */
+  shellRegions?: readonly PhiCmsPageBandFrameShellRegion[] | null;
 }): Partial<Record<PhiBuilderServerPreviewRegionKey, ReactNode>> {
   if (!snapshot) {
     return {};
@@ -273,6 +285,7 @@ export function buildPhiBuilderServerPreviewRegions({
         regionKey={regionKey}
         runtime={runtime}
         registry={registry}
+        shellRegions={shellRegions}
       />,
     ]),
   );
@@ -285,6 +298,7 @@ async function PhiBuilderRootNodeServerPreview({
   registry,
   regionConfig = null,
   extraPreviewNodes,
+  shellRegions = null,
 }: PhiBuilderRootNodeServerPreviewProps): Promise<ReactNode> {
   const rootSlotChildKind = rootNode.kind === "widget" ? "widget" : "layout";
   const prepared = "then" in runtime ? await runtime : { runtime, error: null };
@@ -355,6 +369,7 @@ async function PhiBuilderRootNodeServerPreview({
           regionTypes={[regionType]}
           stackGap={0}
           registry={registry}
+          shellRegions={shellRegions}
         />
         </PhiSlotChildFrame>
       </div>

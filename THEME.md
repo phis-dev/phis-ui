@@ -391,6 +391,11 @@ fall back to `#001529`. Metrics feed the default presets and the Shell bridge va
 (`--phi-shell-*`, `theme/phi-css-vars.ts`). These surfaces do not replace `root.background` or
 `root.chrome`. The variable split is owned by [SHELL.md](./SHELL.md#variable-split).
 
+The card a Page band (`header_bottom`, `footer_top`) stands in is not a Theme value: the Area's Shell states
+it on `header_main` or `footer_main` (`pageBandFrame`, SHELL.md "The Shell's frame for a Page band"), so
+an Area whose Header is a pill frames its Page bands to match, and the Theme's `shell` record keeps the
+family-wide surfaces only.
+
 ## Resolution into Ant Design
 
 Per mode, `resolvePhiRootTheme(...)` (`components/root/phi-root-theme-resolver.ts`) builds one token set:

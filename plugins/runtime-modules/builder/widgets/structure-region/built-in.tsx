@@ -1,5 +1,7 @@
 "use client";
 
+import { PhiPageBandFramePreview } from "../../../../../components/regions/phi-page-band-frame-preview";
+import type { PhiCmsPageBandFrame } from "../../../../../types/cms-presets";
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 
@@ -139,6 +141,11 @@ type PhiStructureRegionWidgetProps = {
   pickerLabels?: PhiBuilderChromeWidgetLabels["canvas"]["picker"];
   containerStyle?: CSSProperties;
   containerClassName?: string;
+  /**
+   * The frame a Page band stands in (SHELL.md "The Shell's frame for a Page band"), resolved from the
+   * Shell's statement and the band's own switch; the Editor canvas draws the band's content in it.
+   */
+  bandFrame?: PhiCmsPageBandFrame | null;
 };
 
 /** The Region's root Layout placed into another tree, at the slot it is moved to. */
@@ -538,6 +545,7 @@ export function PhiStructureRegionScaffold({
   pickerLabels,
   containerStyle,
   containerClassName,
+  bandFrame = null,
 }: PhiStructureRegionWidgetProps) {
   const { token } = usePhiConfig();
   const activeModules = usePhiRuntimeModuleState();
@@ -698,6 +706,22 @@ export function PhiStructureRegionScaffold({
       : undefined;
   const rootNode = effectiveDraft?.rootNode ?? null;
   const rootNodeId = rootNode?.id ?? null;
+  /*
+   * A Page band in a frame: the inset around it and the card with the frame's Surface, the band's padding
+   * and content inside, as the live band draws it (SHELL.md "The Shell's frame for a Page band").
+   */
+  const wrapInBandFrame = (body: ReactNode) => (bandFrame && (config.regionKey === "header_bottom" || config.regionKey === "footer_top")
+    ? (
+      <PhiPageBandFramePreview
+        frame={bandFrame}
+        band={config.regionKey}
+        style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", minWidth: 0 }}
+        cardStyle={{ flex: "1 1 auto", display: "flex", flexDirection: "column", minWidth: 0 }}
+      >
+        {body}
+      </PhiPageBandFramePreview>
+    )
+    : body);
   /*
    * The Region slot is the room a profiled root Layout is offered on the Canvas, as the Region's content
    * wrapper is on the page (LAYOUTING.md, "Block geometry per profile").
@@ -2005,7 +2029,7 @@ export function PhiStructureRegionScaffold({
             }}
           >
           <PhiSurfaceTone tone={effectiveDraft?.surface?.tone}>
-            <div
+            {wrapInBandFrame(<div
               data-phi-debug-scaffold={resolvedDebugScaffold}
               style={{
                 flex: "1 1 auto",
@@ -2042,7 +2066,7 @@ export function PhiStructureRegionScaffold({
                   <PhiIcon name="plus" size="inherit" />
                 </span>
               )}
-            </div>
+            </div>)}
           </PhiSurfaceTone>
         </div>,
       )}

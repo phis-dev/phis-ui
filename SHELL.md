@@ -284,6 +284,8 @@ when
   mode. Only the top Layout counts -- a Card or a Button somewhere inside the band is content, not the
   band's chrome. This is the floating Header bar: a transparent Region holding a narrower box with its
   own glass.
+- it is a Page band (`header_bottom`, `footer_top`) drawn in a frame (see "The Shell's frame for a Page
+  band" below). The frame is a box inside the band as the floating bar is, so it counts as `box`.
 
 Nothing is switched for this; the ground is the statement. The Region carries
 `data-phi-shell-own-ground` -- `band` where the Region paints the ground, `box` where its top Layout does
@@ -296,6 +298,12 @@ overlay themselves, band by band, as they do without panes. The pane's geometry 
 Shadow stays for a `band`, whose edge is the frame's; a `box` takes it away, because the frame's edge
 would run the full width behind a bar that is narrower and wears its own. In the embedded topology the
 Header's two panes decide separately. A family without such a band is drawn exactly as above.
+
+A framed Page band follows the same rule, and that has a consequence for an Area whose Header is a frame --
+a glass pane with a Shadow: a card under it turns off the pane's paint and Shadow for the whole family,
+and the other bands paint the Overlay band by band. The pane cannot be cut around one band. In the
+embedded topology with a Sider only the `header-bottom` pane steps back. Whoever puts a card under a
+framed Header sees it in the preview on `/builder/shells`.
 
 Because the rule reads the Region config as rendered, a Page that overrides a Header band with a ground of
 its own sets the frame aside on that Page only, and an Area whose Header is a floating bar -- typically
@@ -358,6 +366,73 @@ remains continuous. A Region may add its own Surface -- Background with its Filt
 Shell backdrop; this is additive, not a `shell | region` mode switch. If an author explicitly combines Shell and
 Region glass or Shadows, the resulting double blur, edge, or Shadow is an intentional authored result. Authoring
 may warn about it, but the runtime must not silently discard either layer.
+
+### The Shell's frame for a Page band
+
+`header_bottom` and `footer_top` belong to the Page, but they stand in the Area's frame, beside
+`header_main` and `footer_main`. A Shell whose Header is a floating card -- a pill -- wants the Page's band
+under it to look like a card of the same kind, whatever Module brought the Page. It states that once, on
+its main band, and every Page band in the family takes it unless the Page says otherwise:
+
+```ts
+// On header_main (for header_bottom) and footer_main (for footer_top): the Shell's default.
+pageBandFrame?: PhiCmsPageBandFrame;
+// On header_bottom and footer_top: absent takes the Shell's, "none" takes none, an object its own.
+bandFrame?: "none" | PhiCmsPageBandFrame;
+
+type PhiCmsPageBandFrame = {
+  surface: PhiSurface;
+  inset?: { top?: PhiSpacingScaleKey; inline?: PhiSpacingScaleKey; bottom?: PhiSpacingScaleKey };
+  minHeight?: number; // px
+};
+```
+
+| Page's `bandFrame` | Shell states a frame | Drawn with |
+| --- | --- | --- |
+| absent | yes | the Shell's frame |
+| absent | no | no frame |
+| `"none"` | either | no frame, explicitly |
+| a frame | either | the Page's Surface; per inset side and for `minHeight` what the Page states, else the Shell's |
+
+- **Both are Region config.** `pageBandFrame` lives in the Region config of the Shell's main band, in the
+  Area's structure tree, as the pill itself does; a package Shell states it in its own tree. `bandFrame`
+  lives in the Page's band. Nothing is written anywhere else: the frame a band is drawn with is resolved
+  on the server for each render (`resolvePhiCmsRegionBandFrame`, `helpers/region-band-frame.ts`), from
+  the Area's Shell tree the slot already loads. An Area without `header_main` or `footer_main` cannot
+  state a frame for that family.
+- **Strict.** Both are read with the strict config reader: a value of the wrong shape, `pageBandFrame` on
+  another Region than the two main bands, or `bandFrame` on another Region than the two Page bands is a
+  `PhiConfigError` in that Region's place, not a setting that silently does nothing.
+- **What is painted.** The frame's Surface paints the band's content wrapper
+  (`.phi-cms-region-shell__content`), the box that carries the Region's padding and fills the band; a
+  corner the Surface does not state is the Site's surface step, as on a Layout. Everything a Surface can
+  do it does there -- colour, gradient, picture, overlay, Pattern, noise, Filter, motion, edge, Shadow,
+  tone -- in both renderers. The Region's padding is the air inside the card. `minHeight` is the card's
+  minimum height; content taller than it grows the card, and a height the Page states for its band
+  (`size.height`) wins over it.
+- **The inset** is the Region root's padding (the root is then `box-sizing: border-box`), so the card
+  stands off the band's edge -- `inline` lines it up with a Header card that stands off the window by
+  the Region's sides, `top` is the air under the Header card. Padding rather than margin, because a
+  Hero sets the band's top margin, and the band's measured height then includes the inset.
+- **Additive.** A Region Surface on the Page's band (it paints the full band) and a Surface on the band's
+  top Layout stay what they are and paint as well; the runtime discards neither. The Builder warns about
+  the double card. A Page that brings a head of its own states `"none"`.
+- **Where the Shell is not drawn** -- the Area's root -- there is no Shell frame; a Page's own frame still
+  stands there.
+- **Limits of a Surface in a band.** Motion needs a picture, and a moving picture has no dark variant.
+  Parallax in a sticky band runs over the whole document's scroll, not while the band is crossed;
+  `fixed` in a sticky band looks like `static`, for the reason the Root Background does not offer it.
+  Glass over an opaque picture frosts nothing. `footer_top` never sticks, so a picture there travels as
+  in any Region.
+- **Bands of different heights.** The card is as tall as the band the Page brings; Pages of different
+  Modules give cards of different heights unless the frame states `minHeight`. A sticky band sticks at
+  the same line whatever its height (see "`header_bottom` and `header_main`").
+
+Generic Module packages state no frame of their own -- what a Page band looks like is the operator's
+Shell's to say. In the Builder, `/builder/shells` edits the Shell's frame in the Surface section of the
+Header's and the Footer's Inspector and draws it as an empty card in the page placeholder; `/builder/pages`
+offers the Page's switch (From the Shell, Off, Own) in the Surface section of `header_bottom` and
+`footer_top`, with the Shell's statement behind its (i).
 
 In Builder, `/builder/shells` owns selection and authoring of the Shell root plus Header/Sider backdrop
 scaffolds. `/builder/theme` owns the Theme Root Background and the Shell Chrome Overlay. `/builder/pages` continues to own the content and
@@ -430,7 +505,9 @@ when
   always state it (the Shell record's, `resolvePhiShellHeaderHeight`).
 
 A preset that wants the band under the main band states `offsetFrom: "header"` and never puts the main band's
-height into `header_bottom`'s `offsetTop`; it is the air between the two bands. The Header pane is not
+height into `header_bottom`'s `offsetTop`; it is the air between the two bands. A band in a frame gets its
+air from the frame's `inset.top` instead and keeps `offsetTop: 0`: the offset only moves where the band
+sticks, and in the single-pane case it would split the pane. The Header pane is not
 affected by the reference in its own offset: it reads only `header_top` and `header_main`, covers the whole
 Header family and sticks at the offset derived from those two, so it covers `header_main` and
 `header_bottom` as one surface without a seam where the band stands under the main band. If `header_main`
@@ -513,7 +590,8 @@ How it works (`styles/shell.css`, "Hero at the top"):
   Layout publishes for its stated top inset). The second Header pane, over `header_bottom`, is not drawn.
 - The server writes all three from the configured band heights (`phi-cms-root-layout.tsx`), the Page's
   `header_bottom` included where it states one; a `header_bottom` sized by its content is known only to
-  the browser, so the Hero's words move down by it once on load. The browser measures all three while a
+  the browser, so the Hero's words move down by it once on load. A band frame's inset is padding on the
+  band and counts in both: a stated height includes it, and the measured height does. The browser measures all three while a
   Hero is on the Page (`components/shell/use-phi-shell-header-bands.ts`,
   run by the Hero's Region renderer). A band's room is its height less what it gives back below itself,
   so a `header_top` that reveals on hover counts as none. A late value moves a band or the Hero's words for
@@ -641,7 +719,8 @@ A content Region spans the full page width unless its config gives it a maximum 
 The root of an Area draws no Area-owned Region at all. It is either a landing page, whose point is to
 arrive without the Area's chrome and without the cost of resolving it, or a redirect, which draws
 nothing. The Page-owned Regions still render there, in the same grid -- a landing page is a page like
-any other, and one that wants a header builds it in `header_bottom`.
+any other, and one that wants a header builds it in `header_bottom`. The frame a Shell states for its Page
+bands does not reach there either; a frame the Page states for its own band does.
 
 This is a property of the route graph, not a runtime condition: the Area root and the pages below it
 are separate branches with separate Layouts (see `NEXT_INTEGRATION.md`). The Area's guards, providers
@@ -701,6 +780,11 @@ The important distinction is:
 - the page-owned `content` region is editorial page data owned by the page tree
 
 Those two concepts must not share the same persistence or hydration key just because both happen to be called "content" in casual conversation.
+
+The Shell's frame for a Page band (`pageBandFrame`, above) does not move this line. The Shell owns the
+mount point and states a default look for the band that stands in it; the band's Region, its config, its
+content and its `bandFrame` stay in the Page's tree, and the resolved frame is written to neither tree.
+The Page decides, the Shell proposes -- as with the Header backdrop composed over `header_bottom`.
 
 Who supplies the Area-owned Regions is the Area's shell, and in Public and App that may be a Module's
 rather than the base Module's: an active Module that declares an `areaShells` descriptor for the Area

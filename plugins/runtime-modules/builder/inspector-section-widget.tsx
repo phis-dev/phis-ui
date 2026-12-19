@@ -18,7 +18,13 @@ import {
   PhiBuilderRegionInspectorSectionWidgetClient,
   PhiBuilderWidgetInspectorSectionWidgetClient,
 } from "./clients/inspector-section-widget";
-import { buildPhiBuilderRuntimeModuleIdsForArea } from "./area-shell-presets.server";
+import {
+  buildPhiBuilderRuntimeModuleIdsForArea,
+  buildPhiBuilderStructureShellDraftsForArea,
+} from "./area-shell-presets.server";
+import { getPhiBuilderRegionDraftKey } from "./region-keys";
+import { PHI_CMS_PAGE_BAND_FRAME_HOSTS, readPhiCmsRegionPageBandFrame } from "../../../helpers/region-band-frame";
+import type { PhiCmsPageBandFrame } from "../../../types/cms-presets";
 import { resolvePhiBuilderAreaAsCmsArea } from "../../../constants/cms-areas";
 import {
   PHI_BUILDER_AREA_SEARCH_PARAM,
@@ -99,6 +105,23 @@ export async function PhiBuilderInspectorSectionWidget({
     getPhiMediaWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
   ]);
   const surfaceLabels = resolvePhiInspectorSurfaceLabels(inspectorLabels);
+  /*
+   * What the Area's Shell states for its Page bands, as the Builder reads the Shell (its draft, then what
+   * is published, then the installed preset), for the (i) beside a Page's frame switch. Only the Region
+   * view asks; a frame that cannot be read is said in the Region's place on the canvas, not here.
+   */
+  const shellPageBandFrames: Partial<Record<"header_bottom" | "footer_top", PhiCmsPageBandFrame>> = {};
+  if (view === "region") {
+    const shellDrafts = await buildPhiBuilderStructureShellDraftsForArea(runtime, area, registry.runtimeModuleCatalog);
+    for (const [band, host] of Object.entries(PHI_CMS_PAGE_BAND_FRAME_HOSTS) as Array<[keyof typeof PHI_CMS_PAGE_BAND_FRAME_HOSTS, typeof PHI_CMS_PAGE_BAND_FRAME_HOSTS[keyof typeof PHI_CMS_PAGE_BAND_FRAME_HOSTS]]>) {
+      try {
+        const frame = readPhiCmsRegionPageBandFrame(host, shellDrafts[getPhiBuilderRegionDraftKey(area, host)]?.regionConfig);
+        if (frame) shellPageBandFrames[band] = frame;
+      } catch {
+        // Said where the Shell's Region is drawn; the switch then reads as if the Shell stated none.
+      }
+    }
+  }
 
   return (
     // The pickers the Inspector's image and background fields open say their words in the reader's language.
@@ -122,6 +145,8 @@ export async function PhiBuilderInspectorSectionWidget({
               paddingLabels={paddingLabels}
               surfaceLabels={surfaceLabels}
               visibilityLabels={inspectorLabels.regionVisibility}
+              bandFrameLabels={inspectorLabels.bandFrame}
+              shellPageBandFrames={shellPageBandFrames}
               colorPickerLabels={colorPickerLabels}
             />
           ) : view === "layout" ? (

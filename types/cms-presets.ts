@@ -12,6 +12,7 @@ import type {
 import type { PhiCssLength } from "./length";
 import type { PhiSpacingScaleKey } from "../components/widgets/config/spacing-options";
 import type { PhiLinkTarget } from "./references";
+import type { PhiSurface } from "./surface";
 
 // The Area names are the contract's (`PHI_CMS_AREA_KEYS`); a copy here would be a seventh place to add one.
 import type { PhiCmsAreaKey } from "@phis/contracts/cms";
@@ -92,6 +93,34 @@ export type PhiCmsRegionConfig = Record<string, unknown> & PhiCmsContainerChrome
    * "Content reaching into the Hero"). Read on `content` alone, and only where the Page has a Hero.
    */
   heroOverlap?: PhiCssLength;
+  /**
+   * The Shell's side of a Page band's frame (SHELL.md "The Shell's frame for a Page band"): the look the
+   * Page-owned band beside this Region takes where the Page states none -- `header_bottom` under
+   * `header_main`, `footer_top` above `footer_main`. Read on those two Regions alone
+   * (`readPhiCmsRegionPageBandFrame`).
+   */
+  pageBandFrame?: PhiCmsPageBandFrame;
+  /**
+   * The Page's side: absent takes the Shell's frame, `"none"` takes none, a frame of its own replaces the
+   * Shell's look and inherits the inset sides and the minimum height it does not state. Read on
+   * `header_bottom` and `footer_top` alone (`readPhiCmsRegionBandFrame`).
+   */
+  bandFrame?: "none" | PhiCmsPageBandFrame;
+};
+
+/** The sides of a Page band's frame that stand off the band's edge, each a step of the spacing scale. */
+export const PHI_CMS_PAGE_BAND_FRAME_INSET_SIDES = ["top", "inline", "bottom"] as const;
+export type PhiCmsPageBandFrameInsetSide = (typeof PHI_CMS_PAGE_BAND_FRAME_INSET_SIDES)[number];
+
+/**
+ * A Page band's frame (SHELL.md "The Shell's frame for a Page band"): a Surface painted on the band's
+ * content wrapper, standing off the band's edge by `inset` (padding on the Region root), at least
+ * `minHeight` pixels tall unless the Page states a height of the band's own.
+ */
+export type PhiCmsPageBandFrame = {
+  surface: PhiSurface;
+  inset?: Partial<Record<PhiCmsPageBandFrameInsetSide, PhiSpacingScaleKey>>;
+  minHeight?: number;
 };
 
 /**

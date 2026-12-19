@@ -6,6 +6,7 @@ import {
   buildPhiBuilderPagesDraftsByScope,
   buildPhiBuilderPageMetaForScope,
   resolvePhiBuilderCurrentPageScope,
+  resolvePhiBuilderPageIsPresetAreaRoot,
   resolvePhiBuilderPagePresetRecord,
 } from "./page-presets.server";
 import {
@@ -16,7 +17,13 @@ import { preparePhiBuilderPreviewRuntime } from "./preview-runtime.server";
 import type { PhiDeveloperBuilderArea } from "./developer-workspace-types";
 import { PhiDeveloperBuilderPagesWorkspaceWidgetClient } from "./clients/pages-workspace";
 import { resolvePhiPageRecordSampleBinding } from "../../../server-helpers/record-samples";
-import { buildPhiBuilderRuntimeModuleIdsForArea } from "./area-shell-presets.server";
+import {
+  buildPhiBuilderRuntimeModuleIdsForArea,
+  buildPhiBuilderStructureShellDraftsForArea,
+} from "./area-shell-presets.server";
+import { getPhiBuilderRegionDraftKey } from "./region-keys";
+import { PhiCmsRegionType } from "../../../constants/phi-cms";
+import { readPhiBuilderShellPageBandFrame } from "./page-band-frame-drafts";
 import { resolvePhiBuilderCanvasRuntimeModuleSandbox } from "./runtime-module-sandbox.server";
 import { PhiBuilderWorkspaceScopeBoundary } from "./clients/workspace-scope-boundary";
 import { buildPhiBuilderModuleAuthoringCatalog } from "./module-authoring-catalog.server";
@@ -100,6 +107,33 @@ export async function PhiDeveloperBuilderPagesWorkspaceWidget({
     previewPageKey,
     registry.runtimeModuleCatalog,
   );
+  /*
+   * The Shell's main bands as the Builder reads them, for the frame they state around the Page's bands
+   * in the Preview tab (SHELL.md "The Shell's frame for a Page band"). Only where there is a preview.
+   */
+  /*
+   * The Area's root is drawn without the Shell, so its bands stand in no frame of the Shell's
+   * (SHELL.md "Where the Shell is not drawn"); the Shell's drafts are then not read at all.
+   */
+  const isAreaRoot = await resolvePhiBuilderPageIsPresetAreaRoot(runtime, previewArea, previewPageKey, registry.runtimeModuleCatalog);
+  const shellDrafts = isAreaRoot
+    ? {}
+    : await buildPhiBuilderStructureShellDraftsForArea(runtime, previewArea, registry.runtimeModuleCatalog);
+  const shellRegionConfigs = {
+    header_main: shellDrafts[getPhiBuilderRegionDraftKey(previewArea, "header_main")]?.regionConfig ?? null,
+    footer_main: shellDrafts[getPhiBuilderRegionDraftKey(previewArea, "footer_main")]?.regionConfig ?? null,
+  };
+  const shellRegions = snapshot && !isAreaRoot
+    ? [
+      { regionType: PhiCmsRegionType.HeaderMain, config: shellRegionConfigs.header_main },
+      { regionType: PhiCmsRegionType.Footer, config: shellRegionConfigs.footer_main },
+    ]
+    : null;
+  // The same frames for the Editor canvas, which draws the Page's bands in them on the client.
+  const shellPageBandFrames = {
+    header_bottom: readPhiBuilderShellPageBandFrame("header_main", shellRegionConfigs.header_main),
+    footer_top: readPhiBuilderShellPageBandFrame("footer_main", shellRegionConfigs.footer_main),
+  };
   const sampleRecord = pageRecord
     ? await resolvePhiPageRecordSampleBinding({ registry: sandbox.registry, runtime, pageRecord })
     : null;
@@ -137,6 +171,7 @@ export async function PhiDeveloperBuilderPagesWorkspaceWidget({
           pageMetaPageKey={previewPageKey}
           serverPreviewRegions={buildPhiBuilderServerPreviewRegions({
             snapshot,
+            shellRegions,
             prepareRuntime: () => preparePhiBuilderPreviewRuntime({
               runtime: previewRuntime,
               targetArea: previewArea,
@@ -146,6 +181,7 @@ export async function PhiDeveloperBuilderPagesWorkspaceWidget({
             registry: sandbox.registry,
           })}
           previewRegionDrafts={(snapshot?.regionDrafts ?? null) as Record<string, PhiBuilderPreviewRegionDraft> | null}
+          shellPageBandFrames={shellPageBandFrames}
           regionLabels={regionLabels}
           pickerLabels={chromeLabels.canvas.picker}
         />

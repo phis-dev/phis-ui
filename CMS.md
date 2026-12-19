@@ -46,7 +46,9 @@ the registry's, not the definition's:
   provider per Area ([MODULES.md](./MODULES.md#a-modules-own-area-shell)).
 - A Page supplies payload for the page-owned Regions `header_bottom`, `hero`, `sider_right`, `footer_top`,
   `drawer_right`, and `content` (`PhiCmsPageNode`). A `null` root for one of them is a valid empty state.
-  Placement belongs to the stable shell slots, not to the Page.
+  Placement belongs to the stable shell slots, not to the Page. The Shell may state a frame for the
+  Page's `header_bottom` and `footer_top` on its main bands; the Page takes it, turns it off or states its
+  own (SHELL.md "The Shell's frame for a Page band").
 - Every active Region points to exactly one root Layout. Layouts contain Layouts and Widgets; Widgets are
   leaves; a slot holds at most one direct child. A Region never holds a Widget directly
   ([LAYOUTING.md](./LAYOUTING.md)).

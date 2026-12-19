@@ -7,6 +7,18 @@ import type { PhiRegionWidgetLabels } from "../widgets/label-types/region";
 import { PHI_LAYOUT } from "../../theme/phi-tokens";
 import { usePhiAuthoringRegionOverrides } from "../runtime/authoring-region-overrides";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
+import { PhiPageBandFramePreview } from "../regions/phi-page-band-frame-preview";
+import type { PhiCmsPageBandFrame } from "../../types/cms-presets";
+
+/**
+ * The frames the Shell states for the Page bands (`pageBandFrame` on `header_main` and `footer_main`,
+ * SHELL.md "The Shell's frame for a Page band"), drawn as empty cards at the bands' places in the page
+ * placeholder: `headerBottom` at its top, `footerTop` at its bottom. Absent or null draws nothing.
+ */
+export type PhiStructureRegionLayoutPageBandFrames = {
+  headerBottom?: PhiCmsPageBandFrame | null;
+  footerTop?: PhiCmsPageBandFrame | null;
+};
 
 const PHI_PADDING = "var(--phi-padding)";
 const PHI_PADDING_XS = "var(--phi-padding-xs)";
@@ -21,6 +33,7 @@ export type PhiStructureRegionLayoutProps = {
   footerBottom?: ReactNode;
   style?: CSSProperties;
   labels?: PhiRegionWidgetLabels;
+  pageBandFrames?: PhiStructureRegionLayoutPageBandFrames;
 };
 
 export function PhiStructureRegionLayout({
@@ -32,6 +45,7 @@ export function PhiStructureRegionLayout({
   footerBottom,
   style,
   labels,
+  pageBandFrames,
 }: PhiStructureRegionLayoutProps) {
   const { token } = usePhiConfig();
   const overrides = usePhiAuthoringRegionOverrides();
@@ -65,6 +79,32 @@ export function PhiStructureRegionLayout({
     minWidth: 0,
   };
 
+  /*
+   * The page placeholder, with the Page bands' frames at its top and its bottom: the words take the free
+   * room above and below themselves, so the cards stand at the edges and the words stay centred.
+   */
+  const headerBottomFrame = pageBandFrames?.headerBottom ?? null;
+  const footerTopFrame = pageBandFrames?.footerTop ?? null;
+  const pageBandFramesContent = (
+    <>
+      {headerBottomFrame ? (
+        <PhiPageBandFramePreview frame={headerBottomFrame} band="header_bottom" style={{ alignSelf: "stretch" }} />
+      ) : null}
+      {isPreviewMode ? null : (
+        <>
+          <PhiTypographyControl strong style={{ marginTop: "auto" }}>{labels?.structure?.surface?.contentTitle ?? "Page body viewport"}</PhiTypographyControl>
+          <PhiTypographyControl type="secondary" style={{ marginBottom: "auto" }}>
+            {labels?.structure?.surface?.contentDescription ??
+              "Placeholder for the page body rendered by the selected page."}
+          </PhiTypographyControl>
+        </>
+      )}
+      {footerTopFrame ? (
+        <PhiPageBandFramePreview frame={footerTopFrame} band="footer_top" style={{ alignSelf: "stretch" }} />
+      ) : null}
+    </>
+  );
+
   return (
     <div
       className="phi-structure-region-layout"
@@ -93,15 +133,7 @@ export function PhiStructureRegionLayout({
           <div key="header_top" style={{ gridColumn: 2, gridRow: 1, minWidth: 0 }}>{headerTop}</div>
           <div key="header_main" style={{ gridColumn: 2, gridRow: 2, minWidth: 0 }}>{headerMain}</div>
           <div key="content" style={{ gridColumn: 2, gridRow: 3, ...contentPreviewStyle }}>
-            {isPreviewMode ? null : (
-              <>
-                <PhiTypographyControl strong>{labels?.structure?.surface?.contentTitle ?? "Page body viewport"}</PhiTypographyControl>
-                <PhiTypographyControl type="secondary">
-                  {labels?.structure?.surface?.contentDescription ??
-                    "Placeholder for the page body rendered by the selected page."}
-                </PhiTypographyControl>
-              </>
-            )}
+            {pageBandFramesContent}
           </div>
           <div key="footer_main" style={{ gridColumn: 2, gridRow: 4, minWidth: 0 }}>{footerMain}</div>
           <div key="footer_bottom" style={{ gridColumn: 2, gridRow: 5, minWidth: 0 }}>{footerBottom}</div>
@@ -124,15 +156,7 @@ export function PhiStructureRegionLayout({
             {hasVisibleSiderLeft ? siderLeft : null}
           </div>
           <div key="content" style={{ gridColumn: 2, gridRow: 3, ...contentPreviewStyle }}>
-            {isPreviewMode ? null : (
-              <>
-                <PhiTypographyControl strong>{labels?.structure?.surface?.contentTitle ?? "Page body viewport"}</PhiTypographyControl>
-                <PhiTypographyControl type="secondary">
-                  {labels?.structure?.surface?.contentDescription ??
-                    "Placeholder for the page body rendered by the selected page."}
-                </PhiTypographyControl>
-              </>
-            )}
+            {pageBandFramesContent}
           </div>
           <div key="footer_main" style={{ gridColumn: "1 / 3", gridRow: 4, minWidth: 0 }}>{footerMain}</div>
           <div key="footer_bottom" style={{ gridColumn: "1 / 3", gridRow: 5, minWidth: 0 }}>{footerBottom}</div>

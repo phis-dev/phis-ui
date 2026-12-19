@@ -177,6 +177,23 @@ async function resolvePhiRegistryPresetPageBinding({
 }
 
 /**
+ * Whether the Page the Builder is on is the Area's root as a route preset answers it -- a landing, drawn
+ * without the Shell (SHELL.md "Where the Shell is not drawn"). A root the Builder constructs is a Site
+ * Page and is told on the Client (`isPhiBuilderConstructedRootPage`).
+ */
+export async function resolvePhiBuilderPageIsPresetAreaRoot(
+  runtime: PhiBlockRuntime,
+  area: PhiDeveloperBuilderArea,
+  pageKey: string,
+  runtimeModuleCatalog: PhiRuntimeModuleCatalog,
+): Promise<boolean> {
+  const { table } = await resolvePhiBuilderAreaRouteTable(runtime, area, runtimeModuleCatalog);
+  const root = resolvePhiCmsRoutePreset(table, "/")?.descriptor;
+  return root != null
+    && createPhiPresetCmsPageId({ ownerModuleId: root.ownerModuleId, presetKey: root.presetKey }) === pageKey;
+}
+
+/**
  * The record a route preset's Page is about, for the Page the Builder is on: `null` for a Page that is no
  * route preset or whose route names none.
  */

@@ -34,6 +34,11 @@ import { PhiSlotChildFrame } from "../../plugins/runtime/phi-slot-child-frame";
 import { PhiCmsRegionContainer } from "../regions/phi-cms-region-container";
 import { resolvePhiCmsSiderCollapseBarBrands } from "../regions/collapse-bar-brand";
 import { phiCmsRegionRootLayoutPaintsGround } from "../regions/phi-cms-region-shell";
+import {
+  resolvePhiCmsRegionBandFrame,
+  type PhiCmsPageBandFrameShellRegion,
+} from "../../helpers/region-band-frame";
+import type { PhiCmsPageBandFrame } from "../../types/cms-presets";
 import { PhiCmsRenderErrorBoundary } from "./phi-cms-render-error-boundary";
 import { PhiCmsRenderDiagnostic } from "./phi-cms-render-diagnostic";
 import type { PhiResolvedRuntimeRenderRegistry } from "../../plugins/runtime-modules/contracts";
@@ -314,6 +319,12 @@ export type PhiCmsLayoutRendererProps = {
   regionTypes?: number[];
   stackGap?: number | string;
   registry: PhiResolvedRuntimeRenderRegistry;
+  /**
+   * The Regions of the Area's Shell around a Page, where the Shell is drawn: a Page band takes the frame
+   * its family's main band states for it (`resolvePhiCmsRegionBandFrame`). Absent or null where the Shell
+   * is not drawn, and for a tree that is the Shell itself; only a frame of the Page's own stands then.
+   */
+  shellRegions?: readonly PhiCmsPageBandFrameShellRegion[] | null;
 };
 
 type PhiCmsRenderContext = Pick<PhiCmsLayoutRendererProps, "runtime" | "tree"> & {
@@ -1237,6 +1248,7 @@ export async function PhiCmsLayoutRenderer({
   regionTypes,
   stackGap = 21,
   registry,
+  shellRegions = null,
 }: PhiCmsLayoutRendererProps) {
   const viewerTree = filterPhiCmsRenderableTreeForViewer({
     tree,
@@ -1286,6 +1298,21 @@ export async function PhiCmsLayoutRenderer({
         type: regionKey,
         detail: collapseBarBrandFailure instanceof Error ? collapseBarBrandFailure.message : String(collapseBarBrandFailure),
       }, root ? readPhiRuntimeTreeRenderMode(root.config) : "live", collapseBarBrandFailure);
+    }
+    /*
+     * The band's frame (SHELL.md "The Shell's frame for a Page band"), read strictly on every Region: a
+     * frame stated where nobody reads it, or one that cannot be read, is said in the Region's place.
+     */
+    let bandFrame: PhiCmsPageBandFrame | null;
+    try {
+      bandFrame = resolvePhiCmsRegionBandFrame(regionKey, region.config, shellRegions);
+    } catch (bandFrameFailure) {
+      return renderCmsDiagnostic({
+        code: resolvePhiRenderFailureCode(bandFrameFailure),
+        kind: "layout",
+        type: regionKey,
+        detail: bandFrameFailure instanceof Error ? bandFrameFailure.message : String(bandFrameFailure),
+      }, root ? readPhiRuntimeTreeRenderMode(root.config) : "live", bandFrameFailure);
     }
     const signalScope: Extract<PhiSignalScope, "area" | "page"> =
       isPhiCmsPageOwnedRegion(regionKey) ? "page" : "area";
@@ -1343,6 +1370,7 @@ export async function PhiCmsLayoutRenderer({
         previewMode={root?.config.renderMode === "preview"}
         collapseBarBrand={collapseBarBrands.brands[regionKey]}
         rootPaintsGround={phiCmsRegionRootLayoutPaintsGround(root?.config)}
+        bandFrame={bandFrame}
         rootQueriesRoom={root != null && resolvePhiSlotChildSizingForConfig(
           "layout",
           undefined,

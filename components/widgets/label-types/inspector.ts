@@ -18,6 +18,8 @@ export type PhiInspectorWidgetLabels = {
   };
   /** Which Pages a Shell Region stands on, and how `header_top` comes into view. */
   regionVisibility: PhiInspectorRegionVisibilityLabels;
+  /** The frame around a Page band: the Shell's default on its main band, the Page's switch on its band. */
+  bandFrame: PhiInspectorBandFrameLabels;
   /** The style switch of a Surface: no look, a named look, or values of the author's own. */
   surfaceStyle: {
     title: string;
@@ -85,6 +87,34 @@ export type PhiInspectorRegionVisibilityLabels = {
   siderBrandLogo: string;
   siderBrandWordmark: string;
   siderBrandLockup: string;
+};
+
+/**
+ * The frame around a Page band (SHELL.md "The Shell's frame for a Page band"): `pageBandFrame` on
+ * `header_main` and `footer_main`, `bandFrame` on `header_bottom` and `footer_top`.
+ */
+export type PhiInspectorBandFrameLabels = {
+  /** The heading over the Shell's frame on `header_main`. */
+  shellBelow: string;
+  /** The heading over the Shell's frame on `footer_main`. */
+  shellAbove: string;
+  /** The switch that gives the Page band a frame. */
+  shellEnabled: string;
+  shellDescription: string;
+  /** The heading over the Page's switch on its band. */
+  title: string;
+  fromShell: string;
+  none: string;
+  own: string;
+  /** What the Shell states, as the (i) of the Page's switch. */
+  shellStates: string;
+  shellStatesNone: string;
+  insetTop: string;
+  insetInline: string;
+  insetBottom: string;
+  minHeight: string;
+  /** The Page's band or its top Layout paints a Surface beside the frame. */
+  doubleCard: string;
 };
 
 export type PhiInspectorLinkTargetLabels = {
@@ -170,6 +200,23 @@ export const PHI_INSPECTOR_WIDGET_DEFAULT_LABELS: PhiInspectorWidgetLabels = {
     siderBrandLogo: "Logo only",
     siderBrandWordmark: "Wordmark only",
     siderBrandLockup: "Logo and wordmark",
+  },
+  bandFrame: {
+    shellBelow: "Band of the page below",
+    shellAbove: "Band of the page above",
+    shellEnabled: "Frame",
+    shellDescription: "How a Page's band here looks where the Page states nothing of its own",
+    title: "Frame",
+    fromShell: "From the Shell",
+    none: "Off",
+    own: "Own",
+    shellStates: "The Shell frames this band",
+    shellStatesNone: "The Shell states no frame for this band",
+    insetTop: "Inset top",
+    insetInline: "Inset sides",
+    insetBottom: "Inset bottom",
+    minHeight: "Minimum height",
+    doubleCard: "The band or its top Layout paints a Surface as well, so the frame draws a second card around it.",
   },
   surfaceStyle: {
     title: "Style",

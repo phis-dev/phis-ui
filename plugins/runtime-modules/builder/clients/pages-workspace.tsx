@@ -27,6 +27,7 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
   previewRegionDrafts = null,
   regionLabels,
   pickerLabels,
+  shellPageBandFrames,
 }: {
   pageDraftsByScope?: PhiBuilderPageDraftsMapByScope;
   pageMeta?: PhiBuilderPageMeta;
@@ -36,6 +37,7 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
   previewRegionDrafts?: Record<string, PhiBuilderPreviewRegionDraft> | null;
   regionLabels?: PhiRegionWidgetLabels;
   pickerLabels?: PhiBuilderChromeWidgetLabels["canvas"]["picker"];
+  shellPageBandFrames?: PhiDeveloperBuilderStructureCanvasProps["shellPageBandFrames"];
 }) {
   /*
    * A root the Builder constructs starts empty, the way a Page somebody just created does: the seed the
@@ -88,6 +90,7 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
         targetArea={pageMetaArea}
         regionLabels={regionLabels}
         pickerLabels={pickerLabels}
+        shellPageBandFrames={shellPageBandFrames}
       />
     </div>
   );

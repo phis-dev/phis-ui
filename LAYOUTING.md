@@ -472,15 +472,25 @@ Regions own shell and page placement rather than child topology. They may config
   up into the Hero, its picture running on under it;
 - `pageScope`, for the five Shell Regions: which Pages of the Area the Region stands on (`all`, `root`,
   `include` / `exclude` with Page references or folders);
-- `reveal`, for `header_top` alone: `always`, `hover`, or `scroll-up`.
+- `reveal`, for `header_top` alone: `always`, `hover`, or `scroll-up`;
+- `pageBandFrame`, for `header_main` and `footer_main` alone: the frame the Page band beside it --
+  `header_bottom`, `footer_top` -- stands in where the Page states none (a Surface, an inset per side
+  as a spacing step, an optional minimum height in pixels);
+- `bandFrame`, for `header_bottom` and `footer_top` alone: absent takes the Shell's frame, `"none"` takes
+  none, a frame of the Page's own replaces the Shell's look and inherits the inset sides and the minimum
+  height it does not state.
 
-The types are `PhiCmsRegionConfig` in `types/cms-presets.ts`. What each of the last five does to the frame
+The types are `PhiCmsRegionConfig` in `types/cms-presets.ts`. What each of the last seven does to the frame
 is the Shell's to say: [SHELL.md](./SHELL.md) (Shell Variants for the offsets, "Region visibility per Page"
-for `pageScope` and `reveal`, "Content reaching into the Hero" for `heroOverlap`).
+for `pageScope` and `reveal`, "Content reaching into the Hero" for `heroOverlap`, "The Shell's frame for a
+Page band" for `pageBandFrame` and `bandFrame`).
 
-Region padding is applied to the Region root and is independent of root-Layout padding. It is stored
-flat in the Region config, parsed through the shared padding value rules, and edited as a Region
-property. The Builder must not synthesize a Layout solely to represent Region padding.
+Region padding is applied to the Region's content wrapper (`.phi-cms-region-shell__content`,
+`contentStyle` of the Region-shell resolver) and is independent of root-Layout padding; the Region root
+itself carries no padding, except a band frame's inset (SHELL.md "The Shell's frame for a Page band"),
+which stands the framed content wrapper off the band's edge. Region padding is stored flat in the Region
+config, parsed through the shared padding value rules, and edited as a Region property. The Builder must
+not synthesize a Layout solely to represent Region padding.
 
 A Region reads its Surface with two differences that belong to Regions. A `theme` edge is the separator --
 the Site's line on the side that faces the Page: below a Header, above a Footer, on the inner side of a
@@ -493,7 +503,11 @@ Region renderers resolve chrome through the same Region-shell resolver, and both
 softened paint needs.
 
 `PhiStructureRegionLayout` and `PhiPageRegionLayout` are Builder/preview adapters for Region-owned
-composition, not alternate Layout kinds.
+composition, not alternate Layout kinds. `PhiStructureRegionLayout` takes, beside its five Shell Region
+slots, `pageBandFrames?: { headerBottom?, footerTop? }` (`PhiStructureRegionLayoutPageBandFrames`, each a
+`PhiCmsPageBandFrame` or null): the frames the Shell states for the Page bands, which it draws as empty
+cards at the top and the bottom of its page placeholder (SHELL.md "The Shell's frame for a Page band").
+The Layout plugin passes none; `/builder/shells` passes what `header_main` and `footer_main` state.
 
 ## Slots
 

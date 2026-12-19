@@ -29,6 +29,10 @@ import {
 import { PhiStructureRegionScaffold } from "../widgets/structure-region/built-in";
 import { PhiFlexControl } from "../../../../components/controls/phi-flex-control";
 import { PhiTypographyControl } from "../../../../components/controls/phi-typography-control";
+import { PhiPageBandFramePreview } from "../../../../components/regions/phi-page-band-frame-preview";
+import type { PhiCmsPageBandFrame } from "../../../../types/cms-presets";
+import { readPhiBuilderShellPageBandFrame, resolvePhiBuilderPageBandFrame } from "../page-band-frame-drafts";
+import { isPhiBuilderConstructedRootPage } from "../offered-page-catalog";
 
 type PhiBuilderCanvasPickerLabels = PhiBuilderChromeWidgetLabels["canvas"]["picker"];
 
@@ -55,6 +59,11 @@ export type PhiDeveloperBuilderStructureCanvasProps = {
   pickItems: readonly PhiStructureRegionPickItem[];
   regionLabels?: PhiRegionWidgetLabels;
   pickerLabels?: PhiBuilderCanvasPickerLabels;
+  /**
+   * What the Area's Shell states for the Page bands (SHELL.md "The Shell's frame for a Page band"), as the
+   * Pages workspace read it on the server; the Editor canvas draws the Page's bands in it.
+   */
+  shellPageBandFrames?: Partial<Record<"header_bottom" | "footer_top", PhiCmsPageBandFrame | null>>;
 };
 
 type PhiDeveloperBuilderRegionSpec = {
@@ -205,6 +214,11 @@ const PHI_PAGES_WORKSPACE_SPEC: PhiDeveloperBuilderWorkspaceNode[] = [
   },
 ];
 
+/** The Shell's frame for a Page band, drawn empty at the band's place in the page placeholder. */
+function PhiShellBandFrameCard({ band, frame }: { band: "header_bottom" | "footer_top"; frame: PhiCmsPageBandFrame | null }) {
+  return frame ? <PhiPageBandFramePreview frame={frame} band={band} /> : null;
+}
+
 /**
  * One Region of the canvas, reading its own draft.
  *
@@ -223,6 +237,7 @@ function PhiDeveloperBuilderCanvasRegion({
   serverPreview,
   regionLabels,
   pickerLabels,
+  shellPageBandFrame = null,
 }: {
   node: PhiDeveloperBuilderRegionSpec;
   area: string;
@@ -234,6 +249,8 @@ function PhiDeveloperBuilderCanvasRegion({
   serverPreview: ReactNode | null;
   regionLabels: PhiRegionWidgetLabels;
   pickerLabels: PhiBuilderCanvasPickerLabels;
+  /** What the Shell states for this band, where it is a Page band in the Pages workspace. */
+  shellPageBandFrame?: PhiCmsPageBandFrame | null;
 }) {
   const currentDraft = usePhiDeveloperRegionDraft(getPhiBuilderRegionDraftKey(
     area,
@@ -259,6 +276,13 @@ function PhiDeveloperBuilderCanvasRegion({
           },
         } as Partial<Record<PhiDeveloperBuilderArea, Partial<Record<string, PhiDeveloperBuilderRegionDraft | null>>>>)
       : undefined;
+  // The band's frame: its own switch over the Shell's statement, as the live band resolves it.
+  // A root the Builder constructs is the Area's landing, drawn without the Shell and so without its frame.
+  const constructedRoot = usePhiDeveloperBuilderStateValue((state) =>
+    isPagesWorkspace && isPhiBuilderConstructedRootPage(state, area as PhiDeveloperBuilderArea, pageKey));
+  const bandFrame = isPagesWorkspace && (node.regionKey === "header_bottom" || node.regionKey === "footer_top")
+    ? resolvePhiBuilderPageBandFrame(node.regionKey, (currentDraft ?? pageDraft)?.regionConfig, constructedRoot ? null : shellPageBandFrame)
+    : null;
 
   return (
     <PhiStructureRegionScaffold
@@ -278,6 +302,7 @@ function PhiDeveloperBuilderCanvasRegion({
       serverPreview={serverPreview}
       pickerLabels={pickerLabels}
       containerClassName="phi-builder-workspace-region-scaffold"
+      bandFrame={bandFrame}
     />
   );
 }
@@ -292,6 +317,7 @@ export function PhiDeveloperBuilderStructureCanvas({
   pickItems,
   regionLabels = PHI_REGION_WIDGET_DEFAULT_LABELS,
   pickerLabels = PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.canvas.picker,
+  shellPageBandFrames,
 }: PhiDeveloperBuilderStructureCanvasProps) {
   const { token } = usePhiConfig();
   const debugScaffold = usePhiDeveloperBuilderStateValue((state) => state.debugScaffold);
@@ -307,6 +333,9 @@ export function PhiDeveloperBuilderStructureCanvas({
    */
   const siderLeftDraft = usePhiDeveloperRegionDraft(getPhiBuilderRegionDraftKey(area, "sider_left", null));
   const siderRightDraft = usePhiDeveloperRegionDraft(getPhiBuilderRegionDraftKey(area, "sider_right", null));
+  // The frames the Shell states for the Page bands, drawn in the page placeholder below.
+  const headerMainDraft = usePhiDeveloperRegionDraft(getPhiBuilderRegionDraftKey(area, "header_main", null));
+  const footerMainDraft = usePhiDeveloperRegionDraft(getPhiBuilderRegionDraftKey(area, "footer_main", null));
 
   const renderRegion = (node: PhiDeveloperBuilderRegionSpec) => (
     <PhiDeveloperBuilderCanvasRegion
@@ -321,6 +350,9 @@ export function PhiDeveloperBuilderStructureCanvas({
       serverPreview={serverPreviewRegions?.[node.regionKey] ?? null}
       regionLabels={regionLabels}
       pickerLabels={pickerLabels}
+      shellPageBandFrame={node.regionKey === "header_bottom" || node.regionKey === "footer_top"
+        ? shellPageBandFrames?.[node.regionKey] ?? null
+        : null}
     />
   );
 
@@ -418,6 +450,9 @@ export function PhiDeveloperBuilderStructureCanvas({
             })}
           >
             <div className="phi-builder-structure-canvas__content-body">
+              {isPagesWorkspace ? null : (
+                <PhiShellBandFrameCard band="header_bottom" frame={readPhiBuilderShellPageBandFrame("header_main", headerMainDraft?.regionConfig)} />
+              )}
               {isPreviewMode ? null : node.children && node.children.length > 0 ? (
                 node.children.map(renderWorkspaceNode)
               ) : (
@@ -433,6 +468,9 @@ export function PhiDeveloperBuilderStructureCanvas({
                     {regionLabels.structure.surface.contentDescription}
                   </PhiTypographyControl>
                 </PhiFlexControl>
+              )}
+              {isPagesWorkspace ? null : (
+                <PhiShellBandFrameCard band="footer_top" frame={readPhiBuilderShellPageBandFrame("footer_main", footerMainDraft?.regionConfig)} />
               )}
             </div>
           </div>

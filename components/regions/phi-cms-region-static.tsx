@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import type { PhiCmsRegionConfig, PhiCmsRegionKey } from "../../types";
+import type { PhiCmsPageBandFrame } from "../../types/cms-presets";
 import { resolvePhiCmsRegionShell, type PhiCmsRegionShellTheme } from "./phi-cms-region-shell";
 import { PhiSurfaceGroundLayer } from "../surface/phi-surface-ground";
 import { PhiSurfaceTone } from "../surface/phi-surface-tone";
@@ -20,6 +21,8 @@ export type PhiCmsRegionStaticProps = {
   rootPaintsGround?: boolean;
   /** Whether the Region's top Layout names a value per profile (`phiBlockGeometryQueriesRoom`). */
   rootQueriesRoom?: boolean;
+  /** The frame a Page band is drawn with (`PhiCmsRegionShellInput.bandFrame`). */
+  bandFrame?: PhiCmsPageBandFrame | null;
 };
 
 /**
@@ -39,6 +42,7 @@ export function PhiCmsRegionStatic({
   previewMode = false,
   rootPaintsGround = false,
   rootQueriesRoom = false,
+  bandFrame = null,
 }: PhiCmsRegionStaticProps) {
   const shell = resolvePhiCmsRegionShell({
     regionKey,
@@ -52,6 +56,7 @@ export function PhiCmsRegionStatic({
     style,
     rootPaintsGround,
     rootQueriesRoom,
+    bandFrame,
   });
   if (shell == null) {
     return null;
@@ -61,8 +66,9 @@ export function PhiCmsRegionStatic({
   const element = (
     <Element {...shell.attributes} style={shell.style}>
       <PhiSurfaceGroundLayer ground={shell.ground} />
-      <div className="phi-cms-region-shell__content" {...shell.contentAttributes} style={shell.contentStyle}>
-        {children}
+      <div className={shell.contentClassName} {...shell.contentAttributes} style={shell.contentStyle}>
+        <PhiSurfaceGroundLayer ground={shell.frameGround} />
+        {shell.frameTone ? <PhiSurfaceTone tone={shell.frameTone}>{children}</PhiSurfaceTone> : children}
       </div>
     </Element>
   );

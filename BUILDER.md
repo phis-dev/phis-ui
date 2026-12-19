@@ -612,6 +612,20 @@ the whole Surface and the Controller stores it as the node's `surface` (`patchSe
 declares `surface: "none"` has no Surface, and its section hides its own panel through
 `usePhiBaseLayoutOwnSlotController().hide()` once the Widget's metadata has arrived.
 
+The Region Inspector's surface section carries one more part on four Regions, the frame of a Page band
+(SHELL.md "The Shell's frame for a Page band"). On `header_main` ("Band of the page below") and
+`footer_main` ("Band of the page above") a switch states the Shell's frame, and under it a
+`PhiSurfaceControl`, three spacing selects for the inset and the minimum height; it is stored as the
+Region's `pageBandFrame`. On `header_bottom` and `footer_top` ("Frame") three choices: From the Shell removes the key,
+Off stores `bandFrame: "none"`, Own stores a frame of the Page's own with the same fields, where an inset
+side left at From the Shell inherits the Shell's. Its (i) says whether the Shell states a frame (read
+from the Area's Shell as the Builder reads it), and a warning stands under it when the band's own Surface
+or its top Layout's would paint a second card inside the frame. On `/builder/pages` the Editor canvas and
+the Preview tab both draw the Page's bands in the frame they resolve to, with the Shell's statement read
+on the server as the Builder reads the Shell. The Shells canvas draws its frames through
+`PhiStructureRegionLayout`'s `pageBandFrames` (LAYOUTING.md), empty, at the top and the bottom of the page
+placeholder.
+
 Section Widgets use the `fill-inline` slot-size policy so each occupies the complete panel width. They
 may share internal label/provider preparation and Client hooks, but they do not render through a host
 Widget, mount another Drawer, or receive a host-owned render callback. Presentation-only editors

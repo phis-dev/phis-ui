@@ -36,6 +36,7 @@ type PhiDeveloperBuilderCanvasWidgetClientProps = {
   targetArea: PhiDeveloperBuilderArea;
   regionLabels?: PhiRegionWidgetLabels;
   pickerLabels?: PhiBuilderChromeWidgetLabels["canvas"]["picker"];
+  shellPageBandFrames?: PhiDeveloperBuilderStructureCanvasProps["shellPageBandFrames"];
 };
 
 export function PhiDeveloperBuilderCanvasWidgetClient({
@@ -49,6 +50,7 @@ export function PhiDeveloperBuilderCanvasWidgetClient({
   targetArea,
   regionLabels,
   pickerLabels,
+  shellPageBandFrames,
 }: PhiDeveloperBuilderCanvasWidgetClientProps) {
   void _disabled;
   const area = usePhiDeveloperBuilderStateValue((state) => state.area);
@@ -101,6 +103,7 @@ export function PhiDeveloperBuilderCanvasWidgetClient({
     return (
       <PhiDeveloperBuilderStructureCanvas
         workspace="pages"
+        shellPageBandFrames={shellPageBandFrames}
         builderMode={builderMode}
         area={area}
         pageKey={pageKey}

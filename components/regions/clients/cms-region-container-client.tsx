@@ -41,7 +41,7 @@ import { usePhiVisualAnchor } from "../../runtime/runtime-visual-anchors";
 import { usePhiPathname } from "../../runtime/use-phi-pathname";
 import { stripLocaleAndAreaFromPathname } from "../../../helpers/locale";
 import { phiCmsRegionPageScopeIncludes, readPhiCmsRegionReveal } from "../../../helpers/region-page-scope";
-import type { PhiCmsResolvedRegionPageScope } from "../../../types/cms-presets";
+import type { PhiCmsPageBandFrame, PhiCmsResolvedRegionPageScope } from "../../../types/cms-presets";
 import { PhiSiderCollapseBarBrand, type PhiSiderCollapseBarBrandData } from "./sider-collapse-bar-brand";
 import { usePhiRegionRevealed, usePhiShellHeaderTopRoom } from "./use-phi-region-reveal";
 
@@ -71,6 +71,8 @@ type PhiCmsRegionContainerClientProps = {
   rootPaintsGround?: boolean;
   /** Whether the Region's top Layout names a value per profile (`phiBlockGeometryQueriesRoom`). */
   rootQueriesRoom?: boolean;
+  /** The frame a Page band is drawn with, resolved by the server (`PhiCmsRegionShellInput.bandFrame`). */
+  bandFrame?: PhiCmsPageBandFrame | null;
 };
 
 /**
@@ -96,6 +98,7 @@ export function PhiCmsRegionContainerClient({
   collapseBarBrand,
   rootPaintsGround = false,
   rootQueriesRoom = false,
+  bandFrame = null,
 }: PhiCmsRegionContainerClientProps) {
   const { mode: liveThemeMode, token } = usePhiConfig();
   const receiver = createPhiRenderableBlockReceiver("region", regionKey);
@@ -216,6 +219,7 @@ export function PhiCmsRegionContainerClient({
     style,
     rootPaintsGround,
     rootQueriesRoom,
+    bandFrame,
   });
   if (shell == null) {
     return null;
@@ -261,8 +265,9 @@ export function PhiCmsRegionContainerClient({
     return withTone(
       <Element {...attributes} ref={setElementRef} style={shell.style}>
         {backgroundMotionLayer}
-        <div className="phi-cms-region-shell__content" {...shell.contentAttributes} style={shell.contentStyle}>
-          {children}
+        <div className={shell.contentClassName} {...shell.contentAttributes} style={shell.contentStyle}>
+          <PhiSurfaceGroundLayer ground={shell.frameGround} />
+          {shell.frameTone ? <PhiSurfaceTone tone={shell.frameTone}>{children}</PhiSurfaceTone> : children}
         </div>
         {revealZone}
         {effectObservers}

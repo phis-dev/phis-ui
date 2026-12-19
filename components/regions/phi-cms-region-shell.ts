@@ -29,16 +29,18 @@ import type {
 import { resolvePhiCmsBorderSource } from "../../types/cms-border-source";
 import type { PhiSurface } from "../../types/surface";
 import {
+  resolvePhiSurfaceStyle,
   resolvePhiSurfaceToneGround,
   phiSurfaceTakesToneGround,
   type PhiSurfaceGround,
 } from "../../helpers/surface-style";
 import { resolvePhiRenderableBlockGeometry } from "../../types/renderable-block-geometry";
 import { createPhiSignalAddress } from "../../types/signals";
-import type { PhiCmsRegionReveal } from "../../types/cms-presets";
+import type { PhiCmsPageBandFrame, PhiCmsRegionReveal } from "../../types/cms-presets";
 import { readPhiCmsRegionReveal } from "../../helpers/region-page-scope";
 import { readPhiCmsRegionOffsetFrom } from "../../helpers/region-offset-from";
-import { resolvePhiPaddingStyle } from "../layouts/phi-layout-contract";
+import { PHI_LAYOUT_SURFACE_RADIUS, resolvePhiPaddingStyle } from "../layouts/phi-layout-contract";
+import { resolvePhiCmsPageBandFrameInsetPadding } from "../../helpers/region-band-frame";
 import {
   PHI_SHELL_STICKY_BOTTOM_PROPERTY,
   PHI_SHELL_STICKY_TOP_PROPERTY,
@@ -139,6 +141,13 @@ export type PhiCmsRegionShellInput = {
    * the `phi-slot` container its queries ask (design/RESPONSIVE_BLOCK_GEOMETRY.md).
    */
   rootQueriesRoom?: boolean;
+  /**
+   * The frame a Page band is drawn with, resolved from the Shell's and the Page's statements
+   * (`resolvePhiCmsRegionBandFrame`), or null where it has none. Its Surface paints the content wrapper,
+   * its inset is the root's padding, and the band then counts as one whose top Layout paints a ground
+   * (SHELL.md "The Shell's frame for a Page band").
+   */
+  bandFrame?: PhiCmsPageBandFrame | null;
 };
 
 export type PhiCmsRegionShell = {
@@ -171,7 +180,17 @@ export type PhiCmsRegionShell = {
   contentStyle: CSSProperties;
   /** The content wrapper's attributes: the `phi-slot` container where the root Layout names a profile. */
   contentAttributes: ReturnType<typeof phiSlotContainerAttributes>;
+  /** The content wrapper's class: its own, and a band frame's tone. */
+  contentClassName: string;
+  /**
+   * A band frame's ground layer, where its paint needs one (a softened or moving picture); the renderer
+   * puts it first inside the content wrapper.
+   */
+  frameGround: PhiSurfaceGround | null;
+  /** A band frame's tone; the renderer puts `PhiSurfaceTone` around the content inside the wrapper. */
+  frameTone: PhiSurfaceTone | null;
 };
+
 
 /*
  * The longhands every Region that paints the Shell Chrome Overlay (SHELL.md) carries, read from the
@@ -338,6 +357,7 @@ export function resolvePhiCmsRegionShell({
   style,
   rootPaintsGround = false,
   rootQueriesRoom = false,
+  bandFrame = null,
 }: PhiCmsRegionShellInput): PhiCmsRegionShell | null {
   const visibility = config.visibility ?? "visible";
   const enabled = config.enabled ?? true;
@@ -515,7 +535,12 @@ export function resolvePhiCmsRegionShell({
    * the stored one: the Builder persists an empty Background record for every Region an author has ever
    * opened, and the raw value is never null for those.
    */
-  const usesShellChromeOverlay = rootPaintsGround
+  /*
+   * A band in a frame wears a box of its own inside the band, as a floating bar does: the family's pane
+   * steps back and takes its Shadow along, and the band paints no Overlay behind the box.
+   */
+  const paintsOwnBox = rootPaintsGround || bandFrame != null;
+  const usesShellChromeOverlay = paintsOwnBox
     ? false
     : themeGround
     ? themeGroundIsShellChrome
@@ -617,8 +642,22 @@ export function resolvePhiCmsRegionShell({
       maxHeight: geometry.block.max?.css,
     };
 
+  /*
+   * The frame (SHELL.md "The Shell's frame for a Page band"): its Surface on the content wrapper, the box
+   * that carries the Region's padding and fills the root; its inset as the root's padding, so the box
+   * stands off the band's edge. Padding rather than margin, because a Hero sets the root's top margin,
+   * and a band's measured height then counts the inset. The root is `width: 100%`, so with padding it is
+   * measured border-box.
+   */
+  const frameSurface = bandFrame ? resolvePhiSurfaceStyle(bandFrame.surface, { cornerFallback: PHI_LAYOUT_SURFACE_RADIUS }) : null;
+  const frameInsetStyle: CSSProperties = bandFrame
+    ? { padding: resolvePhiCmsPageBandFrameInsetPadding(bandFrame), boxSizing: "border-box" }
+    : { padding: 0 };
+  // The frame's minimum height is the box's; a height the Page states for its band wins.
+  const frameMinHeight = bandFrame?.minHeight && !blockSize ? `${bandFrame.minHeight}px` : undefined;
+
   const rootStyle: CSSProperties = {
-    padding: 0,
+    ...frameInsetStyle,
     ...modeStyle,
     ...(backgroundStyle ?? {}),
     position: stuck ? "sticky" : "relative",
@@ -684,7 +723,7 @@ export function resolvePhiCmsRegionShell({
        * pane step aside for either, and for a `box` takes the pane's Shadow away too: the frame's edge
        * would run the full width behind a bar that is narrower.
        */
-      "data-phi-shell-own-ground": rootPaintsGround
+      "data-phi-shell-own-ground": paintsOwnBox
         ? "box"
         : resolvePhiSurfaceToneClassName(surface?.tone) != null || (backgroundConfig != null && !themeGroundIsShellChrome)
           ? "band"
@@ -703,13 +742,20 @@ export function resolvePhiCmsRegionShell({
         .join(" "),
     },
     style: rootStyle,
-    contentStyle: resolvePhiPaddingStyle({
-      padding: config.padding,
-      paddingTop: config.paddingTop,
-      paddingRight: config.paddingRight,
-      paddingBottom: config.paddingBottom,
-      paddingLeft: config.paddingLeft,
-    }),
+    contentStyle: {
+      ...(frameSurface?.style ?? {}),
+      ...resolvePhiPaddingStyle({
+        padding: config.padding,
+        paddingTop: config.paddingTop,
+        paddingRight: config.paddingRight,
+        paddingBottom: config.paddingBottom,
+        paddingLeft: config.paddingLeft,
+      }),
+      ...(frameMinHeight ? { minHeight: frameMinHeight } : {}),
+    },
     contentAttributes: phiSlotContainerAttributes(rootQueriesRoom),
+    contentClassName: ["phi-cms-region-shell__content", frameSurface?.className].filter(Boolean).join(" "),
+    frameGround: frameSurface?.ground ?? null,
+    frameTone: bandFrame?.surface.tone ?? null,
   };
 }
