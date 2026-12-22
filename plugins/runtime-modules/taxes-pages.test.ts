@@ -314,3 +314,27 @@ describe("the Taxes Module", () => {
     expect(checkPhiPresetForms(PHI_TAXES_RUNTIME_MODULE_FORMS)).toEqual([]);
   });
 });
+
+describe("the Taxes Settings tables after a write", () => {
+  it("are read again wherever the write reaches", async () => {
+    const tree = await loadTree(KEYS.settings, MANAGER);
+    const table = (resourceKey: string) => tableOf(tree, resourceKey);
+    const rates = `cms:${table("rates").id}`;
+    const changes = `cms:${table("changes").id}`;
+    const reloadedBy = (formId: string) => {
+      const form = widgetsOf(tree, PhiCmsWidgetType.Form).find((widget) => (widget.config as { formId: string }).formId === formId)!;
+      const emits = (form.config as { signalRoutes: { emits: Array<{ channel: string; receiver: string }> } }).signalRoutes.emits;
+      return emits.filter((route) => route.channel === "reload").map((route) => route.receiver);
+    };
+    expect(reloadedBy(PHI_TAXES_FORM_IDS.changeOpen)).toEqual([changes]);
+    expect(reloadedBy(PHI_TAXES_FORM_IDS.changeReplace)).toEqual([changes]);
+    expect(reloadedBy(PHI_TAXES_FORM_IDS.changeClose)).toEqual([changes]);
+    expect(reloadedBy(PHI_TAXES_FORM_IDS.changeConfirm)).toEqual([changes, rates]);
+    expect(reloadedBy(PHI_TAXES_FORM_IDS.presetImport)).toEqual([rates, changes]);
+    const emitted = (resourceKey: string) =>
+      (table(resourceKey).config as { signalRoutes: { emits?: Array<{ capabilityId: string; receiver: string }> } }).signalRoutes.emits
+        ?.filter((route) => route.capabilityId === "mutationChange").map((route) => route.receiver);
+    expect(emitted("changes")).toEqual([rates]);
+    expect(emitted("sources")).toEqual([rates, changes]);
+  });
+});

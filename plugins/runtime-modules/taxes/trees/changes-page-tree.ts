@@ -13,6 +13,8 @@ import {
   createPhiTaxesPageIds,
   loadPhiTaxesWords,
   phiTaxesFormDialog,
+  phiTaxesReloadOnMutation,
+  phiTaxesSettingsTableIds,
   phiTaxesTableActionRoute,
   phiTaxesTableReloadListen,
   type PhiTaxesSettingsParts,
@@ -149,6 +151,8 @@ export async function buildPhiTaxesChangesParts(runtime: PhiBlockRuntime): Promi
           phiTaxesTableActionRoute("taxes-changes-record-confirm-on", IDS.overlayConfirmOnForm),
           phiTaxesTableActionRoute("taxes-changes-open-reject", IDS.overlayReject),
           phiTaxesTableActionRoute("taxes-changes-record-reject", IDS.overlayRejectForm),
+          // A Confirm writes the rate table.
+          phiTaxesReloadOnMutation("taxes-changes-confirmed", phiTaxesSettingsTableIds().widgetRates),
         ],
         listens: [phiTaxesTableReloadListen("taxes-changes-reload", IDS.widgetChanges)],
       },
@@ -165,7 +169,7 @@ export async function buildPhiTaxesChangesParts(runtime: PhiBlockRuntime): Promi
       // What the plain Confirm says, with the count Core answers (`recordedSince`).
       savedMessage: { template: labels.recorded_since, params: ["recordedSince"], otherwise: labels.confirmed },
       record: { source },
-      reloadTableId: IDS.widgetChanges,
+      reloadTableIds: [IDS.widgetChanges, phiTaxesSettingsTableIds().widgetRates],
     }),
     phiTaxesFormDialog({
       nodeKey: "overlayReject",
@@ -176,7 +180,7 @@ export async function buildPhiTaxesChangesParts(runtime: PhiBlockRuntime): Promi
       cancelLabel: words.dialog_cancel,
       savedMessage: labels.rejected,
       record: { source },
-      reloadTableId: IDS.widgetChanges,
+      reloadTableIds: [IDS.widgetChanges],
     }),
   ];
   return {

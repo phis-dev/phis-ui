@@ -138,7 +138,8 @@ async function proxyRequest(
   /*
    * `timeoutMs` bounds the wait for the response headers only. The timer is cleared once they are there,
    * because an aborted signal also errors the body: a download slower than the timeout was cut off.
-   * `request.signal` stays chained, so a browser that goes away still cancels the upstream.
+   * `request.signal` stays chained, so a browser that goes away still cancels the upstream -- except for
+   * a bounded write: Core may already have committed it, and only its answer tells the read cache.
    */
   const headerTimeout = new AbortController();
   let headerTimer: ReturnType<typeof setTimeout> | undefined;
@@ -151,6 +152,7 @@ async function proxyRequest(
      */
     const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
     const unbounded = config.unboundedRequest?.(request, path) ?? false;
+    const isWrite = !["GET", "HEAD", "OPTIONS"].includes(request.method);
     if (!unbounded) {
       headerTimer = setTimeout(
         () => headerTimeout.abort(new DOMException("Upstream sent no response in time.", "TimeoutError")),
@@ -163,7 +165,11 @@ async function proxyRequest(
       ...(hasBody ? { body: request.body, duplex: "half" } : {}),
       ...(config.buildFetchInit?.(request, path) ?? { cache: "no-store" }),
       redirect: "manual",
-      signal: unbounded ? request.signal : AbortSignal.any([request.signal, headerTimeout.signal]),
+      signal: unbounded
+        ? request.signal
+        : isWrite
+          ? headerTimeout.signal
+          : AbortSignal.any([request.signal, headerTimeout.signal]),
     } as RequestInit);
     clearTimeout(headerTimer);
 

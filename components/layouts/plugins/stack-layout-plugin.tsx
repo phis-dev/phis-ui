@@ -9,6 +9,7 @@ import {
 } from "../phi-layout-contract";
 import { PhiStackLayout } from "../phi-stack-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { resolvePhiLayoutSlotMeta } from "../layout-slot-meta";
 import { PHI_STACK_LAYOUT_DEFINITION } from "../layout-definitions";
 
@@ -39,18 +40,7 @@ export const PHI_STACK_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsStackLayoutConfig
       slotTransitionEasing={config.slotTransitionEasing}
       slotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_STACK_LAYOUT_DEFINITION.defaultAnchor)}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_STACK_LAYOUT_DEFINITION.defaultAnchor)}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
+      {...resolvePhiLayoutCommonProps(config)}
     />
   )),
 };

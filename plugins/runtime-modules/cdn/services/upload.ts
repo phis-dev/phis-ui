@@ -1,3 +1,4 @@
+import { PHIS_CDN_ADMIN_PAGE_SIZE_MAX } from "@phis/contracts/addon";
 import type {
   PhisCdnAdminFileV1,
   PhisCdnAdminListV1,
@@ -182,12 +183,27 @@ export function createPhiCdnUploadTarget(
   };
 }
 
-/** The names the catalogue holds, for the upload dialog to offer: every state, in name order. */
+/**
+ * The names the catalogue holds, for the upload dialog to offer: every state, in name order. Core lists
+ * files, not names, so every page is read; where one fails, the names read so far are offered.
+ */
 export async function loadPhiCdnNames(signal?: AbortSignal): Promise<string[]> {
-  const params = new URLSearchParams({ state: "all", sort: "name", dir: "asc", page: "1", pageSize: "200" });
-  const reply = await requestPhiJson<PhisCdnAdminListV1>(`/api/site/admin/cdn?${params.toString()}`, {
-    ...(signal ? { signal } : {}),
-  });
-  if (!reply.ok || !Array.isArray(reply.payload?.files)) return [];
-  return [...new Set(reply.payload.files.map((file) => file.name).filter((name) => typeof name === "string"))];
+  const names = new Set<string>();
+  let read = 0;
+  for (let page = 1; ; page += 1) {
+    const params = new URLSearchParams({
+      state: "all",
+      sort: "name",
+      dir: "asc",
+      page: String(page),
+      pageSize: String(PHIS_CDN_ADMIN_PAGE_SIZE_MAX),
+    });
+    const reply = await requestPhiJson<PhisCdnAdminListV1>(`/api/site/admin/cdn?${params.toString()}`, {
+      ...(signal ? { signal } : {}),
+    });
+    const files = reply.ok && Array.isArray(reply.payload?.files) ? reply.payload.files : [];
+    for (const file of files) if (typeof file.name === "string") names.add(file.name);
+    read += files.length;
+    if (files.length === 0 || !(read < reply.payload!.total)) return [...names];
+  }
 }

@@ -1,15 +1,6 @@
 "use client";
 
 import {
-  createContext,
-  createElement,
-  useContext,
-  useMemo,
-  type ComponentType,
-  type ReactNode,
-} from "react";
-
-import {
   isPhiRuntimeDataProviderKey,
   type PhiRuntimeDataProviderKey,
 } from "../../../../types/runtime-data-provider";
@@ -21,6 +12,7 @@ import type {
   PhiTreeProviderResourceDescriptor,
   PhiTreeSourceBinding,
 } from "../../../../types/tree-widget";
+import { createPhiProviderRegistry } from "./phi-provider-registry";
 
 export type PhiTreeProviderRegistration = {
   key: PhiRuntimeDataProviderKey;
@@ -29,43 +21,10 @@ export type PhiTreeProviderRegistration = {
   mutate?: (request: PhiTreeProviderMutationRequest) => Promise<PhiTreeProviderMutationResult>;
 };
 
-const EMPTY_TREE_PROVIDER_REGISTRY = new Map<PhiRuntimeDataProviderKey, PhiTreeProviderRegistration>();
-const PhiTreeProviderRegistryContext = createContext<ReadonlyMap<PhiRuntimeDataProviderKey, PhiTreeProviderRegistration>>(
-  EMPTY_TREE_PROVIDER_REGISTRY,
-);
-
-export function createPhiTreeProviderClient(
-  registration: PhiTreeProviderRegistration,
-): ComponentType<{ children: ReactNode }> {
-  assertPhiTreeProviderRegistration(registration);
-  return function PhiBoundTreeProviderClient({ children }) {
-    return <PhiTreeProviderClient registration={registration}>{children}</PhiTreeProviderClient>;
-  };
-}
-
-export function PhiTreeProviderClient({
-  registration,
-  children,
-}: {
-  registration: PhiTreeProviderRegistration;
-  children: ReactNode;
-}) {
-  const parent = useContext(PhiTreeProviderRegistryContext);
-  const registry = useMemo(() => {
-    assertPhiTreeProviderRegistration(registration);
-    if (parent.has(registration.key)) {
-      throw new Error(`Duplicate active Tree provider "${registration.key}".`);
-    }
-    const next = new Map(parent);
-    next.set(registration.key, registration);
-    return next;
-  }, [parent, registration]);
-  return createElement(PhiTreeProviderRegistryContext.Provider, { value: registry }, children);
-}
-
-export function PhiTreeProviderIsolationBoundary({ children }: { children: ReactNode }) {
-  return createElement(PhiTreeProviderRegistryContext.Provider, { value: EMPTY_TREE_PROVIDER_REGISTRY }, children);
-}
+const treeProviders = createPhiProviderRegistry<PhiTreeProviderRegistration>("Tree", assertPhiTreeProviderRegistration);
+export const createPhiTreeProviderClient = treeProviders.createClient;
+export const PhiTreeProviderClient = treeProviders.Client;
+export const PhiTreeProviderIsolationBoundary = treeProviders.IsolationBoundary;
 
 function assertPhiTreeProviderRegistration(registration: PhiTreeProviderRegistration) {
   if (!isPhiRuntimeDataProviderKey(registration.key)) {
@@ -84,7 +43,7 @@ function assertPhiTreeProviderRegistration(registration: PhiTreeProviderRegistra
 }
 
 export function usePhiTreeProvider(source: PhiTreeSourceBinding | null) {
-  const registry = useContext(PhiTreeProviderRegistryContext);
+  const registry = treeProviders.useRegistry();
   const provider = source ? registry.get(source.providerKey) ?? null : null;
   const resource = provider?.resources.find((candidate) => candidate.resourceKey === source?.resourceKey) ?? null;
   return {

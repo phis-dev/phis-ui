@@ -67,8 +67,9 @@ export async function buildPhiEntryViews({
   /**
    * `full` draws the body; `teaser` only needs what a card says, so a body is parsed and translated only
    * where the entry has no subtitle to stand for it -- and then only for its first paragraph's sake.
+   * `none` draws neither, so no body is read at all.
    */
-  body?: "full" | "teaser";
+  body?: "full" | "teaser" | "none";
   /**
    * How far the text's headings move below the entry's title (`markdown-render.ts`): 1 under a detail
    * Page's `h1`, 2 under a list's `h2`.
@@ -111,7 +112,7 @@ export async function buildPhiEntryViews({
       // Core answers the slug where an entry has one; the index is the fallback for an entry that has
       // none, so two entries can never share a React key -- or a heading anchor.
       const id = entry.id || entry.slug || `${settings.kind}-${index}`;
-      const needsBody = bodyMode === "full" || !entry.subtitle.trim();
+      const needsBody = bodyMode === "full" || (bodyMode === "teaser" && !entry.subtitle.trim());
       const body = needsBody && entry.content.trim()
         ? await resolveMarkdownRenderData({
           sourceMode: "inline",

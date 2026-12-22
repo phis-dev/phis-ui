@@ -13,9 +13,11 @@ import {
   readPhiTableProviderResponse,
   type ReadPhiTableProviderResponseOptions,
 } from "../../../../components/widgets/client/shared/phi-table-provider-response";
-import { fetchPhiGrantLadders, readPhiGrantRefusal, readPhiGrantWords } from "../../ladder-grants";
+import { fetchPhiGrantLadders, readPhiGrantRefusal, readPhiGrantWordsParam, type PhiGrantWords } from "../../ladder-grants";
 import { applyPhiTeamAccessChange, projectPhiTeamAccessRows } from "../../ladder-grants-team";
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
+import { createPhiKeyedSerializer } from "../../../../helpers/keyed-serializer";
 import { readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 
 /*
@@ -58,22 +60,14 @@ type ApiResponse = { error?: unknown; message?: unknown };
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Groups", errorKeys: ["message", "error"] };
 
 /** A grant route's answer, or the refusal in the reader's words: the Table shows it where the cell was edited. */
-async function readGrantResponse(response: Response, words: ReturnType<typeof readPhiGrantWords>) {
+async function readGrantResponse(response: Response, words: PhiGrantWords) {
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new PhiTableProviderError("request-failed", readPhiGrantRefusal(payload, words));
   return payload as unknown;
 }
 
-function readWords(params: Record<string, unknown> | undefined) {
-  try {
-    return readPhiGrantWords(params?.words);
-  } catch (cause) {
-    throw new PhiTableProviderError("invalid-query", cause instanceof Error ? cause.message : "Team access words are missing.");
-  }
-}
-
 /** Reads the Team's grants; a group of another kind carries none (`409 not_a_team`) and answers null. */
-async function readTeamGrants(groupId: number, signal: AbortSignal, words: ReturnType<typeof readPhiGrantWords>) {
+async function readTeamGrants(groupId: number, signal: AbortSignal, words: PhiGrantWords) {
   const response = await fetch(`${TEAM_GRANTS_PATH}?groupId=${groupId}`, createPhiTableProviderRequestInit(signal));
   if (response.status === 409) return null;
   const payload = await readGrantResponse(response, words);
@@ -85,7 +79,7 @@ async function readTeamGrants(groupId: number, signal: AbortSignal, words: Retur
 async function loadTeamAccess({ query, params, locale, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   const groupId = readPhiPositiveInteger(query.filters?.groupId);
   if (!groupId) return { rows: [], total: 0 };
-  const words = readWords(params);
+  const words = readPhiGrantWordsParam(params);
   const [team, ladders] = await Promise.all([readTeamGrants(groupId, signal, words), fetchPhiGrantLadders(signal, locale)]);
   if (!team) return { rows: [], total: 0 };
   const rows = projectPhiTeamAccessRows({ team, ladders, words }).map((row) => ({ ...row, rowKey: `${groupId}|${row.key}` }));
@@ -100,12 +94,15 @@ async function loadJoinRequests({ signal }: PhiTableProviderQueryRequest): Promi
   return { rows, total: rows.length };
 }
 
+// The whole set is read and written back, so the changes of one Team take turns.
+const serializeTeam = createPhiKeyedSerializer();
+
 /** A cell of the Team access: the Team's grants read, the one change laid over them, the whole set written back. */
 async function mutateTeamAccess(request: PhiTableProviderMutationRequest) {
   if (request.kind !== "field" || request.fieldKey !== "value") {
     throw new PhiTableProviderError("mutation-not-supported", "Only a Team access value is editable.");
   }
-  const words = readWords(request.params);
+  const words = readPhiGrantWordsParam(request.params);
   const identity = String(request.rowIdentity ?? "");
   const separator = identity.indexOf("|");
   const groupId = readPhiPositiveInteger(identity.slice(0, separator));
@@ -113,16 +110,19 @@ async function mutateTeamAccess(request: PhiTableProviderMutationRequest) {
   if (separator < 0 || !groupId || !rowKey) {
     throw new PhiTableProviderError("invalid-query", "A Team access change needs the Team and the row.");
   }
-  const team = await readTeamGrants(groupId, request.signal, words);
-  const next = team ? applyPhiTeamAccessChange(team, rowKey, request.proposedValue) : null;
-  if (!next) throw new PhiTableProviderError("invalid-field-value", words.errors.failed!);
-  const init = createPhiTableProviderRequestInit(request.signal);
-  await readGrantResponse(await fetch(TEAM_GRANTS_PATH, {
-    ...init,
-    method: "PUT",
-    headers: { ...init.headers, "content-type": "application/json" },
-    body: JSON.stringify(next),
-  }), words);
+  await serializeTeam(String(groupId), async () => {
+    const team = await readTeamGrants(groupId, request.signal, words);
+    const next = team ? applyPhiTeamAccessChange(team, rowKey, request.proposedValue) : null;
+    if (!next) throw new PhiTableProviderError("invalid-field-value", words.errors.failed!);
+    const init = createPhiTableProviderRequestInit(request.signal);
+    await readGrantResponse(await fetch(TEAM_GRANTS_PATH, {
+      ...init,
+      method: "PUT",
+      headers: { ...init.headers, "content-type": "application/json" },
+      body: JSON.stringify(next),
+    }), words);
+    forgetPhiSharedReads();
+  });
   // A level set or cleared opens or closes the duties beside it, so the view is read again.
   return { status: "accepted" as const, invalidation: "view" as const };
 }

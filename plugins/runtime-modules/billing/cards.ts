@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PhisBillingDocumentFlag, type PhisBillingDocument } from "@phis/contracts/billing";
+import type { PhisBillingDocument } from "@phis/contracts/billing";
 import { formatPhisMoney } from "@phis/contracts/payments";
 import type { PhiTimelineEntry } from "@phis/contracts/timeline";
 
@@ -18,6 +18,7 @@ import {
   type PhiDashboardCardProvider,
 } from "../../../types/dashboard-cards";
 import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID, PHI_BILLING_RUNTIME_MODULE_IDENTITY } from "./ids";
+import { readPhiBillingOpenMinor, type PhiBillingOpenDocument } from "./open-amount";
 
 /**
  * The Billing Module's card on the App Dashboard: what the signed-in person still has to pay.
@@ -54,7 +55,6 @@ export const PHI_BILLING_OPEN_CARD_ID = createPhiDashboardCardId(PHI_BILLING_RUN
 
 /** What Core answers at most for one list (`limit`). */
 const ACCOUNT_LIST_LIMIT = 100;
-const OPEN_STATES: ReadonlySet<string> = new Set(["open", "partially-paid"]);
 
 type Labels = Awaited<ReturnType<typeof readLabels>>;
 
@@ -86,19 +86,15 @@ export function readPhiBillingOpenFigures(answer: unknown, now = Date.now()): Ph
   let count = 0;
   let overdue = 0;
   for (const row of record.documents as Array<Partial<PhisBillingDocument> & { creditedMinor?: string; dueAt?: string | null }>) {
-    const state = row?.paymentState;
-    if (!state || !OPEN_STATES.has(state.state)) continue;
-    if (row.status === "voided" || row.status === "failed") continue;
-    if (typeof row.flags === "number" && (row.flags & PhisBillingDocumentFlag.Voided) !== 0) continue;
-    let open: bigint;
+    let open: string | null;
     try {
-      open = BigInt(row.total!.minor) - BigInt(row.creditedMinor ?? "0") - BigInt(state.paidMinor);
+      open = row ? readPhiBillingOpenMinor(row as PhiBillingOpenDocument) : null;
     } catch {
       throw new Error(`Core answered billing document "${String(row.number)}" without readable amounts.`);
     }
-    if (open <= BigInt(0)) continue;
+    if (open === null) continue;
     const currency = String(row.total!.currency);
-    totals.set(currency, (totals.get(currency) ?? BigInt(0)) + open);
+    totals.set(currency, (totals.get(currency) ?? BigInt(0)) + BigInt(open));
     count += 1;
     const due = typeof row.dueAt === "string" ? Date.parse(row.dueAt) : Number.NaN;
     if (Number.isFinite(due) && due < now) overdue += 1;
@@ -125,7 +121,7 @@ export function buildPhiBillingOpenEntries(
   if (figures.overdue > 0) counts.push(labels.overdueCount.replace("%1", format(figures.overdue)));
   return [{
     key: "open",
-    title: figures.amounts.map((money) => formatPhisMoney(money, locale)).join(" · "),
+    title: figures.amounts.map((money) => `${formatPhisMoney(money, locale)}${figures.more ? "+" : ""}`).join(" · "),
     content: counts.join(" · "),
     tone: figures.overdue > 0 ? "danger" : "warning",
   }];

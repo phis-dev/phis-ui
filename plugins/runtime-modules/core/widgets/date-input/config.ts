@@ -32,7 +32,8 @@ export type PhiDateInputWidgetConfig = PhiControlConfig & {
   precision: PhiCalendarPrecision;
   selection: PhiTemporalSelection;
   showTime?: boolean;
-  timeZone: string;
+  /** The zone a moment is shown and picked in; absent, the one the page shows times in. */
+  timeZone?: string;
   format?: string;
   min?: PhiCalendarDate;
   max?: PhiCalendarDate;
@@ -47,12 +48,12 @@ const EMPTY_SELECTION: PhiTemporalSelection = { mode: "single", value: null };
 
 function readTimeZone(value: unknown) {
   const timeZone = readString(value);
-  if (!timeZone) return "UTC";
+  if (!timeZone) return undefined;
   try {
     new Intl.DateTimeFormat("en", { timeZone }).format();
     return timeZone;
   } catch {
-    return "UTC";
+    return undefined;
   }
 }
 
@@ -160,7 +161,6 @@ export const PHI_DATE_INPUT_WIDGET_DEFINITION = {
     selectionMode: "single",
     precision: "date",
     selection: EMPTY_SELECTION,
-    timeZone: "UTC",
     allowClear: true,
   },
   parseConfig: parsePhiDateInputWidgetConfig,

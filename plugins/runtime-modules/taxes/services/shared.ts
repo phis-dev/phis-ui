@@ -89,9 +89,34 @@ export type PhiTaxesProfile = {
   rates: boolean;
 };
 
+/**
+ * One request for readers that ask at once -- the Tables and filters of one Page: they share the one in
+ * flight, and nothing is kept once it answered. It takes no signal, since one reader leaving must not fail
+ * the others.
+ */
+export function sharePhiTaxesRead<T>(read: () => Promise<T>) {
+  let pending: Promise<T> | null = null;
+  return {
+    load(): Promise<T> {
+      if (pending) return pending;
+      const next = read().finally(() => {
+        if (pending === next) pending = null;
+      });
+      pending = next;
+      return next;
+    },
+    /** After a write: the next reader asks again rather than joining a request sent before it. */
+    forget() {
+      pending = null;
+    },
+  };
+}
+
+const profilesRead = sharePhiTaxesRead(() => readPhiTaxesJson(`${PHI_TAXES_API_PATH}/profiles`, "The tax profiles"));
+
 /** The Site's tax profiles, rates profiles marked; none of them carries credentials or grants. */
-export async function loadPhiTaxesProfiles(signal?: AbortSignal): Promise<PhiTaxesProfile[]> {
-  const payload = await readPhiTaxesJson(`${PHI_TAXES_API_PATH}/profiles`, "The tax profiles", signal);
+export async function loadPhiTaxesProfiles(): Promise<PhiTaxesProfile[]> {
+  const payload = await profilesRead.load();
   return readPhiTaxesList(payload, "profiles", "The tax profiles").flatMap((profile) =>
     typeof profile.key === "string" && typeof profile.providerKey === "string"
       ? [{
@@ -109,10 +134,10 @@ export async function loadPhiTaxesProfiles(signal?: AbortSignal): Promise<PhiTax
  * not retired -- the Provider's default, which it reports back as the filter's value (`resolvedQuery`).
  * `null` where the Site has no rates profile.
  */
-export async function resolvePhiTaxesRatesProfile(query: PhiTableQuery, signal: AbortSignal) {
+export async function resolvePhiTaxesRatesProfile(query: PhiTableQuery) {
   const named = readPhiTableStringFilter(query, "profile");
   if (named) return { profile: named, defaulted: false };
-  const profiles = (await loadPhiTaxesProfiles(signal)).filter((profile) => profile.rates);
+  const profiles = (await loadPhiTaxesProfiles()).filter((profile) => profile.rates);
   const first = profiles.find((profile) => profile.state !== "retired") ?? profiles[0];
   return first ? { profile: first.key, defaulted: true } : null;
 }

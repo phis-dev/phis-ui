@@ -6,7 +6,8 @@ import { PhiTimelineEntryFlag, type PhiTimelineEntry } from "@phis/contracts/tim
 import type { PhiTimelineTimeFormat, PhiTimelineWidgetConfig } from "./config";
 import type { PhiCmsInstanceId } from "../../../../../types/cms-instance-id";
 import { createPhiSignalAddress } from "../../../../../types/signals";
-import { isPhiRecord } from "../../../../../helpers/is-record";
+import { layPhiCollectionBindingParams } from "../../../../../components/widgets/client/shared/phi-collection-binding-params";
+import { readPhiTableBindingParamsSignalValue } from "../../../../../types/table-signal-values";
 import { formatPhiDate, formatPhiDateTime, formatPhiRelativeTime } from "../../../../../helpers/format-date-time";
 import { PhiTimelineControl, type PhiTimelineControlItem } from "../../../../../components/controls/phi-timeline-control";
 import { usePhiControlSignalController } from "../../../../../components/widgets/client/shared/phi-control-signals";
@@ -69,16 +70,16 @@ export function PhiTimelineWidget({
         provided.reload();
         return true;
       }
-      if (capabilityId === "bindingParamsChange" && storedBinding && isPhiRecord(signal.value)) {
-        const params = (signal.value as Record<string, unknown>).params;
-        if (!isPhiRecord(params)) return false;
-        setChosen((current) => ({
-          providerKey: storedBinding.providerKey,
-          params: {
-            ...(current?.providerKey === storedBinding.providerKey ? current.params : {}),
-            ...(params as Record<string, unknown>),
-          },
-        }));
+      if (capabilityId === "bindingParamsChange" && storedBinding) {
+        const next = readPhiTableBindingParamsSignalValue(signal.value);
+        if (!next) return false;
+        setChosen((current) => {
+          const chosenParams = current?.providerKey === storedBinding.providerKey ? current.params : {};
+          // The same set again is no change: handing `current` back asks the Provider nothing.
+          return layPhiCollectionBindingParams({ ...storedBinding.params, ...chosenParams }, next.params)
+            ? { providerKey: storedBinding.providerKey, params: { ...chosenParams, ...next.params } }
+            : current;
+        });
         return true;
       }
       return false;

@@ -3,8 +3,8 @@
  * zone sees. One formatter per zone, kept for the page's life.
  *
  * Internal: the calendar contract reads the day an event falls on with it (`types/calendar.ts`), and the
- * `datetime` field the time its picker shows (`components/forms/datetime-form-control.tsx`). No package
- * entry exports it.
+ * `datetime` field the time its picker shows (`components/forms/datetime-form-control.tsx`); a day is turned
+ * into the instant it starts at where Core is asked for an instant. No package entry exports it.
  */
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -35,4 +35,28 @@ export function readZoneWallTime(instant: string, timeZone: string): ZoneWallTim
     isoDate: `${parts.year}-${parts.month}-${parts.day}`,
     isoTime: `${parts.hour}:${parts.minute}:${parts.second}`,
   };
+}
+
+const DAY_MS = 86_400_000;
+
+/** A wall time as if it were UTC, to compare two readings of the same zone by their difference. */
+function wallAsUtc(time: number, timeZone: string) {
+  const { isoDate, isoTime } = readZoneWallTime(new Date(time).toISOString(), timeZone);
+  return Date.parse(`${isoDate}T${isoTime}Z`);
+}
+
+/**
+ * The instant (ISO, UTC `Z`) of 00:00 on `day` (`YYYY-MM-DD`) in `timeZone`. Where midnight does not exist
+ * (a clock that skips it), the first instant of that day.
+ */
+export function readZoneDayStart(day: string, timeZone: string): string {
+  const wall = Date.parse(`${day}T00:00:00Z`);
+  // The zone's offsets a day before and after the wanted midnight; one of them is the one in force then.
+  const candidates = [-1, 1].map((step) => {
+    const probe = wall + step * DAY_MS;
+    return wall - (wallAsUtc(probe, timeZone) - probe);
+  });
+  const exact = candidates.filter((candidate) => wallAsUtc(candidate, timeZone) === wall);
+  const picked = exact.length > 0 ? Math.min(...exact) : Math.max(...candidates);
+  return new Date(picked).toISOString();
 }

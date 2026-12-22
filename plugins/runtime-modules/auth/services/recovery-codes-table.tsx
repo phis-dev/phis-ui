@@ -2,6 +2,7 @@
 
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { fetchPhiSharedRead } from "../../../../helpers/shared-pending-read";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
@@ -76,12 +77,7 @@ async function queryRecoveryCodes({
     throw new PhiTableProviderError("resource-not-found", `Unknown Auth resource "${resourceKey}".`);
   }
   const answer = await readPhiTableProviderResponse<{ factors?: unknown; recoveryCodes?: unknown }>(
-    await fetch(SECURITY_PATH, {
-      cache: "no-store",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal,
-    }),
+    await fetchPhiSharedRead(SECURITY_PATH, signal),
     RESPONSE_OPTIONS,
   );
   const { rows, summary } = readPhiAuthRecoveryCodeRows(

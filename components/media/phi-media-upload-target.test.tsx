@@ -44,3 +44,25 @@ describe("the target of one upload", () => {
     expect(result.current.items[0]).toMatchObject({ status: "done", assetId: 5 });
   });
 });
+
+describe("how many files travel at once", () => {
+  const files = [1, 2, 3, 4, 5].map((index) => ({ name: `${index}.png`, type: "image/png", size: 10 } as File));
+
+  it("holds back the fourth until one is through, and drops the waiting ones on cancel", async () => {
+    const finish: Array<() => void> = [];
+    const runSession = vi.fn((..._args: unknown[]) => new Promise<{ asset: { id: number } }>((resolve) => {
+      finish.push(() => resolve({ asset: { id: 1 } }));
+    }));
+    const { result } = renderHook(() => usePhiMediaUpload({ labels: PHI_MEDIA_UPLOAD_DEFAULT_LABELS, runSession }));
+
+    await act(async () => { for (const file of files) void result.current.upload(file); });
+    expect(runSession).toHaveBeenCalledTimes(3);
+    expect(result.current.items).toHaveLength(5);
+
+    await act(async () => { finish[0]!(); });
+    expect(runSession).toHaveBeenCalledTimes(4);
+
+    await act(async () => { result.current.cancel(); });
+    expect(runSession).toHaveBeenCalledTimes(4);
+  });
+});

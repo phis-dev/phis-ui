@@ -52,7 +52,12 @@ function doorKey(area: string) {
  * situation that this cannot: the forwarding Layout runs for every request in its Area and must establish
  * that this one really was the root. That belongs at the call site, not in here.
  */
-export function rememberPhiAreaRootDoor(area: string, href: string) {
+export function rememberPhiAreaRootDoor(
+  area: string,
+  href: string,
+  /** `readPhiSiteReadCacheGeneration()` from before the Area was read; see `writePhiSiteReadCache`. */
+  generation?: number,
+) {
   const normalizedArea = area.trim().toLowerCase();
   if (!href.startsWith("/")) {
     return;
@@ -60,7 +65,7 @@ export function rememberPhiAreaRootDoor(area: string, href: string) {
   if (href.replace(/\/+$/u, "").toLowerCase() === `/${normalizedArea}`) {
     return;
   }
-  writePhiSiteReadCache(doorKey(normalizedArea), href, PHI_AREA_ROOT_DOOR_TTL_MS);
+  writePhiSiteReadCache(doorKey(normalizedArea), href, { ttlMs: PHI_AREA_ROOT_DOOR_TTL_MS, generation });
 }
 
 /** The remembered destination, or nothing -- in which case the render answers as before. */

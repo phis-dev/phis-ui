@@ -45,6 +45,7 @@ export async function warmPhiAreaRootDoor({
   runtime,
   catalog,
   activeModuleIds,
+  readGeneration,
 }: {
   area: PhiCmsAreaKey;
   /** The Area structure's config, where the root route is stated. */
@@ -54,6 +55,8 @@ export async function warmPhiAreaRootDoor({
   runtime: PhiBlockRuntime;
   catalog: PhiCmsCompiledDescriptorCatalog;
   activeModuleIds: ReadonlySet<PhiRuntimeModuleId>;
+  /** The read cache generation from before the render read the Area. */
+  readGeneration?: number;
 }) {
   if (area === "public") {
     return;
@@ -97,5 +100,9 @@ export async function warmPhiAreaRootDoor({
     return;
   }
 
-  rememberPhiAreaRootDoor(area, localizeAreaPath(runtime.locale.current, area, areaLocalPath));
+  rememberPhiAreaRootDoor(
+    area,
+    localizeAreaPath(runtime.locale.current, area, areaLocalPath),
+    readGeneration,
+  );
 }

@@ -91,14 +91,13 @@ describe("the billing documents Provider", () => {
     });
   });
 
-  it("marks a document's bits, and says which invoice a credit note belongs to where it has read that invoice", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => answer([document()])));
-    await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.query({ resourceKey: "own", query: {}, locale: "en", timeZone: "UTC" } as never);
+  it("marks a document's bits, and says which invoice a credit note belongs to", () => {
     const credit = toPhiBillingDocumentRow(document({
       id: "c1",
       kind: "credit-note",
       number: "PHI-2600043",
       correctsId: "0b6c8a52-35c8-4a4f-9a52-4d9e0b8a1c11",
+      correctsNumber: "PHI-2600042",
       status: "voided",
       flags: PhisBillingDocumentFlag.Voided | PhisBillingDocumentFlag.Detached,
     }) as never, { forInvoiceText: "Zu Rechnung %1" });
@@ -435,5 +434,31 @@ describe("a number series row", () => {
     expect(toPhiBillingSeriesRow({ ...row, key: "customer", kinds: [], sources: [] } as never)).toMatchObject({ kinds: [], numbers: ["customer"] });
     expect(toPhiBillingSeriesRow({ ...row, kinds: [], sources: [], flags: PhisBillingNumberSeriesFlag.Closed | PhisBillingNumberSeriesFlag.Used } as never))
       .toMatchObject({ state: "closed", closed: true });
+  });
+});
+
+describe("the billing documents rows", () => {
+  it("show nothing to pay for a voided or failed document, whatever its payment state says", () => {
+    const paymentState = { state: "open", paidMinor: "0", at: "2026-11-27T10:00:00.000Z" };
+    for (const status of ["voided", "failed"]) {
+      expect(toPhiBillingDocumentRow(document({ status, paymentState, dueAt: "2026-01-01T00:00:00.000Z" }) as never))
+        .toMatchObject({ openAmount: null, openLabel: null, paymentStatus: null, settleable: false });
+    }
+  });
+
+  it("ask for a period as days of the Site's time zone", async () => {
+    const fetch = vi.fn(async () => answer([]));
+    vi.stubGlobal("fetch", fetch);
+    await PHI_BILLING_DOCUMENTS_TABLE_PROVIDER_REGISTRATION.query({
+      resourceKey: "site",
+      query: { filters: { from: "2026-03-01", to: "2026-03-31" } },
+      locale: "en",
+      timeZone: "Europe/Zurich",
+      signal: new AbortController().signal,
+    });
+    const url = new URL(String((fetch.mock.calls[0] as unknown[])[0]), "https://site.test");
+    expect(url.searchParams.get("from")).toBe("2026-02-28T23:00:00.000Z");
+    // Past the change to summer time.
+    expect(url.searchParams.get("to")).toBe("2026-03-31T22:00:00.000Z");
   });
 });

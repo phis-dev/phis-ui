@@ -72,6 +72,14 @@ describe("getPhiModuleMediaMapping", () => {
     expect(await getPhiModuleMediaMapping(SERVER)).toEqual({ assets: {}, folders: {} });
   });
 
+  it("does not keep the empty mapping of a failed read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", answer({ error: "x" }, 503));
+    await getPhiModuleMediaMapping(SERVER);
+    vi.stubGlobal("fetch", answer({ assets: { "@a/b": { icon: 1 } }, folders: {} }));
+    expect(await getPhiModuleMediaMapping(SERVER)).toEqual({ assets: { "@a/b": { icon: 1 } }, folders: {} });
+  });
+
   it("throws on a malformed 200 answer", async () => {
     vi.stubGlobal("fetch", answer({ assets: { "@a/b": { icon: -1 } }, folders: {} }));
     await expect(getPhiModuleMediaMapping(SERVER)).rejects.toThrow(/module media/);

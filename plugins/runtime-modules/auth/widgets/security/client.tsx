@@ -12,7 +12,8 @@ import { PhiConfirmControl } from "../../../../../components/controls/phi-confir
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiSkeletonControl } from "../../../../../components/controls/phi-skeleton-control";
 import { PHI_LAYOUT_GAP } from "../../../../../theme/antd-css-var-contract";
-import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
+import { readPhiJsonError, readPhiJsonPayload, requestPhiJson } from "../../../../../helpers/client-json-request";
+import { fetchPhiSharedRead, forgetPhiSharedReads } from "../../../../../helpers/shared-pending-read";
 import {
   formatPhiAuthSecurityWidgetLabel,
   type PhiAuthSecurityWidgetLabels,
@@ -67,7 +68,9 @@ export function PhiAuthSecurityWidgetClient({
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
-      const { ok, payload: next } = await requestPhiJson<SecurityPayload>(apiPath, { signal });
+      const response = await fetchPhiSharedRead(apiPath, signal);
+      const ok = response.ok;
+      const next = await readPhiJsonPayload<SecurityPayload>(response);
       /*
        * The HTTP status is the answer. The body is the account's state and carries no `ok` of its own:
        * asking it for one refused every answer, and the panel said "could not be loaded" to everybody.
@@ -112,7 +115,16 @@ export function PhiAuthSecurityWidgetClient({
         csrf: true,
         csrfUnavailableMessage: labels.errors.csrfFailed,
       });
-      if (!reply.ok) throw new Error(readPhiJsonError(reply.payload, failedMessage));
+      if (!reply.ok) {
+        // The last required factor has words of this page's own; any other refusal says what Core said.
+        const code = (reply.payload as { code?: unknown } | null)?.code;
+        throw new Error(code === "last_required_factor"
+          ? labels.errors.lastRequiredFactor
+          : readPhiJsonError(reply.payload, failedMessage));
+      }
+      forgetPhiSharedReads();
+      // The recovery codes beside this panel depend on which factors are left.
+      emitPhiSignalCapability(emitSignal, emitRoutes, "changed", null, createPhiSignalCorrelationId());
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : failedMessage);

@@ -44,6 +44,7 @@ export function PhiTabBarWidgetClient({
   const items = choice.options.map((option) => ({
     key: option.value,
     label: option.label,
+    disabled: choice.disabled || option.disabled,
     children: null,
   }));
   const tabBarStyle = useMemo(() => {

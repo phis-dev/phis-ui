@@ -2,9 +2,10 @@ import {
   buildPhiCmsWidgetNamespacedTypeKey,
   resolvePhiCmsWidgetPluginKey,
 } from "../../../constants/cms-widget-types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalRouteSet } from "../../../types/signals";
 import type { PhiCmsWidgetPlugin } from "../../../types";
 import { readRenderableBlockConfig, type PhiCmsWidgetConfigBase } from "../../../widget-config";
+import { readPhiConfigSignalRoutes } from "./signal-routes-config";
 
 /**
  * The dialogs of the Credentials page: create and replace (`PhiSecretInstanceDialog`), withdraw with its
@@ -31,7 +32,7 @@ export type PhiSecretInstanceActionsWidgetConfig = PhiCmsWidgetConfigBase & {
 };
 
 function parseConfig(config: Record<string, unknown>): PhiSecretInstanceActionsWidgetConfig {
-  return { ...readRenderableBlockConfig(config), signalRoutes: readPhiSignalRouteSet(config.signalRoutes) };
+  return { ...readRenderableBlockConfig(config), signalRoutes: readPhiConfigSignalRoutes(config) };
 }
 
 const SHARED_DEFINITION = {

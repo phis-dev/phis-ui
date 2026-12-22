@@ -27,7 +27,8 @@ import { PHI_VIEWER_ACCESS_ANYONE } from "../../types/access";
 import type { PhiCmsPageNode } from "../../types/cms";
 import { parsePhiTableWidgetConfig } from "./core/widgets/table/config";
 import { buildPhiDefaultAdminGroupsPageTree } from "./groups/trees/phi-default-admin-groups-page-tree";
-import { PHI_GROUPS_PAGE_WIDGET_IDS } from "./groups/addresses";
+import { PHI_GROUPS_PAGE_WIDGET_IDS, PHI_APP_GROUPS_PAGE_WIDGET_IDS } from "./groups/addresses";
+import { buildPhiDefaultAppGroupsPageTree } from "./groups/trees/phi-default-app-groups-page-tree";
 
 const PAGE = {
   id: 1,
@@ -68,5 +69,30 @@ describe("the Admin groups page", () => {
     expect(quota?.editor?.prefix).toBe("MB");
     expect(storage?.description).toBe("New files go to this profile; existing files stay where they are.");
     expect(storage?.editor?.options).toEqual([{ value: "local", label: "local" }, { value: "s3", label: "s3" }]);
+  });
+
+  it("tells the Controller about a decided join request, which reloads members and counts", async () => {
+    const tree = await buildPhiDefaultAdminGroupsPageTree({
+      page: PAGE,
+      runtime: { locale: { current: "en" }, site: { key: "site" } } as never,
+    });
+    const requests = tree.contentWidgets.find((widget) => widget.id === PHI_GROUPS_PAGE_WIDGET_IDS.widgetRequestsTable);
+    expect(parsePhiTableWidgetConfig(requests!.config).signalRoutes?.emits)
+      .toEqual([expect.objectContaining({ capabilityId: "mutationChange", channel: "mutation" })]);
+  });
+});
+
+describe("the App groups page", () => {
+  it("offers the membership Form only to somebody who manages a group", async () => {
+    const build = (groupClaims: unknown[]) => buildPhiDefaultAppGroupsPageTree({
+      page: PAGE,
+      runtime: {
+        locale: { current: "en" },
+        site: { key: "site" },
+        viewer: { access: "authenticated", roleClaims: [], groupClaims, levelClaims: [] },
+      } as never,
+    });
+    const tree = await build([]);
+    expect(tree.contentWidgets.some((widget) => widget.id === PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm)).toBe(false);
   });
 });

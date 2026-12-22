@@ -85,7 +85,10 @@ export function PhiButtonWidget({
       controlSignals.emitCapability("navigate", { path: link.href });
     }
 
-    controlSignals.emitCapability(config?.signalRoutes?.emits?.[0]?.capabilityId ?? "activate", signalValue);
+    // Every other capability that is wired, once each: `navigate` has had its target above.
+    for (const capabilityId of new Set((config?.signalRoutes?.emits ?? []).map((route) => route.capabilityId))) {
+      if (capabilityId !== "navigate") controlSignals.emitCapability(capabilityId, signalValue);
+    }
   }
 
   const label = action ? action.label : config?.label ?? controlSignals.key;

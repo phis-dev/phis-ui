@@ -70,6 +70,8 @@ push the page down on a phone. So the box can stand as a magnifier:
   by hand. Outside a production build (`next dev`) the process makes its own id, so every start writes
   again; a production build without the file fails.
   Several processes noticing one publish produce one write.
+- A set is not written while Core fails one of its Pages (unreachable, timeout, 5xx): the run is tried
+  again after 30 s, doubling, up to five times, and the last one writes what can be read.
 - An Area is indexed by the process that hosts it: the Area host registers its Bridge when it is created
   (`next/areas/public.ts`, `next/areas/app.ts`).
 

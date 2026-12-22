@@ -43,6 +43,17 @@ export function isPhiNavPathActive(
   return current === normalizedTarget || current.startsWith(`${normalizedTarget}/`);
 }
 
+/** Whether the href names the page itself, not merely a section the page is in. */
+export function isPhiNavPathCurrent(
+  pathname: string,
+  href: string,
+  availableLocales: readonly string[],
+) {
+  const current = normalizePhiCmsNavPath(pathname || "/", availableLocales).replace(/\/+$/, "") || "/";
+  const target = normalizePhiCmsNavPath(href.replace(/\/+$/, "") || "/", availableLocales).replace(/\/+$/, "") || "/";
+  return current === target;
+}
+
 export function collectPhiSelectedNavKeys(
   pathname: string,
   items: PhiNavItem[],

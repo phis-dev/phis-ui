@@ -15,6 +15,8 @@ import {
   loadPhiTaxesWords,
   PHI_TAXES_COLORS,
   phiTaxesFormDialog,
+  phiTaxesReloadOnMutation,
+  phiTaxesSettingsTableIds,
   phiTaxesTableActionRoute,
   phiTaxesTableReloadListen,
   type PhiTaxesRecordDialog,
@@ -136,7 +138,14 @@ export async function buildPhiTaxesSourcesParts(runtime: PhiBlockRuntime): Promi
             }],
           },
         },
-        signalRoutes: { listens: [phiTaxesTableReloadListen("taxes-sources-reload", IDS.widgetSources)] },
+        signalRoutes: {
+          // Check now confirms rows and proposes changes.
+          emits: [
+            phiTaxesReloadOnMutation("taxes-sources-checked-rates", phiTaxesSettingsTableIds().widgetRates),
+            phiTaxesReloadOnMutation("taxes-sources-checked-changes", phiTaxesSettingsTableIds().widgetChanges),
+          ],
+          listens: [phiTaxesTableReloadListen("taxes-sources-reload", IDS.widgetSources)],
+        },
       },
     },
     {
@@ -195,6 +204,8 @@ export async function buildPhiTaxesSourcesParts(runtime: PhiBlockRuntime): Promi
       savedMessage: labels.imported,
       cancelLabel: words.dialog_cancel,
       record: { source: presets },
+      // Every imported row is a change, proposed and confirmed at once.
+      reloadTableIds: [phiTaxesSettingsTableIds().widgetRates, phiTaxesSettingsTableIds().widgetChanges],
     }),
   ];
   const recordDialogs: PhiTaxesRecordDialog[] = [{

@@ -163,3 +163,26 @@ describe("a body somebody stopped", () => {
     expect(FakeXhr.sent).toHaveLength(0);
   });
 });
+
+describe("a part that did not arrive", () => {
+  it("waits before it is sent again, and stops waiting when the upload is stopped", async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      const running = uploadPhiMediaUploadBody(multipartPlan(1), new File(["0123456789"], "a.bin"), undefined, [], controller.signal)
+        .catch((error: unknown) => error);
+      FakeXhr.sent[0]!.respond(503);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(FakeXhr.sent).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(FakeXhr.sent).toHaveLength(2);
+      FakeXhr.sent[1]!.respond(503);
+      await vi.advanceTimersByTimeAsync(100);
+      controller.abort();
+      expect(isPhiMediaUploadCancelled(await running)).toBe(true);
+      expect(FakeXhr.sent).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

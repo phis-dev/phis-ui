@@ -180,7 +180,6 @@ export type PhiDeveloperBuilderState = {
    */
   moduleDeactivationRequest: PhiBuilderModuleDeactivationRequest | null;
   builderMode: PhiDeveloperBuilderMode;
-  search: string;
   debugScaffold: boolean;
   commandWorkspace: PhiDeveloperBuilderCommandWorkspace;
   pickerWidgetCategoryFilters: string[];

@@ -186,12 +186,12 @@ on a page is the same mode. `inherit`, the default, is never stored.
   `resolvePhiSurfaceStyle(...).className` or `resolvePhiSurfaceToneClassName`), so the server writes it
   without knowing the mode. `styles/layout.css` gives that class its text colour again, because text
   inherits the colour the page computed, not the variable.
-- `PhiSurfaceTone` stands around the box's content (it draws no element). When the content is not yet in
-  the asked-for mode, it loads the tone scope (`components/surface/phi-surface-tone-scope.tsx`) -- Ant
+- `PhiSurfaceTone` stands around the box's content (it draws no element). Where a tone is set, it loads the
+  tone scope (`components/surface/phi-surface-tone-scope.tsx`) -- Ant
   Design's Theme for that mode with its variables written under the box's class, and the house config
   (`usePhiConfig`) with that mode's tokens. The scope is code-split and rendered on the server like the
-  rest of the page. When the content already is in that mode, nothing is mounted: the class then has no
-  variables of its own and the content inherits the right ones.
+  rest of the page. It stays mounted when the content already is in that mode (the page is, or a Surface
+  around it), so a mode switch never remounts the content.
 - Both modes come from the root (`PhiThemeToneSourceProvider` in the live Theme provider), which resolves
   them anyway for the mode switch; no Surface resolves a Theme of its own.
 - The slot frame does this for a Widget whose Surface it draws, `PhiLayoutSurfaceBox` and the Client

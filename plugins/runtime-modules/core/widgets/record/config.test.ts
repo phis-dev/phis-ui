@@ -93,3 +93,27 @@ describe("the record Widget's actions against its resource", () => {
     ]);
   });
 });
+
+describe("the record Widget's fields", () => {
+  const fields = (...entries: unknown[]) => parse({ presentation: { fields: entries } });
+  const labels = (providerKey: string) => ({ key: providerKey, fieldKey: "a", valueLabelsProvider: { providerKey } });
+
+  it("are refused when stated wrong rather than dropped or read as absent", () => {
+    expect(() => fields({ key: "a", fieldKey: 5 })).toThrow(/fields\[0\]\.fieldKey/u);
+    expect(() => fields({ key: "a", fieldKey: "a", renderer: "blink" })).toThrow(/fields\[0\]\.renderer/u);
+    expect(() => fields({ key: "a", fieldKey: "a", tagColorMap: { x: 1 } })).toThrow(/tagColorMap\.x/u);
+    expect(fields({ key: "a", fieldKey: "name" }).presentation.fields[0]).toMatchObject({ label: "name" });
+  });
+
+  it("reads the Inspector's default entry and leaves out one whose key is cleared", () => {
+    const added = { key: "field", fieldKey: "field", label: "Field", renderer: "text", full: false };
+    expect(fields(added, { label: "Field", renderer: "text" }, { key: "a" }).presentation.fields)
+      .toMatchObject([{ key: "field" }]);
+    expect(parse(PHI_RECORD_WIDGET_DEFINITION.defaultConfig).presentation.fields).toEqual([]);
+  });
+
+  it("name at most one value labels Provider between them", () => {
+    expect(() => fields(labels("@phis/a/data-providers/one"), labels("@phis/a/data-providers/two")))
+      .toThrow(/one valueLabelsProvider/u);
+  });
+});

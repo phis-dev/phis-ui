@@ -24,6 +24,7 @@ import {
   readPhiTaxesParamText,
   readPhiTaxesRefusal,
   readPhiTaxesText,
+  sharePhiTaxesRead,
 } from "./shared";
 
 /** The Settings route the order is written to (Admin only); Accounting reads it from the sources. */
@@ -115,12 +116,11 @@ function describeSchedule(schedule: unknown, request: PhiTableProviderQueryReque
   );
 }
 
-async function loadSources(signal?: AbortSignal) {
-  return await readPhiTaxesJson(`${PHI_TAXES_API_PATH}/sources`, "The rate sources", signal);
-}
+// The sources Table, the presets Table and the schedule's record ask together.
+const sourcesRead = sharePhiTaxesRead(() => readPhiTaxesJson(`${PHI_TAXES_API_PATH}/sources`, "The rate sources"));
 
 async function querySources(request: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
-  const payload = await loadSources(request.signal);
+  const payload = await sourcesRead.load();
   const sources = readSources(payload);
   if (request.resourceKey === RESOURCES.sources) {
     lastOrder = sources.map(toPhiTaxesSourceRow);
@@ -141,7 +141,7 @@ function describePresetRows(rows: readonly Record<string, unknown>[]) {
  */
 async function readSourcesRecord({ resourceKey, rowIdentity, signal }: PhiTableProviderRecordRequest) {
   if (resourceKey === RESOURCES.schedule) {
-    const schedule = (await loadSources(signal)).schedule;
+    const schedule = (await sourcesRead.load()).schedule;
     const everyDays = isPhiRecord(schedule) ? schedule.everyDays : null;
     if (typeof everyDays !== "number") throw new PhiTableProviderError("invalid-response", "The schedule is not in the shape Core states.");
     return { id: SCHEDULE_RECORD_ID, everyDays };
@@ -181,6 +181,7 @@ async function checkNow(request: PhiTableProviderMutationRequest): Promise<PhiTa
     };
   }
   if (!reply.ok) throw readPhiTaxesRefusal(reply, "Asking the rate sources");
+  sourcesRead.forget();
   const result = isPhiRecord(reply.payload) && isPhiRecord(reply.payload.result) ? reply.payload.result : {};
   const count = (key: string) => (typeof result[key] === "number" ? result[key] : 0);
   return {
@@ -198,6 +199,7 @@ async function checkNow(request: PhiTableProviderMutationRequest): Promise<PhiTa
 async function moveSource(request: PhiTableProviderMutationRequest & { kind: "row-move" }): Promise<PhiTableProviderMutationResult> {
   const keys = movePhiTableBindingRows(lastOrder, "key", request).map((row) => String(row.key));
   const reply = await requestPhiJson(ORDER_PATH, { method: "PUT", body: { keys }, signal: request.signal });
+  sourcesRead.forget();
   if (!reply.ok) throw readPhiTaxesRefusal(reply, "Ordering the rate sources");
   return { status: "accepted", invalidation: "view" };
 }

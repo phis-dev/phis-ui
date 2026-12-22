@@ -257,6 +257,15 @@ export async function buildPhiDefaultIntraAccessPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableSelection,
               receiver: controllerAddress,
+            }, {
+              // A level taken back here changes what the person's Table below shows.
+              routeKey: "intra-access-holders-mutation",
+              capabilityId: "mutationChange",
+              scope: "page",
+              channel: "reload",
+              action: "activate",
+              valueType: "none",
+              receiver: accessAddress,
             }],
             listens: [{
               routeKey: "intra-access-holders-reload",
@@ -285,6 +294,16 @@ export async function buildPhiDefaultIntraAccessPageTree({
             ...table,
             presentation: { ...table.presentation, title: labels.person_title },
             signalRoutes: {
+              // A level or duty changed here changes the holders list beside it.
+              emits: [{
+                routeKey: "intra-access-person-mutation",
+                capabilityId: "mutationChange",
+                scope: "page",
+                channel: "reload",
+                action: "activate",
+                valueType: "none",
+                receiver: holdersAddress,
+              }],
               listens: [{
                 routeKey: "intra-access-person-filter",
                 capabilityId: "filtersChange",

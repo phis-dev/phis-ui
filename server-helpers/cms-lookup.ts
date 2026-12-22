@@ -1,6 +1,7 @@
 import "server-only";
 
 import { resolvePhiCmsAreaMask, type PhiCmsAreaKey } from "../constants/cms-areas";
+import type { PhiSiteAreaRead } from "../gateway/site-area";
 import type { PhiCmsSiteBridge } from "../types/cms-plugins";
 import type { PhiSiteRequestContext } from "../types/site-request-context";
 import { getPhiCmsPage, getPhiExactSiteArea } from "./cms";
@@ -24,6 +25,7 @@ export async function resolvePhiCmsLookup({
   path,
   cookieHeader,
   requestContext,
+  storedArea,
 }: {
   bridge: PhiCmsSiteBridge;
   area: PhiCmsAreaKey;
@@ -32,6 +34,8 @@ export async function resolvePhiCmsLookup({
   /** The viewer's cookies, or none for a question asked on nobody's behalf (a crawler's). */
   cookieHeader: string;
   requestContext: PhiSiteRequestContext;
+  /** The live Area read for this locale and these cookies, where the caller already holds it. */
+  storedArea?: PhiSiteAreaRead | null;
 }) {
   const bridgeRuntime = bridge.runtime;
   if (!bridgeRuntime) {
@@ -60,8 +64,8 @@ export async function resolvePhiCmsLookup({
       requestContext,
       runtimeModuleCatalog: bridge.runtimeModuleCatalog,
       purpose: "lookup",
-      loadCmsArea: (requestPath, { sourcePreset }) =>
-        getPhiExactSiteArea({
+      loadCmsArea: async (requestPath, { sourcePreset }) =>
+        storedArea !== undefined ? storedArea : getPhiExactSiteArea({
           path: requestPath,
           siteKey,
           apiBaseUrl,

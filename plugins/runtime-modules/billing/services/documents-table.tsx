@@ -10,6 +10,7 @@ import {
 import { formatPhisMoney } from "@phis/contracts/payments";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
+import { readZoneDayStart } from "../../../../helpers/zone-wall-time";
 import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
@@ -28,6 +29,7 @@ import {
   PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
 } from "../ids";
+import { isPhiBillingDocumentDead, PHI_BILLING_OPEN_STATES, readPhiBillingOpenMinor } from "../open-amount";
 
 const ACCOUNT_PATH = "/api/site/account/billing-documents";
 const ACCOUNTING_PATH = "/api/site/accounting/billing-documents";
@@ -54,17 +56,9 @@ type ListedDocument = Omit<PhisBillingDocument, "content" | "settlements" | "wri
   dueAt?: string | null;
   creditedMinor?: string;
   payPath?: string | null;
+  /** The number of the invoice a credit note or reminder refers to. */
+  correctsNumber?: string | null;
 };
-
-/** The payment states that leave something open: the ones a payment is recorded for or written off. */
-const OPEN_STATES: ReadonlySet<string> = new Set(["open", "partially-paid"]);
-
-/*
- * The numbers of the documents this Provider answered, by id: a credit note or a reminder names its
- * invoice by id (`correctsId`), and the list answers no number for it. Where the invoice was among the
- * rows read, the row says which one it belongs to.
- */
-const numbersById = new Map<string, string>();
 
 function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
   return new PhiTableProviderError(
@@ -151,22 +145,20 @@ function dayIn(value: string | number | null, timeZone: string) {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-/** What is still open of a document with a payment state that leaves something open, in minor units; else null. */
+/** What is still open of a document, in minor units; null for nothing or for amounts that do not read. */
 function readOpenMinor(document: ListedDocument) {
-  const state = document.paymentState;
-  if (!state || !OPEN_STATES.has(state.state)) return null;
   try {
-    const open = BigInt(document.total.minor) - BigInt(document.creditedMinor ?? "0") - BigInt(state.paidMinor);
-    return open > BigInt(0) ? open.toString() : null;
+    return readPhiBillingOpenMinor(document);
   } catch {
     return null;
   }
 }
 
-/** Core's payment state, or `overdue` for one that leaves something open past its due date. */
+/** Core's payment state, or `overdue` for one that leaves something open past its due date; none once dead. */
 function readPaymentStatus(document: ListedDocument, now: number) {
+  if (isPhiBillingDocumentDead(document)) return null;
   const state = document.paymentState?.state ?? null;
-  if (state === null || !OPEN_STATES.has(state) || !document.dueAt) return state;
+  if (state === null || !PHI_BILLING_OPEN_STATES.has(state) || !document.dueAt) return state;
   const due = Date.parse(document.dueAt);
   return Number.isFinite(due) && due < now ? "overdue" : state;
 }
@@ -179,7 +171,7 @@ export function toPhiBillingDocumentRow(
   timeZone = "UTC",
   now = Date.now(),
 ): Record<string, unknown> {
-  const correctsNumber = document.correctsId ? numbersById.get(document.correctsId) ?? null : null;
+  const correctsNumber = document.correctsNumber ?? null;
   const openMinor = readOpenMinor(document);
   const openAmount = openMinor === null ? null : { currency: document.total.currency, minor: openMinor };
   const credited = document.creditedMinor && document.creditedMinor !== "0"
@@ -209,8 +201,7 @@ export function toPhiBillingDocumentRow(
     credited,
     payPath: typeof document.payPath === "string" && document.payPath ? document.payPath : null,
     // Accounting records a payment for a merchant's document, or writes it off, while something is open.
-    settleable: document.issuer.kind === "merchant" && openMinor !== null &&
-      document.status !== "voided" && document.status !== "failed",
+    settleable: document.issuer.kind === "merchant" && openMinor !== null,
     marks: readMarks(document.flags),
     retryable: document.status === "failed" && document.source.kind === "provider",
     correctsNumber,
@@ -228,18 +219,20 @@ function readFilterList(query: PhiTableQuery, key: string) {
 }
 
 /*
- * A day of the period filter as the instant Core compares with: its start, in UTC, and for the end the
- * start of the day after, since Core's `to` is exclusive. A full instant passes as it is.
+ * A day of the period filter as the instant Core compares with: its start in the Site's time zone, in which
+ * the table shows the days, and for the end the start of the day after, since Core's `to` is exclusive. A
+ * full instant passes as it is.
  */
-function readPeriodBound(value: string, end: boolean) {
+function readPeriodBound(value: string, end: boolean, timeZone: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return value;
-  const day = new Date(`${value}T00:00:00.000Z`);
-  if (end) day.setUTCDate(day.getUTCDate() + 1);
-  return day.toISOString();
+  if (!end) return readZoneDayStart(value, timeZone);
+  const next = new Date(`${value}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return readZoneDayStart(next.toISOString().slice(0, 10), timeZone);
 }
 
 function buildListParams(request: PhiTableProviderQueryRequest) {
-  const { query, resourceKey } = request;
+  const { query, resourceKey, timeZone } = request;
   const params = new URLSearchParams({
     limit: String(Math.min(MAX_PAGE_SIZE, query.pageSize && query.pageSize > 0 ? query.pageSize : DEFAULT_PAGE_SIZE)),
   });
@@ -262,8 +255,8 @@ function buildListParams(request: PhiTableProviderQueryRequest) {
   if (statuses.length > 0) params.set("status", statuses.join(","));
   const from = readPhiTableStringFilter(query, "from");
   const to = readPhiTableStringFilter(query, "to");
-  if (from) params.set("from", readPeriodBound(from, false));
-  if (to) params.set("to", readPeriodBound(to, true));
+  if (from) params.set("from", readPeriodBound(from, false, timeZone));
+  if (to) params.set("to", readPeriodBound(to, true, timeZone));
   return params;
 }
 
@@ -287,7 +280,6 @@ async function queryToPrint(request: PhiTableProviderQueryRequest): Promise<PhiT
   const reply = await requestPhiJson(`${ACCOUNTING_PATH}/to-print?${params.toString()}`, { signal: request.signal });
   if (!reply.ok) throw readRefusal(reply, "The documents to print");
   const { documents, cursor } = readListAnswer(reply.payload);
-  for (const document of documents) if (document.number) numbersById.set(document.id, document.number);
   const now = Date.now();
   return {
     rows: documents.map((document) => toPhiBillingDocumentRow(document, request.params, request.locale, request.timeZone, now)),
@@ -372,7 +364,6 @@ async function queryDocuments(request: PhiTableProviderQueryRequest): Promise<Ph
   const reply = await requestPhiJson(`${path}?${buildListParams(request).toString()}`, { signal: request.signal });
   if (!reply.ok) throw readRefusal(reply, "The billing documents");
   const { documents, cursor } = readListAnswer(reply.payload);
-  for (const document of documents) if (document.number) numbersById.set(document.id, document.number);
   const now = Date.now();
   return {
     rows: documents.map((document) => toPhiBillingDocumentRow(document, request.params, request.locale, request.timeZone, now)),

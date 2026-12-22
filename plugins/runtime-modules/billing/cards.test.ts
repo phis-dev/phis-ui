@@ -81,3 +81,12 @@ describe("who is offered the card", () => {
     await expect(provider.listCards({ ...base, viewer: { access: "anonymous" } } as never)).resolves.toEqual([]);
   });
 });
+
+describe("the open invoices card beyond one answer", () => {
+  it("marks the amounts as a lower bound as it marks the counts", () => {
+    const figures = readPhiBillingOpenFigures({ documents: [invoice()], cursor: "more" }, NOW);
+    const [entry] = buildPhiBillingOpenEntries(figures, labels, "en-CH");
+    expect(entry.title?.endsWith("45.00+")).toBe(true);
+    expect(entry.content).toBe("Open: 1+");
+  });
+});

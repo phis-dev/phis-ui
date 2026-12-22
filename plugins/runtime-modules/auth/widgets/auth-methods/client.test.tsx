@@ -29,6 +29,7 @@ vi.mock("../../passkey-ceremony", async () => {
   const actual = await vi.importActual<typeof import("../../passkey-ceremony")>("../../passkey-ceremony");
   return {
     PhiPasskeyCeremonyError: actual.PhiPasskeyCeremonyError,
+    PHI_PASSKEY_OPTIONS_FRESH_MS: actual.PHI_PASSKEY_OPTIONS_FRESH_MS,
     getPhiPasskeyCredential: fixture.get,
     preparePhiPasskeyOptions: fixture.prepare,
     readFreshPhiPasskeyOptions: (prepared: { options: unknown } | null) => prepared?.options ?? null,
@@ -113,5 +114,25 @@ describe("the passkey button", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     expect(fixture.button?.loading).toBe(false);
     expect(fixture.alert).toBe("Cancelled");
+  });
+});
+
+describe("the passkey waiting in the email field", () => {
+  it("is asked for anew before its challenge gets too old", async () => {
+    await mount();
+    expect(fixture.prepare).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4 * 60_000); });
+    await settle();
+    expect(fixture.prepare).toHaveBeenCalledTimes(2);
+    expect(fixture.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("is asked for anew after Core did not take the picked one", async () => {
+    fixture.get.mockImplementationOnce(async () => ({ id: "c" }));
+    fixture.verify.mockRejectedValueOnce(new Error("expired"));
+    await mount();
+    await settle();
+    expect(fixture.alert).toBe("expired");
+    expect(fixture.prepare).toHaveBeenCalledTimes(2);
   });
 });

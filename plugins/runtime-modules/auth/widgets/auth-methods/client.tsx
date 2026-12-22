@@ -24,6 +24,7 @@ import type { PhiSignalRouteSet } from "../../../../../types/signals";
 import { usePhiWebAuthnSupported } from "../../webauthn-support";
 import {
   getPhiPasskeyCredential,
+  PHI_PASSKEY_OPTIONS_FRESH_MS,
   PhiPasskeyCeremonyError,
   preparePhiPasskeyOptions,
   readFreshPhiPasskeyOptions,
@@ -110,7 +111,8 @@ export function PhiAuthMethodsWidgetClient({
    * The options of the sign-in this page offers, asked for once it shows the button, and the passkey
    * waiting in the email field's suggestions (Conditional UI) with them. Core spends a challenge only
    * when an answer arrives, so the button's click uses the same options after giving the suggestion up.
-   * `round` starts it again: after a try from the button, and after a password that did not go in.
+   * `round` starts it again: after a try from the button, after a password that did not go in, after a
+   * suggested passkey Core did not take, and before the waiting challenge gets too old to answer.
    */
   const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
   const waitingRef = useRef<AbortController | null>(null);
@@ -123,16 +125,22 @@ export function PhiAuthMethodsWidgetClient({
     if (!passkeyOffered || !passkeyStartPath || passwordBusy) return undefined;
     const waiting = new AbortController();
     waitingRef.current = waiting;
+    let answered = false;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    waiting.signal.addEventListener("abort", () => clearTimeout(expiry), { once: true });
     const run = (async () => {
       const prepared = await preparePhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal, signal: waiting.signal });
       if (waiting.signal.aborted) return;
       preparedRef.current = prepared;
       const { isPhiPasskeyAutofillAvailable } = await import("../../webauthn");
       if (waiting.signal.aborted || !(await isPhiPasskeyAutofillAvailable())) return;
+      expiry = setTimeout(() => setRound((current) => current + 1), PHI_PASSKEY_OPTIONS_FRESH_MS);
       const response = await getPhiPasskeyCredential(prepared.options, passkeyLabels.errors, {
         signal: waiting.signal,
         conditional: true,
       });
+      answered = true;
+      clearTimeout(expiry);
       preparedRef.current = null;
       setStartingMethod("passkey");
       await finishPasskey(response);
@@ -141,6 +149,8 @@ export function PhiAuthMethodsWidgetClient({
       if (waiting.signal.aborted || (caught instanceof PhiPasskeyCeremonyError && caught.quiet)) return;
       setStartingMethod(null);
       setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
+      // The challenge is spent: a next pick from the suggestions needs a request of its own.
+      if (answered) setRound((current) => current + 1);
     });
     waitingRunRef.current = run;
     return () => {

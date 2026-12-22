@@ -498,6 +498,10 @@ export function PhiThemeControllerRuntime({
     draftTheme = stateRef.current.draft,
     options?: { notify?: boolean; correlationId?: string },
   ) {
+    // Nothing was read, so what is on screen is not the stored draft and must not overwrite it.
+    if (readErrorRef.current !== null) {
+      throw new Error(readErrorRef.current);
+    }
     let nextTheme = omitThemePaletteDefaults(ensurePhiThemeDerivation(draftTheme), themePresets);
     setSaving(true);
     try {
@@ -587,6 +591,9 @@ export function PhiThemeControllerRuntime({
   }
 
   async function publishTheme(correlationId?: string) {
+    if (readErrorRef.current !== null) {
+      throw new Error(readErrorRef.current);
+    }
     /*
      * Publish takes what is on screen. The server publishes a saved revision, so an unsaved draft is
      * saved first and that revision goes live; publishing `revisionId` as it stood would have put the
@@ -596,7 +603,8 @@ export function PhiThemeControllerRuntime({
       await saveTheme(undefined, { notify: false, correlationId });
     }
     const current = stateRef.current;
-    const publishedDraft = current.draft;
+    // What the revision holds. The draft on screen may already carry edits made while the save ran.
+    const publishedDraft = savedThemeRef.current;
     if (current.revisionId == null) {
       throw new Error("No saved theme draft found to publish.");
     }
@@ -615,7 +623,7 @@ export function PhiThemeControllerRuntime({
     if (!response.ok) {
       throw new Error(body?.error ?? "Failed to publish theme.");
     }
-    const published = normalizeTheme(body?.theme?.theme, current.draft);
+    const published = normalizeTheme(body?.theme?.theme, publishedDraft);
     // As with a save: an edit made while the publish was on its way stays, as an unsaved draft on top.
     const editedMeanwhile = !isSameThemePayload(stateRef.current.draft, publishedDraft);
     const shownTheme = editedMeanwhile ? stateRef.current.draft : published;

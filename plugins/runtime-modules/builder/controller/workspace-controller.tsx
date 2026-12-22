@@ -243,6 +243,12 @@ function selectRuntimeModuleIds(
   return resolvePhiRuntimeModuleIdsForArea(area, moduleIds, definitions);
 }
 
+const PHI_BUILDER_SIGNAL_WIRING_REFUSALS = {
+  incomplete: "Choose an output, a receiver, its input and, for a Form field input, the field.",
+  mismatched: "This receiver cannot read what this output sends.",
+  duplicate: "This signal route is already wired.",
+} as const;
+
 function resolveBuilderActiveModuleIds(
   area: PhiDeveloperBuilderArea,
   moduleIds: readonly PhiRuntimeModuleId[] | null | undefined,
@@ -739,6 +745,7 @@ function usePhiDeveloperBuilderWorkspaceController(
       publicRouteClaims,
       publicRoutePaths,
       activeCatalogs: activePreloadCatalogs,
+      unsavedModuleAreas: getPhiDeveloperBuilderStateSnapshot().modulesDirtyAreas ?? [],
       keys: {
         runtimeModuleDefinitions: runtimeModuleDefinitionsPreloadKey,
         modulePresetPagesByArea: modulePresetPagesPreloadKey,
@@ -815,7 +822,6 @@ function usePhiDeveloperBuilderWorkspaceController(
     state.pageCatalogHydratedByArea,
   ]);
 
-  const currentRuntimeModuleIdsKey = JSON.stringify(currentRuntimeModuleIdsByArea);
   useEffect(() => {
     const activeCatalogs = filterBuilderModuleCatalogs(
       modulePresetPagesByArea,
@@ -829,7 +835,6 @@ function usePhiDeveloperBuilderWorkspaceController(
     });
   }, [
     currentRuntimeModuleIdsByArea,
-    currentRuntimeModuleIdsKey,
     modulePresetPagesByArea,
     navigationSurfacesByArea,
     runtimeModuleDefinitions,
@@ -1098,12 +1103,10 @@ function usePhiDeveloperBuilderWorkspaceController(
   usePhiSignalListener(
     (signal) => {
       /*
-       * Never what this Controller sent itself. The workspace store announces every state change it
-       * applied -- `page`, `selection`, `builderMode`, `inspectorVisibility` -- under this address, and
-       * a branch below that took the announcement for a request did the change a second time: a Page
-       * chosen in `/pages` was navigated to twice, and a failed Preview's restoring `builderMode`
-       * entered the Editor again. Whoever asks this Controller for something sends under its own
-       * address (SIGNALS.md, "Self-receive").
+       * Never what this Controller sent itself. It states values under this address, `builderMode` for
+       * one, and a branch below that took such a statement for a request did the change a second time:
+       * a failed Preview's restoring `builderMode` entered the Editor again. Whoever asks this
+       * Controller for something sends under its own address (SIGNALS.md, "Self-receive").
        */
       if (signal.sender === createPhiBuilderControllerAddress()) {
         return;
@@ -1778,7 +1781,14 @@ function usePhiDeveloperBuilderWorkspaceController(
         if (!submitted) return;
         patchPhiBuilderSignalWiringSession(submitted.values);
         const result = resolvePhiBuilderSignalWiringRoutes();
-        if (result.kind !== "applied") return;
+        if (result.kind !== "applied") {
+          // The dialog stays open, so it has to say why nothing was wired.
+          showMessage(
+            { level: "error", content: PHI_BUILDER_SIGNAL_WIRING_REFUSALS[result.kind] },
+            { correlationId: signal.correlationId },
+          );
+          return;
+        }
         const wiringState = getPhiDeveloperBuilderStateSnapshot();
         runPhiDeveloperBuilderInspectorAction(wiringState.nodeKind === "layout"
           ? { kind: "patchSelectedLayoutConfig", patch: { signalRoutes: result.routes } }

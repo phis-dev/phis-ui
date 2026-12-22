@@ -184,6 +184,8 @@ export function readPhiRuntimeModuleIdsForArea(
   return reading;
 }
 
+const reportedUnresolvedSelections = new Set<string>();
+
 /**
  * The stored selection, cut to what this build can serve.
  *
@@ -191,7 +193,8 @@ export function readPhiRuntimeModuleIdsForArea(
  * that is gone, ineligible or locked is left out and named in the log, and the Builder shows it as an
  * unresolved row ("Not in this build") until the next save drops it. Writes go through
  * `assertPhiRuntimeModuleIdsAllowedForArea`, which refuses the same cases outright -- a selection may
- * be read past what it names, never written past it (MODULES.md, "Module selection").
+ * be read past what it names, never written past it (MODULES.md, "Module selection"). The log names an
+ * unresolved selection once per process: one page request reads it several times.
  */
 export function resolvePhiRuntimeModuleIdsForArea(
   area: string,
@@ -199,7 +202,9 @@ export function resolvePhiRuntimeModuleIdsForArea(
   moduleDefinitions: readonly PhiRuntimeModuleDefinition[],
 ): PhiRuntimeModuleId[] {
   const reading = readPhiRuntimeModuleIdsForArea(area, moduleIds, moduleDefinitions);
-  if (reading.unresolved.length > 0) {
+  const reportKey = reading.unresolved.length > 0 ? JSON.stringify([area, reading.unresolved]) : null;
+  if (reportKey && !reportedUnresolvedSelections.has(reportKey)) {
+    reportedUnresolvedSelections.add(reportKey);
     logRuntimeEvent("warn", "runtime_modules.selection.unresolved", {
       message: "Stored Module selection names Modules this build cannot serve.",
       area,

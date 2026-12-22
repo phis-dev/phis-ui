@@ -124,6 +124,45 @@ export function readPhiMediaUploadErrorMessage(error: unknown, labels: PhiMediaU
   return error instanceof TypeError ? labels.errorNetwork : labels.errorGeneric;
 }
 
+/** How many files of one surface travel at once; the rest wait their turn. */
+const PHI_MEDIA_UPLOAD_PARALLEL_FILES = 3;
+
+/**
+ * Hands out the places of `PHI_MEDIA_UPLOAD_PARALLEL_FILES`: each file holds one from hashing to settling,
+ * so a large drop reads and reserves only what is about to be sent.
+ */
+function createPhiMediaUploadSlots() {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return {
+    /** True with a place held, to be released; false where the signal stopped the wait. */
+    async acquire(signal: AbortSignal) {
+      if (signal.aborted) return false;
+      if (active < PHI_MEDIA_UPLOAD_PARALLEL_FILES) {
+        active += 1;
+        return true;
+      }
+      return new Promise<boolean>((resolve) => {
+        const grant = () => {
+          signal.removeEventListener("abort", leave);
+          resolve(true);
+        };
+        const leave = () => {
+          waiting.splice(waiting.indexOf(grant), 1);
+          resolve(false);
+        };
+        waiting.push(grant);
+        signal.addEventListener("abort", leave, { once: true });
+      });
+    },
+    release() {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    },
+  };
+}
+
 type PhiMediaUploadItem = {
   localId: string;
   file: File;
@@ -152,6 +191,9 @@ type PhiMediaUploadItem = {
  * `upload(file, options)` sends one file where `options` says instead of where `initOptions` does, for a
  * surface whose target moves while it stands -- the `media-asset` field's picker uploads into the Folder
  * it shows, which the reader changes.
+ *
+ * At most `PHI_MEDIA_UPLOAD_PARALLEL_FILES` files travel at once; a file waiting its turn reads as
+ * `uploading` at 0 and is stopped by `cancel()` like any other.
  *
  * `uploading` is true while any file is still on its way. A surface whose value is only complete once the
  * upload settled -- a form field that receives the Asset id in `onUploaded` -- reads it to hold back
@@ -191,6 +233,7 @@ export function usePhiMediaUpload<TAsset extends { id?: unknown } = { id: number
   const [items, setItems] = useState<readonly PhiMediaUploadItem[]>([]);
   const sequence = useRef(0);
   const running = useRef(new Set<AbortController>());
+  const [slots] = useState(createPhiMediaUploadSlots);
 
   useEffect(() => {
     const controllers = running.current;
@@ -231,6 +274,11 @@ export function usePhiMediaUpload<TAsset extends { id?: unknown } = { id: number
     setItems((current) => [startedItem, ...current.filter((item) => item.localId !== localId)]);
     const controller = new AbortController();
     running.current.add(controller);
+    if (!await slots.acquire(controller.signal)) {
+      running.current.delete(controller);
+      setItems((current) => current.filter((item) => item.localId !== localId));
+      return null;
+    }
     let asset: TAsset;
     try {
       ({ asset } = await runSession(
@@ -251,6 +299,7 @@ export function usePhiMediaUpload<TAsset extends { id?: unknown } = { id: number
       return null;
     } finally {
       running.current.delete(controller);
+      slots.release();
     }
     // Stopped while finalize was answering: the Asset exists, but nobody is waiting to enter it.
     if (controller.signal.aborted) return null;
@@ -264,7 +313,7 @@ export function usePhiMediaUpload<TAsset extends { id?: unknown } = { id: number
       return null;
     }
     return asset;
-  }, [acceptance, initOptions, labels, onRejected, onUploaded, patch, readFailure, runSession]);
+  }, [acceptance, initOptions, labels, onRejected, onUploaded, patch, readFailure, runSession, slots]);
 
   const upload = useCallback(
     (file: File, fileInitOptions?: PhiMediaUploadInitOptions) => run(file, undefined, fileInitOptions),

@@ -5,6 +5,7 @@ import type { PhiCmsContentLayoutConfig } from "../../../types/cms-config";
 import { parsePhiCmsContentLayoutConfig } from "../../../types/cms-config";
 import { PhiContentLayout } from "../phi-content-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_CONTENT_LAYOUT_DEFINITION } from "../layout-definitions";
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 
@@ -18,18 +19,8 @@ export const PHI_CONTENT_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsContentLayoutCo
       layoutKind="content"
       slots={renderChildren(node)}
       renderMode={renderMode}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
+      {...resolvePhiLayoutCommonProps(config)}
       margin={config.margin}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingLeft={config.paddingLeft}
-      paddingRight={config.paddingRight}
-      paddingTop={config.paddingTop}
-      paddingBottom={config.paddingBottom}
-      labelEnd={config.labelEnd}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_CONTENT_LAYOUT_DEFINITION.defaultAnchor)}
     />
   )),

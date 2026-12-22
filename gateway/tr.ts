@@ -118,6 +118,12 @@ function isSourceLocale(options: PhiGlobalTranslatorOptions | PhiSiteTranslatorO
   return options.sourceLocale != null && isPhiLocaleReadableAsSource(options.locale, options.sourceLocale);
 }
 
+/**
+ * Wider than a plain read: Core asks its translation provider before it answers. It still ends a
+ * request to a Core that answers nothing.
+ */
+const PHI_TRANSLATION_TIMEOUT_MS = 60_000;
+
 async function requestTranslation(
   options: PhiGlobalTranslatorOptions | PhiSiteTranslatorOptions,
   payload: Record<string, unknown>,
@@ -129,6 +135,7 @@ async function requestTranslation(
     // Kept by helpers/translation-cache.ts instead, which the change markers empty: Next's data cache
     // would outlive every edit.
     cache: "no-store",
+    signal: AbortSignal.timeout(PHI_TRANSLATION_TIMEOUT_MS),
   });
 
   if (!response.ok) {

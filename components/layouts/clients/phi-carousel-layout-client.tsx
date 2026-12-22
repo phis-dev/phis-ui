@@ -281,7 +281,7 @@ export function PhiCarouselLayout({
         ) : null}
       </div>
       {showDots ? (
-        <div role="group" style={{ display: "flex", flex: "0 0 auto", justifyContent: "center", gap: token.marginXXS, paddingBlockStart: token.marginXS }}>
+        <div role="group" aria-label="Pages" style={{ display: "flex", flex: "0 0 auto", justifyContent: "center", gap: token.marginXXS, paddingBlockStart: token.marginXS }}>
           {Array.from({ length: pageCount }, (_, page) => (
             <button
               key={page}

@@ -28,6 +28,7 @@ import {
 import { PhiWidgetFailure } from "../../../../../components/widgets/shared/widget-failure-client";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { fillPhiRecordTitle } from "../../../../../helpers/record-title";
+import { findPhiSignalListenRoute, resolvePhiSignalListenFilter } from "../../../../../helpers/signal-listen-routes";
 import type { PhiRecordWidgetConfig } from "../../../../../types/record-widget";
 import type { PhiRenderableBlockRenderMode } from "../../../../../types/renderable-block";
 import type { PhiSignalValue } from "../../../../../types/signals";
@@ -181,12 +182,8 @@ export function PhiRecordWidgetClient({
   const activateAction = recordActions.activate;
 
   usePhiSignalListener(useCallback((signal) => {
-    const route = listenRoutes.find((candidate) =>
-      candidate.channel === signal.channel &&
-      candidate.action === signal.action &&
-      candidate.valueType === signal.valueType &&
-      (candidate.valueType !== "json" || candidate.valueSchema === signal.valueSchema));
-    if (!route || (signal.receiver !== "broadcast" && signal.receiver !== signalIdentity.receiver)) return;
+    const route = findPhiSignalListenRoute(listenRoutes, signal, signalIdentity.receiver);
+    if (!route) return;
     if (route.capabilityId === "recordOpen") {
       const action = readPhiTableActionSignalValue(signal.value);
       if (!action || action.actionKey !== config.openActionKey || action.rowIdentity == null) return;
@@ -194,6 +191,8 @@ export function PhiRecordWidgetClient({
       announceRecordTitle(null, signal.correlationId);
       forgetActionOutcome();
       setSelectedRowIdentity(action.rowIdentity);
+      // The row already open is read again too: its title was just emptied.
+      setReadSequence((current) => current + 1);
     } else if (route.capabilityId === "close" && signal.value === false) {
       forgetActionOutcome();
       setSelectedRowIdentity(null);
@@ -202,13 +201,7 @@ export function PhiRecordWidgetClient({
     } else if (route.capabilityId === "actionActivate" && typeof signal.value === "string") {
       activateAction(signal.value.trim(), signal.correlationId);
     }
-  }, [activateAction, announceRecordTitle, config.openActionKey, forgetActionOutcome, listenRoutes, signalIdentity.receiver]), useMemo(() => {
-    if (listenRoutes.length === 0) return null;
-    return {
-      scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
-      channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
-    };
-  }, [listenRoutes]), signalIdentity.receiver);
+  }, [activateAction, announceRecordTitle, config.openActionKey, forgetActionOutcome, listenRoutes, signalIdentity.receiver]), useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]), signalIdentity.receiver);
 
   useEffect(() => {
     if (selectedRowIdentity == null) {
@@ -245,7 +238,7 @@ export function PhiRecordWidgetClient({
         key: field.key,
         label: field.label,
         full: field.full,
-        value: renderPhiValueContent(readPhiDotPath(record, field.fieldKey), applyPhiValueLabels(field, valueLabels), labels, "block"),
+        value: renderPhiValueContent(readPhiDotPath(record, field.fieldKey), field.valueLabelsProvider ? applyPhiValueLabels(field, valueLabels) : field, labels, "block"),
       }))}
     />
   );

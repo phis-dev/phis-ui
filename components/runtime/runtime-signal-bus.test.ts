@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { emitPhiSignal, inferPhiSignalValueType, subscribePhiSignals } from "./runtime-signal-bus";
 import { registerPhiSignalInstance } from "./runtime-signal-registry";
 import type { PhiSignalRuntimePartition } from "./runtime-signal-partition";
-import type { PhiSignal, PhiSignalAddress } from "../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignal, type PhiSignalAddress } from "../../types/signals";
 
 /**
  * Delivery to a receiver that has not mounted yet.
@@ -319,5 +319,31 @@ describe("the value type a signal is given when its sender states none", () => {
     expect(inferPhiSignalValueType([])).toBe("string[]");
     expect(inferPhiSignalValueType([1, 2])).toBe("number[]");
     expect(inferPhiSignalValueType(["a"])).toBe("string[]");
+  });
+});
+
+describe("held form-field signals", () => {
+  const write = (partition: PhiSignalRuntimePartition, fieldKey: string, value: string) => emit(partition, {
+    channel: "field",
+    value: { fieldKey, value },
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formField,
+  });
+
+  it("keeps one write per field, the latest", async () => {
+    const partition = createPartition();
+    const received: PhiSignal[] = [];
+    write(partition, "a", "first");
+    write(partition, "b", "other");
+    write(partition, "a", "second");
+    await settle();
+
+    const unmount = mount(partition, received);
+    await settle();
+
+    expect(received.map((signal) => signal.value)).toEqual([
+      { fieldKey: "a", value: "second" },
+      { fieldKey: "b", value: "other" },
+    ]);
+    unmount();
   });
 });

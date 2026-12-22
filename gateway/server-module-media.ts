@@ -58,19 +58,37 @@ export async function getPhiModuleMediaMapping(options: {
    * (60 s): the mapping is the same for every viewer and changes only on `phis module media sync` or a
    * rebind, which no read marker sees, so the TTL is what lets a hand binding reach a running Site.
    */
-  if (process.env.NODE_ENV === "development") {
-    return loadPhiModuleMediaMapping(options);
+  try {
+    if (process.env.NODE_ENV === "development") {
+      return await loadPhiModuleMediaMapping(options);
+    }
+    return await readPhiSiteReadCache(
+      `module-media:${options.siteKey.trim().toLowerCase()}`,
+      () => loadPhiModuleMediaMapping(options),
+    );
+  } catch (error) {
+    if (!(error instanceof PhiModuleMediaUnavailableError)) throw error;
+    if (!unavailableLogged) {
+      unavailableLogged = true;
+      console.warn("[phi-module-media] The Site's module media could not be read; presets leave their pictures out.", {
+        error: error.cause,
+      });
+    }
+    return PHI_EMPTY_MODULE_MEDIA_MAPPING;
   }
-  return readPhiSiteReadCache(
-    `module-media:${options.siteKey.trim().toLowerCase()}`,
-    () => loadPhiModuleMediaMapping(options),
-  );
+}
+
+/** A Core that gave no answer, told apart from a malformed one; thrown so the read cache keeps neither. */
+class PhiModuleMediaUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super("The Site's module media could not be read.", { cause });
+  }
 }
 
 /**
  * Unlike the capability snapshot, a Core that cannot answer is not an error here: a missing route (`404`,
  * a Core older than the route), a refusal or an unreachable Core give the empty mapping, and the first
- * time per process is logged. A missing picture must not take a page down, and `@phis/ui` may be rolled
+ * time per process is logged; the empty answer is not cached. A missing picture must not take a page down, and `@phis/ui` may be rolled
  * out before the Core that knows the route. An answer that arrives but is malformed still throws.
  */
 async function loadPhiModuleMediaMapping({
@@ -93,13 +111,7 @@ async function loadPhiModuleMediaMapping({
       failure: "Failed to read module media",
     });
   } catch (error) {
-    if (!unavailableLogged) {
-      unavailableLogged = true;
-      console.warn("[phi-module-media] The Site's module media could not be read; presets leave their pictures out.", {
-        error,
-      });
-    }
-    return PHI_EMPTY_MODULE_MEDIA_MAPPING;
+    throw new PhiModuleMediaUnavailableError(error);
   }
   return parsePhiModuleMediaMapping(answer);
 }

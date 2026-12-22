@@ -5,6 +5,7 @@ import { parseDocument } from "htmlparser2";
 
 import type { PhiBlockRuntime } from "../../../types";
 import { readPhiInternalReference, type PhiPageReference } from "../../../types/references";
+import { resolveExternalDocumentUrl } from "../shared/external-document-link";
 import { resolvePhiWidgetInternalReferences } from "./internal-reference-resolver.server";
 
 type HtmlNode = {
@@ -13,31 +14,6 @@ type HtmlNode = {
   attribs?: Record<string, string>;
   children?: HtmlNode[];
 };
-
-function normalizePotentialPhiScheme(value: string) {
-  let current = value.trim().replace(/&colon;/giu, ":").replace(/&#0*58;|&#x0*3a;/giu, ":");
-  for (let index = 0; index < 3; index += 1) {
-    try {
-      const decoded = decodeURIComponent(current);
-      if (decoded === current) break;
-      current = decoded;
-    } catch {
-      break;
-    }
-  }
-  return current.replace(/[\u0000-\u0020]+/gu, "").toLowerCase();
-}
-
-function externalUrl(value: string, sourceUrl: string) {
-  const normalized = value.trim();
-  if (!normalized || normalizePotentialPhiScheme(normalized).startsWith("phis:")) return null;
-  if (normalized.startsWith("#") || /^(?:https?:|mailto:|tel:)/iu.test(normalized)) return normalized;
-  try {
-    return new URL(normalized, sourceUrl).toString();
-  } catch {
-    return null;
-  }
-}
 
 function walk(nodes: HtmlNode[], visit: (node: HtmlNode) => HtmlNode[] | null): HtmlNode[] {
   return nodes.flatMap((node) => {
@@ -59,7 +35,7 @@ export async function resolvePhiHtmlReferences(input: {
     document.children = walk(document.children ?? [], (node) => {
       if (node.name !== "a" && node.name !== "img") return null;
       const attribute = node.name === "a" ? "href" : "src";
-      const resolved = externalUrl(node.attribs?.[attribute] ?? "", sourceUrl);
+      const resolved = resolveExternalDocumentUrl(node.attribs?.[attribute] ?? "", sourceUrl);
       if (resolved) {
         node.attribs = { ...(node.attribs ?? {}), [attribute]: resolved };
         return null;

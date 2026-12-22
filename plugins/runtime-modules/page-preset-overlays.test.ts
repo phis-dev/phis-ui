@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { composePhiCmsPagePresetOverlays } from "./page-preset-overlays";
+import { composePhiCmsPagePresetOverlays, composePhiCmsPagePresetOverlaysWithContent } from "./page-preset-overlays";
 import { PhiCmsPageType, PhiCmsRegionType } from "../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../helpers/cms-preset-nodes";
 import { PHI_VIEWER_ACCESS_ANYONE } from "../../types/access";
@@ -183,5 +183,33 @@ describe("composePhiCmsPagePresetOverlays", () => {
     expect(composed.contentWidgets[0]).toBe(stored.contentWidgets[0]);
     expect(stored.overlays).toHaveLength(0);
     expect(stored.layoutNodes).toHaveLength(1);
+  });
+});
+
+describe("composePhiCmsPagePresetOverlaysWithContent", () => {
+  it("asks for the content of the taken Widgets only", async () => {
+    const stored = storedTree();
+    const asked: string[] = [];
+    const composed = await composePhiCmsPagePresetOverlaysWithContent({
+      tree: stored,
+      presetTree,
+      applyContent: async (taken) => {
+        asked.push(...taken.contentWidgets.map((node) => node.id));
+        return { contentWidgets: taken.contentWidgets.map((node) => ({ ...node, config: { bound: true } })) };
+      },
+    });
+    expect(asked).toEqual([ids.aWidgetHeader, ids.aWidgetChild, ids.aWidgetFooter, ids.bWidget]);
+    expect(composed.contentWidgets[0]).toBe(stored.contentWidgets[0]);
+    expect(composed.contentWidgets.slice(1).map((node) => node.config)).toEqual(asked.map(() => ({ bound: true })));
+  });
+
+  it("asks for nothing when the preset has no Overlay to give", async () => {
+    const stored = storedTree();
+    const composed = await composePhiCmsPagePresetOverlaysWithContent({
+      tree: stored,
+      presetTree: { ...presetTree, overlays: [] },
+      applyContent: () => Promise.reject(new Error("asked")),
+    });
+    expect(composed).toBe(stored);
   });
 });

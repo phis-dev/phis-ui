@@ -297,21 +297,32 @@ async function copyAddress(key: string, params: Record<string, unknown> | undefi
   };
 }
 
-/** One file after the other, each on its own: one the Core refuses does not hold back the rest. */
+/**
+ * One file after the other, each on its own: one the Core refuses does not hold back the rest. A refusal of
+ * the person (401, 403) would meet every one of them, so it ends the run.
+ */
 async function deleteSelected(request: PhiTableProviderActionMutationRequest): Promise<PhiTableProviderMutationResult> {
   const keys = (request.selectedRowIdentities ?? []).filter((identity): identity is string => typeof identity === "string" && identity !== "");
   if (keys.length === 0) {
     throw new PhiTableProviderError("invalid-action-value", "\"deleteSelected\" acts on at least one file.");
   }
   let failed = 0;
-  for (const key of keys) {
+  let reason = "";
+  for (const [index, key] of keys.entries()) {
+    let status = 0;
     try {
       const reply = await requestPhiJson<PhisCdnAdminWithdrawResultV1>(buildFilePath(key), { method: "DELETE", signal: request.signal });
+      status = reply.status;
       if (!reply.ok) throw readRefusal(reply, "Deleting");
       lastRows.delete(readMutatedFile(reply.payload).key);
     } catch (error) {
       if (request.signal.aborted) throw error;
       failed += 1;
+      reason ||= error instanceof Error ? error.message : "";
+      if (status === 401 || status === 403) {
+        failed += keys.length - index - 1;
+        break;
+      }
     }
   }
   if (failed === 0) {
@@ -323,7 +334,8 @@ async function deleteSelected(request: PhiTableProviderActionMutationRequest): P
     // What was deleted is gone from the view whatever else failed.
     invalidation: "view",
     errorCode: "delete-failed",
-    message: template.replace("%1", String(failed)).replace("%2", String(keys.length)),
+    // The count in the Page's words, and why the first one was refused in Core's.
+    message: [template.replace("%1", String(failed)).replace("%2", String(keys.length)), reason].filter(Boolean).join(" "),
   };
 }
 

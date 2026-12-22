@@ -3,7 +3,7 @@
 import type { PhiMenuControlItem } from "../controls/phi-menu-control";
 
 import { resolvePhiNavHref } from "../../helpers/locale";
-import { isPhiNavPathActive } from "../../helpers/nav-selection";
+import { isPhiNavPathActive, isPhiNavPathCurrent } from "../../helpers/nav-selection";
 import { PhiIcon } from "./phi-icon";
 import { PhiNavLink } from "./phi-nav-link";
 import type { PhiBlockRuntime } from "../../types";
@@ -51,6 +51,8 @@ export function mapPhiNavItems(
     const isCurrent =
       !item.external && !hasChildren && localizedHref !== null &&
       isPhiNavPathActive(currentPathname, localizedHref, availableLocales);
+    // On a sub-page the entry stays highlighted and stays a link back to its section.
+    const isPage = isCurrent && isPhiNavPathCurrent(currentPathname, localizedHref, availableLocales);
     const labelContent = <span>{item.label}</span>;
 
     return {
@@ -58,7 +60,7 @@ export function mapPhiNavItems(
       className: isCurrent ? "phi-menu-item-current" : undefined,
       label: hasChildren || !interactive || localizedHref === null ? (
         labelContent
-      ) : isCurrent ? (
+      ) : isPage ? (
         labelContent
       ) : (
         <PhiNavLink

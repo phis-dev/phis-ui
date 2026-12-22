@@ -12,6 +12,8 @@ import {
 } from "../../../../types/table-widget";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { requestPhiJson } from "../../../../helpers/client-json-request";
+import { forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
+import { createPhiTableProviderRequestInit } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiTableProviderResponse } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { PHI_AUTH_TABLE_PARAM_KEYS, readPhiAuthTableParamText } from "../table-params";
@@ -42,12 +44,7 @@ function toRow(passkey: Record<string, unknown>) {
 
 async function readPasskeys(signal: AbortSignal) {
   const result = await readPhiTableProviderResponse<{ passkeys?: unknown }>(
-    await fetch(PASSKEYS_PATH, {
-      cache: "no-store",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal,
-    }),
+    await fetch(PASSKEYS_PATH, createPhiTableProviderRequestInit(signal)),
     RESPONSE_OPTIONS,
   );
   return (Array.isArray(result?.passkeys) ? result.passkeys : [])
@@ -83,7 +80,10 @@ async function removePasskey(request: PhiTableProviderMutationRequest, passkeyId
     `${FACTORS_PATH}/${encodeURIComponent(passkeyId)}`,
     { method: "DELETE", csrf: true, signal: request.signal },
   );
-  if (reply.ok) return { status: "accepted", invalidation: "view" };
+  if (reply.ok) {
+    forgetPhiSharedReads();
+    return { status: "accepted", invalidation: "view" };
+  }
   const code = typeof reply.payload?.code === "string" ? reply.payload.code : "";
   const message = code === "last_required_factor"
     ? readPhiAuthTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.lastRequiredFactorText, "The site requires a second factor, and this is your last one.")

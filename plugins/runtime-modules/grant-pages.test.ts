@@ -109,6 +109,15 @@ describe("the Users page's access dialog", () => {
     });
   });
 
+  it("reads the users list again after a change in the access dialog", async () => {
+    refuseCore();
+    const tree = await route.loadTree({ page: page("/users", 8), runtime: RUNTIME } as never);
+    const [users, , access] = tables(tree.contentWidgets as Widget[]);
+    expect((access!.config.signalRoutes as { emits: unknown[] }).emits).toEqual([expect.objectContaining({
+      capabilityId: "mutationChange", channel: "reload", receiver: createPhiSignalAddress("cms", (users as unknown as { id: number }).id),
+    })]);
+  });
+
   it("shows the account type with the Core roles, and the levels, both gone while the list shows customers", async () => {
     refuseCore();
     const tree = await route.loadTree({ page: page("/users", 8), runtime: RUNTIME } as never);
@@ -162,6 +171,17 @@ describe("the Access page", () => {
     expect(filter).toMatchObject({ key: "ladder", optionsProvider: { params: { grantable: true } } });
     // The grant goes through the Controller, which the Page configures with the Table's params.
     expect(tree.controllerSettings?.[0]?.config).toMatchObject({ grants: { params: { locale: "en" }, done: "Access granted." } });
+  });
+
+  it("reads each of its two Tables again after a change in the other", async () => {
+    const tree = await route.loadTree({ page: page("/settings/access", 512), runtime: ADMIN_RUNTIME } as never);
+    const [holders, access] = tables(tree.contentWidgets as Widget[]);
+    const mutationTargets = (widget: Widget) => (widget.config.signalRoutes as { emits: { capabilityId: string; channel: string; receiver: string }[] }).emits
+      .filter((entry) => entry.capabilityId === "mutationChange")
+      .map((entry) => [entry.channel, entry.receiver]);
+    const address = (widget: Widget) => createPhiSignalAddress("cms", (widget as unknown as { id: number }).id);
+    expect(mutationTargets(holders!)).toEqual([["reload", address(access!)]]);
+    expect(mutationTargets(access!)).toEqual([["reload", address(holders!)]]);
   });
 
   it("names the selected person's columns by what they say: granted personally, counts as", async () => {

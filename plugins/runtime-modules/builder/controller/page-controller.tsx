@@ -23,6 +23,7 @@ import {
   collectPhiDeveloperBuilderPageStoragePaths,
   findPhiDeveloperBuilderPageNode,
   resolveUniquePhiDeveloperBuilderPagePath,
+  usePhiBuilderPageTree,
 } from "./page-controller-helpers";
 import {
   createPhiDeveloperBuilderInitialPageDrafts,
@@ -54,7 +55,7 @@ import type {
 } from "../developer-workspace-types";
 import { getPhiBuilderPageDraftKey } from "../region-keys";
 import {
-  capturePhiBuilderWorkspaceHistoryState,
+  capturePhiBuilderPageMetaHistoryState,
   createPhiBuilderHistoryContext,
   phiBuilderHistory,
 } from "../history";
@@ -124,12 +125,7 @@ export function usePhiBuilderPageController({
     emitCapability(action === "activate" ? "pageMetaOpen" : "pageMetaClose", null, correlationId);
   }, [emitCapability]);
 
-  const currentPageTree = resolvePhiBuilderActivePageCatalog(
-    effectiveArea,
-    state.modulePresetPagesByArea,
-    state.customPages,
-    state.persistedPageCatalogByArea,
-  );
+  const currentPageTree = usePhiBuilderPageTree(effectiveArea, state);
 
   const resolvePageTitleForInput = useCallback((pageKey: string) => {
     return findPhiDeveloperBuilderPageNode(currentPageTree, pageKey)?.title?.trim() || pageKey;
@@ -289,8 +285,9 @@ export function usePhiBuilderPageController({
             })
           : null;
       const pageMetaDraftKey = getPhiBuilderPageDraftKey(effectiveArea, "page_meta", effectivePageKey);
-      const historyBefore = capturePhiBuilderWorkspaceHistoryState(
+      const historyBefore = capturePhiBuilderPageMetaHistoryState(
         getPhiDeveloperBuilderStateSnapshot(),
+        pageMetaDraftKey,
       );
       setPhiBuilderPageMetaDraft(pageMetaDraftKey, { title: editedTitle, description, ...indexPatch });
       phiBuilderHistory.record(
@@ -301,16 +298,11 @@ export function usePhiBuilderPageController({
         }),
         {
           action: { key: "changePageMeta", subject: editedTitle ?? effectivePageKey },
-          before: {
-            kind: "workspace",
-            state: historyBefore,
-          },
-          after: {
-            kind: "workspace",
-            state: capturePhiBuilderWorkspaceHistoryState(
-              getPhiDeveloperBuilderStateSnapshot(),
-            ),
-          },
+          before: historyBefore,
+          after: capturePhiBuilderPageMetaHistoryState(
+            getPhiDeveloperBuilderStateSnapshot(),
+            pageMetaDraftKey,
+          ),
         },
       );
       emitPageTitleInputValue(effectivePageKey, editedTitle);

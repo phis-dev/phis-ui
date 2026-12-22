@@ -4,6 +4,7 @@ import { parsePhiCmsMasonryLayoutConfig } from "../../../types/cms-config";
 import { PhiMasonryLayout } from "../phi-masonry-layout";
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_MASONRY_LAYOUT_DEFINITION } from "../layout-definitions";
 
 export const PHI_MASONRY_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsMasonryLayoutConfig> = {
@@ -22,18 +23,7 @@ export const PHI_MASONRY_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsMasonryLayoutCo
       columns={config.columns}
       gap={config.gap}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor)}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
+      {...resolvePhiLayoutCommonProps(config)}
     />
   )),
 };

@@ -33,12 +33,13 @@ export function buildPhiMediaFolderOptions(folders: PhiMediaAssetFolder[]) {
   return (byParentId.get(null) ?? []).map((folder) => visit(folder));
 }
 
-export function buildPhiMediaFolderPathById(folders: PhiMediaAssetFolder[], folderId: number | null) {
-  if (folderId == null) {
-    return [];
-  }
+type PhiMediaFoldersById = ReadonlyMap<number, PhiMediaAssetFolder>;
 
-  const byId = new Map(folders.map((folder) => [folder.id, folder] as const));
+function indexPhiMediaFolders(folders: PhiMediaAssetFolder[]): PhiMediaFoldersById {
+  return new Map(folders.map((folder) => [folder.id, folder] as const));
+}
+
+function walkPhiMediaFolderPath(byId: PhiMediaFoldersById, folderId: number | null) {
   const path: number[] = [];
   const visited = new Set<number>();
   let currentId: number | null = folderId;
@@ -61,15 +62,22 @@ export function buildPhiMediaFolderPathById(folders: PhiMediaAssetFolder[], fold
   return path;
 }
 
+export function buildPhiMediaFolderPathById(folders: PhiMediaAssetFolder[], folderId: number | null) {
+  return folderId == null ? [] : walkPhiMediaFolderPath(indexPhiMediaFolders(folders), folderId);
+}
+
 /** The names of the folders from the root down to `folderId`, read like `buildPhiMediaFolderPathById`. */
 export function buildPhiMediaFolderNamesById(folders: PhiMediaAssetFolder[], folderId: number | null) {
-  const byId = new Map(folders.map((folder) => [folder.id, folder] as const));
-  return buildPhiMediaFolderPathById(folders, folderId).map((id) => byId.get(id)!.name);
+  const byId = indexPhiMediaFolders(folders);
+  return walkPhiMediaFolderPath(byId, folderId).map((id) => byId.get(id)!.name);
+}
+
+function formatPhiMediaFolderValue(path: readonly number[]) {
+  return path.length > 0 ? `/${path.join("/")}` : "/";
 }
 
 export function buildPhiMediaFolderValueById(folders: PhiMediaAssetFolder[], folderId: number | null) {
-  const path = buildPhiMediaFolderPathById(folders, folderId);
-  return path.length > 0 ? `/${path.join("/")}` : "/";
+  return formatPhiMediaFolderValue(buildPhiMediaFolderPathById(folders, folderId));
 }
 
 /**
@@ -81,14 +89,14 @@ export function buildPhiMediaFolderCascaderOptions(
   folders: PhiMediaAssetFolder[],
   presentation?: { lockedLabel?: string },
 ) {
+  const byId = indexPhiMediaFolders(folders);
+  const paths = new Map(folders.map((folder) => [folder.id, walkPhiMediaFolderPath(byId, folder.id)] as const));
   return [...folders]
-    .sort((left, right) => {
-      const leftPath = buildPhiMediaFolderPathById(folders, left.id);
-      const rightPath = buildPhiMediaFolderPathById(folders, right.id);
-      return leftPath.length - rightPath.length || left.sortOrder - right.sortOrder || left.id - right.id;
-    })
+    .sort((left, right) =>
+      paths.get(left.id)!.length - paths.get(right.id)!.length ||
+      left.sortOrder - right.sortOrder || left.id - right.id)
     .map((folder) => {
-      const option = { value: buildPhiMediaFolderValueById(folders, folder.id), label: folder.name };
+      const option = { value: formatPhiMediaFolderValue(paths.get(folder.id)!), label: folder.name };
       if (!isPhiMediaFolderLocked(folder)) return option;
       return {
         ...option,

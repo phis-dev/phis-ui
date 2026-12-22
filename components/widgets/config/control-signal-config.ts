@@ -5,13 +5,11 @@ import type {
   PhiSignalRouteSet,
 } from "../../../types/signals";
 import {
-  readPhiSignalRouteSet,
-} from "../../../types/signals";
-import {
   PHI_CONTROL_SIZES,
   type PhiControlSize,
   type PhiControlPresentationConfig,
 } from "../../../types/control";
+import { readPhiConfigSignalRoutes } from "./signal-routes-config";
 import { createPhiConfigReader } from "./strict-config-reader";
 
 export type PhiControlSignalConfig = {
@@ -133,7 +131,7 @@ export function parsePhiControlSignalConfig(
   defaults: PhiControlSignalConfigDefaults,
 ): Required<Pick<PhiControlSignalConfig, "key">> & Pick<PhiControlSignalConfig, "signalRoutes"> {
   return {
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
     key: createPhiConfigReader(config).string("key") ?? defaults.key,
   };
 }

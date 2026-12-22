@@ -28,6 +28,7 @@ import { PhiSwitchControl } from "../../../../../components/controls/phi-switch-
 import {
   readPhiTableControlValue,
   type PhiTableControlColumn,
+  type PhiTableControlRowMove,
 } from "../../../../../components/controls/phi-table-control";
 import { PhiTextControl } from "../../../../../components/controls/phi-text-control";
 import { PhiLink } from "../../../../../components/navigation/phi-link";
@@ -45,6 +46,7 @@ import { usePhiTableBinding } from "../../../../../components/tables/client/phi-
 import { usePhiTableBindingParams } from "../../../../../components/tables/client/phi-table-binding-params";
 import { PhiTableBindingControl } from "../../../../../components/tables/client/phi-table-binding-control";
 import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
+import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
 import { isTableQueryNarrowedByReader } from "./reader-query";
 import {
@@ -173,7 +175,7 @@ export function renderTableValue(
   onCellAction?: (identity: PhiTableRowIdentity) => void,
   size?: import("../../../../../types/control").PhiControlSize,
 ): ReactNode {
-  const lead = renderPhiValueWithLead(renderPhiValueContent(value, applyPhiValueLabels(column, valueLabels), labels), {
+  const lead = renderPhiValueWithLead(renderPhiValueContent(value, column.valueLabelsProvider ? applyPhiValueLabels(column, valueLabels) : column, labels), {
     icon: column.iconFieldKey ? row?.[column.iconFieldKey] : undefined,
     image: column.imageFieldKey ? row?.[column.imageFieldKey] : undefined,
   });
@@ -624,6 +626,8 @@ export function PhiTableWidgetClient({
   const rowIdentityPath = resource?.rowIdentityPath ?? "id";
   const knownSelectedRowsRef = useRef(new Map<string, PhiTableSelectedRow>());
   const emittedSelectedRowsRef = useRef<string | null>(null);
+  const emittedSelectionRef = useRef("[]");
+  const seenSelectionRef = useRef("[]");
   const readSelectedRows = useCallback((identities: readonly PhiTableRowIdentity[]) => {
     if (!emitFields || emitFields.length === 0) return undefined;
     const known = knownSelectedRowsRef.current;
@@ -647,6 +651,7 @@ export function PhiTableWidgetClient({
   const emitSelection = useCallback((identities: readonly PhiTableRowIdentity[], correlationId?: string) => {
     const selectedRows = readSelectedRows(identities);
     emittedSelectedRowsRef.current = JSON.stringify(selectedRows ?? null);
+    emittedSelectionRef.current = JSON.stringify(identities);
     emitCapability("selectionChange", {
       selectedRowIdentities: [...identities],
       ...(selectedRows ? { selectedRows } : {}),
@@ -659,13 +664,23 @@ export function PhiTableWidgetClient({
   }, [emitSelection, setSelectedRowIdentities]);
 
   /*
-   * The same selection, said again once what it carries has changed -- a row retired and read back. A
-   * receiver that disables something on a field of the selection would otherwise act on the old value.
+   * Whatever changes the selection is announced here: a turned page, a binding tool or another source
+   * clears it without going through `updateSelection`, and a receiver would still act on the old rows.
+   * The same selection is also said again once what it carries has changed -- a row retired and read
+   * back -- so a receiver that disables something on a field of it does not act on the old value.
    */
   useEffect(() => {
-    if (!emitFields || emitFields.length === 0 || selectedRowIdentities.length === 0) return;
-    const selectedRows = readSelectedRows(selectedRowIdentities);
-    if (JSON.stringify(selectedRows ?? null) === emittedSelectedRowsRef.current) return;
+    // An effect still pending from before a press holds the older selection; only a new one is news.
+    const selection = JSON.stringify(selectedRowIdentities);
+    const changed = seenSelectionRef.current !== selection;
+    seenSelectionRef.current = selection;
+    if (selection === emittedSelectionRef.current) {
+      if (!emitFields || emitFields.length === 0 || selectedRowIdentities.length === 0) return;
+      const selectedRows = readSelectedRows(selectedRowIdentities);
+      if (JSON.stringify(selectedRows ?? null) === emittedSelectedRowsRef.current) return;
+    } else if (!changed) {
+      return;
+    }
     emitSelection(selectedRowIdentities);
   }, [emitFields, emitSelection, readSelectedRows, selectedRowIdentities]);
 
@@ -903,13 +918,13 @@ export function PhiTableWidgetClient({
       onCommit: column.editor && features.editing?.mode === "cell" && resource ? (row, originalValue, proposedValue) => {
         const rowIdentity = readRowIdentity(row, resource.rowIdentityPath);
         if (rowIdentity == null) return;
-        void commitField({
+        return commitField({
           kind: "field",
           rowIdentity,
           fieldKey: column.fieldKey,
           originalValue,
           proposedValue,
-        }).catch(() => undefined);
+        }).then((result) => result.status !== "rejected", () => false);
       } : undefined,
       render: (value: unknown, row) => renderTableValue(
         value,
@@ -1015,6 +1030,50 @@ export function PhiTableWidgetClient({
 
   const structure = features.structure?.mode === "tree" ? features.structure : null;
   const childAcceptanceField = resource?.hierarchy?.canAcceptChildrenField;
+  /*
+   * Held, not written inline: the Control builds its columns from these, and a new object on every render
+   * -- every keystroke in the search box -- built them again.
+   */
+  const treeControl = useMemo(() => structure ? {
+    parentRowIdentityPath: structure.parentRowIdentityPath,
+    expandColumnKey: structure.expandColumnKey,
+    expandedRowIdentities,
+    expandRowByClick: structure.expandRowByClick,
+    indentSize: structure.indentSize,
+    onExpandedRowIdentitiesChange: updateExpandedRows,
+  } : undefined, [expandedRowIdentities, structure, updateExpandedRows]);
+  // Rows are moved in their own order only; while a query narrows or sorts them, moving is off.
+  const rowOrderQueryActive = Boolean(resolvedQuery.search?.trim()) ||
+    (resolvedQuery.sorts?.length ?? 0) > 0 ||
+    Object.values(resolvedQuery.filters ?? {}).some((value) =>
+      value !== undefined && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0));
+  const rowReorderingControl = useMemo(() => features.rowReordering?.enabled ? {
+    enabled: !rowOrderQueryActive,
+    dragLabel: labels.dragRow,
+    moveUpLabel: labels.moveRowUp,
+    moveDownLabel: labels.moveRowDown,
+    canAcceptChildren: childAcceptanceField
+      ? (row: TableRow) => readPhiTableControlValue(row, childAcceptanceField) === true
+      : undefined,
+    onMove: (move: PhiTableControlRowMove) => { void moveRow({ kind: "row-move", ...move }).catch(() => undefined); },
+  } : undefined, [childAcceptanceField, features.rowReordering?.enabled, labels, moveRow, rowOrderQueryActive]);
+  const rowEditingControl = useMemo(() => features.editing?.mode === "row" && resource ? {
+    mode: "row" as const,
+    editLabel: labels.editRow,
+    saveLabel: labels.saveRow,
+    cancelLabel: labels.cancelRow,
+    isRowDisabled: (row: TableRow) => Boolean(findMatchingCondition(
+      row,
+      features.editing?.disabledWhen,
+      conditionSources,
+    )),
+    onCommit: (row: TableRow, originalValues: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>) => {
+      const rowIdentity = readRowIdentity(row, resource.rowIdentityPath);
+      if (rowIdentity == null || Object.keys(patch).length === 0) return;
+      return commitRow({ kind: "row", rowIdentity, originalValues, patch })
+        .then((result) => result.status !== "rejected", () => false);
+    },
+  } : undefined, [commitRow, conditionSources, features.editing?.disabledWhen, features.editing?.mode, labels, resource]);
   const selfContainedTools = features.tools?.mode !== "external";
   const hasQueryTools = (features.search?.enabled ?? false) || (features.filters?.length ?? 0) > 0;
   // The Page's own words always; the generic "adjust the filters" only where a filter of the reader's is set.
@@ -1034,7 +1093,7 @@ export function PhiTableWidgetClient({
       page: 1,
       cursor: null,
       search: externalSearch ?? "",
-      sorts: [],
+      sorts: defaultSorts,
       filters: initialFilters,
     }));
   };
@@ -1075,6 +1134,7 @@ export function PhiTableWidgetClient({
             value={readTableFilterValue(filter, resolvedQuery.filters)}
             labels={labels}
             size={resolvedControlSize}
+            debounceMs={features.search?.debounceMs}
             onChange={(value) => {
               setQuery((current) => ({
                 ...current,
@@ -1275,48 +1335,13 @@ export function PhiTableWidgetClient({
           showSizeChanger: (features.pagination?.pageSizes?.length ?? 0) > 0,
           onChange: changePage,
         }}
-        tree={structure ? {
-          parentRowIdentityPath: structure.parentRowIdentityPath,
-          expandColumnKey: structure.expandColumnKey,
-          expandedRowIdentities,
-          expandRowByClick: structure.expandRowByClick,
-          indentSize: structure.indentSize,
-          onExpandedRowIdentitiesChange: updateExpandedRows,
-        } : undefined}
-        rowReordering={features.rowReordering?.enabled &&
-          !(resolvedQuery.search?.trim()) &&
-          (resolvedQuery.sorts?.length ?? 0) === 0 &&
-          !Object.values(resolvedQuery.filters ?? {}).some((value) =>
-            value !== undefined && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0)) ? {
-            enabled: true,
-            dragLabel: labels.dragRow,
-            moveUpLabel: labels.moveRowUp,
-            moveDownLabel: labels.moveRowDown,
-            canAcceptChildren: childAcceptanceField
-              ? (row) => readPhiTableControlValue(row, childAcceptanceField) === true
-              : undefined,
-            onMove: (move) => { void moveRow({ kind: "row-move", ...move }).catch(() => undefined); },
-          } : undefined}
+        tree={treeControl}
+        rowReordering={rowReorderingControl}
         rowStyle={presentation.row?.mutedWhen ? (row) => ({
           opacity: findMatchingCondition(row, presentation.row?.mutedWhen, conditionSources) ? 0.5 : 1,
           transition: `opacity ${token.motionDurationMid}`,
         }) : undefined}
-        editing={features.editing?.mode === "row" && resource ? {
-          mode: "row",
-          editLabel: labels.editRow,
-          saveLabel: labels.saveRow,
-          cancelLabel: labels.cancelRow,
-          isRowDisabled: (row) => Boolean(findMatchingCondition(
-            row,
-            features.editing?.disabledWhen,
-            conditionSources,
-          )),
-          onCommit: (row, originalValues, patch) => {
-            const rowIdentity = readRowIdentity(row, resource.rowIdentityPath);
-            if (rowIdentity == null || Object.keys(patch).length === 0) return;
-            void commitRow({ kind: "row", rowIdentity, originalValues, patch }).catch(() => undefined);
-          },
-        } : undefined}
+        editing={rowEditingControl}
         onExternalRowDragOver={resource?.dropTargets?.length ? (event) => {
           const payload = readPhiDataDragPayload(event.dataTransfer);
           if (!payload || !resource.dropTargets?.some((target) => target.payloadType === payload.payloadType)) return;
@@ -1627,13 +1652,15 @@ function buildTableFilterStyle(filter: PhiTableFilterDefinition): CSSProperties 
 }
 
 /** One of the Table's own filters, drawn in its Collection Header. Exported for its tests. */
-export function TableFilter({ filter, field, sourceConfig, value, size, onChange, labels = PHI_TABLE_WIDGET_DEFAULT_LABELS }: {
+export function TableFilter({ filter, field, sourceConfig, value, size, onChange, debounceMs = 250, labels = PHI_TABLE_WIDGET_DEFAULT_LABELS }: {
   filter: PhiTableFilterDefinition;
   field?: PhiTableProviderFieldDefinition;
   sourceConfig?: Record<string, unknown>;
   value: TableFilterValue;
   size?: import("../../../../../types/control").PhiControlSize;
   onChange: (value: TableFilterValue) => void;
+  /** How long a typed filter waits for the next key. */
+  debounceMs?: number;
   labels?: PhiTableWidgetLabels;
 }) {
   // A label with nowhere to go still has something to say: it becomes the Control's placeholder, so a
@@ -1706,7 +1733,21 @@ export function TableFilter({ filter, field, sourceConfig, value, size, onChange
         : { start: "", end: "" })}
     />;
   }
-  return <PhiTextControl value={typeof value === "string" ? value : ""}
+  return <TableTextFilter value={typeof value === "string" ? value : ""}
     placeholder={filter.placeholder ?? hiddenLabelPlaceholder}
-    size={size} style={style} onChange={(next) => onChange(next ?? "")} />;
+    size={size} style={style} debounceMs={debounceMs} onChange={onChange} />;
+}
+
+/** A typed filter: the box follows the keys, the query follows once they stop, as with the search. */
+function TableTextFilter({ value, placeholder, size, style, debounceMs, onChange }: {
+  value: string;
+  placeholder?: string;
+  size?: import("../../../../../types/control").PhiControlSize;
+  style?: CSSProperties;
+  debounceMs: number;
+  onChange: (value: string) => void;
+}) {
+  const { draft, setDraft } = usePhiSearchDraft({ query: value, onQueryChange: onChange, debounceMs });
+  return <PhiTextControl value={draft} placeholder={placeholder} size={size} style={style}
+    onChange={(next) => setDraft(next ?? "")} />;
 }

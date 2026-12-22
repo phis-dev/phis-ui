@@ -33,6 +33,7 @@ import { hasPhiCmsRevisionPreview } from "../../server-helpers/cms-root";
 import { getPhiSiteBuildId } from "../../server-helpers/site-build-id";
 import { performPhiCmsPageRedirect, resolvePhiCmsPageRedirect } from "./phi-cms-page-redirect";
 import { rememberPhiAreaRootDoor } from "../../gateway/area-root-door";
+import { readPhiSiteReadCacheGeneration } from "../../gateway/site-read-cache";
 import { PhiHardForward } from "./phi-hard-forward";
 import { guardPhiCmsAreaAccess } from "./phi-cms-area-access-guard";
 import { notePhiAccessRefusal, notePhiAccessSuccess } from "../../server-helpers/access-status";
@@ -152,6 +153,8 @@ export async function PhiCmsAreaBoundary({
   pagePath,
 }: PhiCmsAreaBoundaryProps) {
   let scope: Awaited<ReturnType<typeof loadPhiCmsAreaRenderScope>>;
+  // Before the Area is read: a publish in between must not be undone by the root door written below.
+  const readGeneration = readPhiSiteReadCacheGeneration();
   try {
     scope = await loadPhiCmsAreaRenderScope({ root, path: path ?? pagePath, cmsBridge });
   } catch (error) {
@@ -236,7 +239,7 @@ export async function PhiCmsAreaBoundary({
         !isRevisionPreview &&
         request.pathname?.replace(/\/+$/u, "").toLowerCase() === `/${resolvedRoute.area}`
       ) {
-        rememberPhiAreaRootDoor(resolvedRoute.area, pageRedirect.href);
+        rememberPhiAreaRootDoor(resolvedRoute.area, pageRedirect.href, readGeneration);
       }
       /*
        * A client navigation is handed to the browser; a document request keeps its status line.
@@ -277,6 +280,7 @@ export async function PhiCmsAreaBoundary({
       runtime,
       catalog: resolvePhiCmsDescriptorCatalog(cmsBridge.runtimeModuleCatalog),
       activeModuleIds: runtimeModuleScope.moduleSet.activeModuleIds,
+      readGeneration,
     });
   }
 

@@ -755,6 +755,17 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             },
           },
           signalRoutes: {
+            // An approved request is a new member: the Controller reloads the lists that count them.
+            emits: [{
+              routeKey: "admin-groups-requests-mutation",
+              capabilityId: "mutationChange",
+              scope: "page",
+              channel: "mutation",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableMutation,
+              receiver: controllerAddress,
+            }],
             listens: [{
               routeKey: "admin-groups-requests-reload",
               capabilityId: "reload",

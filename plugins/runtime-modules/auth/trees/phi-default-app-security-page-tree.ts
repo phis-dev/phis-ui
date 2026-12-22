@@ -142,6 +142,15 @@ export async function buildPhiDefaultAppSecurityPageTree({
   const setupAddress = createPhiSignalAddress("cms", WIDGET_IDS.totpSetup);
   const codesAddress = createPhiSignalAddress("cms", WIDGET_IDS.recoveryCodes);
   const totpFormAddress = createPhiSignalAddress("cms", WIDGET_IDS.totpForm);
+  const recoveryCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetRecoveryCodes);
+  // A factor added or removed changes whether the account has codes at all, so their Table reads again.
+  const reloadRecoveryCodes = (routeKey: string) => ({
+    routeKey,
+    channel: "reload",
+    action: "activate",
+    valueType: "none",
+    receiver: recoveryCodesAddress,
+  } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">);
   // The confirm Form's answer, to a Widget that reads it: Core's `{ recoveryCodes }` in the Form's result.
   const confirmedRoute = (routeKey: string, receiver: typeof setupAddress) => ({
     routeKey,
@@ -207,6 +216,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
         confirmedRoute("security-totp-success-codes", codesAddress),
         { routeKey: "security-totp-success-recovery", channel: "dialog", action: "activate", valueType: "none", receiver: recoveryAddress },
         { routeKey: "security-totp-success-reload", channel: "reload", action: "activate", valueType: "none", receiver: securityAddress },
+        reloadRecoveryCodes("security-totp-success-recovery-codes"),
       ],
     },
   });
@@ -301,6 +311,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
         // The enrolment hears the answer first: it opens the recovery codes where Core answered some.
         confirmedRoute("security-passkey-success-registered", passkeySetupAddress),
         reloadPasskeys,
+        reloadRecoveryCodes("security-passkey-success-recovery-codes"),
       ],
     },
   });
@@ -378,7 +389,6 @@ export async function buildPhiDefaultAppSecurityPageTree({
     closeLabel: workflowLabels.recovery.acknowledge,
   });
   const recoveryTable = labels.recoveryCodesTable;
-  const recoveryCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetRecoveryCodes);
   const regeneratedCodesAddress = createPhiSignalAddress("cms", WIDGET_IDS.regeneratedCodes);
   const regenerateDialog = buildPhiSecurityDialog({
     nodes,
@@ -506,7 +516,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 action: "activate",
                 valueType: "none",
                 receiver: totpAddress,
-              }],
+              }, { ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" }],
               listens: [{
                 routeKey: "security-reload",
                 capabilityId: "reload",
@@ -614,6 +624,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 tableActionRoute("security-passkeys-open-add", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskey)),
                 tableActionRoute("security-passkeys-open-rename", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRename)),
                 tableActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
+                // A removed passkey; the codes Table only needs to hear that something happened.
+                { ...reloadRecoveryCodes("security-passkeys-removed"), capabilityId: "mutationChange", scope: "page" },
               ],
               listens: [{
                 routeKey: "security-passkeys-reload",

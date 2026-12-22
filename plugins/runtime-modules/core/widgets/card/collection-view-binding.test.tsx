@@ -376,3 +376,18 @@ describe("leading cards, before the provider's rows (COLLECTIONS.md, \"Leading c
     expect(view.container.querySelectorAll(".phi-card")).toHaveLength(2);
   });
 });
+
+describe("tools a Card collection does not draw", () => {
+  it("leaves them out and draws the cards, also with what the Inspector writes by default", () => {
+    const parsed = PHI_COLLECTION_VIEW_WIDGET_DEFINITION.parseConfig({
+      presentation: { card: { title: "name" } },
+      features: {
+        tools: { mode: "self-contained", reload: true, reset: true },
+        filters: [{ key: "filter", control: "select" }],
+        actions: { toolbar: [{ key: "action", display: "icon", mode: "normal" }] },
+      },
+    });
+    const view = render(<PhiCardCollectionViewBinding config={parsed} binding={bindingOf([{ id: "a", name: "Alpha" }])} />);
+    expect(view.container.textContent).toContain("Alpha");
+  });
+});

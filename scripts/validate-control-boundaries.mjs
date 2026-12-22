@@ -878,8 +878,18 @@ for (const relativePath of styledSources) {
   }
 }
 
+/*
+ * Vocabulary a Theme may state that no source of ours names: Ant Design derives these and draws with them,
+ * and a Module or Site can rely on them. Kept on purpose; an entry that gains a reader is reported.
+ */
+const unreadTokenAllowance = new Set(["sizeXS", "sizeSM", "sizeMD", "sizeLG"]);
+for (const name of unreadTokenAllowance) {
+  if (!mentionedNames.has(name)) continue;
+  failures.push(`validate-control-boundaries.mjs allows ${name} as unread, but the tree names it now. Take it off the list.`);
+}
+
 for (const name of statedTokenNames) {
-  if (mentionedNames.has(name)) continue;
+  if (mentionedNames.has(name) || unreadTokenAllowance.has(name)) continue;
   failures.push(
     `theme/phi-theme-tokens.ts states ${name}, which nothing in the tree reads or writes. `
       + "Remove it rather than keeping a word nobody says.",

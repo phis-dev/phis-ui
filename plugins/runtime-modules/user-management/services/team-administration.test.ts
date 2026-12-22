@@ -126,3 +126,24 @@ describe("the grants Provider's Groups administration resources", () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ decision: "approve" });
   });
 });
+
+describe("two quick changes of one Team's access", () => {
+  it("write one after the other, so the second keeps what the first changed", async () => {
+    let stored = team;
+    const ladders = { ladders: [] };
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/site/grants/teams") && init?.method === "PUT") {
+        stored = JSON.parse(String(init.body));
+        return json({ team: stored });
+      }
+      if (url.startsWith("/api/site/grants/teams")) return json({ team: stored });
+      return json(ladders);
+    }));
+    const change = (rowKey: string, value: string) => mutatePhiTeamAdministration({
+      resourceKey: "teamAccess", kind: "field", fieldKey: "value", rowIdentity: `7|${rowKey}`, originalValue: null,
+      proposedValue: value, params: { words }, signal: new AbortController().signal,
+    });
+    await Promise.all([change("role:accountant", "off"), change("role:supporter", "on")]);
+    expect(stored.coreRoleFlags).toBe(PhiBaseRole.Supporter);
+  });
+});

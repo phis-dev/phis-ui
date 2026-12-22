@@ -33,6 +33,8 @@ import {
   writePhiDataDragPayload,
 } from "../../../../../components/runtime/client/phi-data-dnd";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
+import { layPhiCollectionBindingParams } from "../../../../../components/widgets/client/shared/phi-collection-binding-params";
+import { readPhiTableBindingParamsSignalValue } from "../../../../../types/table-signal-values";
 import { findPhiSignalListenRoute, resolvePhiSignalListenFilter } from "../../../../../helpers/signal-listen-routes";
 import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../../../../../components/runtime/runtime-signal-identity";
 import { type PhiSignalValue } from "../../../../../types/signals";
@@ -192,11 +194,10 @@ export function PhiTreeWidgetClient({ config, labels, renderMode }: {
       binding.setQuery({ ...binding.query, search: "" });
     } else if (route.capabilityId === "reload") {
       binding.reload();
-    } else if (route.capabilityId === "bindingParamsChange" && isPhiRecord(signal.value)) {
-      const params = (signal.value as Record<string, unknown>).params;
-      if (isPhiRecord(params)) {
-        setBindingParams((current) => ({ ...current, ...params as Record<string, unknown> }));
-      }
+    } else if (route.capabilityId === "bindingParamsChange") {
+      const next = readPhiTableBindingParamsSignalValue(signal.value);
+      // The same set again is no change: handing `current` back asks the Provider nothing.
+      if (next) setBindingParams((current) => layPhiCollectionBindingParams(current, next.params) ?? current);
     } else if (route.capabilityId === "selectionChange" && Array.isArray(signal.value)) {
       binding.setSelectedNodeIdentities(signal.value.filter((value): value is string => typeof value === "string"));
     } else if (route.capabilityId === "checkingChange" && Array.isArray(signal.value)) {
@@ -378,6 +379,7 @@ export function PhiTreeWidgetClient({ config, labels, renderMode }: {
         }}
         onCommitField={(...args) => binding.commitField(...args).then((result) => {
           emitCapability("mutationChange", result as unknown as Record<string, unknown>);
+          return result;
         })}
         onAction={activate}
         onExternalDragOver={binding.resource?.dropTargets?.length ? (request) => {

@@ -3,10 +3,10 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { getResolvedSiteConfig } from "../gateway/site-config";
-import type { PhiSiteConfig, PhiSiteTheme } from "../types/site-config";
+import type { PhiSiteConfig } from "../types/site-config";
 import { getSiteThemeRevision } from "../gateway/site-theme";
 import type { PhiResolvedLocale } from "../helpers/site-locale-config";
-import { getPhiCmsReviewRevision, resolvePhiCmsReviewParams } from "./cms-review";
+import { applyPhiThemeReview, getPhiCmsReviewRevision, resolvePhiCmsReviewParams } from "./cms-review";
 import { resolvePhiResolvedRequestLocale } from "./request-locale";
 import { PHIS_REQUEST_SEARCH_HEADER } from "../constants/http-headers";
 import { parsePhiRequestSearchParamsHeader } from "./request-search-params";
@@ -54,17 +54,9 @@ async function resolveRootReviewSite({
   if (!theme) {
     return site;
   }
-  const reviewedTheme = {
-    ...(site.theme ?? {}),
-    ...theme,
-  } as PhiSiteTheme;
-  if (reviewedTheme.fonts == null) {
-    delete reviewedTheme.fonts;
-  }
-
   return {
     ...site,
-    theme: reviewedTheme,
+    theme: applyPhiThemeReview<NonNullable<PhiSiteConfig["theme"]>>(site.theme, theme),
   } satisfies PhiSiteConfig;
 }
 

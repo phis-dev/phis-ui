@@ -3,7 +3,7 @@
 import { PHI_REVISIONS_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { deleteCmsDraft } from "../../../../helpers/cms-draft-delete";
 import { readNumber } from "../../../../components/widgets/config/parser-primitives";
-import { isPhiCmsAreaKey, type PhiBuilderAreaKey } from "../../../../constants/cms-areas";
+import type { PhiBuilderAreaKey } from "../../../../constants/cms-areas";
 import { hasPhiCmsPresetUpdate } from "../../../../plugins/runtime-modules/preset-version";
 import {
   PhiTableProviderError,
@@ -11,7 +11,6 @@ import {
   type PhiTableProviderQueryRequest,
   type PhiTableProviderQueryResult,
 } from "../../../../types/table-widget";
-import type { PhiCmsPresetSource } from "../../../../types/cms-module-descriptors";
 import type { PhiBuilderRevisionsWidgetLabels } from "../../../../components/widgets/label-types/revisions";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import type {
@@ -32,7 +31,6 @@ import {
   resolvePhiBuilderPageKeyFromCatalogPath,
 } from "../../../../helpers/cms-page-catalog";
 import {
-  normalizePhiBuilderRevisionsKindSearchParam,
   PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM,
   PHI_BUILDER_THEME_KEY_SEARCH_PARAM,
 } from "../../../../helpers/cms-scope-search-params";
@@ -61,33 +59,6 @@ type RevisionsTableParams = {
   timeZone: string;
 };
 
-function readPresetSource(value: unknown): PhiCmsPresetSource | null {
-  if (!isPhiRecord(value)) {
-    return null;
-  }
-  return typeof value.ownerModuleId === "string" &&
-    typeof value.presetKey === "string" &&
-    typeof value.sourcePresetVersion === "number"
-    ? value as PhiCmsPresetSource
-    : null;
-}
-
-function readRevisionScope(value: unknown): PhiBuilderRevisionScope | null {
-  const kind = normalizePhiBuilderRevisionsKindSearchParam(value && isPhiRecord(value) ? value.kind : null);
-  if (!isPhiRecord(value) || !kind || !isPhiCmsAreaKey(value.area)) {
-    return null;
-  }
-  const sourcePreset = readPresetSource(value.sourcePreset);
-  return {
-    kind,
-    area: value.area,
-    path: typeof value.path === "string" ? value.path : null,
-    navKey: typeof value.navKey === "string" ? value.navKey : null,
-    themeKey: typeof value.themeKey === "string" ? value.themeKey : null,
-    sourcePreset,
-  };
-}
-
 /**
  * What a request asks about, or null while it asks about nothing yet.
  *
@@ -106,87 +77,66 @@ function readParams(value: unknown): RevisionsTableParams | null {
   }
   const locale = value.locale;
   const timeZone = value.timeZone;
-  if (!isPhiRecord(value.scope)) {
-    const binding = readPhiRevisionsTableBinding(value);
-    if (!binding || typeof window === "undefined") return null;
-    const { kind, scopeKey: configuredScopeKey } = binding;
-    const state = getPhiWorkspaceCatalogSnapshot();
-    const search = new URLSearchParams(window.location.search);
-    const scopeArea = kind === "area" || kind === "modules" ? configuredScopeKey as PhiBuilderAreaKey : binding.area;
-    const pages = resolvePhiBuilderActivePageCatalog(
-      scopeArea,
-      state.modulePresetPagesByArea,
-      state.customPages,
-      state.persistedPageCatalogByArea,
-    );
-    const activePageKey = resolvePhiBuilderActivePageKey(
-      scopeArea === state.area ? state.pageKey : null,
-      pages,
-    );
-    /*
-     * No page is not an error, in any of the four kinds.
-     *
-     * Three of them never read one: `resolvePhiBuilderRevisionScope` takes the area, the nav key or the
-     * theme key and leaves the page alone, so demanding one made an Area whose pages all come from
-     * Modules unable to show the revisions it does have. A page scope whose Page the catalog does not
-     * hold asks for nothing and shows nothing.
-     */
-    /*
-     * The Page a page scope names, by the address it answers on: the Page Select, the Controller and the
-     * `revisionScope` search parameter all hand the storage path, package namespace included. Matched
-     * against the path the Builder shows instead, a Module Page (`/phis/ui/dashboard`, shown as
-     * `/dashboard`) was found nowhere, read as a Site Page of that path and asked for by a path its row
-     * does not have -- so its history was empty and "Reset to preset" had no preset to name.
-     */
-    const pageKey = kind === "page"
-      ? findPhiBuilderPageKeyFromStoragePath(scopeArea, configuredScopeKey, pages)
-        ?? resolvePhiBuilderPageKeyFromCatalogPath(scopeArea, configuredScopeKey, pages)
-      : activePageKey ?? "";
-    const navScopeKey = kind === "navigation"
-      ? resolvePhiBuilderRevisionNavScopeKey(scopeArea, configuredScopeKey)
-      : resolvePhiBuilderRevisionNavScopeKey(
-          scopeArea,
-          search.get(PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM),
-        );
-    const themeKey = kind === "theme"
-      ? configuredScopeKey
-      : search.get(PHI_BUILDER_THEME_KEY_SEARCH_PARAM) ?? "default";
-    const scope = resolvePhiBuilderRevisionScope(
-      kind, scopeArea, pageKey, pages, navScopeKey,
-      themeKey,
-      state.areaPresetSourcesByArea[scopeArea] ?? null,
-    );
-    return {
-      scope,
-      scopeKey: [scope.kind, scope.area, scope.path ?? "", scope.sourcePreset?.ownerModuleId ?? "", scope.sourcePreset?.presetKey ?? "", scope.navKey ?? "", scope.themeKey ?? ""].join(":"),
-      // Where "review this" would lead. Without a page there is nowhere, and asking the catalog for a
-      // page it does not hold throws -- which is how the empty catalog of a cold load became an error.
-      reviewPagePath: scope.kind === "page" && scope.path
-        ? scope.path
-        : pageKey
-          ? resolvePhiBuilderRevisionPagePath(scopeArea, pageKey, pages)
-          : "",
-      navScopeKey,
-      labels: value.labels as unknown as PhiBuilderRevisionsWidgetLabels,
-      locale,
-      timeZone,
-    };
-  }
-  const scope = readRevisionScope(value.scope);
-  if (
-    !scope ||
-    typeof value.scopeKey !== "string" ||
-    typeof value.reviewPagePath !== "string" ||
-    typeof value.navScopeKey !== "string" ||
-    !isPhiRecord(value.labels)
-  ) {
-    throw new Error("Invalid Revisions table parameters.");
-  }
+  const binding = readPhiRevisionsTableBinding(value);
+  if (!binding || typeof window === "undefined") return null;
+  const { kind, scopeKey: configuredScopeKey } = binding;
+  const state = getPhiWorkspaceCatalogSnapshot();
+  const search = new URLSearchParams(window.location.search);
+  const scopeArea = kind === "area" || kind === "modules" ? configuredScopeKey as PhiBuilderAreaKey : binding.area;
+  const pages = resolvePhiBuilderActivePageCatalog(
+    scopeArea,
+    state.modulePresetPagesByArea,
+    state.customPages,
+    state.persistedPageCatalogByArea,
+  );
+  const activePageKey = resolvePhiBuilderActivePageKey(
+    scopeArea === state.area ? state.pageKey : null,
+    pages,
+  );
+  /*
+   * No page is not an error, in any of the four kinds.
+   *
+   * Three of them never read one: `resolvePhiBuilderRevisionScope` takes the area, the nav key or the
+   * theme key and leaves the page alone, so demanding one made an Area whose pages all come from
+   * Modules unable to show the revisions it does have. A page scope whose Page the catalog does not
+   * hold asks for nothing and shows nothing.
+   */
+  /*
+   * The Page a page scope names, by the address it answers on: the Page Select, the Controller and the
+   * `revisionScope` search parameter all hand the storage path, package namespace included. Matched
+   * against the path the Builder shows instead, a Module Page (`/phis/ui/dashboard`, shown as
+   * `/dashboard`) was found nowhere, read as a Site Page of that path and asked for by a path its row
+   * does not have -- so its history was empty and "Reset to preset" had no preset to name.
+   */
+  const pageKey = kind === "page"
+    ? findPhiBuilderPageKeyFromStoragePath(scopeArea, configuredScopeKey, pages)
+      ?? resolvePhiBuilderPageKeyFromCatalogPath(scopeArea, configuredScopeKey, pages)
+    : activePageKey ?? "";
+  const navScopeKey = kind === "navigation"
+    ? resolvePhiBuilderRevisionNavScopeKey(scopeArea, configuredScopeKey)
+    : resolvePhiBuilderRevisionNavScopeKey(
+        scopeArea,
+        search.get(PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM),
+      );
+  const themeKey = kind === "theme"
+    ? configuredScopeKey
+    : search.get(PHI_BUILDER_THEME_KEY_SEARCH_PARAM) ?? "default";
+  const scope = resolvePhiBuilderRevisionScope(
+    kind, scopeArea, pageKey, pages, navScopeKey,
+    themeKey,
+    state.areaPresetSourcesByArea[scopeArea] ?? null,
+  );
   return {
     scope,
-    scopeKey: value.scopeKey,
-    reviewPagePath: value.reviewPagePath,
-    navScopeKey: value.navScopeKey,
+    scopeKey: [scope.kind, scope.area, scope.path ?? "", scope.sourcePreset?.ownerModuleId ?? "", scope.sourcePreset?.presetKey ?? "", scope.navKey ?? "", scope.themeKey ?? ""].join(":"),
+    // Where "review this" would lead. Without a page there is nowhere, and asking the catalog for a
+    // page it does not hold throws -- which is how the empty catalog of a cold load became an error.
+    reviewPagePath: scope.kind === "page" && scope.path
+      ? scope.path
+      : pageKey
+        ? resolvePhiBuilderRevisionPagePath(scopeArea, pageKey, pages)
+        : "",
+    navScopeKey,
     labels: value.labels as unknown as PhiBuilderRevisionsWidgetLabels,
     locale,
     timeZone,
@@ -604,9 +554,9 @@ async function mutateRevision(request: PhiTableProviderMutationRequest) {
       value: { key: request.actionKey, scope: params.scope },
     };
   }
-  const current = await loadRevisionHistory(params.scope, request.signal);
-  const protectedRevisionIds = new Set(
-    buildTableData(params, current).rows
+  // Only the two deletes need it: which revisions are published or the working draft.
+  const readProtectedRevisionIds = async () => new Set(
+    buildTableData(params, await loadRevisionHistory(params.scope, request.signal)).rows
       .filter((row) => row.deleteDisabled === true)
       .map((row) => readRevisionId(row.revisionId)),
   );
@@ -623,7 +573,7 @@ async function mutateRevision(request: PhiTableProviderMutationRequest) {
     };
   } else if (request.actionKey === "delete") {
     const revisionId = readRevisionId(request.rowIdentity);
-    if (protectedRevisionIds.has(revisionId)) {
+    if ((await readProtectedRevisionIds()).has(revisionId)) {
       throw new Error(`Revision #${revisionId} is active and cannot be deleted.`);
     }
     await deleteRevisions(params.scope, [revisionId], request.signal);
@@ -633,6 +583,7 @@ async function mutateRevision(request: PhiTableProviderMutationRequest) {
     if (revisionIds.length === 0) {
       throw new Error("Delete selected requires at least one revision.");
     }
+    const protectedRevisionIds = await readProtectedRevisionIds();
     if (revisionIds.some((revisionId) => protectedRevisionIds.has(revisionId))) {
       throw new Error("Active published or working-draft revisions cannot be deleted.");
     }

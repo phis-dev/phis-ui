@@ -767,6 +767,16 @@ export async function buildPhiDefaultAdminUsersPageTree({
             emptyText: grants.labels.access_empty,
           }),
           signalRoutes: {
+            // The users list shows the level tags this dialog changes.
+            emits: [{
+              routeKey: "admin-users-access-mutation",
+              capabilityId: "mutationChange",
+              scope: "page",
+              channel: "reload",
+              action: "activate",
+              valueType: "none",
+              receiver: tableAddress,
+            }],
             listens: [{
               routeKey: "admin-users-access-filter",
               capabilityId: "filtersChange",

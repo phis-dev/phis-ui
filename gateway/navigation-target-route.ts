@@ -23,6 +23,7 @@ import { loadPhiSiteRequestContext } from "../server-helpers/runtime";
 import { resolvePhiCmsPageRedirect } from "../components/cms/phi-cms-page-redirect";
 import type { PhiCmsSiteBridge } from "../types/cms-plugins";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
+import type { PhiSiteAreaRead } from "./site-area";
 import type { PhiSiteRequestContext } from "../types/site-request-context";
 
 function resolveAreaStoragePath(path: string, area: PhiCmsAreaKey) {
@@ -59,6 +60,7 @@ async function resolveAreaRootDestinationHref({
   path,
   cookieHeader,
   requestContext,
+  storedArea,
 }: {
   bridge: PhiCmsSiteBridge;
   area: PhiCmsAreaKey;
@@ -66,13 +68,14 @@ async function resolveAreaRootDestinationHref({
   path: string;
   cookieHeader: string;
   requestContext: PhiSiteRequestContext;
+  storedArea: PhiSiteAreaRead | null;
 }): Promise<string | null> {
   if (!bridge.runtime) {
     return null;
   }
 
   try {
-    const resolved = await resolvePhiCmsLookup({ bridge, area, locale, path, cookieHeader, requestContext });
+    const resolved = await resolvePhiCmsLookup({ bridge, area, locale, path, cookieHeader, requestContext, storedArea });
     if (!resolved) {
       return null;
     }
@@ -168,6 +171,7 @@ export function buildPhiNavigationTargetRouteHandler({
             path: resolvedRoute.cmsPath,
             cookieHeader,
             requestContext,
+            storedArea,
           })
         : null;
 

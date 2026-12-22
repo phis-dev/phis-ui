@@ -17,9 +17,11 @@ export function fetchPhiGrantViewerUserId(): Promise<number | null> {
       const user = isPhiRecord(payload) && isPhiRecord(payload.user) ? payload.user : null;
       return user && Number.isSafeInteger(user.id) ? user.id as number : null;
     })
-    .catch(() => {
-      viewerUserId = null;
-      return null;
+    .catch(() => null)
+    .then((id: number | null) => {
+      // Only an answer naming somebody is kept: a failed or refused one is asked again next time.
+      if (id === null) viewerUserId = null;
+      return id;
     });
   return viewerUserId;
 }

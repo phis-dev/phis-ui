@@ -4,6 +4,7 @@ import { parsePhiCmsSplitCardLayoutConfig } from "../../../types/cms-config";
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 import { PhiSplitCardLayout } from "../phi-split-card-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_SPLIT_CARD_LAYOUT_DEFINITION } from "../layout-definitions";
 
 export const PHI_SPLIT_CARD_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsSplitCardLayoutConfig> = {
@@ -21,19 +22,8 @@ export const PHI_SPLIT_CARD_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsSplitCardLay
       gap={config.gap}
       swapRatio={config.swapRatio}
       ratio={config.ratio}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
+      {...resolvePhiLayoutCommonProps(config)}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_SPLIT_CARD_LAYOUT_DEFINITION.defaultAnchor)}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
       renderMode={renderMode}
     />
   )),

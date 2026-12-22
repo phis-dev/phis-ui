@@ -151,6 +151,21 @@ export function PhiRootLiveThemeProvider({
   const [liveThemeState, setLiveThemeState] = useState<PhiRootThemeState | null>(null);
   const liveThemeRequest = useRef(0);
   const activeThemeState = liveThemeState ?? themeState;
+  /*
+   * A Theme the Server newly states (a publish followed by `router.refresh()`) replaces what is held
+   * here, a live draft included. Compared by value: every refresh hands over a new object.
+   */
+  const statedTheme = useMemo(() => JSON.stringify(siteTheme), [siteTheme]);
+  const lastStatedTheme = useRef(statedTheme);
+  useEffect(() => {
+    if (lastStatedTheme.current === statedTheme) {
+      return;
+    }
+    lastStatedTheme.current = statedTheme;
+    liveThemeRequest.current += 1;
+    setLiveSiteTheme(siteTheme);
+    setLiveThemeState(null);
+  }, [siteTheme, statedTheme]);
   const customColorsByMode = useMemo(
     () => ({
       light: resolvePhiPublishedThemeCustomColors(liveSiteTheme, "light", presets),

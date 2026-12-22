@@ -4,12 +4,6 @@ import type { CSSProperties } from "react";
 
 import type { PhiSiteTheme } from "../types/site-config";
 import { buildPhiCssVars, buildPhiShellCssVars } from "./phi-css-vars";
-import { resolvePhiServerThemeTokens } from "./phi-server-tokens";
-import {
-  PHI_CORE_THEME_PRESET_PLUGINS,
-  type PhiThemeMode,
-  type PhiThemePresetPlugin,
-} from "./phi-theme-presets";
 
 export type PhiPublishedRootStyle = CSSProperties & Record<`--${string}`, string>;
 export type PhiPublishedRootTheme = {
@@ -18,21 +12,18 @@ export type PhiPublishedRootTheme = {
 
 export function resolvePhiPublishedRootTheme({
   siteTheme,
-  mode,
-  themePresets = PHI_CORE_THEME_PRESET_PLUGINS,
+  themeToken,
 }: {
   siteTheme: PhiSiteTheme;
-  /** The resolved projection; the Site record itself may still say `system`. */
-  mode: PhiThemeMode;
-  themePresets?: readonly PhiThemePresetPlugin[];
+  /** The alias tokens of the mode the page is rendered in, as the root resolved them. */
+  themeToken: Record<string, unknown>;
 }): PhiPublishedRootTheme {
-  const themeTokens = resolvePhiServerThemeTokens({ siteTheme, mode, themePresets });
   return {
     style: {
-      ...buildPhiCssVars(themeTokens),
+      ...buildPhiCssVars(themeToken),
       ...buildPhiShellCssVars({
         shellTheme: siteTheme.shell,
-        themeTokens,
+        themeTokens: themeToken,
       }),
     },
   };

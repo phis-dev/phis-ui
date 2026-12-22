@@ -18,6 +18,7 @@ import {
   PHI_TAXES_API_PATH,
   readPhiTaxesCursor,
   readPhiTaxesJson,
+  readPhiTaxesToday,
   readPhiTaxesList,
   readPhiTaxesText,
   toPhiTaxesMoney,
@@ -95,6 +96,7 @@ export function toPhiTaxesTransactionRecord(
   transaction: Record<string, unknown>,
   reversals: readonly Record<string, unknown>[],
   locale: string,
+  timeZone: string,
 ): Record<string, unknown> {
   const currency = typeof transaction.currency === "string" ? transaction.currency : "";
   const seller = isPhiRecord(transaction.seller) ? transaction.seller : {};
@@ -115,7 +117,9 @@ export function toPhiTaxesTransactionRecord(
     reversals: reversals.map((reversal) => {
       const tax = isPhiRecord(reversal.tax) ? reversal.tax : {};
       return join([
-        typeof reversal.postedAt === "string" ? reversal.postedAt.slice(0, 10) : null,
+        typeof reversal.postedAt === "string" && !Number.isNaN(Date.parse(reversal.postedAt))
+          ? readPhiTaxesToday(timeZone, new Date(reversal.postedAt))
+          : null,
         reversal.reference,
         money(typeof tax.currency === "string" ? tax.currency : currency, tax.minor, locale),
       ]);
@@ -127,7 +131,7 @@ export function toPhiTaxesTransactionRecord(
   };
 }
 
-async function readTransactionRecord({ resourceKey, rowIdentity, locale, signal }: PhiTableProviderRecordRequest) {
+async function readTransactionRecord({ resourceKey, rowIdentity, locale, timeZone, signal }: PhiTableProviderRecordRequest) {
   if (resourceKey !== RESOURCES.transactions || typeof rowIdentity !== "string" || !rowIdentity) {
     throw new PhiTableProviderError("record-not-found", "A transaction is read by its id.");
   }
@@ -135,7 +139,7 @@ async function readTransactionRecord({ resourceKey, rowIdentity, locale, signal 
   if (!isPhiRecord(payload.transaction)) {
     throw new PhiTableProviderError("invalid-response", "The transaction is not in the shape Core states.");
   }
-  return toPhiTaxesTransactionRecord(payload.transaction, listOf(payload.reversals), locale);
+  return toPhiTaxesTransactionRecord(payload.transaction, listOf(payload.reversals), locale, timeZone);
 }
 
 // Its own descriptor by key, not by position: a Provider added to the list must not take its place.

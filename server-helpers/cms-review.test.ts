@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("../gateway/site-theme", () => ({ getSiteThemeRevision: vi.fn() }));
 
-import { hasPhiCmsAuthorizedPreviewRead } from "./cms-review";
+import { applyPhiThemeReview, hasPhiCmsAuthorizedPreviewRead } from "./cms-review";
 
 /*
  * The Area access guard steps aside for a preview because Core has already decided who may see it.
@@ -29,5 +29,14 @@ describe("hasPhiCmsAuthorizedPreviewRead", () => {
     expect(hasPhiCmsAuthorizedPreviewRead({ revision: "abc" })).toBe(false);
     expect(hasPhiCmsAuthorizedPreviewRead({ reviewKind: "area" })).toBe(false);
     expect(hasPhiCmsAuthorizedPreviewRead({ reviewKind: "area", reviewRevision: "-1" })).toBe(false);
+  });
+});
+
+describe("applyPhiThemeReview", () => {
+  it("takes the reviewed fields, and no fonts where the revision has none", () => {
+    const published = { fonts: { body: "a" }, brand: { name: "x" } } as never;
+
+    expect(applyPhiThemeReview(published, { fonts: null })).toEqual({ brand: { name: "x" } });
+    expect(applyPhiThemeReview(published, {})).toEqual({ fonts: { body: "a" }, brand: { name: "x" } });
   });
 });

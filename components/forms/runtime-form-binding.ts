@@ -107,7 +107,6 @@ export function usePhiRuntimeFormBinding({
       Object.keys(changedValues).forEach((fieldKey) => changedFieldKeysRef.current.add(fieldKey));
       onValuesChange?.(changedValues, allValues);
     },
-    onBlurCapture() { queueMicrotask(publishSnapshot); },
     reset() {
       if (!controllerAddress) {
         dirtyRef.current = false;

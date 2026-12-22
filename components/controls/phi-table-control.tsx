@@ -81,6 +81,8 @@ import { PhiSkeletonControl } from "./phi-skeleton-control";
 import { readPhiDotPath } from "../../helpers/dot-path";
 import { readPhiTableRowIdentity as readIdentity } from "../../helpers/table-binding";
 import { PhiIcon } from "../shell/phi-icon";
+import { usePhiIntlTimeZone } from "../root/phi-intl-locale";
+import { readZoneWallTime } from "../../helpers/zone-wall-time";
 
 export type PhiTableControlCellEditor = {
   type: Exclude<PhiTableProviderFieldType, "json">;
@@ -119,7 +121,8 @@ export type PhiTableControlColumn<TRow extends Record<string, unknown>> = {
   isEditorLoading?: (row: TRow) => boolean;
   /** Choices this row offers; when present the cell is edited with a Select limited to them. */
   resolveEditorOptions?: (row: TRow) => readonly PhiControlOption<string | number>[] | null;
-  onCommit?: (row: TRow, originalValue: unknown, proposedValue: unknown) => void;
+  /** A promise answering `false` says the value was refused, and the cell goes back to the stored one. */
+  onCommit?: (row: TRow, originalValue: unknown, proposedValue: unknown) => void | Promise<boolean>;
 };
 
 type PhiTableSortableRowContextValue = Pick<
@@ -319,11 +322,12 @@ export type PhiTableControlRowEditing<TRow extends Record<string, unknown>> = {
   saveLabel?: string;
   cancelLabel?: string;
   isRowDisabled?: (row: TRow) => boolean;
+  /** A promise answering `false` says the save was refused, and the row stays open with what was typed. */
   onCommit: (
     row: TRow,
     originalValues: Readonly<Record<string, unknown>>,
     patch: Readonly<Record<string, unknown>>,
-  ) => void;
+  ) => void | Promise<boolean>;
 };
 
 export type PhiTableControlFooter = {
@@ -564,18 +568,33 @@ function resolveEditableCellKey(identity: unknown, columnKey: string, editor: Ph
     : `${String(identity)}:${columnKey}:${JSON.stringify(value)}`;
 }
 
+/** The wall time the instant reads as in `timeZone`, `YYYY-MM-DDTHH:mm:ss`. */
+function readLocalDateTime(instant: string, timeZone: string) {
+  const { isoDate, isoTime } = readZoneWallTime(new Date(instant).toISOString(), timeZone);
+  return `${isoDate}T${isoTime}`;
+}
+
 function EditableTableCell({ value, editor, onCommit }: {
   value: unknown;
   editor: PhiTableControlCellEditor;
-  onCommit: (value: unknown) => void;
+  onCommit: (value: unknown) => void | Promise<boolean>;
 }) {
+  const siteTimeZone = usePhiIntlTimeZone();
   const [draft, setDraft] = useState(value);
   const draftRef = useRef(value);
   const textInputRef = useRef<InputRef>(null);
   const skipNextBlurRef = useRef(false);
-  const commit = useCallback(() => {
-    if (!Object.is(draftRef.current, value)) onCommit(draftRef.current);
+  // A refused value was never saved, so the cell does not go on showing it.
+  const submit = useCallback((next: unknown) => {
+    void Promise.resolve(onCommit(next)).then((accepted) => {
+      if (accepted !== false) return;
+      draftRef.current = value;
+      setDraft(value);
+    });
   }, [onCommit, value]);
+  const commit = useCallback(() => {
+    if (!Object.is(draftRef.current, value)) submit(draftRef.current);
+  }, [submit, value]);
   const commitOnBlur = useCallback(() => {
     if (skipNextBlurRef.current) {
       skipNextBlurRef.current = false;
@@ -596,11 +615,11 @@ function EditableTableCell({ value, editor, onCommit }: {
     }
     if (editor.control === "checkbox") {
       return <PhiCheckboxControl checked={draft === true} disabled={editor.disabled || editor.loading}
-        onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+        onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
     }
     return <PhiSwitchControl checked={draft === true} disabled={editor.disabled}
       loading={editor.loading} size="small"
-      onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+      onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
   }
   if (editor.type === "number") {
     return <PhiNumberControl value={typeof draft === "number" ? draft : null}
@@ -631,11 +650,13 @@ function EditableTableCell({ value, editor, onCommit }: {
       onChange={(next) => {
         draftRef.current = next;
         setDraft(next);
-        onCommit(next);
+        submit(next);
       }}
     />;
   }
   if (editor.type === "date" || editor.type === "datetime") {
+    // The zone the page shows times in, as the Table's read views and the Form's datetime field use.
+    const timeZone = editor.timeZone ?? siteTimeZone;
     const selection: PhiTemporalSelection = editor.type === "date"
       ? {
           mode: "single",
@@ -645,13 +666,13 @@ function EditableTableCell({ value, editor, onCommit }: {
         }
       : {
           mode: "single",
-          value: typeof draft === "string" && draft
+          value: typeof draft === "string" && draft && !Number.isNaN(Date.parse(draft))
             ? {
                 kind: "datetime",
                 value: {
                   calendar: "gregory",
-                  localDateTime: draft.replace(/(?:Z|[+-]\d\d:\d\d)$/, ""),
-                  timeZone: editor.timeZone ?? "UTC",
+                  localDateTime: readLocalDateTime(draft, timeZone),
+                  timeZone,
                   instant: draft,
                 },
               }
@@ -659,7 +680,7 @@ function EditableTableCell({ value, editor, onCommit }: {
         };
     return <PhiDatePickerControl adapterKey={editor.calendarAdapterKey ?? PHI_GREGORY_CALENDAR_ADAPTER_KEY}
       selection={selection} selectionMode="single" precision={editor.type}
-      showTime={editor.type === "datetime"} timeZone={editor.timeZone ?? "UTC"}
+      showTime={editor.type === "datetime"} timeZone={timeZone}
       min={typeof editor.constraints?.min === "string"
         ? { calendar: "gregory", isoDate: editor.constraints.min }
         : undefined}
@@ -676,22 +697,22 @@ function EditableTableCell({ value, editor, onCommit }: {
             : null;
         draftRef.current = serialized;
         setDraft(serialized);
-        onCommit(serialized);
+        submit(serialized);
       }} />;
   }
   if (editor.type === "enum") {
     const enumValue = typeof draft === "string" || typeof draft === "number" ? draft : undefined;
     if (editor.control === "radio") {
       return <PhiRadioGroupControl value={enumValue} disabled={disabled} options={editor.options ?? []} size="small"
-        onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+        onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
     }
     if (editor.control === "segmented") {
       return <PhiSegmentedControl value={enumValue} disabled={disabled} options={editor.options ?? []}
-        block size="small" onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+        block size="small" onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
     }
     return <PhiSelectControl value={enumValue}
       disabled={disabled} size="small" variant={variant} options={editor.options ?? []} style={{ width: "100%" }}
-      onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+      onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
   }
   if (editor.type === "enum[]") {
     // Committed per choice, so the value is the state: no draft of its own to fall behind it.
@@ -700,17 +721,17 @@ function EditableTableCell({ value, editor, onCommit }: {
       : [];
     if (editor.control === "checkbox-group") {
       return <PhiCheckboxGroupControl value={values} disabled={disabled} options={editor.options ?? []}
-        onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+        onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
     }
     return <PhiMultiSelectControl value={values} disabled={disabled} options={editor.options ?? []}
       size="small" variant={variant} style={{ width: "100%" }}
-      onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+      onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
   }
   if (editor.type === "string" && editor.control === "select") {
     // A row that offers its own choices: the value can only be one of them.
     return <PhiSelectControl value={typeof draft === "string" && draft ? draft : undefined}
       disabled={disabled} size="small" variant={variant} options={editor.options ?? []} style={{ width: "100%" }}
-      onChange={(next) => { draftRef.current = next; setDraft(next); onCommit(next); }} />;
+      onChange={(next) => { draftRef.current = next; setDraft(next); submit(next); }} />;
   }
   if (editor.type === "string" && editor.control === "textarea") {
     /*
@@ -739,6 +760,24 @@ function EditableTableCell({ value, editor, onCommit }: {
       commit();
       textInputRef.current?.blur();
     }} />;
+}
+
+/** Whether `row` stands somewhere below `ancestorIdentity`; a chain that loops ends the walk. */
+function isPhiTableRowBelow<TRow extends Record<string, unknown>>(
+  rowByIdentity: ReadonlyMap<string, TRow>,
+  parentRowIdentityPath: string,
+  row: TRow,
+  ancestorIdentity: PhiTableRowIdentity,
+) {
+  let parent = readIdentity(row, parentRowIdentityPath);
+  const visited = new Set<string>();
+  while (parent != null && !visited.has(String(parent))) {
+    if (String(parent) === String(ancestorIdentity)) return true;
+    visited.add(String(parent));
+    const parentRow = rowByIdentity.get(String(parent));
+    parent = parentRow ? readIdentity(parentRow, parentRowIdentityPath) : null;
+  }
+  return false;
 }
 
 function buildRowMove<TRow extends Record<string, unknown>>(
@@ -810,6 +849,9 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   const { token } = usePhiConfig();
   const [editingRowIdentityState, setEditingRowIdentity] = useState<PhiTableRowIdentity | null>(null);
   const [rowEditPatch, setRowEditPatch] = useState<Readonly<Record<string, unknown>>>({});
+  const [rowSaving, setRowSaving] = useState(false);
+  // Counts edits begun and cancelled, so a late answer to a save closes only the edit that sent it.
+  const rowEditSession = useRef(0);
   /*
    * The row being edited, while it is on screen. A page change or a reload can take it away, and a
    * stored identity that names nothing visible locked every other row's edit button with no Cancel
@@ -844,29 +886,41 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
       ? current
       : target);
   }, []);
+  const parentRowIdentityPath = tree?.parentRowIdentityPath;
+  const rowByIdentity = useMemo(() => new Map(rows.flatMap((row) => {
+    const identity = readIdentity(row, rowIdentityPath);
+    return identity == null ? [] : [[String(identity), row] as const];
+  })), [rowIdentityPath, rows]);
+  // Every row's siblings, grouped once: a flat Table is one group.
+  const siblingsByParent = useMemo(() => {
+    const groups = new Map<string, TRow[]>();
+    for (const row of rows) {
+      const key = parentRowIdentityPath ? String(readIdentity(row, parentRowIdentityPath)) : "";
+      const group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
+    }
+    return groups;
+  }, [parentRowIdentityPath, rows]);
+  const readSiblings = useCallback((row: TRow) => siblingsByParent.get(
+    parentRowIdentityPath ? String(readIdentity(row, parentRowIdentityPath)) : "",
+  ) ?? [], [parentRowIdentityPath, siblingsByParent]);
   const isNoopSiblingPlacement = useCallback((
     activeIdentity: PhiTableRowIdentity,
     targetIdentity: PhiTableRowIdentity,
     placement: "before" | "after",
   ) => {
-    const activeRow = rows.find((row) =>
-      String(readIdentity(row, rowIdentityPath)) === String(activeIdentity));
-    const targetRow = rows.find((row) =>
-      String(readIdentity(row, rowIdentityPath)) === String(targetIdentity));
+    const activeRow = rowByIdentity.get(String(activeIdentity));
+    const targetRow = rowByIdentity.get(String(targetIdentity));
     if (!activeRow || !targetRow) return false;
-    const activeParent = tree ? readIdentity(activeRow, tree.parentRowIdentityPath) : null;
-    const targetParent = tree ? readIdentity(targetRow, tree.parentRowIdentityPath) : null;
-    if (String(activeParent) !== String(targetParent)) return false;
-    const siblings = rows.filter((row) => !tree ||
-      String(readIdentity(row, tree.parentRowIdentityPath)) === String(targetParent));
-    const activeIndex = siblings.findIndex((row) =>
-      String(readIdentity(row, rowIdentityPath)) === String(activeIdentity));
-    const targetIndex = siblings.findIndex((row) =>
-      String(readIdentity(row, rowIdentityPath)) === String(targetIdentity));
+    const siblings = readSiblings(targetRow);
+    const activeIndex = siblings.indexOf(activeRow);
+    const targetIndex = siblings.indexOf(targetRow);
+    if (activeIndex < 0) return false;
     return placement === "before"
-      ? activeIndex >= 0 && activeIndex + 1 === targetIndex
+      ? activeIndex + 1 === targetIndex
       : activeIndex > 0 && activeIndex - 1 === targetIndex;
-  }, [rowIdentityPath, rows, tree]);
+  }, [readSiblings, rowByIdentity]);
   const resolveRowDropTarget = useCallback((
     activeIdentity: PhiTableRowIdentity,
     targetRow: TRow,
@@ -874,6 +928,10 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   ): typeof dropTarget => {
     const targetIdentity = readIdentity(targetRow, rowIdentityPath);
     if (targetIdentity == null || String(targetIdentity) === String(activeIdentity)) return null;
+    // A row dropped into its own subtree would cut that subtree off the Table.
+    if (parentRowIdentityPath && isPhiTableRowBelow(rowByIdentity, parentRowIdentityPath, targetRow, activeIdentity)) {
+      return null;
+    }
     const placement = relativeY < 1 / 3
       ? "before" as const
       : relativeY > 2 / 3
@@ -884,7 +942,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
     if (!placement) return null;
     if (placement !== "child" && isNoopSiblingPlacement(activeIdentity, targetIdentity, placement)) return null;
     return { identity: targetIdentity, placement };
-  }, [isNoopSiblingPlacement, rowIdentityPath, rowReordering]);
+  }, [isNoopSiblingPlacement, parentRowIdentityPath, rowByIdentity, rowIdentityPath, rowReordering]);
   const detectRowCollision = useCallback<CollisionDetection>((input) => {
     const pointer = input.pointerCoordinates;
     let targetIdentity: string | null = null;
@@ -1004,25 +1062,22 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   const moveByOffset = useCallback((row: TRow, offset: -1 | 1) => {
     if (!rowReordering?.enabled) return;
     const identity = readIdentity(row, rowIdentityPath);
-    const parent = tree ? readIdentity(row, tree.parentRowIdentityPath) : null;
-    const siblings = rows.filter((candidate) => !tree ||
-      String(readIdentity(candidate, tree.parentRowIdentityPath)) === String(parent));
+    const siblings = readSiblings(row);
+    // By identity: a tree Table hands its render callbacks copies of the rows (`buildTreeRows`).
     const index = siblings.findIndex((candidate) =>
       String(readIdentity(candidate, rowIdentityPath)) === String(identity));
-    const target = siblings[index + offset];
+    const target = index < 0 ? undefined : siblings[index + offset];
     const targetIdentity = target ? readIdentity(target, rowIdentityPath) : null;
     if (identity == null || targetIdentity == null) return;
-    const move = buildRowMove(rows, rowIdentityPath, tree?.parentRowIdentityPath, identity, targetIdentity,
+    const move = buildRowMove(rows, rowIdentityPath, parentRowIdentityPath, identity, targetIdentity,
       offset < 0 ? "before" : "after");
     if (move) rowReordering.onMove(move);
-  }, [rowIdentityPath, rowReordering, rows, tree]);
+  }, [parentRowIdentityPath, readSiblings, rowIdentityPath, rowReordering, rows]);
 
   const renderRowOrderingControls = useCallback((row: TRow) => {
     if (!rowReordering?.enabled) return null;
     const identity = readIdentity(row, rowIdentityPath);
-    const parent = tree ? readIdentity(row, tree.parentRowIdentityPath) : null;
-    const siblings = rows.filter((candidate) => !tree ||
-      String(readIdentity(candidate, tree.parentRowIdentityPath)) === String(parent));
+    const siblings = readSiblings(row);
     const siblingIndex = siblings.findIndex((candidate) =>
       String(readIdentity(candidate, rowIdentityPath)) === String(identity));
     return (
@@ -1035,7 +1090,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
         onMoveDown={() => moveByOffset(row, 1)}
       />
     );
-  }, [moveByOffset, rowIdentityPath, rowReordering, rows, tree]);
+  }, [moveByOffset, readSiblings, rowIdentityPath, rowReordering]);
 
   const antdColumns = useMemo<TableColumnsType<TRow>>(() => orderedColumns.map((column, index) => {
     const sortField = column.sortField ?? column.fieldPath;
@@ -1209,26 +1264,43 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
         return <PhiButtonControl type="text" size="small" icon={<PhiIcon name="edit" size="inherit" />}
           ariaLabel={editing.editLabel ?? "Edit row"} tooltip={editing.editLabel ?? "Edit row"}
           disabled={disabled || identity == null || editingRowIdentity != null}
-          onClick={() => { setEditingRowIdentity(identity); setRowEditPatch({}); }} />;
+          onClick={() => {
+            rowEditSession.current += 1;
+            setRowSaving(false);
+            setEditingRowIdentity(identity);
+            setRowEditPatch({});
+          }} />;
       }
       return <Flex align="center" gap={2}>
         <PhiButtonControl type="text" size="small" icon={<PhiIcon name="save" size="inherit" />}
           ariaLabel={editing.saveLabel ?? "Save row"} tooltip={editing.saveLabel ?? "Save row"}
-          disabled={disabled}
+          disabled={disabled || rowSaving}
           onClick={() => {
             const originalValues = Object.fromEntries(
               editableColumns.map((column) => [column.fieldPath, readPhiTableControlValue(row, column.fieldPath)]),
             );
-            editing.onCommit(row, originalValues, rowEditPatch);
-            setEditingRowIdentity(null);
-            setRowEditPatch({});
+            const session = rowEditSession.current;
+            setRowSaving(true);
+            // A refused save leaves the row open with what was typed.
+            void Promise.resolve(editing.onCommit(row, originalValues, rowEditPatch)).then((accepted) => {
+              if (session !== rowEditSession.current) return;
+              setRowSaving(false);
+              if (accepted === false) return;
+              setEditingRowIdentity(null);
+              setRowEditPatch({});
+            });
           }} />
         <PhiButtonControl type="text" size="small" icon={<PhiIcon name="close" size="inherit" />}
           ariaLabel={editing.cancelLabel ?? "Cancel row editing"} tooltip={editing.cancelLabel ?? "Cancel row editing"}
-          onClick={() => { setEditingRowIdentity(null); setRowEditPatch({}); }} />
+          onClick={() => {
+            rowEditSession.current += 1;
+            setRowSaving(false);
+            setEditingRowIdentity(null);
+            setRowEditPatch({});
+          }} />
       </Flex>;
     },
-  }] : [], [editableColumns, editing, editingRowIdentity, rowEditPatch, rowIdentityPath]);
+  }] : [], [editableColumns, editing, editingRowIdentity, rowEditPatch, rowIdentityPath, rowSaving]);
 
   const dataSource = useMemo(
     () => tree
@@ -1370,25 +1442,12 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
       String(readIdentity(row, rowIdentityPath)) === String(dropTarget.identity));
     if (targetIndex < 0 || dropTarget.placement === "before") return targetIndex < 0 ? null : targetIndex;
     if (!tree) return targetIndex + 1;
-    const rowByIdentity = new Map(rows.flatMap((row) => {
-      const identity = readIdentity(row, rowIdentityPath);
-      return identity == null ? [] : [[String(identity), row] as const];
-    }));
-    const isDescendantOfTarget = (row: TRow) => {
-      let parent = readIdentity(row, tree.parentRowIdentityPath);
-      const visited = new Set<string>();
-      while (parent != null && !visited.has(String(parent))) {
-        if (String(parent) === String(dropTarget.identity)) return true;
-        visited.add(String(parent));
-        const parentRow = rowByIdentity.get(String(parent));
-        parent = parentRow ? readIdentity(parentRow, tree.parentRowIdentityPath) : null;
-      }
-      return false;
-    };
     let index = targetIndex + 1;
-    while (index < visibleRows.length && isDescendantOfTarget(visibleRows[index])) index += 1;
+    while (index < visibleRows.length && isPhiTableRowBelow(
+      rowByIdentity, tree.parentRowIdentityPath, visibleRows[index], dropTarget.identity,
+    )) index += 1;
     return index;
-  }, [dropTarget, rowIdentityPath, rows, tree, visibleRows]);
+  }, [dropTarget, rowByIdentity, rowIdentityPath, tree, visibleRows]);
   const normalizeDropTarget = useCallback((target: NonNullable<typeof dropTarget>) => {
     if (target.placement !== "after") return target;
     const targetIndex = visibleRows.findIndex((row) =>
@@ -1396,22 +1455,9 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
     if (targetIndex < 0) return target;
     let nextIndex = targetIndex + 1;
     if (tree) {
-      const rowByIdentity = new Map(rows.flatMap((row) => {
-        const identity = readIdentity(row, rowIdentityPath);
-        return identity == null ? [] : [[String(identity), row] as const];
-      }));
-      const isDescendantOfTarget = (row: TRow) => {
-        let parent = readIdentity(row, tree.parentRowIdentityPath);
-        const visited = new Set<string>();
-        while (parent != null && !visited.has(String(parent))) {
-          if (String(parent) === String(target.identity)) return true;
-          visited.add(String(parent));
-          const parentRow = rowByIdentity.get(String(parent));
-          parent = parentRow ? readIdentity(parentRow, tree.parentRowIdentityPath) : null;
-        }
-        return false;
-      };
-      while (nextIndex < visibleRows.length && isDescendantOfTarget(visibleRows[nextIndex])) nextIndex += 1;
+      while (nextIndex < visibleRows.length && isPhiTableRowBelow(
+        rowByIdentity, tree.parentRowIdentityPath, visibleRows[nextIndex], target.identity,
+      )) nextIndex += 1;
     }
     const targetRow = visibleRows[targetIndex];
     const nextRow = visibleRows[nextIndex];
@@ -1423,7 +1469,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
     }
     const nextIdentity = readIdentity(nextRow, rowIdentityPath);
     return nextIdentity == null ? target : { identity: nextIdentity, placement: "before" as const };
-  }, [rowIdentityPath, rows, tree, visibleRows]);
+  }, [rowByIdentity, rowIdentityPath, tree, visibleRows]);
 
   const resolveDndDropTarget = useCallback((event: DragMoveEvent | DragOverEvent | DragEndEvent) => {
     const activeRect = event.active.rect.current.translated ?? event.active.rect.current.initial;
@@ -1682,7 +1728,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
           const identity = readIdentity(row, rowIdentityPath);
           if (identity == null) return;
           const bounds = event.currentTarget.getBoundingClientRect();
-          const childTarget = rowReordering?.canAcceptChildren?.(row) === true &&
+          const childTarget = rowReordering?.enabled === true && rowReordering.canAcceptChildren?.(row) === true &&
             event.clientY >= bounds.top + bounds.height * 0.25 &&
             event.clientY <= bounds.top + bounds.height * 0.75;
           const placement = childTarget ? "child" : event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
@@ -1738,7 +1784,8 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
       }}
     />
   );
-  const renderedTable = rowReordering?.enabled && !loading ? (
+  // Mounted whether or not rows can be moved right now: swapping it in and out remounted the Table.
+  const renderedTable = rowReordering ? (
     <DndContext
       sensors={sensors}
       autoScroll={{ threshold: { x: 0.08, y: 0.08 } }}

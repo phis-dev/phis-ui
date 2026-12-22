@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createPhiCoreReadSignal } from "../helpers/core-read-signal";
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
 import type { PhiPublicMediaAssetReference } from "../types/media";
 import { PhiMediaKind } from "../constants/media";
@@ -7,7 +8,11 @@ import { readPhiMediaFocalRectField, readPhiMediaFontField } from "../components
 import { createPhiResponseReader, requirePhiField } from "../components/widgets/config/strict-config-reader";
 import { readPhiPageReference, type PhiPageReference } from "../types/references";
 import { throwPhiCmsGatewayError } from "./errors";
-import { peekPhiSiteReadCache, writePhiSiteReadCache } from "./site-read-cache";
+import {
+  peekPhiSiteReadCache,
+  readPhiSiteReadCacheGeneration,
+  writePhiSiteReadCache,
+} from "./site-read-cache";
 
 export type PhiResolvedPageReference = {
   reference: PhiPageReference;
@@ -119,6 +124,7 @@ async function requestSiteInternalReferences(
       jsonBody: true,
     }),
     cache: "no-store",
+    signal: createPhiCoreReadSignal(),
     body: JSON.stringify({
       ...(input.area ? { area: input.area } : {}),
       ...(input.preview ? { preview: true } : {}),
@@ -228,15 +234,16 @@ export async function resolveSiteInternalReferences(input: {
   ]);
 
   if (missingReferences.length > 0 || missingAssetIds.length > 0) {
+    const generation = readPhiSiteReadCacheGeneration();
     const fetched = await requestThroughBatch(request, missingReferences, missingAssetIds);
     for (const entry of fetched.pages) {
       pages.set(entry.reference, entry);
-      writePhiSiteReadCache(pageCacheKey(request, entry.reference), entry);
+      writePhiSiteReadCache(pageCacheKey(request, entry.reference), entry, { generation });
     }
     for (const id of missingAssetIds) {
       const asset = fetched.assets.get(id) ?? null;
       if (asset) assets.set(id, asset);
-      writePhiSiteReadCache(assetCacheKey(request, id), asset);
+      writePhiSiteReadCache(assetCacheKey(request, id), asset, { generation });
     }
   }
 

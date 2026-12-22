@@ -107,6 +107,18 @@ function createPhiTableQueryKey(query: PhiTableQuery) {
 }
 
 /*
+ * What a query asks the source for. A resource that does not page answers every row at once, so the page
+ * the reader is on is no part of the request.
+ */
+function createPhiTableRequestKey(query: PhiTableQuery, paged: boolean) {
+  return createPhiTableQueryKey(paged ? query : { ...query, page: undefined, pageSize: undefined, cursor: undefined });
+}
+
+function isPagedPhiTableResource(resource: PhiTableProviderResourceDescriptor) {
+  return resource.query.pagination === "offset" || resource.query.pagination === "cursor";
+}
+
+/*
  * The list a page of a cursor-paged resource belongs to: the source and the query without its page. A
  * cursor is a place in that list and in no other, so a new search, sort, filter, page size, source or
  * binding param starts a list whose cursors are not known yet -- only its first page is.
@@ -255,6 +267,20 @@ export function usePhiTableBinding({
     resource: unknown;
     source: unknown;
     resolvedQueryKey: string;
+    /** The query without its expanded rows: what is the same list. */
+    listKey: string;
+    refreshRevision: number;
+    refreshKey: unknown;
+    locale: string;
+    timeZone: string;
+  } | null>(null);
+  /** What the rows now shown answer, so a page turn of an unpaged resource asks nothing again. */
+  const answeredRequest = useRef<{
+    provider: unknown;
+    resource: unknown;
+    source: unknown;
+    requestKey: string;
+    refreshRevision: number;
     refreshKey: unknown;
     locale: string;
     timeZone: string;
@@ -316,6 +342,7 @@ export function usePhiTableBinding({
     latestMutationByTarget.current.clear();
     pendingMutationCountsByTarget.current.clear();
     rowsRef.current = [];
+    answeredRequest.current = null;
   }, [sourceKey]);
 
   /*
@@ -364,6 +391,7 @@ export function usePhiTableBinding({
   const applyData = useCallback((data: PhiTableProviderQueryResult, answeredQuery: PhiTableQuery) => {
     if (!resource) return;
     if (data.rows.some((row) => readPhiTableRowIdentity(row, resource.rowIdentityPath) == null)) {
+      answeredRequest.current = null;
       setRows([]);
       rowsRef.current = [];
       setTotal(null);
@@ -380,6 +408,7 @@ export function usePhiTableBinding({
     }
     const summaryError = validateProviderSummary(resource, data.summary);
     if (summaryError) {
+      answeredRequest.current = null;
       setRows([]);
       rowsRef.current = [];
       setTotal(null);
@@ -394,7 +423,7 @@ export function usePhiTableBinding({
     rowsRef.current = data.rows;
     setRows(data.rows);
     // A resource that does not page answers every row at once, so its rows are its count.
-    const pages = resource.query.pagination === "offset" || resource.query.pagination === "cursor";
+    const pages = isPagedPhiTableResource(resource);
     setTotal(data.total ?? (pages ? null : data.rows.length));
     if (resource.query.pagination === "cursor") {
       // A page follows exactly where a cursor to it came back: a full page without one is the last.
@@ -423,37 +452,76 @@ export function usePhiTableBinding({
       setSelectedRowIdentities((current) => current.filter((identity) => available.has(String(identity))));
     }
     onDataRef.current?.(data);
+    /*
+     * The last row of the last page is gone: the pagination already draws the page before it, but the
+     * query still asks for the one that no longer exists, so ask for the last one there is.
+     */
+    const answeredPage = answeredQuery.page ?? 1;
+    const answeredPageSize = data.pageSize ?? answeredQuery.pageSize;
+    if (resource.query.pagination === "offset" && data.rows.length === 0 && data.total != null &&
+      answeredPageSize && answeredPage > 1) {
+      const lastPage = Math.max(1, Math.ceil(data.total / answeredPageSize));
+      if (answeredPage > lastPage) {
+        // A page the outside pins is not the query's own to move.
+        setQuery((current) => (current.page === answeredPage ? { ...current, page: lastPage } : current));
+      }
+    }
   }, [preserveSelectedRowIdentities, resolvedQuery.pageSize, resource, sourceKey]);
 
   useEffect(() => {
     if (!source || !provider || !resource) return;
+    const paged = isPagedPhiTableResource(resource);
+    const listKey = createPhiTableRequestKey({ ...resolvedQuery, expandedRowIdentities: undefined }, paged);
+    const inputs = {
+      provider,
+      resource,
+      source,
+      resolvedQueryKey,
+      listKey,
+      refreshRevision: refreshRequest.revision,
+      refreshKey,
+      locale,
+      timeZone,
+    };
     if (
       acceptedResolvedQuery.current?.queryKey === resolvedQueryKey &&
       acceptedResolvedQuery.current.refreshRevision === refreshRequest.revision
     ) {
       acceptedResolvedQuery.current = null;
-      previousQueryInputs.current = {
-        provider,
-        resource,
-        source,
-        resolvedQueryKey,
-        refreshKey,
-        locale,
-        timeZone,
-      };
+      previousQueryInputs.current = inputs;
       return;
     }
     const previous = previousQueryInputs.current;
-    const sameQueryInputs = previous != null &&
+    previousQueryInputs.current = inputs;
+    const requestKey = createPhiTableRequestKey(resolvedQuery, paged);
+    const answered = answeredRequest.current;
+    if (!paged && answered != null &&
+      answered.provider === provider &&
+      answered.resource === resource &&
+      answered.source === source &&
+      answered.requestKey === requestKey &&
+      answered.refreshRevision === refreshRequest.revision &&
+      answered.refreshKey === refreshKey &&
+      answered.locale === locale &&
+      answered.timeZone === timeZone) {
+      queueMicrotask(() => {
+        setQueryLoading(false);
+        setError(null);
+      });
+      return;
+    }
+    const sameSource = previous != null &&
       previous.provider === provider &&
       previous.resource === resource &&
       previous.source === source &&
-      previous.resolvedQueryKey === resolvedQueryKey &&
+      previous.listKey === listKey &&
       previous.refreshKey === refreshKey &&
       previous.locale === locale &&
       previous.timeZone === timeZone;
-    const background = refreshRequest.background && sameQueryInputs && rowsRef.current.length > 0;
-    previousQueryInputs.current = { provider, resource, source, resolvedQueryKey, refreshKey, locale, timeZone };
+    // A revalidation, or a row opened or closed: the list is the same, so its rows stay while it is read.
+    const background = sameSource && rowsRef.current.length > 0 && (previous.refreshRevision === refreshRequest.revision
+      ? previous.resolvedQueryKey !== resolvedQueryKey
+      : refreshRequest.background && previous.resolvedQueryKey === resolvedQueryKey);
     const abortController = new AbortController();
     queueMicrotask(() => {
       if (!abortController.signal.aborted) {
@@ -496,10 +564,21 @@ export function usePhiTableBinding({
             setQuery((current) => mergePhiTableQuery(current, resolvedQueryPatch));
           }
         }
+        answeredRequest.current = {
+          provider,
+          resource,
+          source,
+          requestKey: createPhiTableRequestKey(answeredQuery, paged),
+          refreshRevision: refreshRequest.revision,
+          refreshKey,
+          locale,
+          timeZone,
+        };
         applyData(data, answeredQuery);
       }
     }).catch((queryError: unknown) => {
       if (!abortController.signal.aborted) {
+        answeredRequest.current = null;
         if (!background) {
           setRows([]);
           rowsRef.current = [];

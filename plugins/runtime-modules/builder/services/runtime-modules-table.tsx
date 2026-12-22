@@ -726,10 +726,12 @@ export function PhiBuilderRuntimeModulesTableProviderClient({ children }: { chil
       };
 
       const applyAreaChange = (cmsAreas: readonly PhiCmsAreaKey[]) => {
+        // Read now: another switch may have been applied while this one waited for the server.
+        const latest = getPhiDeveloperBuilderStateSnapshot();
         const changes = cmsAreas
           .filter((areaKey): areaKey is PhiCmsAreaKey & PhiDeveloperBuilderArea => isPhiBuilderAreaKey(areaKey))
           .map((areaKey) => {
-            const currentModuleIds = builderState.runtimeModuleIdsByArea[areaKey] ?? [];
+            const currentModuleIds = latest.runtimeModuleIdsByArea[areaKey] ?? [];
             return {
               area: areaKey,
               selectedIds: proposedActive

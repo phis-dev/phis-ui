@@ -11,6 +11,7 @@ import {
 } from "../phi-layout-contract";
 import { PhiCollapsibleLayout } from "../phi-collapsible-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import type { PhiCmsLayoutRenderNode } from "../../../types/cms";
 import { comparePhiCmsInstanceIds } from "../../../types/cms-instance-id";
 import { PHI_COLLAPSIBLE_LAYOUT_DEFINITION } from "../layout-definitions";
@@ -82,18 +83,7 @@ export const PHI_COLLAPSIBLE_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsCollapsible
         titleStrong={config.titleStrong}
         headerPadding={config.headerPadding}
         innerPadding={config.innerPadding}
-        zIndex={config.zIndex}
-        surface={config.surface}
-        padding={config.padding}
-        paddingTop={config.paddingTop}
-        paddingRight={config.paddingRight}
-        paddingBottom={config.paddingBottom}
-        paddingLeft={config.paddingLeft}
-        labelEnd={config.labelEnd}
-        size={config.size}
-        minSize={config.minSize}
-        maxSize={config.maxSize}
-        collapsedSizeHint={config.collapsedSizeHint}
+        {...resolvePhiLayoutCommonProps(config)}
         initialSlotStates={config.initialSlotStates}
       />
     );

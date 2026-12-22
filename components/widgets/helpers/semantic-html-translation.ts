@@ -73,19 +73,22 @@ function hasVisibleText(html: string) {
   return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim().length > 0;
 }
 
+/**
+ * `sanitizedHtml` has been through `sanitizePhiHtmlWidgetMarkup` already; what comes back from the
+ * translation store is sanitised here.
+ */
 export async function translateSemanticHtml(
-  sourceHtml: string,
+  sanitizedHtml: string,
   sourceLocale?: string,
   /** The render's locale. Without it the request's is asked, and a static render has no request. */
   locale?: string,
   /** The render's runtime, when the caller holds one: the Site's store is then named, not looked up in the request. */
   runtime?: Pick<PhiBlockRuntime, "site">,
 ) {
-  const sanitized = sanitizePhiHtmlWidgetMarkup(sourceHtml);
-  if (!sanitized) {
+  if (!sanitizedHtml) {
     return "";
   }
-  const document = parseDocument(sanitized) as unknown as HtmlNode;
+  const document = parseDocument(sanitizedHtml) as unknown as HtmlNode;
   markCodeAsNonTranslatable(document);
   const blocks: HtmlNode[] = [];
   collectSemanticBlocks(document, blocks);
@@ -93,7 +96,7 @@ export async function translateSemanticHtml(
     .map((node) => ({ node, html: renderNodes(node.children ?? []) }))
     .filter((unit) => hasVisibleText(unit.html));
   if (units.length === 0) {
-    return sanitized;
+    return sanitizedHtml;
   }
   const msgs = units.map((unit) => unit.html);
   const translated = locale

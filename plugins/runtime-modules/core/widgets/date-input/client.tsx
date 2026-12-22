@@ -3,6 +3,7 @@
 import { createPhiEmptyTemporalSelection } from "./selection";
 import { useState } from "react";
 
+import { usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
 import { PhiDatePickerControl } from "../../../../../components/controls/phi-date-picker-control";
 import { isPhiTemporalSelection, type PhiTemporalSelection } from "../../../../../types/calendar";
 import {
@@ -18,6 +19,7 @@ export function PhiDateInputWidget({
   blockId?: string | number | null;
   signalsEnabled?: boolean;
 }) {
+  const displayTimeZone = usePhiIntlTimeZone();
   const [selection, setSelection] = useState(config.selection);
   const signals = usePhiControlSignalController<PhiTemporalSelection>({
     key: config.key,
@@ -39,7 +41,7 @@ export function PhiDateInputWidget({
       selectionMode={config.selectionMode}
       precision={config.precision}
       showTime={config.showTime}
-      timeZone={config.timeZone}
+      timeZone={config.timeZone ?? displayTimeZone}
       format={config.format}
       min={config.min}
       max={config.max}

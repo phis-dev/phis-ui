@@ -13,6 +13,7 @@ import {
   loadPhiTaxesWords,
   PHI_TAXES_COLORS,
   phiTaxesFormDialog,
+  phiTaxesSettingsTableIds,
   phiTaxesTableActionRoute,
   phiTaxesTableReloadListen,
   type PhiTaxesSettingsParts,
@@ -183,8 +184,9 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       },
     },
   ];
+  const { widgetChanges } = phiTaxesSettingsTableIds();
   const formDialogs = [
-    // A proposal changes nothing of the table, so the rates are not read again: it waits on Changes.
+    // A proposal changes nothing of the table, so the rates are not read again: Changes is, where it waits.
     phiTaxesFormDialog({
       nodeKey: "overlayOpen",
       title: labels.open_title,
@@ -193,6 +195,7 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       submitLabel: labels.propose_submit,
       cancelLabel: words.dialog_cancel,
       savedMessage: labels.proposed_open,
+      reloadTableIds: [widgetChanges],
     }),
     phiTaxesFormDialog({
       nodeKey: "overlayReplace",
@@ -202,6 +205,7 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       submitLabel: labels.propose_submit,
       cancelLabel: words.dialog_cancel,
       savedMessage: labels.proposed_replace,
+      reloadTableIds: [widgetChanges],
       record: { source: rateChange },
     }),
     phiTaxesFormDialog({
@@ -212,6 +216,7 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       submitLabel: labels.propose_submit,
       cancelLabel: words.dialog_cancel,
       savedMessage: labels.proposed_close,
+      reloadTableIds: [widgetChanges],
       record: { source: rates },
     }),
     phiTaxesFormDialog({
@@ -223,7 +228,7 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       cancelLabel: words.dialog_cancel,
       // Core answers the new ids, a list: nothing in it reads as a value of a sentence.
       savedMessage: labels.registrations_added,
-      reloadTableId: IDS.widgetRegistrations,
+      reloadTableIds: [IDS.widgetRegistrations, IDS.widgetRates],
     }),
     phiTaxesFormDialog({
       nodeKey: "overlayEnd",
@@ -234,7 +239,7 @@ export async function buildPhiTaxesRatesParts(runtime: PhiBlockRuntime): Promise
       cancelLabel: words.dialog_cancel,
       savedMessage: labels.registration_ended,
       record: { source: registrations },
-      reloadTableId: IDS.widgetRegistrations,
+      reloadTableIds: [IDS.widgetRegistrations, IDS.widgetRates],
     }),
   ];
   const [ratesTable, registrationsTable] = sections;

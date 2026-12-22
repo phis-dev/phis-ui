@@ -19,7 +19,7 @@ import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess, type PhiViewerAccessPolicy } from "../../../../types/access";
 import type { PhiSettingsPageShellPanel } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
-import { PHI_TAXES_RUNTIME_MODULE_ID } from "../ids";
+import { PHI_TAXES_PAGE_PRESET_KEYS, PHI_TAXES_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_TAXES_RUNTIME_MODULE_FORMS } from "../forms";
 import { buildPhiTaxesValueMaps, getPhiTaxesWordLabels } from "../labels";
 
@@ -67,6 +67,27 @@ export function phiTaxesPageMeta(title: string, source: string, description: str
   return {
     title: { msgId: 0, source, value: title },
     description: { msgId: 0, source: descriptionSource, value: description },
+  };
+}
+
+/**
+ * The Tables of the Settings page a write of another part changes. The parts derive their ids from the same
+ * preset identity, so one can name another's Table.
+ */
+export function phiTaxesSettingsTableIds() {
+  return createPhiTaxesPageIds(PHI_TAXES_PAGE_PRESET_KEYS.settings, ["widgetRates", "widgetRegistrations", "widgetChanges"]);
+}
+
+/** A Table's finished mutation tells another Table to read again; the reload listener takes no value. */
+export function phiTaxesReloadOnMutation(routeKey: string, tableId: string) {
+  return {
+    routeKey,
+    capabilityId: "mutationChange",
+    scope: "page" as const,
+    channel: "reload",
+    action: "activate" as const,
+    valueType: "none" as const,
+    receiver: createPhiSignalAddress("cms", tableId),
   };
 }
 
@@ -133,7 +154,7 @@ function descriptorOf(formId: string) {
 /**
  * A Form dialog of a Taxes Page: a Form in a Modal, opened by a Table action. Opened on a row (`record`),
  * the Form reads the row through the Table's Provider as the dialog opens; a saved dialog closes, says
- * `savedMessage` and has the Table named read again.
+ * `savedMessage` and has the Tables named read again.
  *
  * `nodeKey` names the whole dialog: the Overlay, its Body and Footer, the Form (`<nodeKey>Form`, which a
  * Table that routes a row to it derives the same way) and the Footer's Command Toolbar.
@@ -152,7 +173,7 @@ export type PhiTaxesFormDialog = {
   savedMessage?: PhiCmsFormWidgetSuccessText;
   /** The row's Provider resource, which the Form reads as the dialog opens on a row. */
   record?: { source: PhiTaxesSource };
-  reloadTableId?: PhiCmsInstanceId;
+  reloadTableIds?: readonly PhiCmsInstanceId[];
 };
 
 /** Declares one Form dialog of a Taxes Page (`PhiTaxesFormDialog`). */
@@ -259,7 +280,8 @@ function buildPhiTaxesFormDialogNodes(
       signalRoutes: {
         emits: [
           { routeKey: `${key}-success-close`, capabilityId: "submitSuccess", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-          ...(dialog.reloadTableId ? [phiTaxesReloadOnSuccess(`${key}-success`, dialog.reloadTableId)] : []),
+          ...(dialog.reloadTableIds ?? []).map((tableId, index) =>
+            phiTaxesReloadOnSuccess(`${key}-success${index === 0 ? "" : `-${index}`}`, tableId)),
           { routeKey: `${key}-busy`, capabilityId: "submitting", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
           { routeKey: `${key}-submit-loading`, capabilityId: "submitting", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
         ],

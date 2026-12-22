@@ -2,6 +2,7 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_GRANT_ROLE_DESCRIPTION_LABELS } from "../grant-role-labels";
 import { PHI_GROUPS_RUNTIME_MODULE_IDENTITY } from "./ids";
 
 const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNTIME_MODULE_IDENTITY, {
@@ -135,14 +136,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     role_supporter: "Supporter",
     role_accountant: "Accountant",
     role_staff: "Staff",
-    role_description_admin: "Runs the whole Site; passes every check.",
-    role_description_maintainer: "Keeps the Site running: structure, content, publishing, media and support.",
-    role_description_builder: "Builds pages, layouts and navigation; uploads media.",
-    role_description_author: "Writes and edits content and submits it for publishing; uploads media.",
-    role_description_publisher: "Edits and publishes content, and writes the Site's translations.",
-    role_description_supporter: "Works the support tickets and their conversations.",
-    role_description_accountant: "Accounting and billing: invoices, payments and the product directory. Settings need Manager on Accounting.",
-    role_description_staff: "Works for the Site and reaches the intra area.",
+    ...PHI_GRANT_ROLE_DESCRIPTION_LABELS,
     error_failed: definePhiMessageLabel("The change was not saved."),
     error_self: definePhiMessageLabel("You cannot change access you hold yourself, nor a Team you are in."),
     error_not_permitted: definePhiMessageLabel("You may not make this change."),

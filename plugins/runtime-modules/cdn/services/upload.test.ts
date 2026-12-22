@@ -260,3 +260,12 @@ describe("loadPhiCdnNames", () => {
     await expect(loadPhiCdnNames()).resolves.toEqual(["tool", "other"]);
   });
 });
+
+describe("loadPhiCdnNames past one page", () => {
+  it("reads every page of the catalogue", async () => {
+    const answer = (page: number, name: string) => () => json(200, { cdn: null, files: [{ ...published, name }], total: 2, page, pageSize: 200 });
+    const calls = core({ "GET /api/site/admin/cdn": [answer(1, "a"), answer(2, "b")] });
+    await expect(loadPhiCdnNames()).resolves.toEqual(["a", "b"]);
+    expect(calls).toHaveLength(2);
+  });
+});

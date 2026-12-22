@@ -40,7 +40,7 @@ import {
   listPhiAlwaysActiveRuntimeModuleIds,
   resolvePhiRuntimeModuleIdsForArea,
 } from "../plugins/runtime-modules/settings";
-import { composePhiCmsPagePresetOverlays } from "../plugins/runtime-modules/page-preset-overlays";
+import { composePhiCmsPagePresetOverlaysWithContent } from "../plugins/runtime-modules/page-preset-overlays";
 import { resolvePhiCmsRoutePage } from "../plugins/runtime-modules/route-page-resolution";
 import { PhiCmsFlags } from "../constants/phi-cms";
 import { hasPhiFlag } from "../helpers/flags";
@@ -148,12 +148,33 @@ async function instantiatePhiRoutePresetPage({
   runtime,
   runtimeModuleCatalog,
   activeModuleKeys,
+  overlaysOnly = false,
 }: PhiCmsPresetPageBuildArgs & {
   binding: NonNullable<ReturnType<typeof resolvePhiCmsRoutePreset>>;
   runtimeModuleCatalog: PhiRuntimeModuleCatalog;
   activeModuleKeys: ReadonlySet<PhiRuntimeModuleId>;
+  /** Only the tree's Overlays are wanted: the route's texts and the bound content are not asked for. */
+  overlaysOnly?: boolean;
 }): Promise<PhiResolvedCmsPagePayload | null> {
   const catalog = resolvePhiCmsDescriptorCatalog(runtimeModuleCatalog);
+  const tree = await instantiatePhiCmsRoutePreset({
+    binding,
+    catalog,
+    activeModuleIds: activeModuleKeys,
+    siteId,
+    path: requestedPath,
+    runtime,
+    loadModuleMedia: createPhiModuleMediaLoader(runtime.site.key),
+    // The route's title and description are the owning Module's text, written in that Module's language.
+    translateRouteText: overlaysOnly ? undefined : (source) => trForLocale(
+      runtime.locale.current,
+      source,
+      0,
+      0,
+      "text",
+      catalog.sourceLocaleByModuleId.get(binding.descriptor.ownerModuleId),
+    ),
+  });
   return {
     areaMask,
     path: requestedPath,
@@ -162,24 +183,9 @@ async function instantiatePhiRoutePresetPage({
       presetKey: binding.descriptor.presetKey,
       sourcePresetVersion: binding.descriptor.presetVersion,
     },
-    page: await applyPhiPresetTreePublishedContent(await instantiatePhiCmsRoutePreset({
-      binding,
-      catalog,
-      activeModuleIds: activeModuleKeys,
-      siteId,
-      path: requestedPath,
-      runtime,
-      loadModuleMedia: createPhiModuleMediaLoader(runtime.site.key),
-      // The route's title and description are the owning Module's text, written in that Module's language.
-      translateRouteText: (source) => trForLocale(
-        runtime.locale.current,
-        source,
-        0,
-        0,
-        "text",
-        catalog.sourceLocaleByModuleId.get(binding.descriptor.ownerModuleId),
-      ),
-    }), { runtimeModuleCatalog, siteKey: runtime.site.key, locale: runtime.locale.current }),
+    page: overlaysOnly
+      ? tree
+      : await applyPhiPresetTreePublishedContent(tree, { runtimeModuleCatalog, siteKey: runtime.site.key, locale: runtime.locale.current }),
   };
 }
 
@@ -322,6 +328,9 @@ export function resolvePhiCmsAreaShellSource(input: {
   return { ownerModuleId: binding.descriptor.ownerModuleId, presetKey: binding.descriptor.presetKey };
 }
 
+/** Why a Module was last named as off for its server capability, by Area and Module. */
+const reportedUnavailableModules = new Map<string, string>();
+
 function resolveActivePresetModuleKeys(
   runtimeModuleCatalog: PhiRuntimeModuleCatalog,
   area: PhiCmsAreaKey,
@@ -355,21 +364,28 @@ function resolveActivePresetModuleKeys(
         definition.serverBinding,
         serverCapabilities,
       );
-      if (!bindingResolution.available) {
+      const reportKey = `${area}\u0000${moduleKey}`;
+      if (bindingResolution.available) {
+        reportedUnavailableModules.delete(reportKey);
+      } else {
         // The Module is active and installed, and the server half it needs is not there. It stays off
         // for the whole Area -- and the log names it, because the page it leaves looks like a page the
-        // Site chose.
-        logRuntimeEvent("warn", "runtime_modules.server_capability.unavailable", {
-          message: "An active Module is off: its server capability requirement is unavailable.",
-          area,
-          pluginKey: moduleKey,
-          meta: {
-            providerId: definition.serverBinding.providerId,
-            state: bindingResolution.state,
-            diagnosticCode: bindingResolution.diagnosticCode,
-            missingCapabilities: bindingResolution.missingCapabilities,
-          },
-        });
+        // Site chose. Named once while it stays so, not on every request.
+        const reason = `${bindingResolution.state}:${bindingResolution.diagnosticCode}`;
+        if (reportedUnavailableModules.get(reportKey) !== reason) {
+          reportedUnavailableModules.set(reportKey, reason);
+          logRuntimeEvent("warn", "runtime_modules.server_capability.unavailable", {
+            message: "An active Module is off: its server capability requirement is unavailable.",
+            area,
+            pluginKey: moduleKey,
+            meta: {
+              providerId: definition.serverBinding.providerId,
+              state: bindingResolution.state,
+              diagnosticCode: bindingResolution.diagnosticCode,
+              missingCapabilities: bindingResolution.missingCapabilities,
+            },
+          });
+        }
         continue;
       }
     }
@@ -522,8 +538,9 @@ export async function resolvePhiCmsRequest({
     read: storedArea,
     serverCapabilities: resolvedRequestContext.serverCapabilities,
   });
-  // Only where nothing is stored on this shell; see the same step in `cms-root.ts`.
-  const localAreaPreset = exactAreaPreset
+  // Only where nothing is stored on this shell; see the same step in `cms-root.ts`. A lookup draws nothing
+  // and reads only the shell's config, which needs no shell built.
+  const localAreaPreset = exactAreaPreset || purpose === "lookup"
     ? null
     : await buildPhiLocalCmsAreaPayload({
       binding: areaShellBinding,
@@ -554,7 +571,11 @@ export async function resolvePhiCmsRequest({
     ? resolvePhiCmsRoutePreset(routeTable, areaOwnedStoragePath)
     : null;
   const presetOrigin = { instantiated: false };
-  const instantiateRoutePreset = (binding: NonNullable<typeof routeBinding>) => instantiatePhiRoutePresetPage({
+  const instantiateRoutePreset = (
+    binding: NonNullable<typeof routeBinding>,
+    options?: { overlaysOnly: boolean },
+  ) => instantiatePhiRoutePresetPage({
+    ...options,
     binding,
     requestedPath: path,
     areaMask,
@@ -583,12 +604,20 @@ export async function resolvePhiCmsRequest({
    */
   const presetOverlayPage = purpose !== "lookup" && routePage && routeBinding && routePresetAnswered
     && !presetOrigin.instantiated
-    ? await instantiateRoutePreset(routeBinding)
+    ? await instantiateRoutePreset(routeBinding, { overlaysOnly: true })
     : null;
   const loadedPage = routePage && presetOverlayPage
     ? {
         ...routePage,
-        page: composePhiCmsPagePresetOverlays({ tree: routePage.page, presetTree: presetOverlayPage.page }),
+        page: await composePhiCmsPagePresetOverlaysWithContent({
+          tree: routePage.page,
+          presetTree: presetOverlayPage.page,
+          applyContent: (taken) => applyPhiPresetTreePublishedContent(taken, {
+            runtimeModuleCatalog,
+            siteKey: runtime.site.key,
+            locale: runtime.locale.current,
+          }),
+        }),
       }
     : routePage;
 
@@ -624,7 +653,9 @@ export async function resolvePhiCmsRequest({
    */
   const rootRouteDecision = loadedPage && areaAllowed
     ? await resolvePhiAreaRootRouteDecision({
-        config: effectiveAreaPreset?.preset.preset.config,
+        config: effectiveAreaPreset
+          ? effectiveAreaPreset.preset.preset.config
+          : buildPhiAreaShellPresetConfig(areaShellBinding.descriptor.settings),
         requestedStoragePath: areaOwnedStoragePath,
         runtime: runtimeWithAuthProvider,
         area: requestedAreaKey,

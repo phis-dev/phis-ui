@@ -1,6 +1,7 @@
 "use client";
 
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { fetchPhiSharedRead, forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
 import {
   buildPhiTablePageParams,
   createPhiTableProviderRequestInit,
@@ -87,7 +88,8 @@ const backgroundAsked = new Map<string, string[]>();
 
 async function readAccess(signal: AbortSignal | undefined) {
   return readPhiTableProviderResponse<{ retentionDays?: unknown; addons?: unknown }>(
-    await fetch(PHI_USERS_ACCESS_PATH, createPhiTableProviderRequestInit(signal)),
+    // The Add-ons Table and the retention Form ask together.
+    await fetchPhiSharedRead(PHI_USERS_ACCESS_PATH, signal),
     RESPONSE_OPTIONS,
   );
 }
@@ -187,6 +189,7 @@ async function mutateUsersAccess(request: PhiTableProviderMutationRequest) {
     } else {
       throw new PhiTableProviderError("action-not-supported", `Unsupported customer data access action "${request.actionKey}".`);
     }
+    forgetPhiSharedReads();
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   throw new PhiTableProviderError("mutation-not-supported", "This customer data access change is not offered.");

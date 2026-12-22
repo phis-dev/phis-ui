@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadPhiTaxesProfiles } from "./shared";
+import { toPhiTaxesTransactionRecord } from "./transactions-table";
 
 import { PhisTaxRateFlag, PhisTaxRateSourceFeatureFlag } from "@phis/contracts/taxes";
 
@@ -243,5 +245,21 @@ describe("the Taxes Providers", () => {
       ["/api/site/accounting/taxes/recordings/p1/retry", "POST", { refundId: "r9" }],
     ]);
     expect(calls(fetch)[0]![0]).toBe("/api/site/accounting/taxes/recordings?limit=50");
+  });
+});
+
+describe("the Taxes reads of one Page", () => {
+  it("share the request in flight and ask again once it answered", async () => {
+    const fetch = vi.fn(async () => json({ profiles: [] }));
+    vi.stubGlobal("fetch", fetch);
+    await Promise.all([loadPhiTaxesProfiles(), loadPhiTaxesProfiles()]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await loadPhiTaxesProfiles();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("date a reversal by the day in the Site's time zone", () => {
+    const record = toPhiTaxesTransactionRecord({}, [{ postedAt: "2026-12-31T23:30:00.000Z", reference: "CN-1" }], "en", "Europe/Zurich");
+    expect(record.reversals).toContain("2027-01-01");
   });
 });

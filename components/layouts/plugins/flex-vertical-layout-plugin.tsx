@@ -8,6 +8,7 @@ import {
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 import { PhiFlexVerticalLayout } from "../phi-flex-vertical-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_FLEX_VERTICAL_LAYOUT_DEFINITION } from "../layout-definitions";
 
 export const PHI_FLEX_VERTICAL_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsFlexVerticalLayoutConfig> = {
@@ -26,18 +27,7 @@ export const PHI_FLEX_VERTICAL_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsFlexVerti
       gap={config.gap}
       distribution={config.distribution}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_FLEX_VERTICAL_LAYOUT_DEFINITION.defaultAnchor)}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
+      {...resolvePhiLayoutCommonProps(config)}
       initialSlotStates={config.initialSlotStates}
     />
   )),

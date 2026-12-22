@@ -175,10 +175,10 @@ describe("the CDN files table", () => {
     fetchMock.mockReset();
     fetchMock
       .mockResolvedValueOnce(reply(200, { file: file({ state: "deleted" }) }))
-      .mockResolvedValueOnce(reply(403, { error: "forbidden" }))
+      .mockResolvedValueOnce(reply(409, { error: "locked" }))
       .mockRejectedValueOnce(new TypeError("offline"));
     await expect(provider.mutate!({ kind: "action", resourceKey: "files", actionKey: "deleteSelected", selectedRowIdentities, query: {}, params, signal }))
-      .resolves.toMatchObject({ status: "rejected", invalidation: "view", errorCode: "delete-failed", message: "2 of 3 files could not be deleted." });
+      .resolves.toMatchObject({ status: "rejected", invalidation: "view", errorCode: "delete-failed", message: expect.stringMatching(/^2 of 3 files could not be deleted\. .+/u) });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -262,5 +262,17 @@ describe("the CDN check table", () => {
     fetchMock.mockResolvedValueOnce(reply(200, { adopted: [], refused: [{ key: "x/1/b.html", reason: "content type refused" }] }));
     await expect(provider.mutate!({ kind: "action", resourceKey: "check", actionKey: "adopt", rowIdentity: "x/1/b.html", query: {}, signal }))
       .resolves.toMatchObject({ status: "rejected", message: "content type refused" });
+  });
+});
+
+describe("deleting several CDN files that Core refuses", () => {
+  it("says why the first was refused and stops where the person may not delete at all", async () => {
+    fetchMock.mockResolvedValueOnce(reply(401, { error: "unauthorized", message: "Sign in again." }));
+    const provider = await readRegistration();
+    await expect(provider.mutate!({
+      kind: "action", resourceKey: "files", actionKey: "deleteSelected",
+      selectedRowIdentities: ["a/1/c", "a/1/d", "a/1/e"], query: {}, params, signal,
+    })).resolves.toMatchObject({ status: "rejected", message: "3 of 3 files could not be deleted. Sign in again." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

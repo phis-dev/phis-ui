@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { PhiGrantWords } from "../../ladder-grants";
-import { projectPhiUserManagementUserRow, readPhiUserManagementUserWords } from "./users-rows";
+import { readPhiGrantWordsParam } from "../../ladder-grants";
+import { projectPhiUserManagementUserRow } from "./users-rows";
 
 /* The Users Table's rows: the account type with the Core roles, and the levels as words. */
 
@@ -57,7 +58,7 @@ describe("a row of the Users Table", () => {
   it("refuses an answer without levels or with a malformed one, and a Table without the words", () => {
     expect(() => projectPhiUserManagementUserRow({ id: 10, accountType: "staff" }, words)).toThrow(/levels are invalid/u);
     expect(() => projectPhiUserManagementUserRow({ id: 10, levels: [{ ladder: "@phis/shop", level: "7" }] }, words)).toThrow(/level entry/u);
-    expect(() => readPhiUserManagementUserWords({})).toThrow(/grant words/u);
-    expect(readPhiUserManagementUserWords({ words }).levels.manager).toBe("Manager");
+    expect(() => readPhiGrantWordsParam({})).toThrow(/grant words/u);
+    expect(readPhiGrantWordsParam({ words }).levels.manager).toBe("Manager");
   });
 });

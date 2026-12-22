@@ -15,8 +15,6 @@ export type PhiImagePreviewStoreState = {
   folderPath: string[] | null;
   kind: PhiMediaKindValue | null;
   presentationFlags: number | null;
-  since: string | null;
-  until: string | null;
   page: number;
   pageSize: number;
   assets: PhiMediaAssetTile[];
@@ -42,8 +40,6 @@ function createDefaultState(scopeKey: string): PhiImagePreviewStoreState {
     folderPath: null,
     kind: null,
     presentationFlags: null,
-    since: null,
-    until: null,
     page: 1,
     pageSize: 20,
     assets: [],

@@ -4,15 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PhiSignalRuntimePartition } from "../../../runtime/runtime-signal-partition";
 import type { PhiSignal, PhiSignalAddress } from "../../../../types/signals";
-import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress } from "../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress, createPhiSignalSubcontrolAddress } from "../../../../types/signals";
 import { createPhiPresetCmsInstanceId } from "../../../../types/cms-instance-id";
 
 /**
  * What a Control hears through the real bus: a route set that mixes plain and `json` routes keeps both,
- * and a stack-mode Choice sets no value from a `stackMeta` broadcast.
+ * a stack-mode Choice sets no value from a `stackMeta` broadcast, and command buttons read and send each
+ * button's own routes.
  */
 
-const harness = vi.hoisted(() => ({ partition: null as unknown }));
+const harness = vi.hoisted(() => ({ partition: null as unknown, sent: [] as unknown[] }));
 
 vi.mock("../../../runtime/runtime-signal-bus", async (importActual) => {
   const actual = await importActual<typeof import("../../../runtime/runtime-signal-bus")>();
@@ -22,18 +23,19 @@ vi.mock("../../../runtime/runtime-signal-bus", async (importActual) => {
     usePhiSignalListener: (
       handler: (signal: PhiSignal) => void,
       filter?: Parameters<typeof actual.subscribePhiSignals>[2] | null,
+      receiver?: Parameters<typeof actual.subscribePhiSignals>[3],
     ) => {
       const handle = useEffectEvent(handler);
       useEffect(() => filter === null
         ? undefined
-        : actual.subscribePhiSignals(harness.partition as PhiSignalRuntimePartition, (signal) => handle(signal), filter),
-      [filter]);
+        : actual.subscribePhiSignals(harness.partition as PhiSignalRuntimePartition, (signal) => handle(signal), filter, receiver),
+      [filter, receiver]);
     },
   };
 });
 vi.mock("../../../runtime/runtime-signal-identity", () => ({
   usePhiSignalIdentity: () => ({ sender: null, scope: null }),
-  usePhiSignalEmitter: () => () => undefined,
+  usePhiSignalEmitter: () => (signal: unknown) => harness.sent.push(signal),
 }));
 vi.mock("../../../runtime/runtime-signal-partition", () => ({
   usePhiSignalRuntimePartition: () => harness.partition,
@@ -74,6 +76,7 @@ async function broadcast(channel: string, value: unknown, valueType: string, val
 }
 
 beforeEach(() => {
+  harness.sent.length = 0;
   harness.partition = {
     id: "test",
     kind: "area",
@@ -165,5 +168,87 @@ describe("a stack-mode Choice", () => {
     await broadcast("stackMeta", stackMeta(0), "json", PHI_SIGNAL_VALUE_SCHEMAS.stackMeta);
 
     expect(result.current.value).toBe("1");
+  });
+});
+
+describe("a read-only stack-mode Choice", () => {
+  it("still asks its Stack for the slots", () => {
+    const stack = createPhiSignalAddress("cms", createPhiPresetCmsInstanceId(
+      { domain: "page", ownerModuleId: "@phis/test/stacks", presetKey: "page", nodeKey: "stack" },
+    ));
+    renderHook(() => usePhiStackChoiceController({
+      config: {
+        valueMode: "stack-slot-index",
+        readOnly: true,
+        signalRoutes: {
+          emits: [{ ...listen("stackMeta", "stackMeta", "none"), action: "activate", receiver: stack }],
+          listens: [],
+        },
+      } as never,
+      typeKey: "steps",
+      defaultKey: "steps",
+    }));
+
+    expect(harness.sent).toEqual([expect.objectContaining({ channel: "stackMeta", receiver: stack })]);
+  });
+});
+
+describe("command buttons", () => {
+  const blockId = createPhiPresetCmsInstanceId(
+    { domain: "page", ownerModuleId: "@phis/test/buttons", presetKey: "page", nodeKey: "commands" },
+  );
+  const button = (key: string) => createPhiSignalSubcontrolAddress("cms", blockId, key);
+
+  it("applies the capability the addressed button's own route names", async () => {
+    const { result } = renderHook(() => usePhiCommandButtons({
+      buttons: [{ key: "save", label: "Save", emits: [] }, { key: "cancel", label: "Cancel", emits: [] }] as never,
+      signalRoutes: {
+        emits: [],
+        listens: [
+          { ...listen("loading", "busy", "boolean"), receiver: button("save") },
+          { ...listen("enabled", "busy", "boolean"), routeKey: "cancel-enabled", receiver: button("cancel") },
+        ],
+      } as never,
+      blockId,
+      labels: { actions: {} } as never,
+    }));
+
+    await act(async () => {
+      emitPhiSignal(harness.partition as PhiSignalRuntimePartition, {
+        scope: "area",
+        channel: "busy",
+        action: "change",
+        value: false,
+        valueType: "boolean",
+        valueSchema: null,
+        receiver: button("cancel"),
+        sender: "controller:test" as PhiSignalAddress,
+      } as never);
+    });
+
+    const [save, cancel] = result.current.items;
+    expect(cancel).toMatchObject({ disabled: true });
+    expect(cancel?.loading).toBeUndefined();
+    expect(save).toMatchObject({ disabled: false });
+  });
+
+  it("sends the value as the route shapes it", () => {
+    const { result } = renderHook(() => usePhiCommandButtons({
+      buttons: [{ key: "pick", label: "Pick", emits: [{ capabilityId: "command", value: "red" }] }] as never,
+      signalRoutes: {
+        emits: [{
+          ...listen("command", "field", "json", PHI_SIGNAL_VALUE_SCHEMAS.formField),
+          fieldKey: "color",
+          receiver: "controller:form",
+        }],
+        listens: [],
+      } as never,
+      blockId,
+      labels: { actions: {} } as never,
+    }));
+
+    act(() => result.current.activate("pick"));
+
+    expect(harness.sent).toEqual([expect.objectContaining({ value: { fieldKey: "color", value: "red" } })]);
   });
 });

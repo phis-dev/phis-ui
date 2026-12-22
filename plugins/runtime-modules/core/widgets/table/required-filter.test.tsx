@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PhiIntlLocaleProvider } from "../../../../../components/root/phi-intl-locale";
@@ -64,5 +64,25 @@ describe("a required select filter", () => {
     const onChange = vi.fn();
     mount(filter({ required: false } as Partial<PhiTableFilterDefinition>), undefined, onChange);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("a typed filter", () => {
+  it("hands its text on once the typing stops, not on each key", async () => {
+    const onChange = vi.fn();
+    const view = mount({ key: "name", label: "Name", type: "text" } as PhiTableFilterDefinition, "", onChange);
+    // The text field's primitive is loaded lazily; the placeholder before it takes nothing.
+    await waitFor(() => expect(view.container.querySelector("input:not([readonly])")).toBeTruthy());
+    const input = view.container.querySelector("input")!;
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(input, { target: { value: "ch" } });
+      fireEvent.change(input, { target: { value: "chair" } });
+      expect(onChange).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(onChange.mock.calls).toEqual([["chair"]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

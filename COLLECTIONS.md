@@ -435,7 +435,12 @@ middle, and exactly one compact Toolbar on the right. Without a title, filters s
 Controls default to `small`. Toolbar order is configured domain actions followed by Reset when enabled and
 Reload when enabled. The Collection Header is the one defined in
 [TABLES.md](./TABLES.md#presentation-and-content-are-separate). Pagination is part of the Collection View
-and is placed bottom-right; it is never a separate preset Widget.
+and is placed bottom-right; it is never a separate preset Widget. A wrong type or an unknown value in a
+filter or a toolbar action is a `PhiConfigError` naming the place; an entry without a key is not read.
+
+A renderer leaves out a tool it cannot draw. The card View draws Search (not in `external` mode) and
+pagination only. The Media renderer draws `kind` and `presentationFlags` as `multi-select` and `folderId`
+as `cascader`; a filter or action it does not know, or the resource does not declare, is a Widget failure.
 
 A Filter may declare ordered companion actions from the same Provider action catalog. The Binding renders
 them in one compact `PhiToolbarControl` with that Filter; it must not invent a domain action or bypass the

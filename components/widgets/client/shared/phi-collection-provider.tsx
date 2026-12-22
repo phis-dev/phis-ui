@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  type ComponentType,
-  type ReactNode,
-} from "react";
+import { useCallback } from "react";
 
 import {
   isPhiNamespacedRuntimeKey,
@@ -22,6 +15,7 @@ import type {
 } from "../../../../types/collection-provider";
 import type { PhiProviderResourceSource } from "../../../../types/runtime-data-provider";
 import { PhiCollectionSourceFailureText } from "../../shared/collection-source-failure";
+import { createPhiProviderRegistry } from "./phi-provider-registry";
 
 export type PhiCollectionProviderRegistration = {
   key: PhiRuntimeDataProviderKey;
@@ -49,17 +43,7 @@ export type PhiCollectionProviderRegistration = {
   }[];
 };
 
-const EMPTY_COLLECTION_PROVIDER_REGISTRY = new Map<
-  PhiRuntimeDataProviderKey,
-  PhiCollectionProviderRegistration
->();
-const PhiCollectionProviderRegistryContext = createContext<
-  ReadonlyMap<PhiRuntimeDataProviderKey, PhiCollectionProviderRegistration>
->(EMPTY_COLLECTION_PROVIDER_REGISTRY);
-
-export function createPhiCollectionProviderClient(
-  registration: PhiCollectionProviderRegistration,
-): ComponentType<{ children: ReactNode }> {
+function assertPhiCollectionProviderRegistration(registration: PhiCollectionProviderRegistration) {
   if (!isPhiRuntimeDataProviderKey(registration.key)) {
     throw new Error(`Invalid collection provider key "${registration.key}".`);
   }
@@ -76,53 +60,18 @@ export function createPhiCollectionProviderClient(
       `Collection provider "${registration.key}" declares recordRead on resource "${unserved.resourceKey}" but has no readRecord.`,
     );
   }
-
-  return function PhiBoundCollectionProviderClient({ children }) {
-    return (
-      <PhiCollectionProviderClient registration={registration}>
-        {children}
-      </PhiCollectionProviderClient>
-    );
-  };
 }
 
-export function PhiCollectionProviderClient({
-  registration,
-  children,
-}: {
-  registration: PhiCollectionProviderRegistration;
-  children: ReactNode;
-}) {
-  const parent = useContext(PhiCollectionProviderRegistryContext);
-  const registry = useMemo(() => {
-    if (!isPhiRuntimeDataProviderKey(registration.key)) {
-      throw new Error(`Invalid collection provider key "${registration.key}".`);
-    }
-    if (parent.has(registration.key)) {
-      throw new Error(`Duplicate active collection provider "${registration.key}".`);
-    }
-    const next = new Map(parent);
-    next.set(registration.key, registration);
-    return next;
-  }, [parent, registration]);
-
-  return (
-    <PhiCollectionProviderRegistryContext.Provider value={registry}>
-      {children}
-    </PhiCollectionProviderRegistryContext.Provider>
-  );
-}
-
-export function PhiCollectionProviderIsolationBoundary({ children }: { children: ReactNode }) {
-  return (
-    <PhiCollectionProviderRegistryContext.Provider value={EMPTY_COLLECTION_PROVIDER_REGISTRY}>
-      {children}
-    </PhiCollectionProviderRegistryContext.Provider>
-  );
-}
+const collectionProviders = createPhiProviderRegistry<PhiCollectionProviderRegistration>(
+  "collection",
+  assertPhiCollectionProviderRegistration,
+);
+export const createPhiCollectionProviderClient = collectionProviders.createClient;
+export const PhiCollectionProviderClient = collectionProviders.Client;
+export const PhiCollectionProviderIsolationBoundary = collectionProviders.IsolationBoundary;
 
 export function usePhiCollectionProvider(source: PhiProviderResourceSource | null) {
-  const registry = useContext(PhiCollectionProviderRegistryContext);
+  const registry = collectionProviders.useRegistry();
   const provider = source ? registry.get(source.providerKey) ?? null : null;
   const resource = source && provider
     ? provider.resources.find((entry) => entry.resourceKey === source.resourceKey) ?? null

@@ -442,7 +442,8 @@ export async function buildPhiDefaultAppGroupsPageTree({
           },
         },
       }),
-      nodes.widget({
+      // Its group list holds the groups the viewer manages, so without one there is nothing to fill in.
+      ...(managesSomeGroup ? [nodes.widget({
         id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
         typeKey: "form",
@@ -473,7 +474,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
             }],
           },
         },
-      }),
+      })] : []),
       // The invitations into the selected Team, for whoever may invite into it.
       ...(managesSomeGroup ? [nodes.widget({
         id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable,

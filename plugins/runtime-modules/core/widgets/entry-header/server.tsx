@@ -56,7 +56,7 @@ export async function PhiEntryHeaderWidget({ config, runtime, registry, widgetId
     entries: [bound.record.entry],
     runtime,
     parts: settings.show,
-    body: "teaser",
+    body: "none",
   });
 
   /*

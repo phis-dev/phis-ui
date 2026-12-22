@@ -143,3 +143,23 @@ describe("a failed edit", () => {
     expect(result.current.nodes.map((node) => node.id)).toEqual([1, 2]);
   });
 });
+
+describe("a refused change", () => {
+  it("stays on screen as the Tree's error, and reads nothing again", async () => {
+    const { result } = await mountTree();
+    provider.query.mockClear();
+
+    let edit!: Promise<unknown>;
+    act(() => {
+      edit = result.current.commitField(1, "title", "Uno");
+    });
+    await act(async () => {
+      pending[0]!.resolve({ status: "rejected", invalidation: "view", errorCode: "refused", message: "No." });
+      await edit;
+    });
+
+    expect(result.current.error?.message).toBe("No.");
+    expect(provider.query).not.toHaveBeenCalled();
+    expect(readNode(result.current.nodes, 1)?.title).toBe("One");
+  });
+});

@@ -416,10 +416,10 @@ const previewSource = await readFile(
   new URL("../plugins/runtime-modules/theme/widgets/brand-controls/client.tsx", import.meta.url),
   "utf8",
 );
-assert.match(previewSource, /applyPhiControlShapeComponentTokens\(/u);
+assert.match(previewSource, /resolvePhiRootTheme\(/u, "The preview resolves through the root's pipeline, shape included.");
 assert.match(
   previewSource,
-  /<PhiThemeScopeControl[\s\S]*?components=\{previewShapedComponents\}/u,
+  /<PhiThemeScopeControl[\s\S]*?components=\{previewThemeConfig\.components\}/u,
   "The preview must render the shaped components.",
 );
 // The scope Control draws the preview's theme, so the key is built there: from the mode, every token

@@ -1,4 +1,4 @@
-import { readZoneWallTime } from "./zone-wall-time";
+import { readZoneDayStart, readZoneWallTime } from "./zone-wall-time";
 
 /*
  * The two-factor policy's grace deadline as a day.
@@ -9,13 +9,6 @@ import { readZoneWallTime } from "./zone-wall-time";
  */
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
-const DAY_MS = 86_400_000;
-
-/** A wall time as if it were UTC, to compare two readings of the same zone by their difference. */
-function wallAsUtc(time: number, timeZone: string) {
-  const { isoDate, isoTime } = readZoneWallTime(new Date(time).toISOString(), timeZone);
-  return Date.parse(`${isoDate}T${isoTime}Z`);
-}
 
 /** The day a held instant reads as in the form, or null for no or an unreadable instant. */
 export function readPhiAuthGraceDay(instant: unknown, timeZone: string): string | null {
@@ -35,15 +28,7 @@ export function buildPhiAuthGraceUntil(day: unknown, timeZone: string): string |
   if (typeof day !== "string") return day as never;
   if (!day.trim()) return null;
   if (!DAY.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) return day;
-  const wall = Date.parse(`${day}T00:00:00Z`);
-  // The zone's offsets a day before and after the wanted midnight; one of them is the one in force then.
-  const candidates = [-1, 1].map((step) => {
-    const probe = wall + step * DAY_MS;
-    return wall - (wallAsUtc(probe, timeZone) - probe);
-  });
-  const exact = candidates.filter((candidate) => wallAsUtc(candidate, timeZone) === wall);
-  const picked = exact.length > 0 ? Math.min(...exact) : Math.max(...candidates);
-  return new Date(picked).toISOString();
+  return readZoneDayStart(day, timeZone);
 }
 
 /** The Form's submitted values with `graceUntil` turned from a day to the instant Core takes. */

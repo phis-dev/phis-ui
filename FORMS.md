@@ -128,7 +128,8 @@ with the same parser.
 - A code's text may name values of the refusal: `{ template, params, otherwise }` instead of a text; see
   [Refusal values](#refusal-values).
 - `persistDraft: true` keeps typed values in session storage for the tab, keyed by `descriptor.key`, and
-  clears them when a submit is accepted.
+  clears them when a submit is accepted. `password`, `otp`, `secret-instance`, `hidden` and `honeypot` fields
+  are never kept.
 - `guard: true` makes the Form carry a guard token; see [Guard](#guard).
 
 ### Text
@@ -1525,7 +1526,9 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   for the fields it carries, and a field it knows nothing about keeps the placement's value -- Core's Reply
   Form reads its thread from a record and keeps the placement's `internalAllowed`. With `source` and an `openActionKey`, a Table action with a row identity
   arriving on `recordOpen` loads that record; without `openActionKey` the record is read once on mount.
-  After a successful handler submit the last opened record is read again.
+  After a successful handler submit the last opened record is read again. That re-read, and a `reload`, keep
+  the form mounted and write the values into it: after a submit a field typed into since keeps its entry, a
+  `reload` replaces every one. A record that was never read draws no form, only the error.
 - **A record opened from a Collection View.** `recordOpen` also takes a Collection View's item action,
   `action/activate:json<collection-action>` (`{ actionKey, itemKey }`, `PhiCollectionActionSignalValue`):
   the Form keeps it when `actionKey` is its `openActionKey`, takes `itemKey` as the record's key and reads
@@ -1684,8 +1687,8 @@ the route names the field it lands in -- `fieldKey`, which only a `form-field` r
 written this way is not an initial value: a `reset` returns the field to the descriptor's, so whoever sent
 it asserts it again after a submit that resets.
 
-A record read is the other way a placed Form is filled, and the two do not mix: a read remounts the Form
-with new initial values, which discards anything written in. A Form acting on a neighbour's selection takes
+A record read is the other way a placed Form is filled, and the two do not mix: a read replaces the values
+with the record's (another row's read remounts the Form), which discards anything written in. A Form acting on a neighbour's selection takes
 the value; a Form editing a record takes the record.
 
 A Module adds its own Controller only for a different lifecycle (checkout, payment, a server-side

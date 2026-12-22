@@ -101,10 +101,10 @@ export async function requestPhiPasskeyOptions(
  */
 export type PhiPreparedPasskeyOptions = { options: unknown; preparedAt: number };
 
-const FRESH_MS = 4 * 60 * 1000;
+export const PHI_PASSKEY_OPTIONS_FRESH_MS = 4 * 60 * 1000;
 
 export function readFreshPhiPasskeyOptions(prepared: PhiPreparedPasskeyOptions | null): unknown {
-  return prepared && Date.now() - prepared.preparedAt < FRESH_MS ? prepared.options : null;
+  return prepared && Date.now() - prepared.preparedAt < PHI_PASSKEY_OPTIONS_FRESH_MS ? prepared.options : null;
 }
 
 export async function preparePhiPasskeyOptions(

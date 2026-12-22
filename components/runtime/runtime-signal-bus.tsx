@@ -15,7 +15,8 @@ import type {
   PhiSignalValue,
   PhiSignalValueType,
 } from "../../types/signals";
-import { readPhiSignalValueSchema } from "../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalValueSchema } from "../../types/signals";
+import { isPhiRecord } from "../../helpers/is-record";
 import {
   matchesPhiSignalRuntimeContext,
   resolvePhiSignalDeliverability,
@@ -94,10 +95,14 @@ function matchesPhiSignalFilter(
  * A route is a sender addressing a channel and action, which is what this reconstructs: `routeKey`
  * names the declaration but never travels on the wire, so this is the closest identity a receiver
  * can be given. Two sends along the same path while the receiver is absent are one wait, and the
- * later value is the one worth keeping.
+ * later value is the one worth keeping. A `form-field` value is the exception: writes to two fields
+ * share a path and neither replaces the other, so the field is part of the key.
  */
 function resolvePhiPendingSignalKey(signal: PhiSignal) {
-  return `${signal.sender ?? "-"}|${signal.scope}|${signal.channel}|${signal.action}`;
+  const key = `${signal.sender ?? "-"}|${signal.scope}|${signal.channel}|${signal.action}`;
+  return signal.valueSchema === PHI_SIGNAL_VALUE_SCHEMAS.formField && isPhiRecord(signal.value)
+    ? `${key}|${String((signal.value as Record<string, unknown>).fieldKey)}`
+    : key;
 }
 
 function deliverPhiSignalNow(deliveryPartition: PhiSignalRuntimePartition, signal: PhiSignal) {

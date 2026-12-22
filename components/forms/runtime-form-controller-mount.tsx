@@ -166,6 +166,10 @@ export function PhiRuntimeFormControllerMount({
           signal.valueType === "boolean");
       const isReset = signal.channel === PHI_FORM_SIGNAL_CHANNELS.reset && signal.action === "activate";
       const isClear = signal.channel === PHI_FORM_SIGNAL_CHANNELS.clear && signal.action === "clear";
+      // The Form's own snapshot is not echoed: it already holds what it sent.
+      if (isStateTransition && signal.sender === ownerReceiver) {
+        return;
+      }
       if ((isStateTransition && signal.action === "change") || isReset || isClear) {
         emitControllerFeedback(
           dispatchSignal,

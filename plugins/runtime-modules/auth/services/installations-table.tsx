@@ -10,7 +10,8 @@ import {
   type PhiTableProviderRecordRequest,
 } from "../../../../types/table-widget";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
-import { fetchPhiCsrfToken } from "../../../../helpers/csrf-token";
+import { fetchPhiAuthTableCsrfToken } from "./table-csrf";
+import { createPhiTableProviderRequestInit } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import {
   readPhiTableProviderResponse,
@@ -46,23 +47,9 @@ function flattenValidation(row: InstallationRow) {
 
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Auth installation" };
 
-/* The shared reader throws a plain Error; a Table Provider has to fail in its own vocabulary. */
-async function getCsrfToken(signal?: AbortSignal) {
-  try {
-    return await fetchPhiCsrfToken({ signal });
-  } catch {
-    throw new PhiTableProviderError("request-failed", "Could not initialize the secure settings request.");
-  }
-}
-
 async function loadInstallations(signal?: AbortSignal) {
   const result = await readPhiTableProviderResponse<ApiResponse>(
-    await fetch(API_PATH, {
-      cache: "no-store",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal,
-    }),
+    await fetch(API_PATH, createPhiTableProviderRequestInit(signal)),
     RESPONSE_OPTIONS,
   );
   return (Array.isArray(result?.installations) ? result.installations : [])
@@ -103,7 +90,7 @@ async function mutateInstallation(request: PhiTableProviderMutationRequest) {
   const installationKey = "rowIdentity" in request && typeof request.rowIdentity === "string"
     ? request.rowIdentity.trim()
     : "";
-  const csrfToken = await getCsrfToken(request.signal);
+  const csrfToken = await fetchPhiAuthTableCsrfToken(request.signal);
   const baseHeaders = {
     accept: "application/json",
     "content-type": "application/json",

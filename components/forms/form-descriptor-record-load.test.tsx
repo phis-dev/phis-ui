@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PhiFormDescriptorRuntimeClient } from "./form-descriptor-runtime-client";
+import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
 
 /*
  * A Form that is opened on one row after another: what a failed read may leave behind. The Control is
@@ -13,6 +14,7 @@ import { PhiFormDescriptorRuntimeClient } from "./form-descriptor-runtime-client
 const bus = vi.hoisted(() => ({
   listener: null as null | ((signal: Record<string, unknown>) => void),
   read: vi.fn(),
+  control: null as null | Record<string, (...args: never[]) => unknown>,
 }));
 const recordSource = vi.hoisted(() => ({ read: bus.read, error: null }));
 const stable = vi.hoisted(() => ({
@@ -37,14 +39,17 @@ vi.mock("./form-record-source", () => ({
   usePhiFormRecordSource: () => recordSource,
   readPhiFormRecordOpenKey: (_schema: unknown, value: string) => value,
 }));
-vi.mock("./runtime-form-client", () => ({ usePhiRuntimeFormClient: () => ({}) }));
-vi.mock("./runtime-form-binding", () => ({ usePhiRuntimeFormBinding: () => ({}) }));
+vi.mock("./runtime-form-client", () => ({ usePhiRuntimeFormClient: () => ({ submit: async () => ({ ok: true, payload: null }) }) }));
+vi.mock("./runtime-form-binding", () => ({
+  usePhiRuntimeFormBinding: () => ({ publishSnapshot: () => undefined, onValuesChange: () => undefined }),
+}));
 vi.mock("../runtime/runtime-page-condition-state", () => ({ usePhiRuntimePageConditionState: () => stable.page }));
 vi.mock("../runtime/use-phi-application-feedback", () => ({ usePhiApplicationFeedback: () => ({}) }));
 vi.mock("../controls/phi-form-control", () => ({
-  PhiFormControl: ({ initialValues }: { initialValues: Record<string, unknown> }) => {
+  PhiFormControl: (props: { initialValues: Record<string, unknown> }) => {
     useEffect(() => undefined, []);
-    return <div data-testid="form">{JSON.stringify(initialValues)}</div>;
+    bus.control = props as never;
+    return <div data-testid="form">{JSON.stringify(props.initialValues)}</div>;
   },
 }));
 vi.mock("../controls/phi-alert-control", () => ({
@@ -52,17 +57,17 @@ vi.mock("../controls/phi-alert-control", () => ({
 }));
 vi.mock("../controls/phi-skeleton-control", () => ({ PhiSkeletonControl: () => <div data-testid="loading" /> }));
 
-function mount() {
+function mount(options: { openActionKey?: string | null; descriptor?: Record<string, unknown>; execution?: string } = {}) {
   render(
     <PhiFormDescriptorRuntimeClient
-      descriptor={{ key: "test", fields: [] } as never}
+      descriptor={{ key: "test", fields: [], ...options.descriptor } as never}
       formId="test"
       formControllerAddress={"controller:form" as never}
       widgetConfig={{
         source: { resourceKey: "rows" },
-        openActionKey: "edit",
+        openActionKey: options.openActionKey === undefined ? "edit" : options.openActionKey,
         formConfig: {},
-        execution: { mode: "signal" },
+        execution: { mode: options.execution ?? "signal" },
         signalRoutes: { listens: [
           { capabilityId: "recordOpen", scope: "area", channel: "open", action: "activate", valueType: "string" },
           { capabilityId: "reload", scope: "area", channel: "reload", action: "activate", valueType: "string" },
@@ -112,5 +117,75 @@ describe("a record read that fails", () => {
 
     expect(screen.getByTestId("form").textContent).toContain('"a"');
     expect(screen.getByRole("alert").textContent).toBe("loading failed");
+  });
+});
+
+describe("a record form without rows", () => {
+  afterEach(() => {
+    cleanup();
+    bus.read.mockReset();
+  });
+
+  it("draws nothing to save when the first read fails, and reads again on reload", async () => {
+    bus.read.mockRejectedValueOnce(new Error("loading failed"));
+    await act(async () => mount({ openActionKey: null }));
+
+    expect(screen.queryByTestId("form")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe("loading failed");
+
+    bus.read.mockResolvedValueOnce({ installationKey: "a" });
+    await send("reload");
+    expect(screen.getByTestId("form").textContent).toContain('"a"');
+  });
+
+  it("keeps the form mounted while it reads the record again", async () => {
+    bus.read.mockResolvedValueOnce({ installationKey: "a" });
+    await act(async () => mount({ openActionKey: null, execution: "submit" }));
+
+    let answer!: (value: unknown) => void;
+    bus.read.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await act(async () => { await bus.control!.onSubmit!({} as never); });
+
+    expect(screen.queryByTestId("loading")).toBeNull();
+    expect(screen.getByTestId("form").textContent).toContain('"a"');
+    await act(async () => answer({ installationKey: "b" }));
+    expect(screen.getByTestId("form").textContent).toContain('"b"');
+  });
+
+  it("forgets a success when another row is opened", async () => {
+    bus.read.mockResolvedValue({});
+    await act(async () => mount({
+      descriptor: { success: { title: { key: "done", fallback: "Saved" } } },
+    }));
+    await send("open", "a");
+    await act(async () => { await bus.control!.onSubmit!({} as never); });
+    expect(screen.getByRole("alert").textContent).toBe("Saved");
+
+    await send("open", "b");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps secrets out of the session draft", () => {
+    bus.read.mockResolvedValue({});
+    window.sessionStorage.clear();
+    render(
+      <PhiFormDescriptorRuntimeClient
+        descriptor={{
+          key: "draft",
+          persistDraft: true,
+          fields: [
+            { key: "email", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.email },
+            { key: "password", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.password },
+            { key: "next", fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.hidden },
+          ],
+        } as never}
+        formId="test"
+        formControllerAddress={"controller:form" as never}
+      />,
+    );
+    act(() => {
+      bus.control!.onValuesChange!({} as never, { email: "a@example.com", password: "secret", next: "/x" } as never);
+    });
+    expect(window.sessionStorage.getItem("phi.form.draft:draft")).toBe('{"email":"a@example.com"}');
   });
 });

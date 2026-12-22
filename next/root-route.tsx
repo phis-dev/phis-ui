@@ -35,8 +35,7 @@ import {
 import { readPhiServerApiCredentials } from "../helpers/phis-server-credentials";
 import { getResolvedSiteConfig } from "../gateway/site-config";
 import type { PhiSiteConfig } from "../types/site-config";
-import type { PhiResolvedLocale } from "../helpers/site-locale-config";
-import { fetchResolvedSiteLocale } from "../server-helpers/site-locale";
+import { resolvePhiRequestedSiteLocale, type PhiResolvedLocale } from "../helpers/site-locale-config";
 import type { PhiThemeMode } from "../theme/phi-theme-presets";
 
 /**
@@ -191,21 +190,14 @@ export function createPhiNextStaticRootLayout(
     const { root, mode } = await params;
     const runtimeConfig = readPhiSiteRuntimeConfigSync();
     const credentials = readPhiServerApiCredentials();
-    const [site, resolvedLocale] = await Promise.all([
-      getResolvedSiteConfig({
-        apiBaseUrl: credentials.apiBaseUrl,
-        internalToken: credentials.internalToken,
-        siteKey: runtimeConfig.site.key,
-      }),
-      fetchResolvedSiteLocale({
-        apiBaseUrl: credentials.apiBaseUrl,
-        internalToken: credentials.internalToken,
-        siteKey: runtimeConfig.site.key,
-        requestedLocale: root,
-      }),
-    ]);
+    const site = await getResolvedSiteConfig({
+      apiBaseUrl: credentials.apiBaseUrl,
+      internalToken: credentials.internalToken,
+      siteKey: runtimeConfig.site.key,
+    });
+    const resolvedLocale = resolvePhiRequestedSiteLocale(root, site.localeCapabilities);
     // Exactly the Site's spelling, as the proxy rewrites only that: `pt-BR` is the segment, not `pt-br`.
-    if (resolvedLocale.locale !== root) {
+    if (!resolvedLocale || resolvedLocale.locale !== root) {
       notFound();
     }
     return document({

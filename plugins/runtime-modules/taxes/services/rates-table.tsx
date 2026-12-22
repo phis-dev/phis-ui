@@ -97,7 +97,7 @@ async function queryRates(request: PhiTableProviderQueryRequest): Promise<PhiTab
   if (resourceKey !== RESOURCES.rates && resourceKey !== RESOURCES.registrations) {
     throw new PhiTableProviderError("resource-not-found", `Unknown tax rates resource "${resourceKey}".`);
   }
-  const resolved = await resolvePhiTaxesRatesProfile(query, signal);
+  const resolved = await resolvePhiTaxesRatesProfile(query);
   if (!resolved) return { rows: [] };
   const { profile, defaulted } = resolved;
   const resolvedQuery = defaulted ? { resolvedQuery: { filters: { profile } } } : {};

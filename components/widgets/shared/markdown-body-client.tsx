@@ -458,6 +458,15 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
   const { token } = usePhiConfig();
   const blocks = config?.blocks ?? [];
   const headings = useMemo(() => config?.headings ?? [], [config?.headings]);
+  // The same sections across renders: the folds open from the address whenever they are new ones.
+  const sourceBlocks = config?.blocks;
+  const foldSections = config?.foldSections;
+  const foldSegments = useMemo(
+    () => foldSections && foldSections !== "none"
+      ? splitPhiMarkdownSegments(sourceBlocks ?? [], PHI_MARKDOWN_FOLD_LEVEL)
+      : null,
+    [sourceBlocks, foldSections],
+  );
   const widgetId = config?.widgetId ?? null;
   const emitSignal = usePhiSignalEmitter();
 
@@ -547,15 +556,15 @@ export function PhiMarkdownWidgetClient({ config, labels }: PhiMarkdownWidgetCli
           {labels.eyebrow}
         </PhiTypographyControl>
       ) : null}
-      {config?.foldSections && config.foldSections !== "none"
-        ? splitPhiMarkdownSegments(blocks, PHI_MARKDOWN_FOLD_LEVEL).map((segment, index) =>
+      {foldSegments
+        ? foldSegments.map((segment, index) =>
           segment.kind === "text"
             ? <Fragment key={`text-${index}`}>{renderBlocks(segment.blocks, token, paragraphBlockStyle, headingBlockStyle, lists, index === 0, headingShift)}</Fragment>
             : (
               <PhiMarkdownFoldedSections
                 key={`sections-${index}`}
                 sections={segment.sections}
-                accordion={config.foldSections === "accordion"}
+                accordion={config?.foldSections === "accordion"}
                 headingShift={headingShift}
                 renderBody={(sectionBlocks) => renderBlocks(sectionBlocks, token, paragraphBlockStyle, headingBlockStyle, lists, true, headingShift)}
               />

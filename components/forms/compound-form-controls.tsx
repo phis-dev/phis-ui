@@ -1,7 +1,7 @@
 "use client";
 
 import { isPhiRecord } from "../../helpers/is-record";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
 import {
@@ -155,7 +155,6 @@ export function PhiCompoundTableFormControl({
   // The field's rows are a group named by its label: the Collection header draws the words, the Form keeps them.
   const group = usePhiFormFieldGroupAria();
   const rows = useMemo(() => readRecords(value), [value]);
-  const nextRowSequenceRef = useRef(0);
   const config = field.config ?? {};
   const identityPath = typeof config.rowIdentityPath === "string" ? config.rowIdentityPath : "id";
   const locked = disabled === true || readOnly === true;
@@ -234,10 +233,14 @@ export function PhiCompoundTableFormControl({
       if (typeof sourceField !== "string" || !sourceField) continue;
       defaultRow = setPath(defaultRow, rowPath, formValues[sourceField]);
     }
-    nextRowSequenceRef.current += 1;
+    // Counted from the rows themselves, which outlive this Control: a counter of its own would start again.
+    const lastLocalId = rows.reduce<number>((last, row) => {
+      const match = /^local:(\d+)$/.exec(String(readPath(row, identityPath)));
+      return match ? Math.max(last, Number(match[1])) : last;
+    }, 0);
     onChange?.([
       ...rows,
-      setPath(defaultRow, identityPath, `local:${nextRowSequenceRef.current}`),
+      setPath(defaultRow, identityPath, `local:${lastLocalId + 1}`),
     ]);
     if (addResetFields) formContext?.setValues(addResetFields);
   };

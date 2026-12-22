@@ -118,7 +118,7 @@ export function emitPhiSignalCapability(
       scope: route.scope,
       channel: route.channel,
       action: route.action,
-      value: route.valueType === "none" ? null : value,
+      value: resolvePhiSignalRouteValue(route, value),
       valueType: route.valueType,
       valueSchema: route.valueSchema ?? null,
       receiver: route.receiver,

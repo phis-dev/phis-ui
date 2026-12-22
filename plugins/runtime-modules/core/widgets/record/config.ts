@@ -1,6 +1,5 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
-import { parsePhiControlOptionsProviderConfig } from "../../../../../components/controls/phi-control-options";
-import { readBoolean, readInteger, readString } from "../../../../../components/widgets/config/parser-primitives";
+import { readInteger, readString } from "../../../../../components/widgets/config/parser-primitives";
 import { createPhiConfigReader, type PhiConfigReader } from "../../../../../components/widgets/config/strict-config-reader";
 import type { PhiCmsWidgetPlugin } from "../../../../../types/cms-plugins";
 import { readPhiRecordWidgetTitleFromRecord } from "../../../../../helpers/record-widget";
@@ -11,75 +10,37 @@ import type {
 } from "../../../../../types/record-widget";
 import { isPhiRuntimeDataProviderKey } from "../../../../../types/runtime-data-provider";
 import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
-import {
-  PHI_TABLE_TAG_VARIANTS,
-  type PhiTableTagVariant,
-  type PhiTableValueRenderer,
-} from "../../../../../types/table-widget";
+import { PHI_TABLE_TAG_VARIANTS } from "../../../../../types/table-widget";
 import { isPhiRecord } from "../../../../../helpers/is-record";
-
-const PHI_RECORD_VALUE_RENDERERS = [
-  "text",
-  "email",
-  "date",
-  "datetime",
-  "badge",
-  "tags",
-  "link",
-  "code",
-  "json",
-  "switch",
-  "checkbox",
-  "icon",
-  "image",
-  "money",
-  "interval",
-] as const satisfies readonly PhiTableValueRenderer[];
-
-function readRecordValueRenderer(value: unknown): PhiTableValueRenderer | undefined {
-  return typeof value === "string" && (PHI_RECORD_VALUE_RENDERERS as readonly string[]).includes(value)
-    ? value as PhiTableValueRenderer
-    : undefined;
-}
-
-function readTagVariant(value: unknown): PhiTableTagVariant | undefined {
-  return typeof value === "string" && (PHI_TABLE_TAG_VARIANTS as readonly string[]).includes(value)
-    ? value as PhiTableTagVariant
-    : undefined;
-}
-
-function readStringMap(value: unknown): Readonly<Record<string, string>> | undefined {
-  if (!isPhiRecord(value)) return undefined;
-  const entries = Object.entries(value).flatMap(([key, entry]) => {
-    const text = readString(entry);
-    return text ? [[key, text] as const] : [];
-  });
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-}
-
-function readRecordField(value: unknown): PhiRecordFieldDefinition | null {
-  if (!isPhiRecord(value)) return null;
-  const key = readString(value.key);
-  const fieldKey = readString(value.fieldKey);
-  if (!key || !fieldKey) return null;
-  return {
-    key,
-    fieldKey,
-    label: readString(value.label) ?? fieldKey,
-    renderer: readRecordValueRenderer(value.renderer),
-    valueMap: readStringMap(value.valueMap),
-    valueLabelsProvider: parsePhiControlOptionsProviderConfig(value.valueLabelsProvider) ?? undefined,
-    tagColorMap: isPhiRecord(value.tagColorMap)
-      ? value.tagColorMap as PhiRecordFieldDefinition["tagColorMap"]
-      : undefined,
-    tagVariant: readTagVariant(value.tagVariant),
-    full: readBoolean(value.full),
-  };
-}
+import {
+  PHI_TAG_VARIANT_OPTIONS,
+  PHI_VALUE_RENDERER_OPTIONS,
+  PHI_VALUE_RENDERERS,
+  readPhiEntriesWithOneLabelsProvider,
+  readPhiValueLabelsProvider,
+  readPhiValueMaps,
+} from "../value-definition-config";
 
 /** A required text: absent is as wrong as the wrong type, because the entry means nothing without it. */
 function requireText(reader: PhiConfigReader, key: string) {
   return reader.string(key)?.trim() || reader.fail(key, "a text", reader.record[key]);
+}
+
+function readRecordField(reader: PhiConfigReader): PhiRecordFieldDefinition | null {
+  // An entry whose key or Provider field is not written yet (the Inspector removes a cleared one) is no field.
+  const key = reader.string("key")?.trim();
+  const fieldKey = reader.string("fieldKey")?.trim();
+  if (!key || !fieldKey) return null;
+  return {
+    key,
+    fieldKey,
+    label: reader.string("label")?.trim() ?? fieldKey,
+    renderer: reader.oneOf("renderer", PHI_VALUE_RENDERERS),
+    ...readPhiValueMaps(reader),
+    valueLabelsProvider: readPhiValueLabelsProvider(reader),
+    tagVariant: reader.oneOf("tagVariant", PHI_TABLE_TAG_VARIANTS),
+    full: reader.boolean("full"),
+  };
 }
 
 function readRecordAction(reader: PhiConfigReader): PhiRecordWidgetAction {
@@ -106,6 +67,7 @@ function parsePhiRecordWidgetConfig(
   const columns = readInteger(presentation.columns);
   // Strict, as every newer key: an action stated wrong is the author's to correct, not to drop.
   const reader = createPhiConfigReader(rawConfig);
+  const presentationReader = createPhiConfigReader(presentation, "presentation");
 
   return {
     source: isPhiRuntimeDataProviderKey(providerKey) && resourceKey
@@ -120,12 +82,11 @@ function parsePhiRecordWidgetConfig(
     presentation: {
       appearance: presentation.appearance === "list" ? "list" : "grid",
       columns: columns && columns > 0 ? columns : 1,
-      fields: Array.isArray(presentation.fields)
-        ? presentation.fields.flatMap((field) => {
-            const parsed = readRecordField(field);
-            return parsed ? [parsed] : [];
-          })
-        : [],
+      fields: readPhiEntriesWithOneLabelsProvider(
+        (presentationReader.list("fields", readRecordField) ?? []).filter((field) => field !== null),
+        presentationReader,
+        "fields",
+      ),
     },
     actions: reader.list("actions", readRecordAction) ?? [],
     titleFromRecord: readPhiRecordWidgetTitleFromRecord(rawConfig.titleFromRecord),
@@ -227,34 +188,14 @@ export const PHI_RECORD_WIDGET_DEFINITION = {
           key: "renderer",
           type: "choice",
           label: "Renderer",
-          options: [
-            { value: "text", label: "Text" },
-            { value: "email", label: "Email" },
-            { value: "date", label: "Date" },
-            { value: "datetime", label: "Date & Time" },
-            { value: "badge", label: "Badge" },
-            { value: "tags", label: "Tags" },
-            { value: "link", label: "Link" },
-            { value: "code", label: "Code" },
-            { value: "json", label: "JSON" },
-            { value: "switch", label: "Switch" },
-            { value: "checkbox", label: "Checkbox" },
-            { value: "icon", label: "Icon" },
-            { value: "image", label: "Image" },
-            { value: "money", label: "Money" },
-            { value: "interval", label: "Interval" },
-          ],
+          options: PHI_VALUE_RENDERER_OPTIONS,
         },
         {
           key: "tagVariant",
           type: "choice",
           label: "Tag Variant",
           visibleWhen: { field: "renderer", equals: "badge" },
-          options: [
-            { value: "outlined", label: "Outlined" },
-            { value: "filled", label: "Filled" },
-            { value: "solid", label: "Solid color" },
-          ],
+          options: PHI_TAG_VARIANT_OPTIONS,
         },
         {
           key: "full",

@@ -24,7 +24,8 @@ import {
   resolvePhiCmsDescriptorCatalog,
 } from "../plugins/runtime-modules/descriptor-compiler";
 import { getPhiExactSiteArea } from "../server-helpers/cms";
-import { resolvePhiAreaRouteScope, type PhiCmsAreaStoredRead } from "../server-helpers/cms-request";
+import { resolvePhiAreaRouteScope } from "../server-helpers/cms-request";
+import type { PhiSiteAreaRead } from "../gateway/site-area";
 import { resolvePhiCmsLookup } from "../server-helpers/cms-lookup";
 import { loadPhiSiteRequestContext } from "../server-helpers/runtime";
 import type { PhiSiteRequestContext } from "../types/site-request-context";
@@ -41,7 +42,7 @@ type PhiPublicSeoContext = {
   locale: string;
   publicBase: string | null;
   /** What the Public Area stores: its Module selection and its structure. */
-  storedArea: PhiCmsAreaStoredRead | null;
+  storedArea: PhiSiteAreaRead | null;
   /** The Area as a visitor is served it: active Modules, route table and the structure that applies. */
   scope: ReturnType<typeof resolvePhiAreaRouteScope>;
   /** Asked only by the sitemap; robots.txt needs the switches and nothing else. */
@@ -136,6 +137,7 @@ async function isPhiSitemapCandidateListed(
     path,
     cookieHeader: "",
     requestContext,
+    storedArea: context.storedArea,
   });
 
   return resolved != null

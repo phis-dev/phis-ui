@@ -167,38 +167,40 @@ function readControlSize(value: unknown): PhiControlSize | undefined {
   return value === "small" || value === "medium" || value === "large" ? value : undefined;
 }
 
-function readFilters(value: unknown): PhiCmsCollectionFilterPresentation[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    if (!isPhiRecord(entry)) return [];
-    const key = readString(entry.key);
-    const control = entry.control === "multi-select" || entry.control === "cascader" ? entry.control : "select";
-    return key ? [{
-      key,
-      control,
-      placeholder: readString(entry.placeholder),
-      width: readPhiLengthValue(entry.width) ?? undefined,
-      minWidth: readPhiLengthValue(entry.minWidth) ?? undefined,
-      actions: readToolbarActions(entry.actions),
-    }] : [];
-  });
+/*
+ * The tools of a Collection View, read strictly: absent is what the renderer does by default, a value it
+ * does not know is a `PhiConfigError` naming the place, never a default or a tool left out.
+ */
+function readFilter(reader: PhiConfigReader): PhiCmsCollectionFilterPresentation | null {
+  // An entry whose key is not written yet (the Inspector removes a cleared one) is no filter.
+  const key = reader.string("key")?.trim();
+  if (!key) return null;
+  const length = (key: string) => reader.value(key, "a length", (value) => readPhiLengthValue(value) ?? undefined);
+  return {
+    key,
+    control: reader.oneOf("control", ["select", "multi-select", "cascader"] as const) ?? "select",
+    placeholder: reader.string("placeholder"),
+    width: length("width"),
+    minWidth: length("minWidth"),
+    actions: readToolbarActions(reader, "actions"),
+  };
 }
 
-function readToolbarActions(value: unknown): PhiCmsCollectionToolbarActionPresentation[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    if (!isPhiRecord(entry)) return [];
-    const key = readString(entry.key);
-    if (!key) return [];
-    return [{
-      key,
-      label: readString(entry.label),
-      description: readString(entry.description),
-      icon: readString(entry.icon),
-      display: entry.display === "label" || entry.display === "icon-label" ? entry.display : "icon",
-      mode: entry.mode === "primary" || entry.mode === "danger" ? entry.mode : "normal",
-    }];
-  });
+function readToolbarActions(reader: PhiConfigReader, listKey: string) {
+  return (reader.list(listKey, readToolbarAction) ?? []).filter((action) => action !== null);
+}
+
+function readToolbarAction(reader: PhiConfigReader): PhiCmsCollectionToolbarActionPresentation | null {
+  const key = reader.string("key")?.trim();
+  if (!key) return null;
+  return {
+    key,
+    label: reader.string("label"),
+    description: reader.string("description"),
+    icon: reader.string("icon"),
+    display: reader.oneOf("display", ["icon", "label", "icon-label"] as const) ?? "icon",
+    mode: reader.oneOf("mode", ["normal", "primary", "danger"] as const) ?? "normal",
+  };
 }
 
 const MEDIA_KINDS = Object.values(PhiMediaKind);
@@ -285,8 +287,11 @@ function normalizePhiCmsCollectionViewWidgetConfig(config: unknown): PhiCmsColle
         placeholder: readString(search.placeholder),
         minWidth: readPhiLengthValue(search.minWidth) ?? undefined,
       } : undefined,
-      filters: readFilters(features.filters),
-      actions: { toolbar: readToolbarActions(actions.toolbar) },
+      filters: (createPhiConfigReader(features, "features").list("filters", readFilter) ?? [])
+        .filter((filter) => filter !== null),
+      actions: {
+        toolbar: readToolbarActions(createPhiConfigReader(actions, "features.actions"), "toolbar"),
+      },
       reorder: reorder ? {
         enabled: readBoolean(reorder.enabled) ?? false,
         actionKey: readString(reorder.actionKey)?.trim() || undefined,

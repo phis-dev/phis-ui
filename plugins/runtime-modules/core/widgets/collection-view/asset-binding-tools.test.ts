@@ -56,6 +56,13 @@ function features(input: {
 }
 
 describe("the Media renderer's tools", () => {
+  it("do not fail a known filter for the Inspector's default control, or none", () => {
+    for (const filter of [{ key: "kind", control: "select" }, { key: "kind" }]) {
+      const config = { features: { filters: [filter] } };
+      expect(readPhiMediaRendererToolFailure({ config: config as never, resource: library })).toBeNull();
+    }
+  });
+
   it("are drawn where the resource declares them", () => {
     expect(readPhiMediaRendererToolFailure({ config: features({ toolbar: ["upload", "add"] }), resource: gallery })).toBeNull();
     expect(readPhiMediaRendererToolFailure({

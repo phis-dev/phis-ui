@@ -20,6 +20,16 @@ const adapterPromiseByLoader = new WeakMap<
   () => Promise<PhiPaymentCheckoutAdapterClient>,
   Promise<PhiPaymentCheckoutAdapterClient>
 >();
+/*
+ * Loaders whose load failed. Their promise stays cached until the failure reached a boundary: dropped on
+ * rejection, the render React repeats for it would start a new load, and so on without end.
+ */
+const failedAdapterLoaders = new Set<() => Promise<PhiPaymentCheckoutAdapterClient>>();
+
+function forgetFailedAdapterLoads() {
+  for (const loader of failedAdapterLoaders) adapterPromiseByLoader.delete(loader);
+  failedAdapterLoaders.clear();
+}
 
 /**
  * The adapter a Module's payment provider offers, loaded on first use. Suspends while it loads; throws
@@ -45,6 +55,7 @@ export function usePhiPaymentCheckoutAdapter(
   if (!promise) {
     promise = loader();
     adapterPromiseByLoader.set(loader, promise);
+    promise.catch(() => failedAdapterLoaders.add(loader));
   }
   const adapter = use(promise);
   if (adapter.key !== adapterKey) {
@@ -87,6 +98,8 @@ class PhiPaymentCheckoutErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, _info: ErrorInfo) {
+    // The next mount loads again.
+    forgetFailedAdapterLoads();
     this.props.onError(error.message);
   }
 
@@ -101,6 +114,9 @@ class PhiPaymentCheckoutErrorBoundary extends Component<
  * One form per plan: a changed plan (another module, adapter, parameters or expiry) mounts a fresh
  * one, and the adapter's component tears its form down on unmount, which StrictMode's second mount
  * also does. The callbacks may change between renders without remounting the form.
+ *
+ * After `onError` the mount draws nothing. A retry mounts it anew (another `key`, or unmounted in between),
+ * which loads a failed adapter again.
  */
 export function PhiPaymentCheckoutMount(props: PhiPaymentCheckoutMountProps) {
   const { plan } = props;

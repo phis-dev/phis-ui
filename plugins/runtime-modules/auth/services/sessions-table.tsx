@@ -2,6 +2,7 @@
 
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { fetchPhiSharedRead, forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
@@ -9,7 +10,7 @@ import {
   type PhiTableProviderQueryResult,
 } from "../../../../types/table-widget";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
-import { fetchPhiCsrfToken } from "../../../../helpers/csrf-token";
+import { fetchPhiAuthTableCsrfToken } from "./table-csrf";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiTableProviderResponse } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
@@ -53,12 +54,7 @@ async function querySessions({
     throw new PhiTableProviderError("resource-not-found", `Unknown Auth resource "${resourceKey}".`);
   }
   const result = await readPhiTableProviderResponse<SessionsResponse>(
-    await fetch(SECURITY_PATH, {
-      cache: "no-store",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal,
-    }),
+    await fetchPhiSharedRead(SECURITY_PATH, signal),
     RESPONSE_OPTIONS,
   );
   const currentSessionId = readText(result?.currentSessionId);
@@ -82,14 +78,6 @@ async function querySessions({
   return { rows, total: rows.length };
 }
 
-async function readCsrfToken(signal: AbortSignal) {
-  try {
-    return await fetchPhiCsrfToken({ signal });
-  } catch {
-    throw new PhiTableProviderError("request-failed", "Could not initialize the secure settings request.");
-  }
-}
-
 async function mutateSession(request: PhiTableProviderMutationRequest) {
   if (request.resourceKey !== "sessions" || request.kind !== "action") {
     throw new PhiTableProviderError("mutation-not-supported", "Sessions do not support this Table mutation.");
@@ -104,11 +92,12 @@ async function mutateSession(request: PhiTableProviderMutationRequest) {
         cache: "no-store",
         credentials: "include",
         method: "POST",
-        headers: { accept: "application/json", "x-csrf-token": await readCsrfToken(request.signal) },
+        headers: { accept: "application/json", "x-csrf-token": await fetchPhiAuthTableCsrfToken(request.signal) },
         signal: request.signal,
       }),
       RESPONSE_OPTIONS,
     );
+    forgetPhiSharedReads();
     const revoked = typeof answer?.revoked === "number" ? answer.revoked : 0;
     return {
       status: "accepted" as const,
@@ -125,7 +114,7 @@ async function mutateSession(request: PhiTableProviderMutationRequest) {
   if (request.actionKey !== "revoke" || !sessionId) {
     throw new PhiTableProviderError("action-not-supported", `Unsupported session action "${request.actionKey}".`);
   }
-  const csrfToken = await readCsrfToken(request.signal);
+  const csrfToken = await fetchPhiAuthTableCsrfToken(request.signal);
   await readPhiTableProviderResponse(
     await fetch(`${SESSIONS_PATH}/${encodeURIComponent(sessionId)}`, {
       cache: "no-store",
@@ -136,6 +125,7 @@ async function mutateSession(request: PhiTableProviderMutationRequest) {
     }),
     RESPONSE_OPTIONS,
   );
+  forgetPhiSharedReads();
   return { status: "accepted" as const, invalidation: "view" as const };
 }
 

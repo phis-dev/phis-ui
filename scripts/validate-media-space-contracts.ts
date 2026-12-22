@@ -47,7 +47,6 @@ import {
   buildPhiAssetCollectionQuery,
 } from "../components/media/asset-collection-runtime";
 import {
-  buildPhiImagePreviewFolderPathSegments,
   normalizePhiImagePreviewTile,
   readPhiImagePreviewResponse,
 } from "../components/media/phi-image-preview-data";
@@ -58,6 +57,7 @@ import {
 import { PHI_ASSET_CONTROLLER_STORE_KEY } from "../components/media/asset-controller-signals";
 import {
   buildPhiMediaFolderCascaderOptions,
+  buildPhiMediaFolderNamesById,
   buildPhiMediaFolderOptions,
   buildPhiMediaFolderPathById,
   buildPhiMediaFolderValueById,
@@ -116,15 +116,11 @@ const collectionQuery = buildPhiAssetCollectionQuery({
   folderId: 7,
   kind: PhiMediaKind.Image,
   presentationFlags: PhiMediaAssetFlags.Featured,
-  since: null,
-  until: null,
 });
 assert.deepEqual(Object.keys(collectionQuery.filters ?? {}).sort(), [
   "folderId",
   "kind",
   "presentationFlags",
-  "since",
-  "until",
 ]);
 assert.equal(collectionQuery.page, 2);
 assert.equal(collectionQuery.pageSize, 24);
@@ -245,8 +241,8 @@ assert.deepEqual(buildPhiMediaFolderCascaderOptions(folders), [
   { value: "/1", label: "Brand" },
   { value: "/1/2", label: "Logos" },
 ]);
-assert.deepEqual(buildPhiImagePreviewFolderPathSegments(folders, 2), ["Brand", "Logos"]);
-assert.deepEqual(buildPhiImagePreviewFolderPathSegments(folders, null), []);
+assert.deepEqual(buildPhiMediaFolderNamesById(folders, 2), ["Brand", "Logos"]);
+assert.deepEqual(buildPhiMediaFolderNamesById(folders, null), []);
 
 // A corrupt parent chain must terminate rather than hang the Picker.
 const cyclicFolders: PhiMediaAssetFolder[] = [
@@ -254,7 +250,7 @@ const cyclicFolders: PhiMediaAssetFolder[] = [
   { id: 2, siteId: 1, spaceId: 5, parentId: 1, name: "B", sortOrder: 0, flags: 0 },
 ];
 assert.deepEqual(buildPhiMediaFolderPathById(cyclicFolders, 1), [2, 1]);
-assert.deepEqual(buildPhiImagePreviewFolderPathSegments(cyclicFolders, 1), ["B", "A"]);
+assert.deepEqual(buildPhiMediaFolderNamesById(cyclicFolders, 1), ["B", "A"]);
 // An orphan stops at the missing parent instead of inventing a root.
 const orphanFolders: PhiMediaAssetFolder[] = [
   { id: 4, siteId: 1, spaceId: 5, parentId: 99, name: "Orphan", sortOrder: 0, flags: 0 },

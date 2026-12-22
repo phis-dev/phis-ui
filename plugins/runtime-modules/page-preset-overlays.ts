@@ -80,3 +80,25 @@ export function composePhiCmsPagePresetOverlays({
     contentWidgets: [...tree.contentWidgets, ...widgets],
   };
 }
+
+/**
+ * `composePhiCmsPagePresetOverlays`, with the published content of the Widgets it takes from the preset.
+ * Only those are asked about: the rest of the instantiated preset is discarded.
+ */
+export async function composePhiCmsPagePresetOverlaysWithContent({
+  tree,
+  presetTree,
+  applyContent,
+}: {
+  tree: PhiResolvedCmsPageTree;
+  presetTree: PhiResolvedCmsPageTree;
+  applyContent: (
+    taken: { contentWidgets: PhiCmsContentWidgetNode[] },
+  ) => Promise<{ contentWidgets: PhiCmsContentWidgetNode[] }>;
+}): Promise<PhiResolvedCmsPageTree> {
+  const composed = composePhiCmsPagePresetOverlays({ tree, presetTree });
+  const taken = composed.contentWidgets.slice(tree.contentWidgets.length);
+  if (taken.length === 0) return composed;
+  const { contentWidgets } = await applyContent({ contentWidgets: taken });
+  return { ...composed, contentWidgets: [...tree.contentWidgets, ...contentWidgets] };
+}

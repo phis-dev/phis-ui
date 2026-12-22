@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { usePhiReducedMotion } from "./use-phi-reduced-motion";
+
 /*
  * Movement nobody asked for, and every way to decline it.
  *
@@ -48,18 +50,8 @@ export function usePhiSequenceAutoplay({ intervalMs = 0, active, advance }: PhiS
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [hidden, setHidden] = useState(false);
-  // Read in an effect rather than during render, so the server's markup and the browser's first pass agree.
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePhiReducedMotion();
   const [epoch, setEpoch] = useState(0);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     const sync = () => setHidden(readDocumentHidden());

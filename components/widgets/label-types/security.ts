@@ -6,6 +6,8 @@ export type PhiAuthSecurityWidgetLabels = {
     loadFailed: string;
     csrfFailed: string;
     factorRemoveFailed: string;
+    /** Core's `last_required_factor` refusal of a removal. */
+    lastRequiredFactor: string;
   };
   authenticators: {
     title: string;

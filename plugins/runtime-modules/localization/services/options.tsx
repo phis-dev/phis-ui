@@ -107,15 +107,23 @@ export const PhiLocalizationAdminSiteLocalesOptionsProviderClient = createPhiCon
   resolve: resolveAdminSiteLocales,
 });
 
-async function loadEditorWorkspace() {
-  const response = await fetch("/api/site/editor/translations?page=1&pageSize=1", {
-    cache: "no-store",
-    credentials: "include",
-    headers: { accept: "application/json" },
+/** One request for the two editor providers below, as `loadPlatformLocales`. */
+let editorWorkspaceInFlight: Promise<unknown> | null = null;
+
+function loadEditorWorkspace() {
+  editorWorkspaceInFlight ??= (async () => {
+    const response = await fetch("/api/site/editor/translations?page=1&pageSize=1", {
+      cache: "no-store",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new Error("Failed to load translation workspace options.");
+    return payload;
+  })().finally(() => {
+    editorWorkspaceInFlight = null;
   });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error("Failed to load translation workspace options.");
-  return payload;
+  return editorWorkspaceInFlight;
 }
 
 export const PhiLocalizationSiteLocalesOptionsProviderClient = createPhiControlOptionsProviderClient({

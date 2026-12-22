@@ -103,18 +103,21 @@ function validateTree(nodes: readonly TreeNode[], identityPath: string, parentPa
     if (identities.has(String(identity))) return `Tree Provider returned duplicate node identity "${String(identity)}".`;
     identities.add(String(identity));
   }
+  const parentByIdentity = new Map(nodes.map((node) => [String(readPath(node, identityPath)), readPath(node, parentPath)]));
+  // Nodes whose chain up is already walked and ends; a later walk stops there.
+  const rooted = new Set<string>();
   for (const node of nodes) {
     const parent = readPath(node, parentPath);
     if (parent != null && !identities.has(String(parent))) return `Tree node references unknown parent "${String(parent)}".`;
     const seen = new Set<string>();
     let current: unknown = readPath(node, identityPath);
-    while (current != null) {
+    while (current != null && !rooted.has(String(current))) {
       const key = String(current);
       if (seen.has(key)) return `Tree Provider returned a hierarchy cycle at "${key}".`;
       seen.add(key);
-      const currentNode = nodes.find((candidate) => String(readPath(candidate, identityPath)) === key);
-      current = currentNode ? readPath(currentNode, parentPath) : null;
+      current = parentByIdentity.get(key);
     }
+    for (const key of seen) rooted.add(key);
   }
   return null;
 }
@@ -288,7 +291,8 @@ export function usePhiTreeBinding({
         nodesRef.current = next;
         setNodes(next);
       }
-      if (result.invalidation !== "none") setRefreshRevision((current) => current + 1);
+      // A refused change invalidates nothing, as in the Table: a fresh read would take the refusal off screen.
+      if (result.status !== "rejected" && result.invalidation !== "none") setRefreshRevision((current) => current + 1);
       return result as PhiTreeProviderMutationResult;
     } catch (mutationError) {
       const nextError = readPhiTreeProviderError(mutationError);
@@ -311,7 +315,11 @@ export function usePhiTreeBinding({
     const node = nodesRef.current.find((candidate) => String(readPath(candidate, resource.nodeIdentityPath)) === String(nodeIdentity));
     // A node that offers its own choices for the field accepts only one of them.
     const validationError = validatePhiTableProviderFieldValue(field, proposedValue, node);
-    if (validationError) throw new PhiTreeProviderError("invalid-field-value", validationError.replaceAll("Table field", "Tree field"));
+    if (validationError) {
+      const refused = new PhiTreeProviderError("invalid-field-value", validationError.replaceAll("Table field", "Tree field"));
+      setError(refused);
+      throw refused;
+    }
     const originalValue = node ? readPath(node, fieldKey) : undefined;
     return mutate({ kind: "field", nodeIdentity, fieldKey, originalValue, proposedValue }, patchNode(nodesRef.current, resource.nodeIdentityPath, nodeIdentity, { [fieldKey]: proposedValue }));
   }, [mutate, resource]);

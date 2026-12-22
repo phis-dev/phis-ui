@@ -58,7 +58,9 @@ function buildTreeData(
   for (const node of nodes) {
     const parent = readIdentity(readPath(node, parentPath));
     const key = parent == null ? "__root__" : String(parent);
-    byParent.set(key, [...(byParent.get(key) ?? []), node]);
+    const siblings = byParent.get(key);
+    if (siblings) siblings.push(node);
+    else byParent.set(key, [node]);
   }
   const visit = (parent: PhiTreeNodeIdentity | null): PhiTreeControlNode[] =>
     (byParent.get(parent == null ? "__root__" : String(parent)) ?? []).flatMap((record) => {
@@ -136,7 +138,15 @@ function PhiTreeNodeTitle({
   const [draftTitle, setDraftTitle] = useState(title);
 
   const commitTitle = () => {
-    if (draftTitle !== title) void onCommitField?.(node.identity, titleFieldKey, draftTitle);
+    if (draftTitle === title) return;
+    // A refused title goes back to the node's own: the refused draft was never saved. A Provider refuses
+    // with a `rejected` result, a failed request throws.
+    void Promise.resolve(onCommitField?.(node.identity, titleFieldKey, draftTitle)).then(
+      (result) => {
+        if ((result as { status?: unknown } | null | undefined)?.status === "rejected") setDraftTitle(title);
+      },
+      () => setDraftTitle(title),
+    );
   };
 
   return (

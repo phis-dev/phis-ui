@@ -19,6 +19,7 @@ const PHI_AUTH_SECURITY_WIDGET_LABEL_SET = definePhiLabelSet({
     error_load_failed: definePhiMessageLabel("Account security could not be loaded."),
     error_csrf_failed: definePhiMessageLabel("Could not initialize authentication session."),
     error_factor_remove_failed: definePhiMessageLabel("Authentication factor could not be removed."),
+    error_last_required_factor: definePhiMessageLabel("The site requires a second factor, and this is your last one. Add another before you remove it."),
     authenticators_title: "Authenticator apps",
     authenticators_add: "Add authenticator",
     authenticators_empty: definePhiMessageLabel("No authenticator configured."),
@@ -43,6 +44,7 @@ export async function getPhiAuthSecurityWidgetLabels(
       loadFailed: labels.error_load_failed,
       csrfFailed: labels.error_csrf_failed,
       factorRemoveFailed: labels.error_factor_remove_failed,
+      lastRequiredFactor: labels.error_last_required_factor,
     },
     authenticators: {
       title: labels.authenticators_title,

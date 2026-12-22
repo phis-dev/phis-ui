@@ -205,7 +205,8 @@ export function usePhiStackChoiceController<TConfig extends PhiStackChoiceContro
     typeKey,
     signalsEnabled,
     initialDisabled: config?.disabled === true,
-    initialReadOnly: readOnly,
+    // No `initialReadOnly`: the gate would hold back the `stackMeta` request, which only asks. `publish`
+    // is the one place this Choice changes anything, and it refuses a read-only one itself.
     clearValue: fallbackValue,
     onSetValue: (nextValue) => setPicked({ source: fallbackValue, value: nextValue }),
     // A Stack's answer is no value to set; the listener below reads it, and only the followed Stack's.

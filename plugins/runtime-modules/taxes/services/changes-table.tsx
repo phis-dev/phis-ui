@@ -69,7 +69,7 @@ async function queryChanges(request: PhiTableProviderQueryRequest): Promise<PhiT
   if (resourceKey !== RESOURCES.changes) {
     throw new PhiTableProviderError("resource-not-found", `Unknown tax changes resource "${resourceKey}".`);
   }
-  const resolved = await resolvePhiTaxesRatesProfile(query, signal);
+  const resolved = await resolvePhiTaxesRatesProfile(query);
   if (!resolved) return { rows: [], nextCursor: null };
   const params = buildPhiTaxesPageParams(query);
   const state = readPhiTableStringFilter(query, "state");

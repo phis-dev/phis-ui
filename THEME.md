@@ -466,8 +466,7 @@ translated. What is owned here is the **list**.
 `theme/phi-theme-tokens.ts` states it:
 
 - `PHI_THEME_TOKEN_KEYS` -- every name a render may read or write. `PhiThemeTokens` is cut from Ant
-  Design's `GlobalToken` by that list, and it is what `usePhiConfig().token` hands a Client Component;
-  `PhiServerThemeTokens` is cut from the same list, so the two projections cannot drift apart.
+  Design's `GlobalToken` by that list, and it is what `usePhiConfig().token` hands a Client Component.
 - `PHI_THEME_OWN_TOKEN_KEYS` -- the names this house adds to Ant Design's set. `paddingXXL` is one:
   `buildPhiThemeStructuralTokens` hands it over with the rest of the scale and the cssVar pass emits a
   variable for every token it is given, so `--phi-padding-xxl` is on the page although `AliasToken` has

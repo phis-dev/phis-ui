@@ -100,13 +100,9 @@ function readPhiMediaVariantFields(reader: PhiConfigReader): PhiMediaAssetVarian
   };
 }
 
-/** One Asset as the media API sends it; `kind` is derived from the content type, not taken. */
-function readPhiMediaAssetFields(reader: PhiConfigReader): PhiImagePreviewApiRecord {
-  const createdAt = reader.string("createdAt");
-  const updatedAt = reader.string("updatedAt");
+/** What an Asset says, both as the media API sends it and as a Collection carries it. */
+function readPhiMediaAssetSharedFields(reader: PhiConfigReader) {
   const variantVersion = reader.integer("variantVersion");
-  const folder = reader.object("folder", readPhiMediaFolderFields);
-  const variants = reader.list("variants", readPhiMediaVariantFields);
   return {
     id: requiredInteger(reader, "id"),
     siteId: requiredInteger(reader, "siteId"),
@@ -121,7 +117,6 @@ function readPhiMediaAssetFields(reader: PhiConfigReader): PhiImagePreviewApiRec
     bytes: nullableInteger(reader, "bytes"),
     width: nullableNumber(reader, "width"),
     height: nullableNumber(reader, "height"),
-    blurDataUrl: nullableString(reader, "blurDataUrl"),
     thumbnailUrl: nullableString(reader, "thumbnailUrl"),
     previewUrl: nullableString(reader, "previewUrl"),
     focalRect: readPhiMediaFocalRectField(reader),
@@ -132,6 +127,18 @@ function readPhiMediaAssetFields(reader: PhiConfigReader): PhiImagePreviewApiRec
     deliveryPolicy: requiredInteger(reader, "deliveryPolicy"),
     deliveryRevision: requiredInteger(reader, "deliveryRevision"),
     presentationFlags: requiredInteger(reader, "presentationFlags"),
+  };
+}
+
+/** One Asset as the media API sends it; `kind` is derived from the content type, not taken. */
+function readPhiMediaAssetFields(reader: PhiConfigReader): PhiImagePreviewApiRecord {
+  const createdAt = reader.string("createdAt");
+  const updatedAt = reader.string("updatedAt");
+  const folder = reader.object("folder", readPhiMediaFolderFields);
+  const variants = reader.list("variants", readPhiMediaVariantFields);
+  return {
+    ...readPhiMediaAssetSharedFields(reader),
+    blurDataUrl: nullableString(reader, "blurDataUrl"),
     ...(createdAt ? { createdAt } : {}),
     ...(updatedAt ? { updatedAt } : {}),
     ...(folder ? { folder } : {}),
@@ -169,38 +176,15 @@ export function readPhiMediaPagination(value: unknown, source = PHI_MEDIA_LISTIN
  */
 export function readPhiMediaAssetTiles(value: unknown, source = PHI_MEDIA_LISTING): PhiMediaAssetTile[] {
   return createPhiResponseReader({ assets: value }, source).list("assets", (reader): PhiMediaAssetTile => {
-    const variantVersion = reader.integer("variantVersion");
     const blurDataUrl = reader.string("blurDataUrl");
     const folder = reader.object("folder", (folderReader) => ({
       id: requiredInteger(folderReader, "id"),
       name: requiredString(folderReader, "name"),
     }));
     return {
-      id: requiredInteger(reader, "id"),
-      siteId: requiredInteger(reader, "siteId"),
-      spaceId: requiredInteger(reader, "spaceId"),
-      folderId: nullableInteger(reader, "folderId"),
-      createdByUserId: nullableInteger(reader, "createdByUserId"),
-      updatedByUserId: nullableInteger(reader, "updatedByUserId"),
-      ...(variantVersion === undefined ? {} : { variantVersion }),
-      originalName: requiredString(reader, "originalName"),
-      title: nullableString(reader, "title"),
-      altText: nullableString(reader, "altText"),
-      deliveryUrl: requiredString(reader, "deliveryUrl"),
-      thumbnailUrl: nullableString(reader, "thumbnailUrl"),
-      previewUrl: nullableString(reader, "previewUrl"),
-      contentType: requiredString(reader, "contentType"),
+      ...readPhiMediaAssetSharedFields(reader),
       kind: requirePhiField(reader, "kind", "a media kind", (key) => reader.oneOf(key, PHI_MEDIA_KINDS)),
-      width: nullableNumber(reader, "width"),
-      height: nullableNumber(reader, "height"),
-      bytes: nullableInteger(reader, "bytes"),
-      lifecycleStatus: requiredInteger(reader, "lifecycleStatus"),
-      deliveryPolicy: requiredInteger(reader, "deliveryPolicy"),
-      deliveryRevision: requiredInteger(reader, "deliveryRevision"),
-      presentationFlags: requiredInteger(reader, "presentationFlags"),
       ...(blurDataUrl === undefined ? {} : { blurDataUrl }),
-      focalRect: readPhiMediaFocalRectField(reader),
-      font: readPhiMediaFontField(reader),
       folder: folder ?? null,
     };
   }) ?? [];
@@ -284,34 +268,6 @@ export function normalizePhiImagePreviewTile(
     previewUrl: normalizedAsset.kind === "image" ? asset.previewUrl ?? null : null,
     folder: folder ? { id: folder.id, name: folder.name } : null,
   };
-}
-
-export function buildPhiImagePreviewFolderPathSegments(folders: PhiMediaAssetFolder[], folderId: number | null) {
-  if (folderId == null) {
-    return [];
-  }
-
-  const byId = new Map(folders.map((folder) => [folder.id, folder] as const));
-  const path: string[] = [];
-  const visited = new Set<number>();
-  let currentId: number | null = folderId;
-
-  while (currentId != null) {
-    if (visited.has(currentId)) {
-      break;
-    }
-    visited.add(currentId);
-
-    const folder = byId.get(currentId);
-    if (!folder) {
-      break;
-    }
-
-    path.unshift(folder.name);
-    currentId = folder.parentId;
-  }
-
-  return path;
 }
 
 export function normalizePhiImagePreviewSelectionAsset(tile: PhiMediaAssetTile): PhiMediaAsset {

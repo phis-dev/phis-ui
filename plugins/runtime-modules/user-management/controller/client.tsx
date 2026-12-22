@@ -17,7 +17,7 @@ import { usePhiRuntimeConditionStateResponder } from "../../../../components/run
 import { usePhiSignalDispatcher, usePhiSignalListener } from "../../../../components/runtime/runtime-signal-bus";
 import { dispatchPhiSignalCapability } from "../../../../components/runtime/runtime-signal-identity";
 import { usePhiTableProvider } from "../../../../components/widgets/client/shared/phi-table-provider";
-import { usePhiIntlLocale, usePhiIntlTimeZone } from "../../../../components/root/phi-intl-locale";
+import { fetchPhiGrantViewerUserId } from "../../viewer-user-id";
 import {
   PHI_USER_MANAGEMENT_RUNTIME_CONTROLLER_DEFINITION,
   type PhiUserManagementControllerConfig,
@@ -55,11 +55,6 @@ function PhiUserManagementControllerView({
   config,
 }: Pick<ControllerRenderArgs, "address" | "runtime" | "config">) {
   const dispatchSignal = usePhiSignalDispatcher();
-  const source = useMemo(() => ({
-    providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.table,
-    resourceKey: "users",
-  }), []);
-  const { provider } = usePhiTableProvider(source);
   const grantsSource = useMemo(() => config.grants ? {
     providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.grants,
     resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.holders,
@@ -67,8 +62,6 @@ function PhiUserManagementControllerView({
   } : null, [config.grants]);
   const { provider: grantsProvider } = usePhiTableProvider(grantsSource);
   const { showMessage } = usePhiApplicationFeedback();
-  const locale = usePhiIntlLocale();
-  const timeZone = usePhiIntlTimeZone();
   // The route lets a Maintainer in; only a Site admin may change anything. Stated as the policy the
   // rest of the system speaks rather than as a role check, so a widened admin mask carries here too.
   const readOnly = !canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_SITE_ADMIN);
@@ -114,23 +107,12 @@ function PhiUserManagementControllerView({
   }, [emitCapability]);
 
   const loadSelectionState = useCallback(async (rowIdentity: string | number, correlationId: string) => {
-    if (!provider?.readRecord) return;
-    try {
-      const record = await provider.readRecord({
-        resourceKey: "users",
-        rowIdentity,
-        params: {},
-        locale,
-        timeZone,
-        signal: new AbortController().signal,
-      });
-      if (workflowRef.current.correlationId !== correlationId) return;
-      workflowRef.current.selectedSelf = record.self === true;
-      emitCapability("editFormCondition", { state: conditionState() }, correlationId);
-    } catch {
-      workflowRef.current.selectedSelf = true;
-    }
-  }, [conditionState, emitCapability, locale, provider, timeZone]);
+    // The edit Form reads the record itself; all that is asked here is whether the row is the viewer's own.
+    const viewerUserId = await fetchPhiGrantViewerUserId();
+    if (workflowRef.current.correlationId !== correlationId) return;
+    workflowRef.current.selectedSelf = viewerUserId === null || Number(rowIdentity) === viewerUserId;
+    emitCapability("editFormCondition", { state: conditionState() }, correlationId);
+  }, [conditionState, emitCapability]);
 
   usePhiRuntimeConditionStateResponder({ address, scope: "page", state: conditionState });
 

@@ -21,8 +21,9 @@ It is eligible in exactly `public`, `admin`, and `app`:
 - Admin owns the current Site's authentication-method, provider-installation, linking, factor, recovery,
   and session settings surface.
 - App owns the authenticated user's security-management surface for credentials, linked identities,
-  passkeys, TOTP factors, recovery codes, and sessions. Its first-party projection also supports in-place
-  reauthentication after a session expires while an App document is already mounted.
+  passkeys, TOTP factors, recovery codes, and sessions. In-place reauthentication
+  after a session expires while an App document is already mounted is intended for its first-party
+  projection and is not built yet.
 - App and every other authenticated Area consume the Core-resolved session and do not need Auth merely to
   remain authenticated or log out. Without an active compatible Auth presentation, an expired session
   falls back to the canonical Public `/login?next=...` route. The App contribution is required only when
@@ -50,16 +51,16 @@ The first-party Auth Module contributes:
 - one meaningful Auth Controller type, mounted on demand where signing in happens (section 4);
 - Auth-owned Form field/handler providers required by its flows;
 - one Admin Site Auth settings route and navigation contribution;
-- one App `/security` route (served at `/app/phis/ui/security`) with its `auth-security` Widget, and one
-  App `/profile` route (served at `/app/phis/ui/profile`);
+- one App `/settings/security` route (served at `/app/phis/ui/settings/security`) with its `auth-security`
+  Widget. Auth contributes no profile route;
 - a navigation contribution putting the security Page into `app:account`, the surface the Account menu
   reads. The entry names its route preset, like every other entry, so its address is whatever the App
-  route table serves; the projection carries no Page addresses at all. Both account Pages are App's and
+  route table serves; the projection carries no Page addresses at all. The account Pages are App's and
   belong to the App surface alone -- an entry names a route of its own Area -- so a person standing in a
   staff Area reaches them through the Area list the Account menu offers, and the Public shell's Account
   menu does not grow a second copy of the Pages;
-- an App-area in-place reauthentication presentation for a document that was rendered under a complete
-  session and subsequently receives Core's expired/invalid-session result.
+- intended, not built yet: an App-area in-place reauthentication presentation for a document that was
+  rendered under a complete session and subsequently receives Core's expired/invalid-session result.
 
 The App security surface is post-login self-service. Mandatory factor enrollment that blocks session
 completion remains part of the Public Auth workflow and may reuse the same Auth-owned enrollment
@@ -168,7 +169,7 @@ Controller state is presentation state only. It does not hold provider secrets, 
 TOTP seeds, or independent session truth. Server-returned workflow/challenge state remains opaque except
 for closed render kinds and allowed display metadata.
 
-In-place reauthentication applies only after a protected Area document was rendered under a complete
+In-place reauthentication is not built yet; this paragraph says how it is meant to behave. It applies only after a protected Area document was rendered under a complete
 session and a later same-origin request receives Core's canonical expired/invalid-session result. The
 active provider's login Overlay may be opened only when that Area projection declares `primary-login`
 (`loginOverlayByArea` is refused for any other Area); whoever observes the expiry opens it the way the
@@ -324,7 +325,8 @@ change that would leave the user below current Site policy. The page is Settings
   read from Core's `recoveryCodes` in `GET account/security`: the set by position ("Code 3", the number the
   codes were shown with) and when each used one was used, "7 of 10 left" in its footer and, with three or
   fewer left, a warning in its place. The Provider lists the set only while the account has a confirmed
-  authenticator app or a passkey; without one the Table says where codes come from. Its toolbar's "Generate
+  authenticator app or a passkey; without one the Table says where codes come from. Confirming an
+  authenticator app, registering a passkey and removing either reload the Table. Its toolbar's "Generate
   new codes" stands only beside a set (`visibleWhen` on the Table's own `totalRows`) and is a `signal` action
   that opens a dialog of the Page: it says that every current code stops working, and its button submits
   the `auth/recovery-codes-regenerate` Form (no fields) through `auth.recovery-codes.regenerate` to Core's

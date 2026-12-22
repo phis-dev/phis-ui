@@ -2,6 +2,8 @@ import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
 import { isPhisLadderLevelOffered, readPhisAddonLevels, type PhiGrantOrigin } from "@phis/contracts/levels";
 import { PhiGroupMembershipFlags, readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import { isPhiRecord } from "../../helpers/is-record";
+import { fetchPhiSharedRead } from "../../helpers/shared-pending-read";
+import { PhiTableProviderError } from "../../types/table-widget";
 import { PHI_GRANT_NO_LEVEL } from "../../constants/grant-provider-keys";
 
 /*
@@ -111,6 +113,15 @@ export function readPhiGrantWords(value: unknown): PhiGrantWords {
     roleDescriptions: readStringRecord(record.roleDescriptions, "roleDescriptions", PHI_BASE_ROLE_OPTIONS.map((option) => option.value)),
     errors: readStringRecord(record.errors, "errors", ["failed"]),
   };
+}
+
+/** The words a Page handed its Table as `params.words`, failing in the Table's own vocabulary. */
+export function readPhiGrantWordsParam(params: Record<string, unknown> | undefined): PhiGrantWords {
+  try {
+    return readPhiGrantWords(params?.words);
+  } catch (cause) {
+    throw new PhiTableProviderError("invalid-query", cause instanceof Error ? cause.message : "The grant words are missing.");
+  }
 }
 
 /** A level's word, or the word for none where it is no level. */
@@ -232,12 +243,8 @@ const LADDERS_PATH = "/api/site/grants";
  * translated through the Site's catalogue; NEW-SHAPES-phis-ui.md, "Welle 3").
  */
 export async function fetchPhiGrantLadders(signal: AbortSignal | undefined, locale: string) {
-  const response = await fetch(`${LADDERS_PATH}?${new URLSearchParams({ locale })}`, {
-    cache: "no-store",
-    credentials: "include",
-    headers: { accept: "application/json" },
-    signal,
-  });
+  // Three option lists and the grant Tables ask at once; while one request is under way they share it.
+  const response = await fetchPhiSharedRead(`${LADDERS_PATH}?${new URLSearchParams({ locale })}`, signal);
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new Error(`Grant ladders request failed with status ${response.status}.`);
   return readPhiGrantLadders(payload);

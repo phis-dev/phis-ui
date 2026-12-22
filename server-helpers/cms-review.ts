@@ -46,10 +46,16 @@ export async function resolvePhiCmsThemeReviewRequestContext({
     ...requestContext,
     site: {
       ...requestContext.site,
-      theme: {
-        ...requestContext.site.theme,
-        ...(theme as NonNullable<PhiSiteRequestContext["site"]["theme"]>),
-      },
+      theme: applyPhiThemeReview(requestContext.site.theme, theme),
     },
   };
+}
+
+/** A reviewed Theme revision over the published one; `fonts: null` in it means the revision has none. */
+export function applyPhiThemeReview<TTheme extends { fonts?: unknown }>(theme: TTheme | null | undefined, reviewed: unknown): TTheme {
+  const merged = { ...(theme ?? {}), ...(reviewed as object) } as TTheme;
+  if (merged.fonts == null) {
+    delete merged.fonts;
+  }
+  return merged;
 }

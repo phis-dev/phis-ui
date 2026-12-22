@@ -129,6 +129,8 @@ export type PhiMediaPickerBindingProps = {
   openOnFolder?: ((signal: AbortSignal) => Promise<{ folderId: number | null; complete: boolean }>) | null;
 };
 
+const PHI_MEDIA_PICKER_SEARCH_DEBOUNCE_MS = 250;
+
 export function usePhiMediaPickerBinding({
   config,
   labels,
@@ -153,6 +155,12 @@ export function usePhiMediaPickerBinding({
   const [localOpen, setLocalOpen] = useState(false);
   const [localValue, setLocalValue] = useState<number | null>(controlledValue ?? null);
   const [searchQuery, setSearchQuery] = useState("");
+  // What is asked for follows what is typed once the typing pauses; emptying the box is answered at once.
+  const [askedSearchQuery, setAskedSearchQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setAskedSearchQuery(searchQuery), searchQuery.trim() ? PHI_MEDIA_PICKER_SEARCH_DEBOUNCE_MS : 0);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const [folderId, setFolderId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(config?.pageSize ?? 20);
@@ -229,12 +237,12 @@ export function usePhiMediaPickerBinding({
       : [],
     [labels.space.site, mediaSources, sourceSwitchShown],
   );
-  const sourceQuery = searchQuery.trim().slice(0, PHIS_MEDIA_SOURCE_QUERY_MAX_LENGTH);
+  const sourceQuery = askedSearchQuery.trim().slice(0, PHIS_MEDIA_SOURCE_QUERY_MAX_LENGTH);
   const sourcePageSize = Math.min(Math.max(pageSize, 1), PHIS_MEDIA_SOURCE_PAGE_MAX_ITEMS);
   const query = useMemo<PhiCollectionProviderQuery>(() => ({
     page,
     pageSize,
-    search: searchQuery,
+    search: askedSearchQuery,
     sortKey: "created_at",
     sortOrder: "descending",
     filters: {
@@ -243,7 +251,7 @@ export function usePhiMediaPickerBinding({
       presentationFlags,
       ...(spaceSelectionAllowed && requestedSpaceAddress ? { spaceId: requestedSpaceAddress } : {}),
     },
-  }), [presentationFlags, folderId, mediaType, page, pageSize, requestedSpaceAddress, searchQuery, spaceSelectionAllowed]);
+  }), [askedSearchQuery, presentationFlags, folderId, mediaType, page, pageSize, requestedSpaceAddress, spaceSelectionAllowed]);
 
   const querySignals = usePhiControlSignalController<string>({ key: PHI_ASSET_SIGNAL_CHANNELS.query, signalRoutes: config?.signalRoutes, valueType: "string", typeKey: "media-picker-query", clearValue: "", onSetValue: (next) => { setSearchQuery(next); setPage(1); }, coerceValue: (next) => typeof next === "string" ? next : null });
   const pathSignals = usePhiControlSignalController<string>({ key: PHI_ASSET_SIGNAL_CHANNELS.path, signalRoutes: config?.signalRoutes, valueType: "path", typeKey: "media-picker-path", clearValue: "/", onSetValue: (next) => { setFolderId(resolvePhiMediaFolderIdFromValue(folders, next)); setOnIncompleteStartFolder(false); setPage(1); }, coerceValue: (next) => typeof next === "string" ? next : null });

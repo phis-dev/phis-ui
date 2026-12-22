@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS, PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../../constants/core-data-provider-keys";
 import { applyPhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { readPhiInstalledAddonsOptions } from "../../services/installed-addons-options";
+import { renderTableValue } from "./client";
 import { parsePhiTableWidgetConfig } from "./config";
 import { PHI_RECORD_WIDGET_DEFINITION } from "../record/config";
 
@@ -59,5 +60,15 @@ describe("the Add-on id surfaces", () => {
     ["intra/trees/phi-default-intra-customer-file-page-tree.ts", /key: "source"[^}]*valueLabelsProvider/u],
   ])("%s", (path, pattern) => {
     expect(read(path)).toMatch(pattern);
+  });
+});
+
+describe("a column that declares no valueLabelsProvider", () => {
+  it("shows its own value, not the Provider's name for it", () => {
+    const labels = { shop: "Shop Add-on" };
+    const cell = (column: object) => renderTableValue("shop", column as never, {}, {} as never, labels);
+    expect(JSON.stringify(cell({ key: "tag", fieldKey: "tag", renderer: "text" }))).not.toContain("Shop Add-on");
+    expect(JSON.stringify(cell({ key: "addon", fieldKey: "addon", renderer: "text", valueLabelsProvider: provider })))
+      .toContain("Shop Add-on");
   });
 });

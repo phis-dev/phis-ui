@@ -9,7 +9,7 @@ import {
   listPhiSecretKinds,
   readPhiSecretInstanceStatus,
 } from "../secret-instance-api";
-import { fillPhiSecretInstanceText } from "../secret-instance-labels";
+import { PHI_SECRET_INSTANCE_DEFAULT_LABELS, fillPhiSecretInstanceText } from "../secret-instance-labels";
 import { createPhiTableProviderClient } from "../../widgets/client/shared/phi-table-provider";
 import { readPhiTableStringFilter } from "../../widgets/client/shared/phi-table-provider-request";
 import {
@@ -91,6 +91,18 @@ async function queryRows({ query, params, signal, locale }: PhiTableProviderQuer
   return { rows, total: rows.length };
 }
 
+/** A refused delete means something was bound after the row was read: ask what, to name it. */
+async function describeBoundRefusal(id: string, params: Record<string, unknown> | undefined, signal: AbortSignal) {
+  const instances = await listPhiSecretInstances({}, { signal }).catch(() => []);
+  const boundLabel = instances.find((instance) => instance.id === id)?.boundLabel;
+  return boundLabel
+    ? fillPhiSecretInstanceText(
+      paramText(params, PHI_CREDENTIALS_TABLE_PARAM_KEYS.deleteBoundText, PHI_SECRET_INSTANCE_DEFAULT_LABELS.errorConflictBound),
+      boundLabel,
+    )
+    : PHI_SECRET_INSTANCE_DEFAULT_LABELS.errorConflict;
+}
+
 async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTableProviderMutationResult> {
   if (request.kind !== "action" || request.actionKey !== "delete" || typeof request.rowIdentity !== "string") {
     throw new PhiTableProviderError("action-not-supported", "The credentials table deletes a credential and nothing else in place.");
@@ -100,11 +112,14 @@ async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTabl
   } catch (error) {
     if (request.signal.aborted) throw error;
     // Core's refusal in a sentence for the person: 409 while something uses it, 403, 404.
+    const code = typeof (error as { code?: unknown }).code === "string" ? String((error as { code: string }).code) : "delete-failed";
     return {
       status: "rejected",
       invalidation: "view",
-      errorCode: typeof (error as { code?: unknown }).code === "string" ? String((error as { code: string }).code) : "delete-failed",
-      message: error instanceof Error ? error.message : paramText(request.params, PHI_CREDENTIALS_TABLE_PARAM_KEYS.deleteBoundText, "The credential could not be deleted."),
+      errorCode: code,
+      message: code === "conflict"
+        ? await describeBoundRefusal(request.rowIdentity, request.params, request.signal)
+        : error instanceof Error ? error.message : "The credential could not be deleted.",
     };
   }
   return { status: "accepted", invalidation: "view" };

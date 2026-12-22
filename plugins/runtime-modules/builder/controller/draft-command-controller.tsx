@@ -14,7 +14,6 @@ import { usePhiApplicationFeedback } from "../../../../components/runtime/use-ph
 import type { PhiBuilderSavedHistoryHead } from "./draft-status-controller";
 import { createPhiDefaultAreaRuntimeModuleIds } from "../../area-module-defaults";
 import { getPhiBuilderPageDraftKey } from "../region-keys";
-import { resolvePhiBuilderCmsStoragePath } from "../../../../helpers/cms-paths";
 import {
   findPhiPageNodePath,
   resolvePhiBuilderActivePageCatalog,
@@ -35,7 +34,9 @@ import { buildPhiBuilderLiveHref,
   getPhiDeveloperBuilderModulesDraftAllocation,
   savePhiDeveloperBuilderModulesDraft,
   publishPhiDeveloperBuilderModulesDraft,
+  publishPhiDeveloperBuilderModulesServerDraft,
   previewPhiDeveloperBuilderDraft,
+  resolvePhiBuilderPageDraftAddress,
   publishPhiDeveloperBuilderDraft,
   savePhiDeveloperBuilderDraft,
   PhiBuilderAreaStructureTakenError,
@@ -58,9 +59,10 @@ import {
 import {
   clearPhiBuilderModuleAreasDirty,
   invalidatePhiBuilderDraftContext,
+  markPhiBuilderModuleAreasDirty,
   getPhiDeveloperRegionDraftsSnapshot,
   markPhiBuilderPageDeleted,
-  restorePhiBuilderWorkspaceState,
+  restorePhiBuilderPageMetaDrafts,
   mergePhiDeveloperRegionDrafts,
   restorePhiDeveloperBuilderAreaMeta,
   restorePhiDeveloperRegionDrafts,
@@ -89,6 +91,7 @@ import {
   applyPhiBuilderNavigationFolderTargets,
   refreshPhiBuilderNavigationFolderAddresses,
 } from "../navigation-folder-address";
+import { usePhiBuilderPageTree } from "./page-controller-helpers";
 import { createPhiBuilderNavigationPathContext } from "../navigation-path-context";
 
 export type PhiDeveloperBuilderToolbarCommand =
@@ -177,12 +180,7 @@ export function usePhiBuilderDraftCommandController({
     removePhiWorkspaceCustomPage(moved.area, moved.pageKey);
     invalidatePhiBuilderDraftContext({ workspace: "pages", area: moved.area, pageKey: moved.pageKey });
   }, [effectiveArea, effectivePageKey]);
-  const currentPageTree = resolvePhiBuilderActivePageCatalog(
-    effectiveArea,
-    state.modulePresetPagesByArea,
-    state.customPages,
-    state.persistedPageCatalogByArea,
-  );
+  const currentPageTree = usePhiBuilderPageTree(effectiveArea, state);
   const navigationSurface = findPhiBuilderNavigationSurface(
     state.navigationSurfacesByArea[effectiveArea] ?? [],
     effectiveNavKey,
@@ -305,42 +303,29 @@ export function usePhiBuilderDraftCommandController({
   }
 
   /**
-   * The Areas a site-wide Modules command has to reach: every Area with unsaved selection edits,
-   * plus every Area already holding an open Module draft allocation -- a draft saved earlier in the
-   * session still wants its publish even when nothing changed since. The Modules workspace edits the
-   * whole activation matrix at once, so its commands walk this list instead of the header Area scope.
+   * The Areas whose selection was edited here. The Modules workspace edits the whole activation matrix
+   * at once, so its commands walk this list instead of the header Area scope.
    */
   function resolveModulesCommandAreas(): PhiDeveloperBuilderArea[] {
-    const areas = new Set<PhiDeveloperBuilderArea>(state.modulesDirtyAreas ?? []);
-    for (const key of Object.keys(state.draftAllocations ?? {})) {
-      if (key.startsWith("modules:")) {
-        areas.add(key.slice("modules:".length) as PhiDeveloperBuilderArea);
-      }
-    }
-    return [...areas];
+    return [...(state.modulesDirtyAreas ?? [])];
   }
 
   /**
-   * Publishing the Module selection publishes it for every Area that holds a change: the ones edited in
-   * this client and every Area with an open Module draft on the server -- a draft saved earlier, from
-   * another Area's page or in another session, is part of the selection too (owner, 2026-12-14). Every
-   * Area the Builder edits is asked, not only the ones this client loaded; asked side by side, and a
-   * failed read is the command's failure: taking it for "no draft" told the author there was nothing to
-   * publish while a draft stood. A save never needs this: "nothing edited" means nothing to save.
+   * The open Module drafts of the Areas not edited here. Publishing the selection publishes those too:
+   * a draft saved earlier, from another Area's page or in another session, is part of the selection
+   * (owner, 2026-12-14). They are published as the server holds them -- saving them from this client
+   * would put the selection it loaded over the one saved since. Every Area the Builder edits is asked,
+   * side by side, and a failed read is the command's failure: taking it for "no draft" told the author
+   * there was nothing to publish while a draft stood.
    */
-  async function resolveModulesCommandAreasWithServer(): Promise<PhiDeveloperBuilderArea[]> {
-    const areas = new Set<PhiDeveloperBuilderArea>(resolveModulesCommandAreas());
+  async function resolveModulesServerDrafts(edited: readonly PhiDeveloperBuilderArea[]) {
     const asked = await Promise.all(
-      PHI_BUILDER_AREA_KEYS.map((area) => getPhiDeveloperBuilderModulesDraftAllocation({
-        area: area as PhiDeveloperBuilderArea,
-      }).then((allocation) => allocation ? area as PhiDeveloperBuilderArea : null)),
+      (PHI_BUILDER_AREA_KEYS as readonly PhiDeveloperBuilderArea[])
+        .filter((area) => !edited.includes(area))
+        .map((area) => getPhiDeveloperBuilderModulesDraftAllocation({ area })
+          .then((draft) => draft ? { area, revisionId: draft.revisionId } : null)),
     );
-    for (const area of asked) {
-      if (area !== null) {
-        areas.add(area);
-      }
-    }
-    return [...areas];
+    return asked.filter((draft) => draft !== null);
   }
 
   async function runSaveCommand(
@@ -410,23 +395,32 @@ export function usePhiBuilderDraftCommandController({
     workspaceKind: Exclude<PhiDeveloperBuilderCommandWorkspace, "theme" | null>,
   ) {
     if (workspaceKind === "modules") {
-      const areas = await resolveModulesCommandAreasWithServer();
-      if (areas.length === 0) {
+      const edited = resolveModulesCommandAreas();
+      const serverDrafts = await resolveModulesServerDrafts(edited);
+      const count = edited.length + serverDrafts.length;
+      if (count === 0) {
         showMessage({ level: "info", content: "No module selection changes to publish." });
         return;
       }
       const savedAt = captureHistoryHead();
-      for (const area of areas) {
+      for (const area of edited) {
         await publishPhiDeveloperBuilderModulesDraft(state, { scope: { area } });
+      }
+      for (const draft of serverDrafts) {
+        await publishPhiDeveloperBuilderModulesServerDraft(draft.area, draft.revisionId);
       }
       clearPhiBuilderModuleAreasDirty();
       reportSaved("published", null, savedAt);
       showMessage({
         level: "success",
-        content: areas.length === 1
+        content: count === 1
           ? "Published module selection."
-          : `Published module selection for ${areas.length} areas.`,
+          : `Published module selection for ${count} areas.`,
       });
+      if (serverDrafts.length > 0) {
+        // What was published from the server is not what this client holds for those Areas.
+        router.refresh();
+      }
       return;
     }
 
@@ -572,12 +566,9 @@ export function usePhiBuilderDraftCommandController({
               state.customPages,
               state.persistedPageCatalogByArea,
             );
-            const sourcePreset = resolvePhiBuilderPagePresetSource(effectivePageKey, pages);
             await deleteCmsDraft("/api/site/cms/page", {
               area: effectiveArea,
-              ...(sourcePreset
-                ? { ownerModuleId: sourcePreset.ownerModuleId, presetKey: sourcePreset.presetKey }
-                : { path: resolvePhiBuilderCmsStoragePath(effectiveArea, effectivePageKey, pages) }),
+              ...resolvePhiBuilderPageDraftAddress(effectiveArea, effectivePageKey, pages),
             });
           }
           if (workspaceKind === "pages") {
@@ -845,6 +836,7 @@ export function usePhiBuilderDraftCommandController({
         return;
       }
       if (snapshot.kind === "modules") {
+        markPhiBuilderModuleAreasDirty(Object.keys(snapshot.moduleIdsByArea) as PhiDeveloperBuilderArea[]);
         setPhiWorkspaceModuleSelection(Object.fromEntries(Object.entries(snapshot.moduleIdsByArea).map(([area, moduleIds]) => [
           area,
           // `null` recorded "no selection stored", which resolves to the Area's default set.
@@ -852,11 +844,7 @@ export function usePhiBuilderDraftCommandController({
         ])));
         return;
       }
-      /*
-       * A workspace snapshot spans both halves -- customPages belongs to the catalog, the page drafts
-       * to the Builder -- so undo has to put each back where it lives.
-       */
-      restorePhiBuilderWorkspaceState(snapshot.state);
+      restorePhiBuilderPageMetaDrafts(snapshot.drafts);
     };
 
     /*

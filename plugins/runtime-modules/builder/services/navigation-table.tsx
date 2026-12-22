@@ -21,7 +21,11 @@ import {
   savePhiBuilderNavigationDraft,
 } from "../navigation-persistence";
 import { PHI_BUILDER_NAVIGATION_KEY_SEARCH_PARAM } from "../../../../helpers/cms-scope-search-params";
-import { getPhiDeveloperBuilderStateSnapshot, usePhiDeveloperBuilderStateValue } from "../developer-workspace-store";
+import {
+  getPhiBuilderDraftContextGeneration,
+  getPhiDeveloperBuilderStateSnapshot,
+  usePhiDeveloperBuilderStateValue,
+} from "../developer-workspace-store";
 import {
   getPhiBuilderNavigationDraftSnapshot,
   setPhiBuilderNavigationDraft,
@@ -63,7 +67,7 @@ import {
 } from "../navigation-folder-drop";
 import { addPhiWorkspaceNavigationSurface } from "../workspace-catalog-actions";
 
-type LoadedNavigation = { navKey: string; navigation: PhiBuilderNavigationTree };
+type LoadedNavigation = { navKey: string; generation: number; navigation: PhiBuilderNavigationTree };
 /**
  * The "404" choice of the Path cell. On a container it is how a folder address is cleared, and what a
  * choice that is no longer a direct child reads as; on a page link it is what a deleted target reads as,
@@ -312,14 +316,20 @@ export function PhiBuilderNavigationTableProviderClient({ children }: { children
       const draft = getPhiBuilderNavigationDraftSnapshot(scope.navKey) ??
         (scope.navKey === activeNavigationKey ? activeNavigationDraft : null);
       if (draft) return { ...scope, navigation: draft };
-      const cached = loaded.current.get(scope.navKey)?.navigation;
-      if (cached) return { ...scope, navigation: cached };
+      // A revision action replaces the editing context, and with it the tree read before it.
+      const generation = getPhiBuilderDraftContextGeneration(createPhiBuilderHistoryContext({
+        workspace: "navigation",
+        area: scope.state.area,
+        navKey: scope.navKey,
+      }));
+      const cached = loaded.current.get(scope.navKey);
+      if (cached?.generation === generation) return { ...scope, navigation: cached.navigation };
       let pending = loading.current.get(scope.navKey);
       if (!pending) {
         pending = loadPhiBuilderNavigationScope(scope.navKey, scope.descriptorSurface)
           .then((result) => {
             if (result.draftRevisionId != null) setPhiBuilderNavigationDraft(scope.navKey, result.navigation);
-            else loaded.current.set(scope.navKey, { navKey: scope.navKey, navigation: result.navigation });
+            else loaded.current.set(scope.navKey, { navKey: scope.navKey, generation, navigation: result.navigation });
             if (!initializedHistoryScopes.current.has(scope.navKey)) {
               initializedHistoryScopes.current.add(scope.navKey);
               phiBuilderHistory.clear(createPhiBuilderHistoryContext({
@@ -344,6 +354,10 @@ export function PhiBuilderNavigationTableProviderClient({ children }: { children
       );
       const navigation = { ...scope.navigation, key: requirePhiBuilderNavigationScopeKey(scope.navKey), items: refreshed };
       loaded.current.delete(scope.navKey);
+      // A tree read without a draft is not in the store yet, and undo takes what the store held.
+      if (!getPhiBuilderNavigationDraftSnapshot(scope.navKey)) {
+        setPhiBuilderNavigationDraft(scope.navKey, scope.navigation);
+      }
       setPhiBuilderNavigationDraft(scope.navKey, navigation, {
         history: {
           context: createPhiBuilderHistoryContext({ workspace: "navigation", area: scope.state.area, navKey: scope.navKey }),

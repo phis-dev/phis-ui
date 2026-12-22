@@ -1,6 +1,7 @@
 "use client";
 
 import { isPhiRecord } from "../../../../helpers/is-record";
+import { fetchPhiSharedRead, forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
 import {
   createPhiTableProviderRequestInit,
   readPhiTableRows,
@@ -90,7 +91,8 @@ export function buildPhiAccessGrantPath(addonId: string) {
 
 async function readOverview(signal: AbortSignal | undefined) {
   const overview = await readPhiTableProviderResponse<Record<string, unknown>>(
-    await fetch(PHI_ACCESS_RECORDS_ADMIN_PATH, createPhiTableProviderRequestInit(signal)),
+    // The status and sources Tables and the settings Form ask together.
+    await fetchPhiSharedRead(PHI_ACCESS_RECORDS_ADMIN_PATH, signal),
     RESPONSE_OPTIONS,
   );
   if (!isPhiRecord(overview)) {
@@ -152,6 +154,7 @@ async function mutateAccess(request: PhiTableProviderMutationRequest) {
       await fetch(buildPhiAccessGrantPath(addonId), { ...createPhiTableProviderRequestInit(request.signal), method: "DELETE" }),
       RESPONSE_OPTIONS,
     );
+    forgetPhiSharedReads();
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   throw new PhiTableProviderError("mutation-not-supported", "This visitor log change is not offered.");

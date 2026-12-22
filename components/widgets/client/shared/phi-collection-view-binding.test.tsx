@@ -12,7 +12,7 @@ import type { PhiCollectionProviderRegistration } from "./phi-collection-provide
  * the newest request may write.
  */
 
-type Deferred = { resolve: (data: PhiCollectionProviderData) => void };
+type Deferred = { resolve: (data: PhiCollectionProviderData) => void; reject: (error: Error) => void };
 
 const pending: { query: Deferred[]; action: Deferred[] } = { query: [], action: [] };
 const queryRequests: PhiCollectionProviderQueryRequest[] = [];
@@ -24,7 +24,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function defer(bucket: Deferred[]) {
-  return new Promise<PhiCollectionProviderData>((resolve) => bucket.push({ resolve }));
+  return new Promise<PhiCollectionProviderData>((resolve, reject) => bucket.push({ resolve, reject }));
 }
 
 const provider = {
@@ -83,6 +83,30 @@ describe("usePhiCollectionViewBinding", () => {
       pending.action.at(-1)?.resolve(data("after delete"));
       await action;
     });
+    expect(result.current.binding.data?.items).toEqual([{ label: "chair" }]);
+  });
+
+  it("asks again when a refused action took over from a query still running", async () => {
+    pending.query.length = 0;
+    pending.action.length = 0;
+    const { result } = renderHook(() => usePhiCollectionViewBinding({ source }), { wrapper });
+    await waitFor(() => expect(pending.query.length).toBeGreaterThan(0));
+    await act(async () => pending.query.at(-1)?.resolve(data("first")));
+
+    act(() => result.current.binding.setQuery((current) => ({ ...current, search: "chair" })));
+    await waitFor(() => expect(pending.query.length).toBe(2));
+    let action: Promise<unknown> | undefined;
+    act(() => {
+      action = result.current.binding.activate({ actionKey: "delete", itemKey: 1 }).catch((error) => error);
+    });
+    await act(async () => {
+      pending.action.at(-1)?.reject(new Error("refused"));
+      await action;
+    });
+    await act(async () => pending.query[1]?.resolve(data("superseded")));
+    await waitFor(() => expect(pending.query.length).toBe(3));
+    await act(async () => pending.query[2]?.resolve(data("chair")));
+
     expect(result.current.binding.data?.items).toEqual([{ label: "chair" }]);
   });
 

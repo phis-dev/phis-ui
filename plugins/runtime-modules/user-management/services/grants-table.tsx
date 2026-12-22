@@ -17,9 +17,11 @@ import {
 import {
   fetchPhiGrantLadders,
   readPhiGrantRefusal,
-  readPhiGrantWords,
+  readPhiGrantWordsParam,
   type PhiGrantWords,
 } from "../../ladder-grants";
+import { forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
+import { createPhiKeyedSerializer } from "../../../../helpers/keyed-serializer";
 import { fetchPhiGrantViewerUserId } from "../../viewer-user-id";
 import {
   projectPhiLadderHolderRows,
@@ -39,14 +41,8 @@ const STANDING_PATH = "/api/site/grants/standing";
 const HOLDERS_PATH = "/api/site/grants/holders";
 const PERSONAL_PATH = "/api/site/grants/personal";
 
-/** The words the Page handed this Table, read strictly: a placement without them is a mistake. */
-function wordsOf(params: Record<string, unknown> | undefined): PhiGrantWords {
-  try {
-    return readPhiGrantWords(params?.words);
-  } catch (cause) {
-    throw new PhiTableProviderError("invalid-query", cause instanceof Error ? cause.message : "The grant words are missing.");
-  }
-}
+// A person's grant is read and written back whole, so the changes of one person take turns.
+const serializePerson = createPhiKeyedSerializer();
 
 function readLocale(params: Record<string, unknown> | undefined) {
   if (typeof params?.locale !== "string" || !params.locale.trim()) {
@@ -77,7 +73,7 @@ async function readJson(response: Response, words: PhiGrantWords) {
 async function loadAccess({ query, params, locale, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   // `params.self`: the viewer's own access, which no selection asks for (the own-roles view).
   const ownView = params?.self === true;
-  const words = wordsOf(params);
+  const words = readPhiGrantWordsParam(params);
   const viewerUserId = await fetchPhiGrantViewerUserId();
   const userId = ownView ? viewerUserId : readPhiPositiveInteger(query.filters?.userId);
   // Nobody chosen is an empty list, not an error: the Table has nobody to show yet.
@@ -106,7 +102,7 @@ async function loadHolders({ query, params, locale, signal }: PhiTableProviderQu
   const key = readPhiTableStringFilter(query, "ladder");
   // No Add-on chosen yet: nothing to list.
   if (!key) return { rows: [], total: 0 };
-  const words = wordsOf(params);
+  const words = readPhiGrantWordsParam(params);
   const inactiveHints = inactiveHintsOf(params);
   const [ladders, viewerUserId] = await Promise.all([fetchPhiGrantLadders(signal, locale), fetchPhiGrantViewerUserId()]);
   const ladder = ladders.find((candidate) => candidate.ladder === key);
@@ -131,12 +127,13 @@ async function send(request: PhiPersonalGrantRequest, words: PhiGrantWords, sign
     headers: { accept: "application/json", "content-type": "application/json" },
     body: JSON.stringify(request.body),
   }), words);
+  forgetPhiSharedReads();
 }
 
 async function mutateGrants(request: PhiTableProviderMutationRequest) {
   const administration = mutatePhiTeamAdministration(request);
   if (administration) return administration;
-  const words = wordsOf(request.params);
+  const words = readPhiGrantWordsParam(request.params);
   if (request.resourceKey === PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.access && request.kind === "action"
     && request.actionKey === "refresh") {
     return { status: "accepted" as const, invalidation: "view" as const };
@@ -152,19 +149,21 @@ async function mutateGrants(request: PhiTableProviderMutationRequest) {
      */
     const userId = readPhiUserAccessRowUserId(request.rowIdentity);
     if (!userId) throw new PhiTableProviderError("invalid-field-value", "The row this change belongs to is unknown.");
-    const { rows } = await loadAccess({
-      resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.access,
-      query: { filters: { userId } },
-      params: request.params,
-      // A change carries no reader's language; the Page states it beside the words.
-      locale: readLocale(request.params),
-      timeZone: "UTC",
-      signal: request.signal,
+    await serializePerson(String(userId), async () => {
+      const { rows } = await loadAccess({
+        resourceKey: PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS.access,
+        query: { filters: { userId } },
+        params: request.params,
+        // A change carries no reader's language; the Page states it beside the words.
+        locale: readLocale(request.params),
+        timeZone: "UTC",
+        signal: request.signal,
+      });
+      const row = rows.find((candidate) => candidate.key === request.rowIdentity) as PhiUserAccessRow | undefined;
+      if (!row?.editable) throw new PhiTableProviderError("field-read-only", words.errors.not_permitted ?? words.errors.failed!);
+      const change = shapePhiPersonalGrantChange(row, request.proposedValue);
+      if (change) await send(change, words, request.signal);
     });
-    const row = rows.find((candidate) => candidate.key === request.rowIdentity) as PhiUserAccessRow | undefined;
-    if (!row?.editable) throw new PhiTableProviderError("field-read-only", words.errors.not_permitted ?? words.errors.failed!);
-    const change = shapePhiPersonalGrantChange(row, request.proposedValue);
-    if (change) await send(change, words, request.signal);
     // Effective standing and origins move with it: the rows are read again.
     return { status: "accepted" as const, invalidation: "view" as const };
   }
@@ -173,14 +172,14 @@ async function mutateGrants(request: PhiTableProviderMutationRequest) {
     if (request.actionKey === "grant") {
       const change = shapePhiGrantFormValues(request.actionValue);
       if (!change) throw new PhiTableProviderError("invalid-action-value", words.errors.invalid_grant ?? words.errors.failed!);
-      await send(change, words, request.signal);
+      await serializePerson(String(change.body.userId), () => send(change, words, request.signal));
       return { status: "accepted" as const, invalidation: "view" as const };
     }
     if (request.actionKey === "revoke") {
       const userId = readPhiPositiveInteger(request.rowIdentity);
       const ladder = readPhiTableStringFilter(request.query, "ladder");
       if (!userId || !ladder) throw new PhiTableProviderError("invalid-action-value", "Taking a grant back needs the person and the Add-on.");
-      await send({ method: "DELETE", body: { userId, ladder } }, words, request.signal);
+      await serializePerson(String(userId), () => send({ method: "DELETE", body: { userId, ladder } }, words, request.signal));
       return { status: "accepted" as const, invalidation: "view" as const };
     }
   }

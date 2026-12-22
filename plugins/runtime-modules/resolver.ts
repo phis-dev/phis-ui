@@ -856,43 +856,24 @@ export async function resolvePhiRuntimeRenderRegistry({
     widgetImplementationModes.get(type)?.has("preview")
   );
 
-  const loadRuntimeWidgetEntries = async (
-    entries: typeof widgetEntries,
+  const loadEntries = async <Entry extends { ownerModuleId: PhiRuntimeModuleId }, Plugin extends { pluginKey: string; typeKey: string }>(
+    entries: readonly (readonly [string, Entry])[],
+    load: (entry: Entry) => Promise<Plugin>,
+    kind: "widget" | "layout",
+    noun: string,
     issues: Map<string, PhiCmsRenderIssue>,
   ) => Promise.all(entries.map(async ([type, entry]) => {
     try {
-      const plugin = await loadRuntimeWidgetPlugin(entry);
+      const plugin = await load(entry);
       const loadedType = `${plugin.pluginKey}/${plugin.typeKey}`;
       if (loadedType !== type) {
-        throw new Error(`Runtime Widget loader for "${type}" returned "${loadedType}".`);
+        throw new Error(`${noun} loader for "${type}" returned "${loadedType}".`);
       }
       return [type, plugin] as const;
     } catch (error) {
       issues.set(type, reportRenderIssue({
         code: "renderer-load-failed",
-        kind: "widget",
-        type,
-        moduleId: entry.ownerModuleId,
-        detail: readRenderIssueDetail(error),
-      }, error));
-      return null;
-    }
-  }));
-  const loadPreviewWidgetEntries = async (
-    entries: typeof widgetEntries,
-    issues: Map<string, PhiCmsRenderIssue>,
-  ) => Promise.all(entries.map(async ([type, entry]) => {
-    try {
-      const plugin = await loadPreviewWidgetPlugin(entry);
-      const loadedType = `${plugin.pluginKey}/${plugin.typeKey}`;
-      if (loadedType !== type) {
-        throw new Error(`Preview Widget loader for "${type}" returned "${loadedType}".`);
-      }
-      return [type, plugin] as const;
-    } catch (error) {
-      issues.set(type, reportRenderIssue({
-        code: "renderer-load-failed",
-        kind: "widget",
+        kind,
         type,
         moduleId: entry.ownerModuleId,
         detail: readRenderIssueDetail(error),
@@ -902,27 +883,9 @@ export async function resolvePhiRuntimeRenderRegistry({
   }));
 
   const [runtimeWidgetPluginResults, previewWidgetPluginResults, layoutPluginResults] = await Promise.all([
-    loadRuntimeWidgetEntries(runtimeWidgetEntries, runtimeWidgetRenderIssuesByType),
-    loadPreviewWidgetEntries(previewWidgetEntries, previewWidgetRenderIssuesByType),
-    Promise.all(layoutEntries.map(async ([type, entry]) => {
-      try {
-        const plugin = await loadLayoutPlugin(entry);
-        const loadedType = `${plugin.pluginKey}/${plugin.typeKey}`;
-        if (loadedType !== type) {
-          throw new Error(`Layout loader for "${type}" returned "${loadedType}".`);
-        }
-        return [type, plugin] as const;
-      } catch (error) {
-        renderIssuesByLayoutType.set(type, reportRenderIssue({
-          code: "renderer-load-failed",
-          kind: "layout",
-          type,
-          moduleId: entry.ownerModuleId,
-          detail: readRenderIssueDetail(error),
-        }, error));
-        return null;
-      }
-    })),
+    loadEntries(runtimeWidgetEntries, loadRuntimeWidgetPlugin, "widget", "Runtime Widget", runtimeWidgetRenderIssuesByType),
+    loadEntries(previewWidgetEntries, loadPreviewWidgetPlugin, "widget", "Preview Widget", previewWidgetRenderIssuesByType),
+    loadEntries(layoutEntries, loadLayoutPlugin, "layout", "Layout", renderIssuesByLayoutType),
   ]);
 
   const runtimeWidgetPluginsByType = new Map<string, PhiCmsRuntimeWidgetPlugin<unknown>>(

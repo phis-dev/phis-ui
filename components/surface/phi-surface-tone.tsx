@@ -25,10 +25,8 @@ export function resolvePhiSurfaceToneMode(
  * A Surface's content in the mode its `tone` asks for.
  *
  * Rendered inside the box, around its content; the box itself carries the tone's class
- * (`resolvePhiSurfaceToneClassName`), and that class is where the other mode's variables are written. When
- * the content is already in that mode -- the page is, or a Surface around it is -- nothing is mounted: the
- * class then has no variables of its own and the content inherits the right ones. Otherwise the scope is
- * loaded on its own, rendered on the server like everything else, and only where a page uses it.
+ * (`resolvePhiSurfaceToneClassName`), and that class is where the tone's variables are written. The scope
+ * is loaded on its own, rendered on the server like everything else, and only where a page uses a tone.
  */
 export function PhiSurfaceTone({
   tone,
@@ -37,11 +35,14 @@ export function PhiSurfaceTone({
   tone: PhiSurfaceToneValue | null | undefined;
   children: ReactNode;
 }) {
-  const { mode } = usePhiConfig();
   const source = usePhiThemeToneSource();
   const cssVarKey = resolvePhiSurfaceToneClassName(tone);
   const target = tone && source ? resolvePhiSurfaceToneMode(tone, source.pageMode) : null;
-  if (!target || !source || !cssVarKey || target === mode) {
+  /*
+   * Mounted whether or not the content is in that mode already: a mode switch must not change the element
+   * tree, or React remounts everything inside and form input, carousels and open panels are lost.
+   */
+  if (!target || !source || !cssVarKey) {
     return children;
   }
   return (

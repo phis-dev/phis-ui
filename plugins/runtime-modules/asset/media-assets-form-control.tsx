@@ -42,6 +42,9 @@ const DEFAULT_LABELS = {
   tooMany: "At most %1 files.",
 } as const;
 
+// A failed read of the tiles is tried again this often, a second later each time.
+const READ_RETRIES = 2;
+
 // The Media renderer's tile width, so the field's tiles are the ones its Collection draws.
 const TILE_MIN_WIDTH = 102;
 
@@ -133,11 +136,16 @@ export const PhiMediaAssetsFormControl: ComponentType<PhiFormFieldProviderProps>
   const locale = usePhiIntlLocale();
   const timeZone = usePhiIntlTimeZone();
   const missingKey = ids.filter((id) => !tiles.has(id) && !unreadable.has(id)).join(",");
+  // A read that failed says nothing about its ids: it is tried again, and they are never marked unreadable.
+  const [failure, setFailure] = useState({ key: "", count: 0 });
+  const failures = failure.key === missingKey ? failure.count : 0;
   useEffect(() => {
     const missing = missingKey ? missingKey.split(",").map(Number).slice(0, PHI_MEDIA_ASSETS_FIELD_MOST) : [];
     if (missing.length === 0 || !provider) return;
     const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
+      if (failures > READ_RETRIES) return;
       let answered: PhiMediaCollectionItem[] = [];
       try {
         const data = await provider.query({
@@ -153,6 +161,10 @@ export const PhiMediaAssetsFormControl: ComponentType<PhiFormFieldProviderProps>
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error("The media-assets field could not read its Assets.", error);
+        const failed = () => setFailure({ key: missingKey, count: failures + 1 });
+        if (failures < READ_RETRIES) retry = setTimeout(failed, 1000 * (failures + 1));
+        else failed();
+        return;
       }
       if (controller.signal.aborted) return;
       knowTiles(answered);
@@ -160,8 +172,11 @@ export const PhiMediaAssetsFormControl: ComponentType<PhiFormFieldProviderProps>
       const answeredIds = new Set(answered.map((tile) => tile.id));
       setUnreadable((current) => new Set([...current, ...missing.filter((id) => !answeredIds.has(id))]));
     })();
-    return () => controller.abort();
-  }, [knowTiles, locale, missingKey, provider, timeZone]);
+    return () => {
+      controller.abort();
+      clearTimeout(retry);
+    };
+  }, [failures, knowTiles, locale, missingKey, provider, timeZone]);
 
   /*
    * The submit is held while the value is beyond `max` (one that came in) -- said on the field the way a
@@ -246,7 +261,7 @@ export const PhiMediaAssetsFormControl: ComponentType<PhiFormFieldProviderProps>
     handleLabel: read("reorder"),
   };
   // While the first tiles are read, the Media renderer's skeleton stands where they will be.
-  const reading = missingKey !== "" && provider != null;
+  const reading = missingKey !== "" && provider != null && failures <= READ_RETRIES;
 
   return (
     <PhiCollectionReorderContext.Provider value={reorder}>

@@ -669,73 +669,53 @@ export function usePhiRenderableBlockRuntime(
     [applyRuntimeSignalOverride, dispatchSignal, receiver, signalScope],
   );
 
-  const emitCommand = useCallback(
-    (
-      action: PhiSignalAction,
-      value: PhiSignalValue = null,
-      valueType?: PhiSignalValueType,
-      channel: PhiRenderableBlockSignalChannel = "visibility",
-    ) => {
-      if (receiver == null) {
-        applyRuntimeSignalOverride(channel, action, value);
+  return {
+    state,
+    setVisibility: (nextVisibility) =>
+      emit("visibility", "change", nextVisibility, "enum"),
+    setEnabled: (nextEnabled) =>
+      emit("enabled", "change", nextEnabled, "boolean"),
+    setSize: (nextSize) => emit("size", "change", nextSize ?? null, "size"),
+    setMinSize: (nextSize) => emit("minSize", "change", nextSize ?? null, "size"),
+    setMaxSize: (nextSize) => emit("maxSize", "change", nextSize ?? null, "size"),
+    setZIndex: (nextZIndex) => emit("zIndex", "change", nextZIndex, "number"),
+    setOpacity: (nextOpacity) =>
+      emit("opacity", "change", Math.min(1, Math.max(0, nextOpacity)), "number"),
+    setSelected: (nextSelected: boolean) => {
+      if (!canUseRenderableBlockCapability(state, "selectable")) {
         return;
       }
-
-      emitPhiRenderableBlockSignal(dispatchSignal, channel, receiver, action, value, valueType, signalScope);
+      emit("selected", "change", nextSelected, "boolean");
     },
-    [applyRuntimeSignalOverride, dispatchSignal, receiver, signalScope],
-  );
-
-  return useMemo(
-    () => ({
-      state,
-      setVisibility: (nextVisibility) =>
-        emitCommand("change", nextVisibility, "enum", "visibility"),
-      setEnabled: (nextEnabled) =>
-        emitCommand("change", nextEnabled, "boolean", "enabled"),
-      setSize: (nextSize) => emitCommand("change", nextSize ?? null, "size", "size"),
-      setMinSize: (nextSize) => emitCommand("change", nextSize ?? null, "size", "minSize"),
-      setMaxSize: (nextSize) => emitCommand("change", nextSize ?? null, "size", "maxSize"),
-      setZIndex: (nextZIndex) => emitCommand("change", nextZIndex, "number", "zIndex"),
-      setOpacity: (nextOpacity) =>
-        emitCommand("change", Math.min(1, Math.max(0, nextOpacity)), "number", "opacity"),
-      setSelected: (nextSelected: boolean) => {
-        if (!canUseRenderableBlockCapability(state, "selectable")) {
-          return;
-        }
-        emit("selected", "change", nextSelected, "boolean");
-      },
-      setHovered: (nextHovered: boolean) => {
-        if (!canUseRenderableBlockCapability(state, "hoverable")) {
-          return;
-        }
-        emit("hovered", "change", nextHovered, "boolean");
-      },
-      setDragging: (nextDragging: boolean) => {
-        if (!canUseRenderableBlockCapability(state, "draggable")) {
-          return;
-        }
-        emit("dragging", "change", nextDragging, "boolean");
-      },
-      setFocused: (nextFocused: boolean) => {
-        if (!canUseRenderableBlockCapability(state, "focusable")) {
-          return;
-        }
-        emit("focused", "change", nextFocused, "boolean");
-      },
-      setActive: (nextActive: boolean) => {
-        if (!canUseRenderableBlockCapability(state, "activatable")) {
-          return;
-        }
-        emit("active", "change", nextActive, "boolean");
-      },
-      expand: () => emitCommand("change", "visible", "enum", "visibility"),
-      collapse: () => emitCommand("change", "collapsed", "enum", "visibility"),
-      show: () => emitCommand("change", "visible", "enum", "visibility"),
-      hide: () => emitCommand("change", "hidden", "enum", "visibility"),
-      toggle: () =>
-        emitCommand("toggle", null, "none", "visibility"),
-    }),
-    [emit, emitCommand, state],
-  );
+    setHovered: (nextHovered: boolean) => {
+      if (!canUseRenderableBlockCapability(state, "hoverable")) {
+        return;
+      }
+      emit("hovered", "change", nextHovered, "boolean");
+    },
+    setDragging: (nextDragging: boolean) => {
+      if (!canUseRenderableBlockCapability(state, "draggable")) {
+        return;
+      }
+      emit("dragging", "change", nextDragging, "boolean");
+    },
+    setFocused: (nextFocused: boolean) => {
+      if (!canUseRenderableBlockCapability(state, "focusable")) {
+        return;
+      }
+      emit("focused", "change", nextFocused, "boolean");
+    },
+    setActive: (nextActive: boolean) => {
+      if (!canUseRenderableBlockCapability(state, "activatable")) {
+        return;
+      }
+      emit("active", "change", nextActive, "boolean");
+    },
+    expand: () => emit("visibility", "change", "visible", "enum"),
+    collapse: () => emit("visibility", "change", "collapsed", "enum"),
+    show: () => emit("visibility", "change", "visible", "enum"),
+    hide: () => emit("visibility", "change", "hidden", "enum"),
+    toggle: () =>
+      emit("visibility", "toggle", null, "none"),
+  };
 }

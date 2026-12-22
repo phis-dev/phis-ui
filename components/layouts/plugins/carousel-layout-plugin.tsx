@@ -7,6 +7,7 @@ import { parsePhiCmsCarouselLayoutConfig } from "../../../types/cms-config";
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 import { PhiCarouselLayout } from "../phi-carousel-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { resolvePhiLayoutSlotMeta } from "../layout-slot-meta";
 import { PHI_CAROUSEL_LAYOUT_DEFINITION } from "../layout-definitions";
 import { resolvePhiSpacingScaleValue } from "../../widgets/config/spacing-options";
@@ -43,18 +44,7 @@ export const PHI_CAROUSEL_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsCarouselLayout
       lookahead={config.lookahead}
       slotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_CAROUSEL_LAYOUT_DEFINITION.defaultAnchor)}
       editSlotAnchor={resolvePhiLayoutAnchor(config.anchor, PHI_CAROUSEL_LAYOUT_DEFINITION.defaultAnchor)}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
+      {...resolvePhiLayoutCommonProps(config)}
     />
   )),
 };

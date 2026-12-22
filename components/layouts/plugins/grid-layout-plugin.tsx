@@ -6,6 +6,7 @@ import {
 } from "../phi-layout-contract";
 import { PhiGridLayout } from "../phi-grid-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_GRID_LAYOUT_DEFINITION } from "../layout-definitions";
 
 export const PHI_GRID_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsGridLayoutConfig> = {
@@ -27,17 +28,7 @@ export const PHI_GRID_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsGridLayoutConfig> 
       columns={config.columns}
       height={config.height}
       slotPlacements={config.slotPlacements}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
+      {...resolvePhiLayoutCommonProps(config)}
     />
   )),
 };

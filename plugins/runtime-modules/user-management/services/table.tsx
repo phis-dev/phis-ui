@@ -8,7 +8,8 @@ import {
   readPhiTableRows,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { buildPhiUserManagementUsersQueryParams } from "./users-query";
-import { projectPhiUserManagementUserRow, readPhiUserManagementUserWords } from "./users-rows";
+import { projectPhiUserManagementUserRow } from "./users-rows";
+import { readPhiGrantWordsParam } from "../../ladder-grants";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
@@ -44,7 +45,7 @@ async function loadUsers({
   locale,
   signal,
 }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
-  const words = readPhiUserManagementUserWords(tableParams);
+  const words = readPhiGrantWordsParam(tableParams);
   const params = buildPhiUserManagementUsersQueryParams(query);
   // Core names its own ladders in the reader's language.
   params.set("locale", locale);

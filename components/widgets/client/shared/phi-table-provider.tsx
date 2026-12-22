@@ -1,15 +1,6 @@
 "use client";
 
 import {
-  createContext,
-  createElement,
-  useContext,
-  useMemo,
-  type ComponentType,
-  type ReactNode,
-} from "react";
-
-import {
   isPhiRuntimeDataProviderKey,
   type PhiRuntimeDataProviderKey,
 } from "../../../../types/runtime-data-provider";
@@ -24,6 +15,7 @@ import {
   type PhiTableProviderResourceDescriptor,
 } from "../../../../types/table-widget";
 import type { PhiProviderResourceSource } from "../../../../types/runtime-data-provider";
+import { createPhiProviderRegistry } from "./phi-provider-registry";
 
 export type PhiTableProviderRegistration = {
   key: PhiRuntimeDataProviderKey;
@@ -33,64 +25,18 @@ export type PhiTableProviderRegistration = {
   mutate?: (request: PhiTableProviderMutationRequest) => Promise<PhiTableProviderMutationResult>;
 };
 
-const EMPTY_TABLE_PROVIDER_REGISTRY = new Map<
-  PhiRuntimeDataProviderKey,
-  PhiTableProviderRegistration
->();
-const PhiTableProviderRegistryContext = createContext<
-  ReadonlyMap<PhiRuntimeDataProviderKey, PhiTableProviderRegistration>
->(EMPTY_TABLE_PROVIDER_REGISTRY);
+const tableProviders = createPhiProviderRegistry<PhiTableProviderRegistration>(
+  "table",
+  assertPhiTableProviderRegistration,
+);
+export const createPhiTableProviderClient = tableProviders.createClient;
+export const PhiTableProviderClient = tableProviders.Client;
+export const PhiTableProviderIsolationBoundary = tableProviders.IsolationBoundary;
 
-export function createPhiTableProviderClient(
-  registration: PhiTableProviderRegistration,
-): ComponentType<{ children: ReactNode }> {
+function assertPhiTableProviderRegistration(registration: PhiTableProviderRegistration) {
   if (!isPhiRuntimeDataProviderKey(registration.key)) {
     throw new Error(`Invalid table provider key "${registration.key}".`);
   }
-  assertPhiTableProviderRegistration(registration);
-
-  return function PhiBoundTableProviderClient({ children }) {
-    return (
-      <PhiTableProviderClient registration={registration}>
-        {children}
-      </PhiTableProviderClient>
-    );
-  };
-}
-
-export function PhiTableProviderClient({
-  registration,
-  children,
-}: {
-  registration: PhiTableProviderRegistration;
-  children: ReactNode;
-}) {
-  const parent = useContext(PhiTableProviderRegistryContext);
-  const registry = useMemo(() => {
-    if (!isPhiRuntimeDataProviderKey(registration.key)) {
-      throw new Error(`Invalid table provider key "${registration.key}".`);
-    }
-    assertPhiTableProviderRegistration(registration);
-    if (parent.has(registration.key)) {
-      throw new Error(`Duplicate active table provider "${registration.key}".`);
-    }
-    const next = new Map(parent);
-    next.set(registration.key, registration);
-    return next;
-  }, [parent, registration]);
-
-  return createElement(PhiTableProviderRegistryContext.Provider, { value: registry }, children);
-}
-
-export function PhiTableProviderIsolationBoundary({ children }: { children: ReactNode }) {
-  return createElement(
-    PhiTableProviderRegistryContext.Provider,
-    { value: EMPTY_TABLE_PROVIDER_REGISTRY },
-    children,
-  );
-}
-
-function assertPhiTableProviderRegistration(registration: PhiTableProviderRegistration) {
   if (registration.resources.length === 0) {
     throw new Error(`Table provider "${registration.key}" has no resources.`);
   }
@@ -115,7 +61,7 @@ function assertPhiTableProviderRegistration(registration: PhiTableProviderRegist
 }
 
 export function usePhiTableProvider(source: PhiProviderResourceSource | null) {
-  const registry = useContext(PhiTableProviderRegistryContext);
+  const registry = tableProviders.useRegistry();
   const provider = source ? registry.get(source.providerKey) ?? null : null;
   const resource = provider?.resources.find((candidate) =>
     candidate.resourceKey === source?.resourceKey) ?? null;

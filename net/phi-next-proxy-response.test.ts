@@ -149,6 +149,33 @@ describe("how long a proxy door waits", () => {
   });
 });
 
+describe("a browser that goes away", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("cancels a read upstream but not a write Core may already be committing", async () => {
+    const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const proxy = PhiNextProxy({
+      upstreamBaseUrl: "http://core.test",
+      upstreamPrefix: "/api/site",
+      timeoutMs: 1000,
+      logLabel: "test",
+      missingBaseUrlMessage: "missing",
+      buildHeaders: () => new Headers(),
+    });
+    const browser = new AbortController();
+    const context = { params: Promise.resolve({ path: ["x"] }) };
+    await proxy.GET(new NextRequest("https://site.test/api/site/x", { signal: browser.signal }), context);
+    await proxy.POST(new NextRequest("https://site.test/api/site/x", { method: "POST", signal: browser.signal }), context);
+    browser.abort();
+
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(false);
+  });
+});
+
 /* Against a real socket and Node's own `fetch`: what a signal aborts and what gets decoded is theirs. */
 describe("a proxy door in front of a real upstream", () => {
   let server: Server | null = null;

@@ -5,6 +5,7 @@ import type { PhiAreaRootRoute, PhiAreaMeta } from "../../../helpers/cms-area-co
 import type { PhiRuntimeModuleId } from "../../../types";
 import type {
   PhiDeveloperBuilderArea,
+  PhiDeveloperBuilderPageMetaDraft,
   PhiDeveloperBuilderRegionDraft,
   PhiDeveloperBuilderWorkspaceState,
 } from "./developer-workspace-types";
@@ -24,13 +25,9 @@ export type PhiBuilderHistorySnapshot =
       draft: PhiBuilderNavigationTree | null;
     }
   | {
-      kind: "workspace";
-      state: Pick<
-        PhiDeveloperBuilderWorkspaceState,
-        | "customPages"
-        | "deletedPageDrafts"
-        | "pageMetaDrafts"
-      >;
+      /** The meta drafts of the Pages one edit touched; `null` is a Page that had none. */
+      kind: "pageMeta";
+      drafts: Record<string, PhiDeveloperBuilderPageMetaDraft | null>;
     }
   | {
       /**
@@ -132,14 +129,11 @@ export function createPhiBuilderRegionHistoryContext(input: {
   });
 }
 
-export function capturePhiBuilderWorkspaceHistoryState(
-  state: PhiDeveloperBuilderWorkspaceState,
-): Extract<PhiBuilderHistorySnapshot, { kind: "workspace" }>["state"] {
-  return {
-    customPages: state.customPages,
-    deletedPageDrafts: state.deletedPageDrafts,
-    pageMetaDrafts: state.pageMetaDrafts,
-  };
+export function capturePhiBuilderPageMetaHistoryState(
+  state: Pick<PhiDeveloperBuilderWorkspaceState, "pageMetaDrafts">,
+  draftKey: string,
+): Extract<PhiBuilderHistorySnapshot, { kind: "pageMeta" }> {
+  return { kind: "pageMeta", drafts: { [draftKey]: state.pageMetaDrafts[draftKey] ?? null } };
 }
 
 export function capturePhiBuilderModulesHistoryState(

@@ -17,7 +17,6 @@ import { resolvePhiCmsContainerSurface } from "../../helpers/cms-container-chrom
 import type { PhiSignal, PhiSignalRoute, PhiSignalScope } from "../../types/signals";
 import {
   createPhiSignalAddress,
-  findPhiSignalRoutesByCapabilityId,
 } from "../../types/signals";
 import { readPhiAnnouncedAction } from "../../helpers/announced-action";
 import {
@@ -178,21 +177,6 @@ export function PhiOverlayContainerClient({
     scope: signalScope,
   }), [receiver, signalPartition, signalScope]);
 
-  const emitOpenChange = useCallback((nextOpen: boolean) => {
-    for (const route of findPhiSignalRoutesByCapabilityId(config.signalRoutes?.emits, "openChange")) {
-      if (route.receiver == null) continue;
-      emitSignal({
-        scope: route.scope,
-        channel: route.channel,
-        action: route.action,
-        value: nextOpen,
-        valueType: "boolean",
-        valueSchema: null,
-        receiver: route.receiver,
-      });
-    }
-  }, [config.signalRoutes?.emits, emitSignal]);
-
   const emitCapability = useCallback((capabilityId: string, value: PhiSignal["value"], correlationId?: string) => {
     emitPhiSignalCapability(emitSignal, config.signalRoutes?.emits, capabilityId, value, correlationId);
   }, [config.signalRoutes?.emits, emitSignal]);
@@ -263,8 +247,8 @@ export function PhiOverlayContainerClient({
   useEffect(() => {
     if (emittedOpenRef.current === open) return;
     emittedOpenRef.current = open;
-    emitOpenChange(open);
-  }, [emitOpenChange, open]);
+    emitCapability("openChange", open);
+  }, [emitCapability, open]);
 
   /*
    * An Overlay closes when the address underneath it changes.

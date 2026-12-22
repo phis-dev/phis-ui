@@ -43,11 +43,9 @@ import {
 } from "../../../../../theme/phi-theme-seed-derivation";
 import {
   buildPhiThemeCustomColorPalette,
-  buildPhiThemeCustomColorTokens,
   resolvePhiThemePaletteCustomColors,
 } from "../../../../../theme/phi-theme-palette";
 import {
-  buildPhiThemeGradientTokens,
   PHI_THEME_GRADIENT_KEYS,
   readPhiThemeGradient,
   readPhiThemeGradientTextTone,
@@ -62,10 +60,9 @@ import {
   type PhiThemeGradientTextTone,
   type PhiThemeGradientKey,
 } from "../../../../../theme/phi-theme-gradients";
-import { buildPhiThemeLinkTokens, readPhiThemeExternalLinkMark } from "../../../../../theme/phi-link-mark";
+import { readPhiThemeExternalLinkMark } from "../../../../../theme/phi-link-mark";
 import {
   PHI_SURFACE_SHADOW_STEPS,
-  buildPhiSurfaceShadowTokens,
   readPhiSurfaceShadowDepth,
   type PhiSurfaceShadowDepth,
   type PhiSurfaceShadowStep,
@@ -89,7 +86,7 @@ import {
   type PhiThemeHeadingFont,
 } from "../../../../../theme/phi-theme-typography";
 import { resolvePhiThemeRuntimePayload } from "../../../../../theme/phi-theme-runtime";
-import { buildPhiThemeInverseGroundTokens } from "../../../../../theme/phi-theme-inverse-ground";
+import { resolvePhiRootTheme } from "../../../../../components/root/phi-root-theme-resolver";
 import { resolvePhiAntdAliasTokens } from "../../../../../theme/phi-antd-token-resolver";
 import { buildPhiThemeStructuralTokens } from "../../../../../theme/phi-theme";
 import type { PhiControlOption } from "../../../../../components/controls/phi-control-options";
@@ -177,7 +174,6 @@ import type { PhiBuilderBrandWidgetConfig } from "./config";
 import { PhiTableControl, type PhiTableControlColumn } from "../../../../../components/controls/phi-table-control";
 import { PhiSegmentedControl } from "../../../../../components/controls/phi-segmented-control";
 import {
-  applyPhiButtonShadowComponentTokens,
   isPhiButtonShadowStep,
   type PhiButtonShadowKind,
   type PhiButtonShadowStep,
@@ -188,8 +184,6 @@ import { PhiSwitchControl } from "../../../../../components/controls/phi-switch-
 import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
 import {
   PHI_CONTROL_SHAPES,
-  applyPhiControlShapeComponentTokens,
-  applyPhiSurfaceShapeComponentTokens,
   buildPhiControlShapeCssVars,
   PHI_SURFACE_SHAPE_CSS_VAR,
   resolvePhiSurfaceShapeRadius,
@@ -736,34 +730,14 @@ function readAliasTokenNumber(token: Record<string, unknown>, key: string) {
   return value;
 }
 
-/** A draft's alias tokens for one mode, its blocks folded in, as the live render resolves a Theme. */
-function resolveBrandDraftAliasTokens(
+/** A draft's Theme for one mode, its blocks folded in: the pipeline the live page runs, not a copy of it. */
+function resolveBrandDraftTheme(
   resolvedTheme: ThemePayload,
-  preset: ReturnType<typeof resolveThemePayloadPreset>,
+  presets: Parameters<typeof resolvePhiRootTheme>[0]["presets"],
   mode: "light" | "dark",
-  fonts: { body?: string | null; mono?: string | null } = {},
+  fonts: Parameters<typeof resolvePhiRootTheme>[0]["fonts"] = {},
 ) {
-  const aliasTokens = resolvePhiAntdAliasTokens(mode, {
-    ...buildPhiEffectiveNonColorThemeTokens(resolvedTheme),
-    ...resolvePhiThemeColorTokens(preset, resolvedTheme.palette, mode),
-    ...(resolvedTheme.style?.token ?? {}),
-    ...(fonts.body ? { fontFamily: fonts.body } : {}),
-    ...(fonts.mono ? { fontFamilyCode: fonts.mono } : {}),
-  });
-  // The custom colours, the gradient slots and the primary Buttons' run, as the root lays them over its tokens.
-  const mergedPalette = mergePhiThemePalettes(preset.palette, resolvedTheme.palette);
-  return {
-    ...aliasTokens,
-    ...buildPhiThemeCustomColorTokens(mergedPalette, mode),
-    ...buildPhiThemeGradientTokens({
-      gradients: mergedPalette.modes?.[mode]?.gradients,
-      token: aliasTokens,
-      primaryButtonGradient: readPhiThemeGradientKey(resolvedTheme.buttons?.primaryGradient),
-    }),
-    ...buildPhiThemeLinkTokens(resolvedTheme.links),
-    ...buildPhiSurfaceShadowTokens(resolvedTheme.shadows, mode),
-    ...buildPhiThemeInverseGroundTokens(resolvedTheme.root?.inverse, mode, aliasTokens),
-  };
+  return resolvePhiRootTheme({ siteTheme: resolvedTheme, mode, fonts, presets }).theme;
 }
 
 function readEffectiveTokenNumber(token: Record<string, unknown>, key: string, fallback: number) {
@@ -2622,7 +2596,7 @@ export function PhiBuilderBrandIdentityControlsWidgetClient({
    */
   const logoGroundToken = useMemo(() => {
     const resolvedDraft = resolvePhiThemeRuntimePayload(state.draft, themeBlocks).theme;
-    return resolveBrandDraftAliasTokens(resolvedDraft, resolveThemePayloadPreset(resolvedDraft, themePresets), mode);
+    return resolveBrandDraftTheme(resolvedDraft, themePresets, mode).token;
   }, [mode, state.draft, themeBlocks, themePresets]);
   /*
    * A Wordmark part picks from what every colour field of the Theme offers: the draft's custom colours in
@@ -3229,11 +3203,7 @@ export function PhiBuilderBrandBackgroundControlsWidgetClient({
    */
   const inverseGround = useMemo(() => {
     const resolvedDraft = resolvePhiThemeRuntimePayload(state.draft, themeBlocks).theme;
-    return String(resolveBrandDraftAliasTokens(
-      resolvedDraft,
-      resolveThemePayloadPreset(resolvedDraft, themePresets),
-      mode,
-    ).inverseGround);
+    return String(resolveBrandDraftTheme(resolvedDraft, themePresets, mode).token.inverseGround);
   }, [mode, state.draft, themeBlocks, themePresets]);
   const inverseGroundCustomColors = useMemo(() => {
     const palette = resolveThemeCustomPalette(state.draft, resolveThemePayloadPreset(state.draft, themePresets), mode);
@@ -3635,12 +3605,13 @@ export function PhiBuilderBrandThemePreviewWidgetClient({
   const previewBodyFontStack = previewFontStacks.body.stack;
   const previewMonoFontStack = previewFontStacks.mono.stack;
   // The draft's lettering, applied as the root theme applies the Site's: body text and code.
-  const previewEffectiveToken = useMemo(() => resolveBrandDraftAliasTokens(
+  const previewThemeConfig = useMemo(() => resolveBrandDraftTheme(
     previewThemeResolved,
-    previewPreset,
+    themePresets,
     mode,
-    { body: previewBodyFontStack, mono: previewMonoFontStack },
-  ), [mode, previewBodyFontStack, previewMonoFontStack, previewPreset, previewThemeResolved]);
+    { body: previewBodyFontStack ?? undefined, mono: previewMonoFontStack ?? undefined },
+  ), [mode, previewBodyFontStack, previewMonoFontStack, previewThemeResolved, themePresets]);
+  const previewEffectiveToken = previewThemeConfig.token;
   type PreviewRow = { key: string; name: string; status: string } & Record<string, unknown>;
   const columns: readonly PhiTableControlColumn<PreviewRow>[] = [
     { title: "Name", key: "name", fieldPath: "name", sizing: { mode: "fill" } },
@@ -3670,27 +3641,10 @@ export function PhiBuilderBrandThemePreviewWidgetClient({
     setPreviewTheme(normalizeTheme(value?.theme, fallbackTheme));
   }, undefined, selfAddress);
 
-  /**
-   * The preview has to resolve Control shape exactly as the live render does, or the Style tab's shape
-   * segments move the draft and nothing visible follows. Feeding the shaped components into the CSS var
-   * identity as well is part of it: two shapes with otherwise equal tokens would hash to one key and
-   * serve each other from cache.
-   */
-  const { previewControlShape, previewShapedComponents } = useMemo(() => {
-    const previewControlShape = resolvePhiControlShape(previewThemeResolved.shape?.controls);
-    return {
-      previewControlShape,
-      previewShapedComponents: applyPhiSurfaceShapeComponentTokens(
-        applyPhiControlShapeComponentTokens(
-          { ...(applyPhiButtonShadowComponentTokens(previewThemeResolved.components, previewThemeResolved.buttons, mode) ?? {}) },
-          previewControlShape,
-          previewEffectiveToken,
-        ),
-        previewControlShape,
-        previewEffectiveToken,
-      ),
-    };
-  }, [mode, previewEffectiveToken, previewThemeResolved]);
+  const previewControlShape = useMemo(
+    () => resolvePhiControlShape(previewThemeResolved.shape?.controls),
+    [previewThemeResolved],
+  );
   const previewCardBackground = readAliasTokenString(previewEffectiveToken, "colorBgContainer");
   const previewSurfaceBackground = readAliasTokenString(previewEffectiveToken, "colorBgLayout");
   /*
@@ -3816,7 +3770,7 @@ export function PhiBuilderBrandThemePreviewWidgetClient({
       scope="builder-theme-preview"
       mode={mode}
       token={previewEffectiveToken}
-      components={previewShapedComponents}
+      components={previewThemeConfig.components}
     >
       {previewFontStacks.faceCss ? (
         <style href="phi-theme-preview-faces" precedence="default" dangerouslySetInnerHTML={{ __html: previewFontStacks.faceCss }} />

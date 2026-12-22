@@ -34,6 +34,8 @@ export const PHI_AUTH_SECURITY_WIDGET_DEFINITION = {
        * (`nodes.dialog`), where the QR code and the confirm Form are.
        */
       { id: "addAuthenticator", action: "activate", valueType: "none" },
+      // An authenticator was removed; the Page routes this to what else depends on the factors.
+      { id: "changed", action: "activate", valueType: "none" },
     ],
     listens: [
       // Read the list again -- after the dialog confirmed a new one.

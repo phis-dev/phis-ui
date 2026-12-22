@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { clearPhiSiteReadCache, PHI_SITE_READ_CACHE_TTL_MS, readPhiSiteReadCache } from "./site-read-cache";
+import {
+  clearPhiSiteReadCache,
+  peekPhiSiteReadCache,
+  PHI_SITE_READ_CACHE_TTL_MS,
+  readPhiSiteReadCache,
+  readPhiSiteReadCacheGeneration,
+  writePhiSiteReadCache,
+} from "./site-read-cache";
 
 describe("readPhiSiteReadCache", () => {
   afterEach(() => {
@@ -78,5 +85,16 @@ describe("readPhiSiteReadCache", () => {
     await stale;
 
     await expect(readPhiSiteReadCache("key", async () => "fresh")).resolves.toBe("fresh");
+  });
+
+  it("does not keep a value read before a clear", async () => {
+    const generation = readPhiSiteReadCacheGeneration();
+    writePhiSiteReadCache("before", "value", { generation });
+    await expect(peekPhiSiteReadCache("before")).resolves.toBe("value");
+
+    clearPhiSiteReadCache();
+    writePhiSiteReadCache("after", "stale", { generation });
+
+    expect(peekPhiSiteReadCache("after")).toBeUndefined();
   });
 });

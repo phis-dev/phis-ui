@@ -34,6 +34,7 @@ import type { PhiCmsInstanceId } from "../../../types/cms-instance-id";
 import type { PhiAnchorWidgetPlacement } from "../../../components/controls/phi-anchor-control-contract";
 import { createPhiBuilderHistoryContext, phiBuilderHistory, type PhiBuilderHistoryRecording } from "./history";
 import { createPhiBuilderDraftAllocationKey } from "./draft-allocation-key";
+import { clearPhiBuilderNavigationDraft } from "./navigation-store";
 import {
   getPhiBuilderPageDraftKey,
   getPhiBuilderRegionDraftKey,
@@ -43,7 +44,6 @@ import {
 import type { PhiAreaRootRoute, PhiAreaMeta } from "../../../helpers/cms-area-config";
 import {
   openPhiWorkspacePage,
-  restorePhiWorkspaceCatalog,
   setPhiWorkspacePageKey,
 } from "./workspace-catalog-actions";
 
@@ -75,7 +75,6 @@ function createDefaultBuilderState(): PhiDeveloperBuilderState {
     publicRouteCollisionRequest: null,
     moduleDeactivationRequest: null,
     builderMode: "editor",
-    search: "",
     debugScaffold: false,
     commandWorkspace: null,
     pickerWidgetCategoryFilters: [],
@@ -327,38 +326,6 @@ export function patchPhiDeveloperBuilderState(
     ...current,
     ...next,
   }));
-}
-
-const PHI_WORKSPACE_CATALOG_KEYS = [
-  "area",
-  "pageKey",
-  "catalogHydrated",
-  "pageCatalogHydratedByArea",
-  "modulePresetPagesByArea",
-  "customPages",
-  "persistedPageCatalogByArea",
-  "navigationSurfacesByArea",
-  "areaPresetSourcesByArea",
-  "areaShellsByArea",
-  "runtimeModuleDefinitions",
-  "runtimeModuleIdsByArea",
-  "unresolvedModuleIdsByArea",
-  "serverUnavailableModules",
-  "publicRouteClaims",
-  "publicRoutePaths",
-] as const satisfies readonly (keyof PhiWorkspaceCatalogState)[];
-
-function splitWorkspacePatch(next: Partial<PhiDeveloperBuilderWorkspaceState>) {
-  const catalog: Partial<PhiWorkspaceCatalogState> = {};
-  const tool: Partial<PhiDeveloperBuilderState> = {};
-  for (const [key, value] of Object.entries(next)) {
-    if ((PHI_WORKSPACE_CATALOG_KEYS as readonly string[]).includes(key)) {
-      (catalog as Record<string, unknown>)[key] = value;
-    } else {
-      (tool as Record<string, unknown>)[key] = value;
-    }
-  }
-  return { catalog, tool };
 }
 
 type PhiBuilderRegionDraftMutationOptions = {
@@ -878,6 +845,16 @@ type SelectedSnapshot<TSelected> = {
   selected: TSelected;
 };
 
+// One function for every render: an inline one resubscribes both stores each time.
+function subscribeToBuilderStores(listener: () => void) {
+  const unsubscribeTool = builderWorkspaceStore.subscribe(PHI_WORKSPACE_CATALOG_SCOPE, listener);
+  const unsubscribeCatalog = phiWorkspaceCatalogStore.subscribe(PHI_WORKSPACE_CATALOG_SCOPE, listener);
+  return () => {
+    unsubscribeTool();
+    unsubscribeCatalog();
+  };
+}
+
 export function usePhiDeveloperBuilderStateValue<TSelected>(
   selector: (state: PhiDeveloperBuilderWorkspaceState) => TSelected,
 ) {
@@ -903,14 +880,7 @@ export function usePhiDeveloperBuilderStateValue<TSelected>(
     return selected;
   };
   return useSyncExternalStore(
-    (listener) => {
-      const unsubscribeTool = builderWorkspaceStore.subscribe(PHI_WORKSPACE_CATALOG_SCOPE, listener);
-      const unsubscribeCatalog = phiWorkspaceCatalogStore.subscribe(PHI_WORKSPACE_CATALOG_SCOPE, listener);
-      return () => {
-        unsubscribeTool();
-        unsubscribeCatalog();
-      };
-    },
+    subscribeToBuilderStores,
     () => select(selectedRef, readMergedWorkspaceSnapshot()),
     () => select(selectedHydrationRef, readMergedHydrationSnapshot()),
   );
@@ -1024,6 +994,14 @@ export function markPhiBuilderModuleAreasDirty(areas: readonly PhiDeveloperBuild
   });
 }
 
+/** An Area whose Module draft was replaced elsewhere: the server's selection is the one to hold again. */
+export function unmarkPhiBuilderModuleArea(area: PhiDeveloperBuilderArea) {
+  builderWorkspaceStore.patch(PHI_WORKSPACE_CATALOG_SCOPE, (tool) =>
+    tool.modulesDirtyAreas?.includes(area)
+      ? { ...tool, modulesDirtyAreas: tool.modulesDirtyAreas.filter((dirty) => dirty !== area) }
+      : tool);
+}
+
 export function clearPhiBuilderModuleAreasDirty() {
   builderWorkspaceStore.patch(PHI_WORKSPACE_CATALOG_SCOPE, (tool) =>
     (tool.modulesDirtyAreas?.length ?? 0) === 0 ? tool : { ...tool, modulesDirtyAreas: [] });
@@ -1118,11 +1096,17 @@ export function clearPhiBuilderDraftAllocation(allocationKey: string) {
 /** A successful revision action supersedes the canvas and undo history of just that draft. */
 export function invalidatePhiBuilderDraftContext(scope:
   | { workspace: "structure"; area: PhiDeveloperBuilderArea }
-  | { workspace: "pages"; area: PhiDeveloperBuilderArea; pageKey: string },
+  | { workspace: "pages"; area: PhiDeveloperBuilderArea; pageKey: string }
+  | { workspace: "navigation"; area: PhiDeveloperBuilderArea; navKey: string },
 ) {
-  const { area, workspace } = scope;
   const context = createPhiBuilderHistoryContext(scope);
   builderDraftContextGenerations.set(context, getPhiBuilderDraftContextGeneration(context) + 1);
+  if (scope.workspace === "navigation") {
+    clearPhiBuilderNavigationDraft(scope.navKey);
+    phiBuilderHistory.clear(context);
+    return;
+  }
+  const { area, workspace } = scope;
   const pageKey = workspace === "pages" ? scope.pageKey : null;
   const regions = workspace === "pages" ? PHI_BUILDER_PAGE_REGION_KEYS : PHI_BUILDER_SHELL_REGION_KEYS;
   restorePhiDeveloperRegionDrafts(Object.fromEntries(
@@ -1174,10 +1158,14 @@ export function takePhiBuilderDraftNodeSequence(allocationKey: string): PhiDevel
  * Puts a workspace snapshot back, each field into the store it lives in: the catalog's into the
  * catalog, the Builder's here. An undo used to patch both stores from the command controller.
  */
-export function restorePhiBuilderWorkspaceState(state: Partial<PhiDeveloperBuilderWorkspaceState>) {
-  const { catalog, tool } = splitWorkspacePatch(state);
-  restorePhiWorkspaceCatalog(catalog);
-  if (Object.keys(tool).length > 0) {
-    builderWorkspaceStore.patch(PHI_WORKSPACE_CATALOG_SCOPE, (current) => ({ ...current, ...tool }));
-  }
+/** Puts Page meta drafts back as a history step recorded them; `null` is a Page that had none. */
+export function restorePhiBuilderPageMetaDrafts(drafts: Record<string, PhiDeveloperBuilderPageMetaDraft | null>) {
+  builderWorkspaceStore.patch(PHI_WORKSPACE_CATALOG_SCOPE, (current) => {
+    const pageMetaDrafts = { ...current.pageMetaDrafts };
+    for (const [draftKey, meta] of Object.entries(drafts)) {
+      if (meta == null) delete pageMetaDrafts[draftKey];
+      else pageMetaDrafts[draftKey] = meta;
+    }
+    return { ...current, pageMetaDrafts };
+  });
 }

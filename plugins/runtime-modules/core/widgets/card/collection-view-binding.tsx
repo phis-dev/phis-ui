@@ -324,7 +324,7 @@ export function PhiCardCollectionViewBinding({
       mode={presentation.mode}
       {...(presentation.gap ? { gap: presentation.gap } : {})}
       minColumnWidth={presentation.minColumnWidth ?? CARD_MIN_COLUMN_WIDTH}
-      filters={features.search?.enabled ? (
+      filters={features.search?.enabled && features.tools?.mode !== "external" ? (
         <PhiTextControl
           inputType="search"
           value={searchDraft}

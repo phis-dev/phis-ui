@@ -184,8 +184,7 @@ export async function PhiRootLayout({
   const themeState = resolvePhiRootThemeState({ siteTheme, fonts: themeFonts, presets: themePresets });
   const publishedRootTheme = resolvePhiPublishedRootTheme({
     siteTheme: siteThemeRecord,
-    mode: resolvedThemeMode,
-    themePresets,
+    themeToken: themeState.themes[resolvedThemeMode].token,
   });
 
   return (

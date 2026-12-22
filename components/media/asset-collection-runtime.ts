@@ -29,7 +29,7 @@ export const PHI_ASSET_COLLECTION_DATA_SOURCE = {
 export function buildPhiAssetCollectionQuery(
   state: Pick<
     PhiImagePreviewStoreState,
-    "page" | "pageSize" | "searchQuery" | "folderId" | "kind" | "presentationFlags" | "since" | "until"
+    "page" | "pageSize" | "searchQuery" | "folderId" | "kind" | "presentationFlags"
   > & { spaceAddress?: string | null },
 ): PhiCollectionProviderQuery {
   return {
@@ -42,8 +42,6 @@ export function buildPhiAssetCollectionQuery(
       folderId: state.folderId,
       kind: state.kind,
       presentationFlags: state.presentationFlags,
-      since: state.since,
-      until: state.until,
       // Absent unless the surface may name a Space at all, which is what asks for the Site Space.
       ...(state.spaceAddress ? { spaceId: state.spaceAddress } : {}),
     },

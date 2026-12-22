@@ -21,6 +21,7 @@ import {
   type PhiMarkdownImageFloatWidth,
   PHI_MARKDOWN_IMAGE_FLOAT_WIDTH_DEFAULT,
 } from "./markdown-image-vocabulary";
+import { resolveExternalDocumentUrl } from "./external-document-link";
 import { resolvePhiCodeLanguage, tokenizePhiCode } from "./markdown-code-tokens";
 import { readPhiInternalReference, type PhiPageReference } from "../../../types/references";
 import type { PhiTableEmbedReference } from "../../../types/table-embed";
@@ -173,28 +174,6 @@ function parseMarkdown(markdown: string) {
   return unified().use(remarkParse).use(remarkGfm).parse(markdown) as MarkdownNode;
 }
 
-function normalizePotentialPhiScheme(value: string) {
-  let current = value.trim().replace(/&colon;/giu, ":").replace(/&#0*58;|&#x0*3a;/giu, ":");
-  for (let index = 0; index < 3; index += 1) {
-    try {
-      const decoded = decodeURIComponent(current);
-      if (decoded === current) break;
-      current = decoded;
-    } catch {
-      break;
-    }
-  }
-  return current.replace(/[\u0000-\u0020]+/gu, "").toLowerCase();
-}
-
-/*
- * The schemes a link or picture in a fetched document may carry: the same list the inline path allows
- * (`projectInternalMarkdownNodes`). A relative address is resolved against the document and comes out
- * `http(s):`; an absolute one is kept only on this list. Resolving first and trusting whatever `URL`
- * accepted let `javascript:` and `data:` through here while the inline path refused them.
- */
-const PHI_EXTERNAL_DOCUMENT_URL_SCHEMES = /^(?:https?:|mailto:|tel:)$/iu;
-
 /*
  * A picture written into the text itself may also be a data URL of an image type -- the one way a Module
  * brings a drawing with its copy, since it cannot put a file into the Site's `public/`. An `<img>` runs
@@ -202,18 +181,6 @@ const PHI_EXTERNAL_DOCUMENT_URL_SCHEMES = /^(?:https?:|mailto:|tel:)$/iu;
  * stay on the scheme list above, and a fetched document gets no data URLs at all.
  */
 const PHI_INLINE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/iu;
-
-function resolveExternalDocumentUrl(value: string, sourceUrl: string) {
-  const normalized = value.trim();
-  if (!normalized || normalizePotentialPhiScheme(normalized).startsWith("phis:")) return null;
-  if (normalized.startsWith("#")) return normalized;
-  try {
-    const resolved = new URL(normalized, sourceUrl);
-    return PHI_EXTERNAL_DOCUMENT_URL_SCHEMES.test(resolved.protocol) ? resolved.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
 /*
  * The address a reader is sent to for the document the text was fetched from. GitHub serves a file's

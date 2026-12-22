@@ -28,6 +28,7 @@ import {
 import { resolvePhiFormErrorText, resolvePhiFormText } from "./form-descriptor-contract";
 import { resolvePhiFormWidgetSuccessText } from "./form-success-text";
 import { PHI_FORM_RECORD_TITLE_CAPABILITY, resolvePhiFormRecordTitle } from "./form-record-title";
+import { PHI_FORM_FIELD_PROVIDER_KEYS } from "./form-provider-contract";
 import { PhiFormWidgetSubmitOutlet, usePhiFormWidgetSubmit } from "./phi-form-widget-frame";
 import { usePhiRuntimeFormClient } from "./runtime-form-client";
 import { PhiAlertControl } from "../controls/phi-alert-control";
@@ -65,6 +66,14 @@ export type PhiFormDescriptorRuntimeClientProps = {
   /** The Add-on the Form's Module is bound to, for fields that ask Core about its own things (FORMS.md). */
   addonId?: PhiFormControlProps["addonId"];
 };
+
+const PHI_FORM_DRAFT_EXCLUDED_FIELDS = new Set<string>([
+  PHI_FORM_FIELD_PROVIDER_KEYS.password,
+  PHI_FORM_FIELD_PROVIDER_KEYS.otp,
+  PHI_FORM_FIELD_PROVIDER_KEYS.secretInstance,
+  PHI_FORM_FIELD_PROVIDER_KEYS.hidden,
+  PHI_FORM_FIELD_PROVIDER_KEYS.honeypot,
+]);
 
 export function PhiFormDescriptorRuntimeClient({
   descriptor,
@@ -171,6 +180,8 @@ export function PhiFormDescriptorRuntimeClient({
   // The row asked for could not be read, so there is no form to draw: not even an empty one to save.
   const [rowUnread, setRowUnread] = useState(false);
   const [recordKey, setRecordKey] = useState("inline");
+  // Whether the record now in the form was actually read, not just asked for.
+  const recordReadRef = useRef(false);
   const [conditionControllerStates, setConditionControllerStates] = useState<
     Record<string, Record<string, unknown>>
   >({});
@@ -245,11 +256,14 @@ export function PhiFormDescriptorRuntimeClient({
   const requestReset = useCallback((correlationId = createPhiSignalCorrelationId()) => {
     formRef.current?.resetFields();
     setTextOverrides({});
+    setSucceeded(false);
+    // The error of a row that could not be read is all there is to show for it.
+    if (!rowUnread) setError(null);
     formClient.reset({ correlationId });
     emitCapability("resetValues", { values: startValues }, correlationId);
     emitCapability("stateChange", { dirty: false, valid: true }, correlationId);
     emitCapability("resetComplete", null, correlationId);
-  }, [emitCapability, formClient, startValues]);
+  }, [emitCapability, formClient, rowUnread, startValues]);
 
   const readRecord = useCallback(async (
     rowIdentity: PhiTableRowIdentity | null,
@@ -287,14 +301,22 @@ export function PhiFormDescriptorRuntimeClient({
     recordLoadRef.current = null;
   }, []);
 
+  /*
+   * `refresh` reads the row already in the form again: the form stays mounted and takes the new values in
+   * place. `submitted` is what a save has just sent, so that only what was not typed over since is
+   * replaced; null (a `reload`) replaces every value.
+   */
   const loadRecord = useCallback(async (
     rowIdentity: PhiTableRowIdentity | null,
     correlationId?: string | null,
+    refresh?: { submitted: Record<string, unknown> | null },
   ) => {
-    setLoading(true);
     setError(null);
     setRowUnread(false);
-    setTextOverrides({});
+    if (!refresh?.submitted) {
+      setTextOverrides({});
+      setSucceeded(false);
+    }
     /*
      * Another row takes nothing over from the one before: not its values, hidden identity fields among
      * them, and not its identity. A failed read would otherwise leave them ready to be saved. A re-read of
@@ -304,27 +326,45 @@ export function PhiFormDescriptorRuntimeClient({
     if (otherRow) {
       formRef.current = null;
       recordIdentityRef.current = null;
+      recordReadRef.current = false;
       setRecord(null);
       setRecordKey("inline");
     }
+    const inPlace = refresh !== undefined && !otherRow && recordReadRef.current;
+    if (!inPlace) setLoading(true);
     const abortController = beginRecordLoad();
     const signal = abortController.signal;
     try {
       const values = await readRecord(rowIdentity, signal);
       if (signal.aborted) return;
+      const form = inPlace ? formRef.current : null;
+      if (form) {
+        const submitted = refresh?.submitted;
+        const next: Record<string, unknown> = { ...configuredInitialValues, ...values };
+        form.setFields(descriptor.fields
+          .filter(({ key }) => !submitted || !form.isFieldTouched(key) ||
+            JSON.stringify(form.getFieldValue(key)) === JSON.stringify(submitted[key]))
+          .map(({ key, initialValue }) => ({
+            name: key,
+            value: key in next ? next[key] : initialValue,
+            touched: false,
+            errors: [],
+          })));
+      }
       recordIdentityRef.current = rowIdentity;
+      recordReadRef.current = true;
       setRecord(values);
       setRecordKey(rowIdentity == null ? "singleton" : String(rowIdentity));
       announceRecordTitle(values, correlationId);
     } catch (readError) {
       if (!signal.aborted) {
         setError(readError instanceof Error ? readError.message : "Form record loading failed.");
-        setRowUnread(otherRow);
+        setRowUnread(!inPlace && !recordReadRef.current);
       }
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [announceRecordTitle, beginRecordLoad, readRecord]);
+  }, [announceRecordTitle, beginRecordLoad, configuredInitialValues, descriptor.fields, readRecord]);
 
   useEffect(() => {
     if (!source || widgetConfig?.openActionKey) return;
@@ -332,13 +372,17 @@ export function PhiFormDescriptorRuntimeClient({
     void readRecord(null, abortController.signal).then((values) => {
       if (abortController.signal.aborted) return;
       recordIdentityRef.current = null;
+      recordReadRef.current = true;
       setRecord(values);
       setRecordKey("singleton");
+      setRowUnread(false);
       setError(null);
       announceRecordTitleRef.current(values);
     }).catch((readError: unknown) => {
       if (!abortController.signal.aborted) {
         setError(readError instanceof Error ? readError.message : "Form record loading failed.");
+        // Never read: the placement's defaults must not be there to save.
+        setRowUnread(!recordReadRef.current);
       }
     }).finally(() => {
       if (!abortController.signal.aborted) setLoading(false);
@@ -377,7 +421,9 @@ export function PhiFormDescriptorRuntimeClient({
       emitCapability("cancel", null, signal.correlationId);
     } else if (route.capabilityId === "reload") {
       const rowIdentity = recordIdentityRef.current;
-      if (rowIdentity != null) void loadRecord(rowIdentity, signal.correlationId);
+      if (source && (rowIdentity != null || !widgetConfig?.openActionKey)) {
+        void loadRecord(rowIdentity, signal.correlationId, { submitted: null });
+      }
     } else if (route.capabilityId === "submit") {
       /*
        * Asked again for values already refused, with nothing changed since, this is not a second
@@ -420,7 +466,7 @@ export function PhiFormDescriptorRuntimeClient({
         setConditionControllerStates((current) => ({ ...current, [signal.sender!]: next.state }));
       }
     }
-  }, [announceRecordTitle, conditionControllerAddresses, emitCapability, formControllerAddress, identity.receiver, loadRecord, requestReset, requestSubmit, widgetConfig]), useMemo(() => {
+  }, [announceRecordTitle, conditionControllerAddresses, emitCapability, formControllerAddress, identity.receiver, loadRecord, requestReset, requestSubmit, source, widgetConfig]), useMemo(() => {
     const listenRoutes = widgetConfig?.signalRoutes?.listens ?? [];
     return listenRoutes.length === 0 ? null : {
       scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
@@ -499,6 +545,13 @@ export function PhiFormDescriptorRuntimeClient({
    * data -- and a draft is a convenience, so every access is allowed to fail silently.
    */
   const draftStorageKey = descriptor.persistDraft ? `phi.form.draft:${descriptor.key}` : null;
+  // What a draft must never hold: secrets, and the values the placement or the guard fills in.
+  const readDraftValues = useCallback((values: Record<string, unknown>) => {
+    const excluded = new Set(descriptor.fields
+      .filter((field) => PHI_FORM_DRAFT_EXCLUDED_FIELDS.has(field.fieldProviderKey))
+      .map((field) => field.key));
+    return Object.fromEntries(Object.entries(values).filter(([key]) => !excluded.has(key)));
+  }, [descriptor.fields]);
   const clearDraft = useCallback(() => {
     if (!draftStorageKey) return;
     try {
@@ -520,12 +573,12 @@ export function PhiFormDescriptorRuntimeClient({
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);
       if (isPhiRecord(parsed)) {
-        formRef.current?.setFieldsValue(parsed as Record<string, unknown>);
+        formRef.current?.setFieldsValue(readDraftValues(parsed as Record<string, unknown>));
       }
     } catch {
       // Unreadable or unparseable: the form simply opens empty.
     }
-  }, [draftStorageKey]);
+  }, [draftStorageKey, readDraftValues]);
 
   /*
    * What the form says for itself when a submit is accepted, and nothing where it declares no success:
@@ -595,9 +648,16 @@ export function PhiFormDescriptorRuntimeClient({
    * submit: the registration is withdrawn, which is what takes the button out of the frame.
    */
   const completed = succeeded && success?.complete === true;
+  const submitWithdrawnRef = useRef(false);
   useEffect(() => {
-    if (completed) submitSlot?.register(null);
-  }, [completed, submitSlot]);
+    if (completed) {
+      submitSlot?.register(null);
+      submitWithdrawnRef.current = true;
+    } else if (submitWithdrawnRef.current) {
+      submitWithdrawnRef.current = false;
+      submitSlot?.register({ submit: () => requestSubmit() });
+    }
+  }, [completed, requestSubmit, submitSlot]);
   const content = loading ? <PhiSkeletonControl lines={4} withTitle /> : (
     <>
       {(answersInPlace || rowUnread) && error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
@@ -642,13 +702,12 @@ export function PhiFormDescriptorRuntimeClient({
           emitCapability("valuesChange", { values: all });
           if (draftStorageKey) {
             try {
-              window.sessionStorage.setItem(draftStorageKey, JSON.stringify(all));
+              window.sessionStorage.setItem(draftStorageKey, JSON.stringify(readDraftValues(all)));
             } catch {
               // Storage refused; what was typed simply is not kept.
             }
           }
         }}
-        onBlurCapture={runtimeBinding.onBlurCapture}
         onSubmittingChange={(submitting) => {
           submitSlot?.setSubmitting(submitting);
           emitCapability("submitting", submitting, submitCorrelationRef.current);
@@ -664,6 +723,7 @@ export function PhiFormDescriptorRuntimeClient({
         onCommand={(command) => emitCapability("command", command)}
         onSubmit={async (values) => {
           runtimeBinding.publishSnapshot();
+          const submitted = formRef.current?.getFieldsValue?.(true) ?? values;
           setError(null);
           setSucceeded(false);
           const correlationId = submitCorrelationRef.current;
@@ -713,7 +773,7 @@ export function PhiFormDescriptorRuntimeClient({
             reportSuccess(correlationId, result.payload);
             const rowIdentity = recordIdentityRef.current;
             if (source && (rowIdentity != null || !widgetConfig?.openActionKey)) {
-              void loadRecord(rowIdentity, correlationId);
+              void loadRecord(rowIdentity, correlationId, { submitted });
             }
           } catch (submitError) {
             const message = submitError instanceof Error ? submitError.message : "Form submission failed.";

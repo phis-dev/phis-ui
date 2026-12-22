@@ -2,14 +2,12 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import { PHI_TABLE_LOADING_ROWS_MAX } from "../../../../../constants/table-loading";
 import { readPhiProviderResourceSource } from "../../../../../types/runtime-data-provider";
 import {
-  PHI_TABLE_TAG_COLORS,
   PHI_TABLE_TAG_VARIANTS,
   readPhiTableQuery,
   type PhiTableActionDefinition,
   type PhiTableColumnDefinition,
   type PhiTableColumnEditorControl,
   type PhiTableColumnSecondaryValue,
-  type PhiTableTagColor,
   type PhiTableTagVariant,
   type PhiTableSort,
   type PhiTableBindingToolDefinition,
@@ -21,6 +19,14 @@ import {
   type PhiTableSummaryItemDefinition,
   type PhiTableSummaryValueSource,
 } from "../../../../../types/table-widget";
+import {
+  PHI_TAG_VARIANT_OPTIONS,
+  PHI_VALUE_RENDERER_OPTIONS,
+  PHI_VALUE_RENDERERS,
+  readPhiEntriesWithOneLabelsProvider,
+  readPhiValueLabelsProvider,
+  readPhiValueMaps,
+} from "../value-definition-config";
 import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
 import { readPhiLinkTarget } from "../../../../../types/references";
 import type { PhiFeedbackLevel } from "../../../../../types/control";
@@ -216,28 +222,6 @@ const PHI_TABLE_ACTION_CONFIG_FIELDS: PhiCmsConfigField[] = [
   { key: "confirm.cancelText", type: "string", label: "Confirm Cancel Text" },
 ];
 
-const PHI_TABLE_COLUMN_RENDERERS = [
-  "text", "email", "date", "datetime", "badge", "tags", "link", "code", "json", "switch", "checkbox", "icon",
-  "image", "money", "interval",
-] as const;
-/** The renderers as the Inspector offers them, for a column and for its second line. */
-const PHI_TABLE_RENDERER_OPTIONS = [
-  { value: "text", label: "Text" },
-  { value: "email", label: "Email" },
-  { value: "date", label: "Date" },
-  { value: "datetime", label: "Date & Time" },
-  { value: "badge", label: "Badge" },
-  { value: "tags", label: "Tags" },
-  { value: "link", label: "Link" },
-  { value: "code", label: "Code" },
-  { value: "json", label: "JSON" },
-  { value: "switch", label: "Switch" },
-  { value: "checkbox", label: "Checkbox" },
-  { value: "icon", label: "Icon" },
-  { value: "image", label: "Image" },
-  { value: "money", label: "Money" },
-  { value: "interval", label: "Interval" },
-] satisfies { value: (typeof PHI_TABLE_COLUMN_RENDERERS)[number]; label: string }[];
 const PHI_TABLE_COLUMN_EDITOR_CONTROLS = [
   "switch", "checkbox", "select", "radio", "segmented", "multi-select", "checkbox-group", "icon-picker", "textarea",
 ] as const;
@@ -310,16 +294,6 @@ function checkTableConditionFilterKeys(config: Omit<PhiTableWidgetConfig, "sourc
 /** A required text: absent is as wrong as the wrong type, because the entry means nothing without it. */
 function requireString(reader: PhiConfigReader, key: string) {
   return reader.string(key) ?? reader.fail(key, "a text", reader.record[key]);
-}
-
-function readTableTagColor(value: unknown): PhiTableTagColor | undefined {
-  if (typeof value === "string" && (PHI_TABLE_TAG_COLORS as readonly string[]).includes(value)) {
-    return value as PhiTableTagColor;
-  }
-  if (!isPhiRecord(value) || value.kind !== "custom") return undefined;
-  return typeof value.value === "string" && value.value.trim()
-    ? { kind: "custom", value: value.value }
-    : undefined;
 }
 
 type PhiTableCoreSummaryFieldKey = Extract<
@@ -418,26 +392,12 @@ function readTableFilterSizing(reader: PhiConfigReader) {
   return readPhiSizing(reader, ["content", "fixed"]);
 }
 
-/** What a stored value is called and which colour its Tag is: a column's, and its second value's. */
-function readValueMaps(reader: PhiConfigReader) {
-  const valueMap = reader.object("valueMap", (mapReader) => Object.fromEntries(
-    Object.keys(mapReader.record).map((key) => [key, mapReader.string(key) ?? ""]),
-  ));
-  const tagColorMap = reader.object("tagColorMap", (mapReader) => Object.fromEntries(
-    Object.keys(mapReader.record).map((key) => [
-      key,
-      mapReader.value(key, "a tag colour", readTableTagColor) ?? mapReader.fail(key, "a tag colour"),
-    ]),
-  ));
-  return { valueMap, tagColorMap };
-}
-
 /** A column's second value: another field of the row, drawn under the column's own (TABLES.md, "Columns"). */
 function readColumnSecondary(reader: PhiConfigReader): PhiTableColumnSecondaryValue {
-  const { valueMap, tagColorMap } = readValueMaps(reader);
+  const { valueMap, tagColorMap } = readPhiValueMaps(reader);
   return {
     fieldKey: requireString(reader, "fieldKey"),
-    renderer: reader.oneOf("renderer", PHI_TABLE_COLUMN_RENDERERS) ?? "text",
+    renderer: reader.oneOf("renderer", PHI_VALUE_RENDERERS) ?? "text",
     valueMap,
     tagColorMap,
     tagVariant: reader.oneOf("tagVariant", PHI_TABLE_TAG_VARIANTS) as PhiTableTagVariant | undefined ?? "outlined",
@@ -446,7 +406,7 @@ function readColumnSecondary(reader: PhiConfigReader): PhiTableColumnSecondaryVa
 }
 
 function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
-  const { valueMap, tagColorMap } = readValueMaps(reader);
+  const { valueMap, tagColorMap } = readPhiValueMaps(reader);
   const editor = reader.object("editor", (editorReader) => editorReader.boolean("enabled") === false
     ? undefined
     : {
@@ -473,7 +433,7 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     titleIcon: reader.string("titleIcon"),
     titleDisplay: reader.oneOf("titleDisplay", ["icon"] as const),
     description: reader.string("description"),
-    renderer: reader.oneOf("renderer", PHI_TABLE_COLUMN_RENDERERS) ?? "text",
+    renderer: reader.oneOf("renderer", PHI_VALUE_RENDERERS) ?? "text",
     editor,
     sizing: reader.object("sizing", readTableColumnSizing) ?? readTableColumnSizing(createPhiConfigReader({})),
     align: reader.oneOf("align", PHI_TABLE_ALIGNS) ?? "left",
@@ -482,11 +442,7 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     hidden: reader.boolean("hidden"),
     ellipsis: reader.boolean("ellipsis"),
     valueMap,
-    valueLabelsProvider: reader.value(
-      "valueLabelsProvider",
-      "an options provider",
-      (value) => parsePhiControlOptionsProviderConfig(value) ?? undefined,
-    ),
+    valueLabelsProvider: readPhiValueLabelsProvider(reader),
     tagColorMap,
     tagVariant: reader.oneOf("tagVariant", PHI_TABLE_TAG_VARIANTS) as PhiTableTagVariant | undefined ?? "outlined",
     emptyText: reader.string("emptyText"),
@@ -500,13 +456,6 @@ function readColumn(reader: PhiConfigReader): PhiTableColumnDefinition {
     })),
     visibleWhen: readColumnVisibleCondition(reader),
   };
-}
-
-/** Every column naming a `valueLabelsProvider` names the same one: the Table asks it once for all of them. */
-function readColumnsWithOneLabelsProvider(columns: PhiTableColumnDefinition[], reader: PhiConfigReader) {
-  const keys = new Set(columns.flatMap((column) => column.valueLabelsProvider ? [column.valueLabelsProvider.providerKey] : []));
-  if (keys.size > 1) reader.fail("columns", "columns that name one valueLabelsProvider between them");
-  return columns;
 }
 
 function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
@@ -764,7 +713,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       controlSize: controlSize ?? (toolsMode === "self-contained" ? "small" : "medium"),
       title: presentation.string("title"),
       description: presentation.string("description"),
-      columns: readColumnsWithOneLabelsProvider(presentation.list("columns", readColumn) ?? [], presentation),
+      columns: readPhiEntriesWithOneLabelsProvider(presentation.list("columns", readColumn) ?? [], presentation, "columns"),
       layout: {
         mode: layout.oneOf("mode", ["auto", "fixed"] as const) ?? "auto",
         overflowX: layout.oneOf("overflowX", ["auto", "visible"] as const) ?? "auto",
@@ -952,10 +901,10 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "sortField", type: "string", label: "Provider Sort Field" },
         { key: "iconFieldKey", type: "string", label: "Icon Field" },
         { key: "imageFieldKey", type: "string", label: "Image Field" },
-        { key: "renderer", type: "choice", label: "Renderer", options: PHI_TABLE_RENDERER_OPTIONS },
+        { key: "renderer", type: "choice", label: "Renderer", options: PHI_VALUE_RENDERER_OPTIONS },
         // A second value under the column's own, from another field of the row (TABLES.md, "Columns").
         { key: "secondary.fieldKey", type: "string", label: "Second Line Field" },
-        { key: "secondary.renderer", type: "choice", label: "Second Line Renderer", options: PHI_TABLE_RENDERER_OPTIONS },
+        { key: "secondary.renderer", type: "choice", label: "Second Line Renderer", options: PHI_VALUE_RENDERER_OPTIONS },
         { key: "secondary.emptyText", type: "string", label: "Second Line Empty Text", text: "label" },
         // The row's own hint beside the value, its text from another field of the row (TABLES.md, "Columns").
         { key: "info.fieldKey", type: "string", label: "Row Hint Field" },
@@ -966,11 +915,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
           key: "tagVariant",
           type: "choice",
           label: "Tag Variant",
-          options: [
-            { value: "outlined", label: "Outlined" },
-            { value: "filled", label: "Filled" },
-            { value: "solid", label: "Solid color" },
-          ],
+          options: PHI_TAG_VARIANT_OPTIONS,
         },
         {
           key: "sizing.mode",

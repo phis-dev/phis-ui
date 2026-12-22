@@ -85,7 +85,10 @@ export async function buildPhiCredentialsPageTree({
             source: {
               providerKey,
               resourceKey: PHI_CREDENTIALS_TABLE_RESOURCE_KEY,
-              params: { [PHI_CREDENTIALS_TABLE_PARAM_KEYS.publicFieldText]: labels.publicFieldLine },
+              params: {
+                [PHI_CREDENTIALS_TABLE_PARAM_KEYS.publicFieldText]: labels.publicFieldLine,
+                [PHI_CREDENTIALS_TABLE_PARAM_KEYS.deleteBoundText]: labels.secret.errorConflictBound,
+              },
             },
             presentation: {
               layout: { mode: "auto", overflowX: "auto" },

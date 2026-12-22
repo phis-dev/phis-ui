@@ -1,13 +1,28 @@
+import { useMemo } from "react";
+
 import {
   normalizePhiBuilderCmsCatalogPath,
+  resolvePhiBuilderActivePageCatalog,
   type PhiPresetPageNode,
 } from "../../../../helpers/cms-page-catalog";
 import { resolvePhiBuilderCmsStoragePath } from "../../../../helpers/cms-paths";
-import type { PhiDeveloperBuilderArea } from "../developer-workspace-types";
+import type { PhiDeveloperBuilderArea, PhiDeveloperBuilderWorkspaceState } from "../developer-workspace-types";
 import {
   normalizePhiCascaderValue,
   type PhiCascaderOption,
 } from "../../../../components/controls/phi-cascader-control";
+
+/** The Area's Page tree, merged when one of its inputs changes and not on every Controller render. */
+export function usePhiBuilderPageTree(
+  area: PhiDeveloperBuilderArea,
+  state: Pick<PhiDeveloperBuilderWorkspaceState, "modulePresetPagesByArea" | "customPages" | "persistedPageCatalogByArea">,
+) {
+  const { modulePresetPagesByArea, customPages, persistedPageCatalogByArea } = state;
+  return useMemo(
+    () => resolvePhiBuilderActivePageCatalog(area, modulePresetPagesByArea, customPages, persistedPageCatalogByArea),
+    [area, modulePresetPagesByArea, customPages, persistedPageCatalogByArea],
+  );
+}
 
 export function findPhiDeveloperBuilderPageNode(
   nodes: PhiPresetPageNode[],

@@ -579,7 +579,6 @@ export async function getPhiDeveloperBuilderDraftAllocation(input: {
   areaPresetSource: PhiCmsPresetSource | null;
 }) {
   const cmsArea = resolvePhiBuilderAreaAsCmsArea(input.area);
-  const pagePresetSource = resolvePhiBuilderPagePresetSource(input.pageKey, input.pages);
   const draft =
     input.workspaceKind === "structure"
       ? await getCmsDraft("/api/site/cms/area/draft", {
@@ -589,12 +588,7 @@ export async function getPhiDeveloperBuilderDraftAllocation(input: {
         })
       : await getCmsDraft("/api/site/cms/page/draft", {
           area: cmsArea,
-          ...(pagePresetSource
-            ? {
-                ownerModuleId: pagePresetSource.ownerModuleId,
-                presetKey: pagePresetSource.presetKey,
-              }
-            : { path: resolvePhiBuilderCmsStoragePath(input.area, input.pageKey, input.pages) }),
+          ...resolvePhiBuilderPageDraftAddress(input.area, input.pageKey, input.pages),
         });
   if (!draft) {
     return null;
@@ -607,6 +601,21 @@ export async function getPhiDeveloperBuilderDraftAllocation(input: {
   );
   storePhiDeveloperBuilderDraftAllocation(allocationKey, draft);
   return draft;
+}
+
+/**
+ * How a Page's draft is addressed: a Module Page by its preset identity, which survives a changed
+ * path, a Site Page by its storage path.
+ */
+export function resolvePhiBuilderPageDraftAddress(
+  area: PhiDeveloperBuilderArea,
+  pageKey: string,
+  pages: readonly PhiPresetPageNode[],
+): { ownerModuleId: string; presetKey: string } | { path: string } {
+  const source = resolvePhiBuilderPagePresetSource(pageKey, pages);
+  return source
+    ? { ownerModuleId: source.ownerModuleId, presetKey: source.presetKey }
+    : { path: resolvePhiBuilderCmsStoragePath(area, pageKey, pages) };
 }
 
 /** The Area's open Module draft, if the Builder does not already have it cached. */
@@ -747,6 +756,18 @@ export async function savePhiDeveloperBuilderModulesDraft(
 
   storePhiDeveloperBuilderDraftAllocation(allocationKey, result);
   return { revisionId: result.revisionId, version: result.version, nextNodeSequence: result.nextNodeSequence };
+}
+
+/** Publishes a Module draft as the server holds it: for an Area whose selection this client has not edited. */
+export async function publishPhiDeveloperBuilderModulesServerDraft(
+  area: PhiDeveloperBuilderArea,
+  revisionId: number,
+) {
+  await postCmsAction("/api/site/cms/area/modules/publish", {
+    area: resolvePhiBuilderAreaAsCmsArea(area),
+    revisionId,
+  });
+  clearPhiDeveloperBuilderModulesDraftAllocation(area);
 }
 
 /** Publishes the Area's Module selection. Its structure draft, if one is open, is left exactly as it is. */
@@ -1232,7 +1253,6 @@ export async function previewPhiDeveloperBuilderDraft(
     state.customPages,
     state.persistedPageCatalogByArea,
   );
-  const pagePresetSource = resolvePhiBuilderPagePresetSource(pageKey, pages);
   const areaPresetSource = state.areaPresetSourcesByArea[area] ?? null;
 
   const draft =
@@ -1244,12 +1264,7 @@ export async function previewPhiDeveloperBuilderDraft(
         })
       : await getCmsDraft("/api/site/cms/page/draft", {
           area,
-          ...(pagePresetSource
-            ? {
-                ownerModuleId: pagePresetSource.ownerModuleId,
-                presetKey: pagePresetSource.presetKey,
-              }
-            : { path: resolvePhiBuilderCmsStoragePath(area, pageKey, pages) }),
+          ...resolvePhiBuilderPageDraftAddress(area, pageKey, pages),
         });
 
   /*
@@ -1301,7 +1316,8 @@ export async function publishPhiDeveloperBuilderDraft(
     state.customPages,
     state.persistedPageCatalogByArea,
   );
-  const pagePresetSource = resolvePhiBuilderPagePresetSource(pageKey, pages);
+  // Taken before the save, like the Area's: the address of the draft that is about to be published.
+  const pageAddress = resolvePhiBuilderPageDraftAddress(area, pageKey, pages);
   const areaPresetSource = state.areaPresetSourcesByArea[area] ?? null;
   const saved = await savePhiDeveloperBuilderDraft(state, regionDrafts, workspaceKind, options);
   if (!Number.isInteger(saved.revisionId) || (saved.revisionId as number) <= 0) {
@@ -1318,12 +1334,7 @@ export async function publishPhiDeveloperBuilderDraft(
   } else {
     await postCmsAction("/api/site/cms/page/publish", {
       area,
-      ...(pagePresetSource
-        ? {
-            ownerModuleId: pagePresetSource.ownerModuleId,
-            presetKey: pagePresetSource.presetKey,
-          }
-        : { path: resolvePhiBuilderCmsStoragePath(area, pageKey, pages) }),
+      ...pageAddress,
       revisionId: saved.revisionId,
     });
   }

@@ -43,6 +43,9 @@ const PHI_MEDIA_UPLOAD_PART_CONCURRENCY = 3;
 /** How often one part is tried again before the whole upload is given up on. */
 export const PHI_MEDIA_UPLOAD_PART_ATTEMPTS = 3;
 
+/** The wait before the second and third attempt: a connection that dropped needs a moment to come back. */
+const PHI_MEDIA_UPLOAD_PART_RETRY_DELAYS_MS = [1_000, 4_000];
+
 /**
  * Which bytes one part covers.
  *
@@ -712,6 +715,23 @@ export async function initPhiMediaUploadSession(
   };
 }
 
+/** Waits between two attempts, and stops waiting as soon as the upload is stopped. */
+async function waitPhiMediaUploadRetry(delayMs: number, signal: AbortSignal) {
+  throwIfPhiMediaUploadAborted(signal);
+  let unbind = () => {};
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, delayMs);
+      unbind = bindPhiMediaUploadAbort(signal, () => {
+        clearTimeout(timer);
+        reject(createPhiMediaUploadCancelledError());
+      });
+    });
+  } finally {
+    unbind();
+  }
+}
+
 /**
  * One part of a body, to its own signed address.
  *
@@ -790,6 +810,7 @@ async function uploadPhiMediaUploadPart(
     } finally {
       unbind();
     }
+    await waitPhiMediaUploadRetry(PHI_MEDIA_UPLOAD_PART_RETRY_DELAYS_MS[attempt - 1] ?? 0, signal);
   }
 
   throw lastError ?? new Error("Part upload failed.");
@@ -1262,22 +1283,22 @@ export async function runPhiAddonAssetUpload<TAsset>(input: {
   const reportUrl = input.reportUrl
     ?? `/api/site/media/uploads/${encodeURIComponent(reservation.token)}/report`;
 
-  const standDown = reportPhiMediaUploadAbandonmentOnLeaving(reportUrl, reservation.plan);
-  let upload;
-  try {
-    upload = await uploadPhiMediaUploadBody(reservation.plan, file, onProgress, [], signal);
-    throwIfPhiMediaUploadAborted(signal);
-  } catch (uploadError) {
-    standDown();
-    await reportPhiMediaUploadFailure(
-      reportUrl,
-      readPhiMediaUploadFailureReason(uploadError),
-      uploadError instanceof Error ? uploadError.message : null,
-    );
-    throw uploadError;
-  }
-  // The same moment as Core's own flow, for the same reason: there is one upload lifecycle.
-  standDown();
-
-  return await finalize(upload.completion);
+  const target: PhiUploadTarget<TAsset> = {
+    open: async () => ({
+      plan: reservation.plan,
+      uploaded: [],
+      heartbeat: null,
+      watchLeaving: () => reportPhiMediaUploadAbandonmentOnLeaving(reportUrl, reservation.plan),
+      abandon: (error) => reportPhiMediaUploadFailure(
+        reportUrl,
+        readPhiMediaUploadFailureReason(error),
+        error instanceof Error ? error.message : null,
+      ),
+      finish: (completion) => finalize(completion),
+    }),
+  };
+  return await runPhiUploadSession(target, file, {
+    ...(onProgress ? { onProgress } : {}),
+    ...(signal ? { signal } : {}),
+  });
 }

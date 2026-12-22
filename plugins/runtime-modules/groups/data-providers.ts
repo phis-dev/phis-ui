@@ -41,6 +41,44 @@ const PHI_GROUP_STATE_FIELD = {
 } satisfies PhiTableProviderFieldDefinition as PhiTableProviderFieldDefinition;
 
 /**
+ * What a group's Manager switches, on the administration list and on the App's own.
+ *
+ * `showMemberCompany` is a display decision. The other two say which groups use the group threads the Modules
+ * offer: whether the Site offers them at all is the Modules' declaration, not a cell here. `crossGroupThreads`
+ * brings `threads` with it and clearing `threads` takes it away; the rule lives in Core, and this surface shows
+ * the result rather than reproducing it.
+ */
+const PHI_GROUP_SETTING_FIELDS: PhiTableProviderFieldDefinition[] = [
+  {
+    key: "showMemberCompany",
+    title: "Show company",
+    type: "boolean",
+    mutable: true,
+    mutableWhen: { match: "all", conditions: [
+      { source: "row", valuePath: "manages", operator: "truthy" },
+    ] },
+  },
+  {
+    key: "threads",
+    title: "Group threads",
+    type: "boolean",
+    mutable: true,
+    mutableWhen: { match: "all", conditions: [
+      { source: "row", valuePath: "manages", operator: "truthy" },
+    ] },
+  },
+  {
+    key: "crossGroupThreads",
+    title: "Threads with other groups",
+    type: "boolean",
+    mutable: true,
+    mutableWhen: { match: "all", conditions: [
+      { source: "row", valuePath: "manages", operator: "truthy" },
+    ] },
+  },
+];
+
+/**
  * Groups and their members, as administration reads them.
  *
  * Two resources rather than one nested shape: a group row is what the Site administers, a membership
@@ -97,42 +135,7 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           PHI_GROUP_KIND_FIELD,
           { key: "memberCount", title: "Members", type: "number" },
           { key: "manages", title: "Manages", type: "boolean" },
-          {
-            key: "showMemberCompany",
-            title: "Show company",
-            type: "boolean",
-            mutable: true,
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
-          /*
-           * What this group does with conversations.
-           *
-           * Whether the Site offers group threads at all is the Modules' declaration, not a cell here.
-           * These two say which groups use what is offered -- so a Site can run the Modules and still
-           * have most of its groups be what they always were. `crossGroupThreads` brings `threads`
-           * with it and clearing `threads` takes it away; the rule lives in Core, and this surface
-           * shows the result rather than reproducing it.
-           */
-          {
-            key: "threads",
-            title: "Group threads",
-            type: "boolean",
-            mutable: true,
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
-          {
-            key: "crossGroupThreads",
-            title: "Threads with other groups",
-            type: "boolean",
-            mutable: true,
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
+          ...PHI_GROUP_SETTING_FIELDS,
           { key: "providerId", title: "Source", type: "string" },
           // Whether the group is Core-owned. A group a Directory contributes has no state to write
           // here: it stops being asserted at its source.
@@ -203,36 +206,9 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           },
           { key: "canContribute", title: "May contribute", type: "boolean" },
           { key: "manages", title: "Manages", type: "boolean" },
-          {
-            key: "showMemberCompany",
-            title: "Show company",
-            type: "boolean",
-            mutable: true,
-            // A display decision the group's own Manager owns, and only for a group they manage.
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
-          // The same two flags the administration list carries, for the Manager of one group rather
-          // than for somebody looking at all of them.
-          {
-            key: "threads",
-            title: "Group threads",
-            type: "boolean",
-            mutable: true,
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
-          {
-            key: "crossGroupThreads",
-            title: "Threads with other groups",
-            type: "boolean",
-            mutable: true,
-            mutableWhen: { match: "all", conditions: [
-              { source: "row", valuePath: "manages", operator: "truthy" },
-            ] },
-          },
+          // The same settings the administration list carries, for the Manager of one group rather than for
+          // somebody looking at all of them.
+          ...PHI_GROUP_SETTING_FIELDS,
           { key: "local", title: "Local", type: "boolean" },
           { key: "spaceUsedBytes", title: "Space used", type: "number" },
           { key: "spaceQuotaBytes", title: "Space quota", type: "number" },

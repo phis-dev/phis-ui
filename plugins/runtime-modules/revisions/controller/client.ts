@@ -292,7 +292,7 @@ function PhiRevisionsControllerMount({
         reportDraftStatus({
           status: key === "restore" ? "draft" : "published",
           revisionId: typeof action?.restoredRevisionId === "number" ? action.restoredRevisionId : null,
-          ...(kind === "navigation" ? { navKey: scope?.navKey } : {}),
+          ...(kind === "navigation" ? { area, navKey: scope?.navKey } : {}),
           ...(kind === "theme" ? { themeKey: scope?.themeKey } : {}),
           ...(target ?? {}),
         }, signal.correlationId);

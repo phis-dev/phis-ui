@@ -6,6 +6,7 @@ import { parsePhiCmsFlexLayoutConfig } from "../../../types/cms-config";
 import { resolvePhiLayoutAnchor } from "../phi-layout-contract";
 import { PhiFlexLayout } from "../phi-flex-layout";
 import { definePhiLayoutRenderers } from "../layout-plugin-renderers";
+import { resolvePhiLayoutCommonProps } from "../layout-common-props";
 import { PHI_FLEX_LAYOUT_DEFINITION } from "../layout-definitions";
 
 export const PHI_FLEX_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsFlexLayoutConfig> = {
@@ -28,18 +29,7 @@ export const PHI_FLEX_LAYOUT_PLUGIN: PhiCmsLayoutPlugin<PhiCmsFlexLayoutConfig> 
       verticalSeparators={config.verticalSeparators}
       separatorBeforeFirst={config.separatorBeforeFirst}
       separatorSpan={config.separatorSpan}
-      zIndex={config.zIndex}
-      surface={config.surface}
-      padding={config.padding}
-      paddingTop={config.paddingTop}
-      paddingRight={config.paddingRight}
-      paddingBottom={config.paddingBottom}
-      paddingLeft={config.paddingLeft}
-      labelEnd={config.labelEnd}
-      size={config.size}
-      minSize={config.minSize}
-      maxSize={config.maxSize}
-      collapsedSizeHint={config.collapsedSizeHint}
+      {...resolvePhiLayoutCommonProps(config)}
       initialSlotStates={config.initialSlotStates}
     />
   )),

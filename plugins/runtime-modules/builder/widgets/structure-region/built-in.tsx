@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 import { usePhiConfig } from "../../../../../components/root/phi-config-provider";
+import { usePhiApplicationFeedback } from "../../../../../components/runtime/use-phi-application-feedback";
 import { hasPhiConfigFlag } from "../../../../../helpers/flags";
 import { PhiCmsFlags } from "../../../../../constants/phi-cms";
 import {
@@ -563,6 +564,7 @@ export function PhiStructureRegionScaffold({
     ),
   };
   const builderModuleMetas = usePhiBuilderModuleMetas(builderState.area);
+  const { showMessage } = usePhiApplicationFeedback();
   const layoutMetasByType = useMemo(
     () => buildPhiBuilderContainerMetaMap(builderModuleMetas.plugins),
     [builderModuleMetas.plugins],
@@ -1770,7 +1772,10 @@ export function PhiStructureRegionScaffold({
         onWidgetCategoryFiltersChange={(filters) => {
           patchPhiDeveloperBuilderState({ pickerWidgetCategoryFilters: filters });
         }}
-        onChange={(item) => void insertPickedItem(item)}
+        onChange={(item) => void insertPickedItem(item).catch((error: unknown) => {
+          // Allocating the id may have to save a draft first, and Core may refuse that.
+          showMessage({ level: "error", content: error instanceof Error ? error.message : "Insert failed." });
+        })}
       />
     );
   }

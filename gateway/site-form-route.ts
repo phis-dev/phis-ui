@@ -10,6 +10,7 @@ import type { PhiRuntimeModuleCatalog } from "../plugins/runtime-modules/contrac
 import { PHIS_FORM_RELAY_HEADER, PHIS_SITE_KEY_HEADER } from "../constants/http-headers";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
 import { isPhiRecord } from "../helpers/is-record";
+import { PHI_SITE_SESSION_COOKIE } from "../constants/site-cookies";
 import { shapePhiFormHandlerRequest } from "./form-handler-request";
 import { getResolvedSiteConfig } from "./site-config";
 import { shapePhiAuthFactorPolicyBody } from "../helpers/auth-grace-day";
@@ -48,7 +49,6 @@ type SiteFormSubmitBody = {
   values?: unknown;
 };
 
-const PHI_SITE_SESSION_COOKIE_NAME = "phis_session";
 const PHI_AUTH_LINK_COOKIE_NAME = "phis_auth_link";
 /** Core's double-submit pair: the cookie `/api/auth/csrf` sets and the header that repeats it. */
 const PHI_CSRF_COOKIE_NAME = "phis_csrf";
@@ -131,7 +131,7 @@ function appendCredentialCookieForPolicy(
   credentialPolicy: "none" | "site-session" | "auth-link",
 ) {
   const cookieName = credentialPolicy === "site-session"
-    ? PHI_SITE_SESSION_COOKIE_NAME
+    ? PHI_SITE_SESSION_COOKIE
     : credentialPolicy === "auth-link"
       ? PHI_AUTH_LINK_COOKIE_NAME
       : null;

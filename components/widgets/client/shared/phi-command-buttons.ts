@@ -8,6 +8,7 @@ import type { PhiCommandButtonConfig } from "../../../../types/core-widget-place
 import {
   createPhiSignalSubcontrolAddress,
   findPhiSignalRoutesByCapabilityId,
+  resolvePhiSignalRouteValue,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import { resolvePhiSignalListenFilter } from "../../../../helpers/signal-listen-routes";
@@ -264,7 +265,7 @@ export function usePhiCommandButtons({
           scope: route.scope,
           channel: route.channel,
           action: route.action,
-          value: route.valueType === "none" ? null : buttonEmit.value as PhiSignalValue,
+          value: resolvePhiSignalRouteValue(route, buttonEmit.value as PhiSignalValue),
           valueType: route.valueType,
           valueSchema: route.valueSchema ?? null,
           receiver: route.receiver,
@@ -287,7 +288,14 @@ export function usePhiCommandButtons({
           candidate.valueType !== "json" ||
           (candidate.valueSchema != null && candidate.valueSchema === signal.valueSchema)
         ) &&
-        candidate.receiver !== null,
+        candidate.receiver !== null &&
+        /*
+         * A button's route says what its own button does with a signal. Channels are chosen per route,
+         * so another button may use the same one for something else.
+         */
+        (signal.receiver === "broadcast"
+          ? readButtonKeyFromReceiver(candidate.receiver) === null
+          : candidate.receiver === signal.receiver || candidate.receiver === "broadcast"),
       );
       if (!route) {
         return;

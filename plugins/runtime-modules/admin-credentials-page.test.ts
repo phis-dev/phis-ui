@@ -11,7 +11,10 @@ import { compilePhiCmsActiveRouteTable, resolvePhiCmsDescriptorCatalog, resolveP
 import { PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "./admin/data-providers";
 import { PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY, PHI_ADMIN_RUNTIME_MODULE_ID } from "./admin/ids";
 import { PHI_ADMIN_RUNTIME_MODULE_ROUTES } from "./admin/presets";
-import { toPhiCredentialRow } from "../../components/secrets/credentials-page/table-client";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { createPhiCredentialsTableProviderClient, toPhiCredentialRow } from "../../components/secrets/credentials-page/table-client";
+import { usePhiTableProvider, type PhiTableProviderRegistration } from "../../components/widgets/client/shared/phi-table-provider";
 import { isPhiWithdrawLabelConfirmed } from "../../components/secrets/credentials-page/widget-client";
 import { checkPhiPresetTreeContract } from "../../helpers/preset-tree-contract-check";
 import { checkPhiPresetTables } from "../../helpers/preset-table-check";
@@ -83,6 +86,36 @@ describe("a credential row", () => {
     expect(row).toMatchObject({ status: "active", deleteDisabled: true, publicFields: "username: mailer", sharedWith: ["@phis/y"], rotatedAt: "2026-12-01T00:00:00Z" });
     expect(toPhiCredentialRow(instance, undefined)).toMatchObject({ status: "unused", deleteDisabled: false });
     expect(toPhiCredentialRow({ ...instance, state: "withdrawn", publicFields: {} }, undefined)).toMatchObject({ status: "withdrawn", replaceDisabled: true });
+  });
+});
+
+describe("a refused delete of a credential bound meanwhile", () => {
+  it("names what uses it, in the Page's words", async () => {
+    const answer = (body: unknown, status: number) => new Response(JSON.stringify(body), { status });
+    vi.stubGlobal("document", { cookie: "phis_csrf=token" });
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => init?.method === "DELETE"
+      ? answer({ code: "conflict" }, 409)
+      : answer({ instances: [{ ...instance, boundLabel: "Mail" }] }, 200)));
+    const descriptor = PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS
+      .find((entry) => "resources" in entry && entry.resources.some((resource) => resource.resourceKey === "instances"))!;
+    const Client = createPhiCredentialsTableProviderClient(descriptor.key, (descriptor as unknown as { resources: never }).resources);
+    let provider: PhiTableProviderRegistration | null = null;
+    function Probe() {
+      provider = usePhiTableProvider({ providerKey: descriptor.key, resourceKey: "instances" }).provider;
+      return null;
+    }
+    renderToString(createElement(Client, null, createElement(Probe)));
+    const result = await provider!.mutate!({
+      resourceKey: "instances",
+      kind: "action",
+      actionKey: "delete",
+      rowIdentity: instance.id,
+      query: {},
+      params: { deleteBoundText: "Belegt von %1." },
+      signal: new AbortController().signal,
+    });
+    expect(result).toMatchObject({ status: "rejected", errorCode: "conflict", message: "Belegt von Mail." });
+    vi.unstubAllGlobals();
   });
 });
 

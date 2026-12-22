@@ -314,6 +314,8 @@ export function PhiCascaderControl({
    */
   const [open, setOpen] = useState(false);
   const keepOpen = useRef(false);
+  // Set by a choice, cleared by typing: an Enter that chose a row must not commit the search over it.
+  const choseOption = useRef(false);
   const choosableValues = useMemo(
     () => new Set((options ?? []).map((option) => normalizePhiCascaderValue(option.value, {
       separator: resolvedSeparator,
@@ -401,12 +403,12 @@ export function PhiCascaderControl({
       getPopupContainer={getPopupContainer}
       onFocus={onFocus}
       onBlur={() => {
-        if (searchValue.trim()) {
-          commit(searchValue);
-        }
+        // Leaving the field dismisses the search; only a choice or Enter writes a value.
+        setSearchValue("");
         onBlur?.();
       }}
       onChange={(nextValue) => {
+        choseOption.current = true;
         const selectedValue = Array.isArray(nextValue) ? nextValue.at(-1) : null;
         if (typeof selectedValue === "string") {
           commit(selectedValue);
@@ -416,11 +418,14 @@ export function PhiCascaderControl({
         }
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && searchValue.trim()) {
+        if (event.key === "Enter" && !choseOption.current && searchValue.trim()) {
           commit(searchValue);
         }
       }}
-      onSearch={setSearchValue}
+      onSearch={(next) => {
+        choseOption.current = false;
+        setSearchValue(next);
+      }}
       style={{ width: "100%", ...style }}
     />
   );

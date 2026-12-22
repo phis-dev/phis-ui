@@ -648,8 +648,8 @@ Page and keeps its column.
 - **`PhiShellSiderDrawer`** (`components/shell/phi-shell-sider-drawer.tsx`) is mounted by the Shell only
   where the flag is set. It puts the menu button at the inline start of `header_main` -- the Header's
   content makes room for it -- or at the Shell's top where there is no `header_main`, and marks the Shell
-  `data-phi-sider-drawer-open`. A mask covers the page; Escape, the mask, a link in the drawer and a
-  change of Page close it.
+  `data-phi-sider-drawer-open`. A mask covers the page; Escape, the mask, a link in the drawer, a
+  change of Page and a width past the phone band close it.
 - **The Shell is a container**, so `position: fixed` inside it is fixed to the Shell, not the viewport.
   While the drawer is open the page does not scroll, and the drawer and its mask stand at
   `--phi-shell-sider-drawer-top`, where the viewport's top is on the Shell at that moment.

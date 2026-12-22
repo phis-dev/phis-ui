@@ -217,9 +217,13 @@ describe("the App security page", () => {
     expect(setup.parentLayoutNodeId).toBe(totp!.bodyLayoutNodeId);
     expect(codes.parentLayoutNodeId).toBe(recovery!.bodyLayoutNodeId);
 
-    // Add opens the enrolment; the enrolment hands the Form its factor.
+    const codesTable = widgets.find((widget) =>
+      (widget.config as { source?: { providerKey?: string } }).source?.providerKey === PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes)!;
+    // Add opens the enrolment; the enrolment hands the Form its factor. A removal reads the codes again.
     expect(security.config.signalRoutes?.emits).toEqual([expect.objectContaining({
       capabilityId: "addAuthenticator", channel: "dialog", action: "activate", receiver: address(totp!.id),
+    }), expect.objectContaining({
+      capabilityId: "changed", channel: "reload", action: "activate", receiver: address(codesTable.id),
     })]);
     expect(setup.config.signalRoutes?.emits).toEqual([expect.objectContaining({
       capabilityId: "enrolment", channel: "values", action: "change", receiver: address(form.id),
@@ -231,6 +235,7 @@ describe("the App security page", () => {
       ["submit", "activate", address(codes.id)],
       ["dialog", "activate", address(recovery!.id)],
       ["reload", "activate", address(security.id)],
+      ["reload", "activate", address(codesTable.id)],
       ["dialog", "close", address(totp!.id)],
     ]);
   });
@@ -267,11 +272,14 @@ describe("the App security page", () => {
     expect(renameForm.config.openActionKey).toBe("rename");
     expect(renameForm.config.source).toEqual({ providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.passkeys, resourceKey: "passkeys" });
 
-    // The Table announces its actions to both dialogs and the rename Form.
+    const codesTable = widgets.find((widget) =>
+      (widget.config.source as { providerKey?: string } | null)?.providerKey === PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes)!;
+    // The Table announces its actions to both dialogs and the rename Form, and a removal to the codes Table.
     expect(table.config.signalRoutes?.emits?.map((route) => [route.capabilityId, route.receiver])).toEqual([
       ["actionActivate", address(add!.id)],
       ["actionActivate", address(rename!.id)],
       ["actionActivate", address(renameForm.id)],
+      ["mutationChange", address(codesTable.id)],
     ]);
     // The enrolment hands the credential to the Form, and opens the codes itself.
     expect(enrolment.config.signalRoutes?.emits?.map((route) => [route.capabilityId, route.channel, route.receiver])).toEqual([
@@ -283,6 +291,7 @@ describe("the App security page", () => {
     expect(success.map((route) => [route.channel, route.action, route.receiver])).toEqual([
       ["submit", "activate", address(enrolment.id)],
       ["reload", "activate", address(table.id)],
+      ["reload", "activate", address(codesTable.id)],
       ["dialog", "close", address(add!.id)],
     ]);
   });

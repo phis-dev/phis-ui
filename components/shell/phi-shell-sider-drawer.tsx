@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePhiPathname } from "../runtime/use-phi-pathname";
 
@@ -36,6 +36,7 @@ export function PhiShellSiderDrawer() {
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const open = openedOn != null && openedOn === pathname;
   const close = useCallback(() => setOpenedOn(null), []);
+  const buttonRef = useRef<HTMLSpanElement | null>(null);
 
   const anchorRef = useCallback((node: HTMLSpanElement | null) => {
     setShell(node?.closest<HTMLElement>("[data-phi-shell-layout]") ?? null);
@@ -83,8 +84,21 @@ export function PhiShellSiderDrawer() {
     };
   }, [close, open, sider]);
 
+  /*
+   * Grown past the phone width (a rotation), the mask and the button are gone by CSS while the page is
+   * still locked, so the drawer closes. Read from the button: the width that counts is the Shell's.
+   */
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => {
+      if (buttonRef.current && window.getComputedStyle(buttonRef.current).display === "none") close();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [close, open]);
+
   const button = (
-    <span className={header ? "phi-shell-sider-drawer-button" : "phi-shell-sider-drawer-button phi-shell-sider-drawer-button--shell"}>
+    <span ref={buttonRef} className={header ? "phi-shell-sider-drawer-button" : "phi-shell-sider-drawer-button phi-shell-sider-drawer-button--shell"}>
       <PhiButtonControl
         type="text"
         ariaLabel={open ? "Close menu" : "Open menu"}

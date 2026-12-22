@@ -10,7 +10,8 @@ import { PHI_SEARCH_MAX_DOCUMENTS, PhiSearchIndexWriteResultFlag, type PhiSearch
 
 import { resolvePhiCmsPageRedirect } from "../components/cms/phi-cms-page-redirect";
 import type { PhiCmsAreaKey } from "../constants/cms-areas";
-import { getSiteAreaWithPublishedPages } from "../gateway/site-area";
+import { getSiteAreaWithPublishedPages, type PhiSiteAreaRead } from "../gateway/site-area";
+import { PhiCmsGatewayError } from "../gateway/errors";
 import { getResolvedSiteConfig } from "../gateway/site-config";
 import { onPhiSiteReadMarker } from "../gateway/site-read-marker-listeners";
 import { fetchPhiSiteSearchIndexStates, putPhiSiteSearchIndexSet } from "../gateway/site-search";
@@ -28,6 +29,7 @@ import { resolvePhiCmsAreaRuntimeModuleScope } from "../components/cms/phi-cms-r
 import { canPhiViewerAccess } from "../types/access";
 import type { PhiCmsSiteBridge, PhiCmsRuntimeWidgetPlugin } from "../types/cms-plugins";
 import type { PhiSiteRequestContext } from "../types/site-request-context";
+import { getPhiExactSiteArea } from "./cms";
 import { resolvePhiCmsLookup } from "./cms-lookup";
 import { resolvePhiAreaRouteScope } from "./cms-request";
 import { runWithPhiRequestRuntime } from "./request-runtime";
@@ -69,6 +71,10 @@ const PHI_SEARCH_INDEX_RESOLVE_CONCURRENCY = 4;
 /** How long after the marker moved the run starts, so a burst of publishes is one run. */
 const PHI_SEARCH_INDEX_DEBOUNCE_MS = 2_000;
 
+/** The wait before the first retry of a run Core failed, doubled for each further one (30 s to 8 min). */
+const PHI_SEARCH_INDEX_RETRY_MS = 30_000;
+const PHI_SEARCH_INDEX_MAX_RETRIES = 5;
+
 /**
  * The Widgets that could not say their words in one run, by type: how many Pages lost them, and the
  * first Page and error as the example. A Widget type that fails fails on every Page that holds it, so the
@@ -84,13 +90,24 @@ type PhiSearchIndexRegistry = {
   running: Promise<void> | null;
   queued: boolean;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Runs in a row that left a set unwritten because Core failed; each waits longer than the last. */
+  failedRuns: number;
+  retryTimer: ReturnType<typeof setTimeout> | null;
 };
 
 const REGISTRY_KEY = Symbol.for("phis-ui.search-index");
 
 function readRegistry(): PhiSearchIndexRegistry {
   const holder = globalThis as typeof globalThis & { [REGISTRY_KEY]?: PhiSearchIndexRegistry };
-  holder[REGISTRY_KEY] ??= { bridges: new Map(), listening: false, running: null, queued: false, timer: null };
+  holder[REGISTRY_KEY] ??= {
+    bridges: new Map(),
+    listening: false,
+    running: null,
+    queued: false,
+    timer: null,
+    failedRuns: 0,
+    retryTimer: null,
+  };
   return holder[REGISTRY_KEY];
 }
 
@@ -103,7 +120,11 @@ export function registerPhiSearchIndexArea(area: PhiSearchIndexArea, bridge: Phi
   registry.bridges.set(area, bridge);
   if (!registry.listening) {
     registry.listening = true;
-    onPhiSiteReadMarker(() => schedulePhiSearchIndexRun());
+    onPhiSiteReadMarker(() => {
+      // A new publish is tried from the start again.
+      registry.failedRuns = 0;
+      schedulePhiSearchIndexRun();
+    });
   }
   /*
    * And once now: the Site's marker may have been seen before this Area was registered -- the proxy reads
@@ -124,6 +145,26 @@ function schedulePhiSearchIndexRun() {
   registry.timer.unref?.();
 }
 
+function schedulePhiSearchIndexRetry(registry: PhiSearchIndexRegistry) {
+  if (registry.failedRuns >= PHI_SEARCH_INDEX_MAX_RETRIES || registry.retryTimer) return;
+  const delay = PHI_SEARCH_INDEX_RETRY_MS * 2 ** registry.failedRuns;
+  registry.failedRuns += 1;
+  registry.retryTimer = setTimeout(() => {
+    registry.retryTimer = null;
+    schedulePhiSearchIndexRun();
+  }, delay);
+  registry.retryTimer.unref?.();
+}
+
+/** A failure that says nothing about the Page: Core was away, too slow or answered with its own error. */
+function isPhiSearchCoreFailure(error: unknown) {
+  if (error instanceof PhiCmsGatewayError) {
+    return error.status >= 500 || error.status === 408 || error.status === 429;
+  }
+  if (!(error instanceof Error)) return false;
+  return error.name === "TimeoutError" || (error instanceof TypeError && error.message === "fetch failed");
+}
+
 /**
  * Indexes every registered Area now, or queues one more run when one is under way. The promise settles
  * when this run is done; it never rejects -- a failed Area is logged and the others are still written.
@@ -134,11 +175,22 @@ function runPhiSearchIndex(): Promise<void> {
     registry.queued = true;
     return registry.running;
   }
+  if (registry.retryTimer) {
+    clearTimeout(registry.retryTimer);
+    registry.retryTimer = null;
+  }
   registry.running = (async () => {
     try {
-      await indexRegisteredAreas(registry);
+      // The last retry writes what can be read: a Page that always fails must not hold the index back.
+      const complete = await indexRegisteredAreas(registry, registry.failedRuns >= PHI_SEARCH_INDEX_MAX_RETRIES);
+      if (complete) {
+        registry.failedRuns = 0;
+      } else {
+        schedulePhiSearchIndexRetry(registry);
+      }
     } catch (error) {
       console.error("[phis-ui] The search index run failed.", error);
+      if (isPhiSearchCoreFailure(error)) schedulePhiSearchIndexRetry(registry);
     } finally {
       registry.running = null;
       if (registry.queued) {
@@ -150,10 +202,12 @@ function runPhiSearchIndex(): Promise<void> {
   return registry.running;
 }
 
-async function indexRegisteredAreas(registry: PhiSearchIndexRegistry) {
+/** Answers whether every set that needed writing was written from complete reads. */
+async function indexRegisteredAreas(registry: PhiSearchIndexRegistry, writePartial: boolean) {
   const first = registry.bridges.values().next().value;
   const bridgeRuntime = first?.runtime;
-  if (!first || !bridgeRuntime) return;
+  if (!first || !bridgeRuntime) return true;
+  let complete = true;
   const credentials = {
     apiBaseUrl: bridgeRuntime.apiBaseUrl,
     internalToken: bridgeRuntime.internalToken,
@@ -168,9 +222,10 @@ async function indexRegisteredAreas(registry: PhiSearchIndexRegistry) {
     const bridge = registry.bridges.get(area);
     if (!bridge) continue;
     try {
-      await indexArea({ area, bridge, credentials, heldFingerprint, failures });
+      if (!await indexArea({ area, bridge, credentials, heldFingerprint, failures, writePartial })) complete = false;
     } catch (error) {
       console.error(`[phis-ui] Indexing the ${area} Area for search failed.`, error);
+      if (isPhiSearchCoreFailure(error)) complete = false;
     }
   }
   for (const [widgetType, failure] of failures) {
@@ -179,6 +234,7 @@ async function indexRegisteredAreas(registry: PhiSearchIndexRegistry) {
       failure.error,
     );
   }
+  return complete;
 }
 
 type PhiSearchIndexCredentials = { apiBaseUrl: string; internalToken: string; siteKey: string };
@@ -207,18 +263,20 @@ async function indexArea({
   credentials,
   heldFingerprint,
   failures,
+  writePartial,
 }: {
   area: PhiSearchIndexArea;
   bridge: PhiCmsSiteBridge;
   credentials: PhiSearchIndexCredentials;
   heldFingerprint: (areaMask: number, locale: string) => string | null;
   failures: PhiSearchWidgetFailures;
-}) {
+  writePartial: boolean;
+}): Promise<boolean> {
   const { apiBaseUrl, internalToken, siteKey } = credentials;
   const catalog = resolvePhiCmsDescriptorCatalog(bridge.runtimeModuleCatalog);
   if (!resolvePhiCmsAreaBaseShellPresetBinding(catalog, area)) {
     console.warn(`[phis-ui] The ${area} Area has no shell preset; nothing to index.`);
-    return;
+    return true;
   }
   const areaMask = area === "public" ? 1 : 2;
 
@@ -241,7 +299,7 @@ async function indexArea({
     read: storedArea,
     serverCapabilities: anonymous.serverCapabilities,
   });
-  if (!activeModuleIds.has(PHI_SEARCH_RUNTIME_MODULE_ID)) return;
+  if (!activeModuleIds.has(PHI_SEARCH_RUNTIME_MODULE_ID)) return true;
   const candidates = collectPhiSitemapCandidates({
     moduleRoutes: [...routeTable.exactByPath].map(([path, descriptor]) => [path, descriptor] as const),
     publishedPages,
@@ -295,15 +353,38 @@ async function indexArea({
 
   if (locales.length === 0) {
     console.warn(`[phis-ui] The Site names no locales; the ${area} Area is not indexed.`);
-    return;
+    return true;
   }
+  let complete = true;
   for (const locale of locales) {
     if (heldFingerprint(areaMask, locale) === fingerprint) continue;
     const context = asIndexingReader(
       await loadPhiSiteRequestContext(siteKey, locale, "", apiBaseUrl, internalToken),
       area,
     );
-    const documents = await readDocuments({ bridge, area, locale, context, candidates, loadPlugin, accessRegistry, failures });
+    // One Area read per language, handed to every Page's lookup.
+    const localeArea = locale === anonymous.site.defaultLocale
+      ? storedArea
+      : await getPhiExactSiteArea({
+          path: area === "public" ? "/" : `/${area}`,
+          apiBaseUrl,
+          internalToken,
+          siteKey,
+          locale,
+          cookieHeader: "",
+        });
+    const { documents, coreFailures } = await readDocuments({
+      bridge, area, locale, context, storedArea: localeArea, candidates, loadPlugin, accessRegistry, failures,
+    });
+    if (coreFailures > 0) {
+      complete = false;
+      if (!writePartial) {
+        console.warn(
+          `[phis-ui] Search index ${area}/${locale} not written: ${coreFailures} page(s) could not be read; trying again.`,
+        );
+        continue;
+      }
+    }
     const answer = await putPhiSiteSearchIndexSet({
       ...credentials,
       area,
@@ -319,6 +400,7 @@ async function indexArea({
       `[phis-ui] Search index ${area}/${locale}: ${(answer.flags & PhiSearchIndexWriteResultFlag.Accepted) !== 0 ? `${answer.state.documentCount} documents written` : "already held"}.`,
     );
   }
+  return complete;
 }
 
 async function readDocuments({
@@ -326,6 +408,7 @@ async function readDocuments({
   area,
   locale,
   context,
+  storedArea,
   candidates,
   loadPlugin,
   accessRegistry,
@@ -335,11 +418,13 @@ async function readDocuments({
   area: PhiSearchIndexArea;
   locale: string;
   context: PhiSiteRequestContext;
+  storedArea: PhiSiteAreaRead | null;
   candidates: readonly { path: string }[];
   loadPlugin: (type: string) => Promise<PhiCmsRuntimeWidgetPlugin<unknown> | null>;
   accessRegistry: PhiSearchAccessRegistry;
   failures: PhiSearchWidgetFailures;
-}): Promise<PhiSearchDocument[]> {
+}): Promise<{ documents: PhiSearchDocument[]; coreFailures: number }> {
+  let coreFailures = 0;
   const documents = new Array<PhiSearchDocument | null>(candidates.length).fill(null);
   let next = 0;
   async function work() {
@@ -347,16 +432,23 @@ async function readDocuments({
       const index = next++;
       const path = candidates[index]!.path;
       try {
-        documents[index] = await readDocument({ bridge, area, locale, context, path, loadPlugin, accessRegistry, failures });
+        documents[index] = await readDocument({
+          bridge, area, locale, context, storedArea, path, loadPlugin, accessRegistry, failures,
+          onCoreFailure: () => { coreFailures += 1; },
+        });
       } catch (error) {
         console.error(`[phis-ui] The search index could not read ${area}:${path} (${locale}).`, error);
+        if (isPhiSearchCoreFailure(error)) coreFailures += 1;
       }
     }
   }
   await Promise.all(Array.from({ length: PHI_SEARCH_INDEX_RESOLVE_CONCURRENCY }, work));
-  return documents
-    .filter((document): document is PhiSearchDocument => document !== null)
-    .slice(0, PHI_SEARCH_MAX_DOCUMENTS);
+  return {
+    documents: documents
+      .filter((document): document is PhiSearchDocument => document !== null)
+      .slice(0, PHI_SEARCH_MAX_DOCUMENTS),
+    coreFailures,
+  };
 }
 
 /**
@@ -371,19 +463,24 @@ async function readDocument({
   area,
   locale,
   context,
+  storedArea,
   path,
   loadPlugin,
   accessRegistry,
   failures,
+  onCoreFailure,
 }: {
   bridge: PhiCmsSiteBridge;
   area: PhiCmsAreaKey;
   locale: string;
   context: PhiSiteRequestContext;
+  storedArea: PhiSiteAreaRead | null;
   path: string;
   loadPlugin: (type: string) => Promise<PhiCmsRuntimeWidgetPlugin<unknown> | null>;
   accessRegistry: PhiSearchAccessRegistry;
   failures: PhiSearchWidgetFailures;
+  /** A Widget lost its words because Core failed, so the set is not complete. */
+  onCoreFailure: () => void;
 }): Promise<PhiSearchDocument | null> {
   /*
    * The candidates are Area-local (`/phis/ui/dashboard`), and a request names its Area by the path's
@@ -397,6 +494,7 @@ async function readDocument({
     path: area === "public" ? path : phiAreaPath(area, path),
     cookieHeader: "",
     requestContext: context,
+    storedArea,
   });
   if (!resolved) return null;
   const page = resolved.page.page;
@@ -437,6 +535,7 @@ async function readDocument({
         const config = plugin.parseConfig(translatedConfigs.get(widget.id) ?? widget.config);
         collected.push(...await plugin.searchText({ widget, config, runtime: resolved.runtime }));
       } catch (error) {
+        if (isPhiSearchCoreFailure(error)) onCoreFailure();
         // One Widget that cannot say its words costs the Page those words, not the Page; the run names the type once.
         const failure = failures.get(widget.widgetType);
         if (failure) failure.pages += 1;

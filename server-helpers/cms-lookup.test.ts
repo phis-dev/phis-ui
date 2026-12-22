@@ -10,7 +10,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("./phi-runtime", () => ({
   phiRuntime: () => ({ apiBaseUrl: "http://core.test", internalToken: "token", siteKey: "site" }),
 }));
-vi.mock("./cms", () => ({ getPhiCmsPage: vi.fn(), getPhiExactSiteArea: vi.fn() }));
+const { getPhiExactSiteArea, areaLoads } = vi.hoisted(() => ({
+  getPhiExactSiteArea: vi.fn(),
+  areaLoads: [] as unknown[],
+}));
+vi.mock("./cms", () => ({ getPhiCmsPage: vi.fn(), getPhiExactSiteArea }));
 const { appRuntime, registry, resolve } = vi.hoisted(() => {
   const resolve = vi.fn(async () => ({ name: "Chair" }));
   return {
@@ -35,7 +39,8 @@ vi.mock("./runtime", () => ({ buildPhiBlockRuntime: () => appRuntime }));
 vi.mock("./cms-request", async () => {
   const { resolvePhiRecordSource } = await import("./record-source");
   return {
-    resolvePhiCmsRequest: async () => {
+    resolvePhiCmsRequest: async (args: { loadCmsArea: (path: string, request: object) => Promise<unknown> }) => {
+      areaLoads.push(await args.loadCmsArea("/app", { sourcePreset: null, stage: "live" }));
       const source = await resolvePhiRecordSource({
         registry,
         runtime: appRuntime as never,
@@ -67,6 +72,23 @@ describe("resolvePhiCmsLookup and viewer records", () => {
   it("finds no Page about a viewer record for a lookup without cookies, and asks no Provider", async () => {
     expect(await lookup("")).toBeNull();
     expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it("takes the Area read its caller holds instead of asking again", async () => {
+    const storedArea = { areaMask: 2, modules: null, structure: null };
+    areaLoads.length = 0;
+    await resolvePhiCmsLookup({
+      bridge,
+      area: "app",
+      locale: "en",
+      path: "/app",
+      cookieHeader: "",
+      requestContext: {} as PhiSiteRequestContext,
+      storedArea,
+    });
+
+    expect(areaLoads).toEqual([storedArea]);
+    expect(getPhiExactSiteArea).not.toHaveBeenCalled();
   });
 
   it("reads the viewer record with the lookup's own cookies", async () => {

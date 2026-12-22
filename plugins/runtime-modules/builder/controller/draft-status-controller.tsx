@@ -4,15 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalAddress } from "../../../../types/signals";
 import { readPhiDraftStatusSignalValue, type PhiDraftStatusSignalValue } from "../../../../types/draft-status";
-import { isPhiBuilderAreaKey } from "../../../../constants/cms-areas";
+import { isPhiBuilderAreaKey, resolvePhiBuilderAreaAsCmsArea } from "../../../../constants/cms-areas";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { usePhiSignalDispatcher, usePhiSignalListener } from "../../../../components/runtime/runtime-signal-bus";
 import { usePhiApplicationFeedback } from "../../../../components/runtime/use-phi-application-feedback";
 import { resolvePhiBuilderCmsStoragePath } from "../../../../helpers/cms-paths";
 import {
   findPhiPageNodePath,
-  resolvePhiBuilderActivePageCatalog,
-  resolvePhiBuilderPagePresetSource,
+  type PhiPresetPageNode,
 } from "../../../../helpers/cms-page-catalog";
 import { createPhiBuilderControllerAddress } from "../controller/address";
 import { createPhiBuilderHistoryContext, phiBuilderHistory } from "../history";
@@ -20,9 +19,13 @@ import {
   clearPhiBuilderDraftAllocation,
   getPhiBuilderDraftContextGeneration,
   invalidatePhiBuilderDraftContext,
+  unmarkPhiBuilderModuleArea,
 } from "../developer-workspace-store";
 import { createPhiBuilderDraftAllocationKey } from "../draft-allocation-key";
 import { loadPhiBuilderPersistedPageCatalog } from "../page-catalog-client";
+import { formatPhiBuilderNavigationScopeKey } from "../../../../helpers/cms-navigation-catalog";
+import { resolvePhiBuilderPageDraftAddress } from "../persistence";
+import { usePhiBuilderPageTree } from "./page-controller-helpers";
 import { storePhiWorkspacePersistedPages } from "../workspace-catalog-actions";
 import type {
   PhiDeveloperBuilderArea,
@@ -57,6 +60,7 @@ function resolveTarget(
   area: PhiDeveloperBuilderArea,
   pageKey: string,
   navKey: string,
+  pages: PhiPresetPageNode[],
   state: PhiDeveloperBuilderWorkspaceState,
 ): PhiBuilderDraftStatusTarget | null {
   if (workspace === "navigation") {
@@ -71,12 +75,6 @@ function resolveTarget(
     if (!state.catalogHydrated || !state.pageCatalogHydratedByArea[area] || !pageKey) {
       return null;
     }
-    const pages = resolvePhiBuilderActivePageCatalog(
-      area,
-      state.modulePresetPagesByArea,
-      state.customPages,
-      state.persistedPageCatalogByArea,
-    );
     /*
      * A Page key the Area's catalog does not hold yet is a moment, like the catalog not being hydrated:
      * opened as `/builder/phis/ui/pages?phiBuilderArea=app`, the server stands on the Area's root, which
@@ -88,14 +86,8 @@ function resolveTarget(
       return null;
     }
     const storagePath = resolvePhiBuilderCmsStoragePath(area, pageKey, pages);
-    /*
-     * Addressed the way a save addresses it: a Module Page by its preset identity, which survives a
-     * changed path. Asking by path found nothing after a move and reported the Page as published.
-     */
-    const presetSource = resolvePhiBuilderPagePresetSource(pageKey, pages);
-    const address: Record<string, string> = presetSource
-      ? { area, ownerModuleId: presetSource.ownerModuleId, presetKey: presetSource.presetKey }
-      : { area, path: storagePath };
+    // Addressed the way a save addresses it: asking a moved Module Page by path reported it published.
+    const address = { area, ...resolvePhiBuilderPageDraftAddress(area, pageKey, pages) };
     return {
       url: `/api/site/cms/page/draft?${new URLSearchParams(address).toString()}`,
       subject: area === "public" ? storagePath : `${area}${storagePath}`,
@@ -166,11 +158,13 @@ export function usePhiBuilderDraftStatusController({
 }) {
   const dispatchSignal = usePhiSignalDispatcher();
   const { showMessage } = usePhiApplicationFeedback();
+  const pageTree = usePhiBuilderPageTree(effectiveArea, state);
   const target = resolveTarget(
     commandWorkspace,
     effectiveArea,
     effectivePageKey,
     effectiveNavKey,
+    pageTree,
     state,
   );
   const targetUrl = target?.url ?? null;
@@ -188,6 +182,12 @@ export function usePhiBuilderDraftStatusController({
    */
   const savedHeadsRef = useRef(new Map<string, { requestKey: string; head: unknown }>());
   const historyHead = phiBuilderHistory.useHead(historyContext ?? PHI_BUILDER_NO_DRAFT_HISTORY_CONTEXT);
+
+  // What is on screen now; a save reports from the render that started it.
+  const requestKeyRef = useRef(requestKey);
+  useEffect(() => {
+    requestKeyRef.current = requestKey;
+  }, [requestKey]);
 
   useEffect(() => {
     if (targetUrl === null || requestKey === null || historyContext === null) {
@@ -281,12 +281,20 @@ export function usePhiBuilderDraftStatusController({
         isPhiRecord(signal.value)
       ) {
         // Revisions names the exact draft it replaced. Ordinary status messages describe the canvas.
-        const { area, pageKey, areaModules } = signal.value as Record<string, unknown>;
+        const { area, pageKey, areaModules, navKey } = signal.value as Record<string, unknown>;
         const status = readPhiDraftStatusSignalValue(signal.value)?.status;
         if (!isPhiBuilderAreaKey(area) || (status !== "draft" && status !== "published")) {
           return;
         }
-        if (areaModules === true) {
+        if (typeof navKey === "string") {
+          // Revisions names a Navigation by its key within the Area.
+          invalidatePhiBuilderDraftContext({
+            workspace: "navigation",
+            area,
+            navKey: formatPhiBuilderNavigationScopeKey(resolvePhiBuilderAreaAsCmsArea(area), navKey),
+          });
+        } else if (areaModules === true) {
+          unmarkPhiBuilderModuleArea(area);
           clearPhiBuilderDraftAllocation(createPhiBuilderDraftAllocationKey(area, "", "modules"));
         } else if (typeof pageKey === "string") {
           invalidatePhiBuilderDraftContext({ workspace: "pages", area, pageKey });
@@ -346,6 +354,10 @@ export function usePhiBuilderDraftStatusController({
       return;
     }
     savedHeadsRef.current.set(targetUrl, { requestKey, head: savedAt.head });
+    // Left meanwhile: the status shown is another target's, and coming back reads this one again.
+    if (requestKey !== requestKeyRef.current) {
+      return;
+    }
     setStored({
       requestKey,
       status,

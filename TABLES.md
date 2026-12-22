@@ -863,6 +863,9 @@ the Table has not loaded keeps what was last read of it, or is absent. When a re
 for the current selection, the Table emits `selectionChange` again with the same identities, so a
 receiver must treat an unchanged identity set as a refresh, not as a new choice.
 
+The Table also emits `selectionChange` when it drops the selection itself -- a turned page, a binding param
+or another source -- so a receiver never holds rows the Table no longer shows as selected.
+
 ### Master-detail: select a row, show it below
 
 A page whose Table lists things and shows the chosen one under it is built from the Table's selection, not from a

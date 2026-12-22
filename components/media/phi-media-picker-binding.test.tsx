@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { cleanup, act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PhiIntlLocaleProvider } from "../root/phi-intl-locale";
 import { PHI_SEARCH_WIDGET_DEFAULT_LABELS } from "../widgets/label-types/search";
@@ -91,6 +91,9 @@ function render(props: Partial<Parameters<typeof usePhiMediaPickerBinding>[0]> =
   );
 }
 
+// An earlier test's picker must not answer a debounce timer with a later test's source.
+afterEach(cleanup);
+
 beforeEach(() => {
   sources.current = [];
   spaceSelection.current = false;
@@ -146,6 +149,14 @@ describe("a source in view", () => {
     await waitFor(() => expect(source.list).toHaveBeenCalledTimes(2));
     expect(source.list.mock.calls[0]![0]).toMatchObject({ query: "", kinds: ["image"], cursor: null, limit: 20, locale: "en" });
     expect(source.list.mock.calls[1]![0].query).toBe("x".repeat(200));
+  });
+
+  it("asks once for what was typed, not once per letter", async () => {
+    const { result, source } = await inSource();
+    for (const typed of ["l", "la", "lak", "lake"]) act(() => result.current.onQueryChange(typed));
+    expect(source.list).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(source.list).toHaveBeenCalledTimes(2));
+    expect(source.list.mock.calls[1]![0].query).toBe("lake");
   });
 
   it("pages by cursor and appends", async () => {

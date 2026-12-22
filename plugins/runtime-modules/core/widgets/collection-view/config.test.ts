@@ -128,3 +128,30 @@ describe("leading cards (presentation.leadingCards)", () => {
     ]);
   });
 });
+
+describe("a Collection View's tools", () => {
+  const read = (features: Record<string, unknown>) =>
+    PHI_COLLECTION_VIEW_WIDGET_DEFINITION.parseConfig({ features });
+
+  it("are refused when stated wrong rather than replaced by a default", () => {
+    expect(() => read({ filters: [{ key: 5 }] })).toThrow(/features\.filters\[0\]\.key/u);
+    expect(() => read({ filters: [{ key: "kind", control: "dropdown" }] })).toThrow(/filters\[0\]\.control/u);
+    expect(() => read({ actions: { toolbar: [{ key: "add", mode: "loud" }] } })).toThrow(/toolbar\[0\]\.mode/u);
+    expect(read({ filters: [{ key: "kind" }] }).features.filters).toMatchObject([{ control: "select", actions: [] }]);
+  });
+
+  it("reads what the Inspector writes, with defaults and cleared entries", () => {
+    const parsed = read({
+      filters: [
+        { key: "filter", control: "select" },
+        // A cleared Key is removed from the entry.
+        { control: "select" },
+        { key: "kind", control: "multi-select", actions: [{ key: "action", display: "icon", mode: "normal" }, { mode: "normal" }] },
+      ],
+      actions: { toolbar: [{ key: "", display: "icon" }] },
+    });
+    expect(parsed.features.filters).toMatchObject([{ key: "filter" }, { key: "kind", actions: [{ key: "action" }] }]);
+    expect(parsed.features.filters?.[1]?.actions).toHaveLength(1);
+    expect(parsed.features.actions?.toolbar).toEqual([]);
+  });
+});

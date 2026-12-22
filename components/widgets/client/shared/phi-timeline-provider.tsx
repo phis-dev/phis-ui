@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  createElement,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentType,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { readPhiTimelineEntries, type PhiTimelineEntry, type PhiTimelineProviderResult } from "@phis/contracts/timeline";
 import {
@@ -18,6 +8,7 @@ import {
   type PhiRuntimeDataProviderBinding,
   type PhiRuntimeDataProviderKey,
 } from "../../../../types/runtime-data-provider";
+import { createPhiProviderRegistry } from "./phi-provider-registry";
 
 /*
  * Timeline Providers: a Module's answer to "what happened", for a Timeline Widget to draw.
@@ -43,49 +34,19 @@ export type PhiTimelineProviderRegistration = {
   resolveLoadKey?: (request: PhiTimelineProviderRequest) => string;
 };
 
-const EMPTY_TIMELINE_PROVIDER_REGISTRY = new Map<PhiRuntimeDataProviderKey, PhiTimelineProviderRegistration>();
-const PhiTimelineProviderRegistryContext = createContext<ReadonlyMap<PhiRuntimeDataProviderKey, PhiTimelineProviderRegistration>>(
-  EMPTY_TIMELINE_PROVIDER_REGISTRY,
-);
-
 function assertPhiTimelineProviderRegistration(registration: PhiTimelineProviderRegistration) {
   if (!isPhiRuntimeDataProviderKey(registration.key)) {
     throw new Error(`Invalid Timeline provider key "${registration.key}".`);
   }
 }
 
-export function createPhiTimelineProviderClient(
-  registration: PhiTimelineProviderRegistration,
-): ComponentType<{ children: ReactNode }> {
-  assertPhiTimelineProviderRegistration(registration);
-  return function PhiBoundTimelineProviderClient({ children }) {
-    return <PhiTimelineProviderClient registration={registration}>{children}</PhiTimelineProviderClient>;
-  };
-}
-
-export function PhiTimelineProviderClient({
-  registration,
-  children,
-}: {
-  registration: PhiTimelineProviderRegistration;
-  children: ReactNode;
-}) {
-  const parent = useContext(PhiTimelineProviderRegistryContext);
-  const registry = useMemo(() => {
-    assertPhiTimelineProviderRegistration(registration);
-    if (parent.has(registration.key)) {
-      throw new Error(`Duplicate active Timeline provider "${registration.key}".`);
-    }
-    const next = new Map(parent);
-    next.set(registration.key, registration);
-    return next;
-  }, [parent, registration]);
-  return createElement(PhiTimelineProviderRegistryContext.Provider, { value: registry }, children);
-}
-
-export function PhiTimelineProviderIsolationBoundary({ children }: { children: ReactNode }) {
-  return createElement(PhiTimelineProviderRegistryContext.Provider, { value: EMPTY_TIMELINE_PROVIDER_REGISTRY }, children);
-}
+const timelineProviders = createPhiProviderRegistry<PhiTimelineProviderRegistration>(
+  "Timeline",
+  assertPhiTimelineProviderRegistration,
+);
+export const createPhiTimelineProviderClient = timelineProviders.createClient;
+export const PhiTimelineProviderClient = timelineProviders.Client;
+export const PhiTimelineProviderIsolationBoundary = timelineProviders.IsolationBoundary;
 
 /* One request in flight per Provider and load key, shared by every Widget that asks it at once. */
 const pendingLoads = new WeakMap<PhiTimelineProviderRegistration, Map<string, Promise<PhiTimelineEntry[]>>>();
@@ -116,7 +77,7 @@ const NO_ENTRIES: PhiTimelineEntry[] = [];
 
 /** The entries a bound Timeline Provider answers; `null` binding is no Provider and no entries. */
 export function usePhiTimelineProviderEntries(binding: PhiRuntimeDataProviderBinding | null): PhiTimelineProviderEntries {
-  const registry = useContext(PhiTimelineProviderRegistryContext);
+  const registry = timelineProviders.useRegistry();
   const provider = binding ? registry.get(binding.providerKey) ?? null : null;
   const [revision, setRevision] = useState(0);
   const scopeKey = binding?.scopeKey;

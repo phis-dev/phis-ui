@@ -1,6 +1,6 @@
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { PhiTableProviderError } from "../../../../types/table-widget";
-import { describePhiLadderLevel, readPhiGrantWords, type PhiGrantWords } from "../../ladder-grants";
+import { describePhiLadderLevel, type PhiGrantWords } from "../../ladder-grants";
 
 /*
  * The users list's rows as the Users Table draws them (phis-server `GET /api/site/admin/users`): what the
@@ -10,15 +10,6 @@ import { describePhiLadderLevel, readPhiGrantWords, type PhiGrantWords } from ".
 
 /** One ladder a person holds a level on, as the users list answers it: the effective level and the ladder's label. */
 type PhiUserManagementUserLevel = { ladder: string; label: string; level: number };
-
-/** The words a level tag is made of, handed to the Table as `params.words`; read strictly. */
-export function readPhiUserManagementUserWords(params: Record<string, unknown> | undefined): PhiGrantWords {
-  try {
-    return readPhiGrantWords(params?.words);
-  } catch (cause) {
-    throw new PhiTableProviderError("invalid-query", cause instanceof Error ? cause.message : "User list words are missing.");
-  }
-}
 
 function readLevels(value: unknown): PhiUserManagementUserLevel[] {
   if (!Array.isArray(value)) throw new PhiTableProviderError("invalid-response", "User Management levels are invalid.");

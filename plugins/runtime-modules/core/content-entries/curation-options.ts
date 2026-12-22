@@ -18,11 +18,20 @@ function readKind(context: Pick<PhiControlOptionsProviderContext, "sourceConfig"
   return isPhiContentEntryKind(kind) ? kind : null;
 }
 
+/* The reads in flight, by endpoint: the two Providers below are asked at once and need one answer. */
+const pendingCurationReads = new Map<string, ReturnType<typeof requestPhiJson>>();
+
 /** Who and what an entry of the kind may be attributed to and filed under, in one answer. */
 async function loadCurationOffer(context: Pick<PhiControlOptionsProviderContext, "sourceConfig">) {
   const kind = readKind(context);
   if (!kind) return { authors: [], categories: [] };
-  const reply = await requestPhiJson(resolvePhiContentEntryEditorApiPaths(kind).curation);
+  const path = resolvePhiContentEntryEditorApiPaths(kind).curation;
+  let pending = pendingCurationReads.get(path);
+  if (!pending) {
+    pending = requestPhiJson(path).finally(() => pendingCurationReads.delete(path));
+    pendingCurationReads.set(path, pending);
+  }
+  const reply = await pending;
   if (!reply.ok) throw new Error("Failed to load who and what an entry may be attributed to.");
   return reply.payload;
 }

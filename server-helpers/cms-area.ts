@@ -11,6 +11,7 @@ import type { PhiBlockRuntime } from "../types";
 import type { PhiRuntimeModuleCatalog } from "../types/cms-plugins";
 import type { PhiCmsAreaShellPresetBinding } from "../types/cms-module-descriptors";
 import { applyPhiPresetTreePublishedContent } from "./cms-bound-content";
+import { definePhiRequestMemoWith } from "./request-memo";
 import { createPhiModuleMediaLoader } from "../gateway/server-module-media";
 import { buildPhiAreaShellPresetConfig } from "../helpers/cms-area-config";
 import {
@@ -75,22 +76,44 @@ function buildAreaPresetPayloadFromTree({
  *
  * `binding` is the Area's effective shell (`resolvePhiAreaRouteScope`): the base Module's, or the one
  * an active Module brings. A stored structure of another shell is not this Area's answer and is not read.
+ *
+ * Built once per request: the root render and the page resolution ask for the same shell.
  */
-export async function buildPhiLocalCmsAreaPayload({
-  binding,
-  areaMask,
-  siteId,
-  path,
-  runtime,
-  runtimeModuleCatalog,
-}: {
+export function buildPhiLocalCmsAreaPayload(
+  input: BuildPhiLocalCmsAreaPayloadInput,
+): Promise<PhiResolvedCmsAreaPresetPayload | null> {
+  return readLocalCmsAreaPayload({
+    siteKey: input.runtime.site.key,
+    siteId: input.siteId,
+    locale: input.runtime.locale.current,
+    areaMask: input.areaMask,
+    path: input.path,
+    ownerModuleId: input.binding.descriptor.ownerModuleId,
+    presetKey: input.binding.descriptor.presetKey,
+  }, input);
+}
+
+type BuildPhiLocalCmsAreaPayloadInput = {
   binding: PhiCmsAreaShellPresetBinding;
   areaMask: number;
   siteId: number;
   path: string;
   runtime: PhiBlockRuntime;
   runtimeModuleCatalog: PhiRuntimeModuleCatalog;
-}): Promise<PhiResolvedCmsAreaPresetPayload | null> {
+};
+
+const readLocalCmsAreaPayload = definePhiRequestMemoWith(
+  (_key: Record<string, string | number>, input: BuildPhiLocalCmsAreaPayloadInput) => loadLocalCmsAreaPayload(input),
+);
+
+async function loadLocalCmsAreaPayload({
+  binding,
+  areaMask,
+  siteId,
+  path,
+  runtime,
+  runtimeModuleCatalog,
+}: BuildPhiLocalCmsAreaPayloadInput): Promise<PhiResolvedCmsAreaPresetPayload | null> {
   const areaKey = resolvePhiCmsAreaKey(areaMask);
   const resolvedAreaMask = resolvePhiCmsAreaMask(areaKey);
 

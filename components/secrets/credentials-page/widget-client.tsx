@@ -13,6 +13,7 @@ import { PhiButtonControl } from "../../controls/phi-button-control";
 import { PhiFlexControl } from "../../controls/phi-flex-control";
 import { usePhiIntlLocale } from "../../root/phi-intl-locale";
 import { usePhiSignalListener } from "../../runtime/runtime-signal-bus";
+import { usePhiApplicationFeedback } from "../../runtime/use-phi-application-feedback";
 import {
   emitPhiSignalCapability,
   usePhiSignalEmitter,
@@ -52,6 +53,7 @@ export function PhiSecretInstanceActionsWidgetClient({
   const [open, setOpen] = useState<Open | null>(null);
   const identity = usePhiSignalIdentity();
   const emitSignal = usePhiSignalEmitter();
+  const { showMessage } = usePhiApplicationFeedback();
   const listenRoutes = useMemo(() => config?.signalRoutes?.listens ?? [], [config?.signalRoutes?.listens]);
   const emitRoutes = useMemo(() => config?.signalRoutes?.emits ?? [], [config?.signalRoutes?.emits]);
 
@@ -72,11 +74,13 @@ export function PhiSecretInstanceActionsWidgetClient({
     const id = action.rowIdentity;
     if (typeof id !== "string" || !["replace", "withdraw", "share"].includes(action.actionKey)) return;
     // The row says which instance; what the dialog shows is read from Core, which is the one that knows.
+    const refuse = (content: string) => showMessage({ level: "error", content }, { correlationId: signal.correlationId });
     void listPhiSecretInstances({}, { labels: labels.secret }).then((list) => {
       const instance = list.find((entry) => entry.id === id);
       if (instance) setOpen({ kind: action.actionKey as "replace" | "withdraw" | "share", instance });
-    }).catch(() => undefined);
-  }, [identity.receiver, labels.secret, listenRoutes]), useMemo(() => {
+      else refuse(labels.secret.errorNotFound);
+    }).catch((failure: unknown) => refuse(mapPhiSecretInstanceNetworkError(failure, labels.secret).message));
+  }, [identity.receiver, labels.secret, listenRoutes, showMessage]), useMemo(() => {
     if (listenRoutes.length === 0) return null;
     return {
       scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
@@ -177,6 +181,8 @@ function ShareDialog({
   const [candidates, setCandidates] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  // Without the kinds nothing is known about who could receive it, which is not the same as nobody.
+  const [candidatesFailed, setCandidatesFailed] = useState(false);
   const locale = usePhiIntlLocale();
 
   useEffect(() => {
@@ -185,7 +191,11 @@ function ShareDialog({
       .then((kinds: PhisSecretKindViewV1[]) => {
         setCandidates(kinds.find((view) => view.kind.key === initial.kind)?.consumers ?? []);
       })
-      .catch(() => undefined);
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return;
+        setCandidatesFailed(true);
+        setError(mapPhiSecretInstanceNetworkError(failure, labels.secret).message);
+      });
     return () => controller.abort();
   }, [initial.kind, initial.ownerAddonId, labels.secret, locale]);
 
@@ -224,7 +234,7 @@ function ShareDialog({
           />
         </PhiFlexControl>
       ))}
-      {candidates.length === 0 ? <PhiTypographyControl type="secondary">{labels.shareNoCandidates}</PhiTypographyControl> : (
+      {candidatesFailed ? null : candidates.length === 0 ? <PhiTypographyControl type="secondary">{labels.shareNoCandidates}</PhiTypographyControl> : (
         <PhiFlexControl align="center" gap={8}>
           <PhiSelectControl
             ariaLabel={labels.shareChoose}

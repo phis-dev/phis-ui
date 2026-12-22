@@ -300,7 +300,7 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
 - Public API components, helpers, and libraries use the `Phi` prefix; internal files, helpers, and
   structural primitives that are not exported do not.
 - `PhiServer*` names the server half of a pair whose client half is the bare `Phi*` name
-  (`PhiServerBlockBaseProps`, `PhiServerThemeTokens`); it is this package's own prefix.
+  (`PhiServerBlockBaseProps`); it is this package's own prefix.
 - A name from `@phis/contracts` keeps the contract's spelling: `Phi*` for what this package reads
   (`PhiCapabilityState`, `PhiLogEvent`); `Phis*` names are read only by `phis` and its Add-ons. "Server"
   inside a name (`PhiRuntimeModuleServerBinding`) describes the thing, not the namespace.

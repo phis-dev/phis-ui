@@ -125,12 +125,6 @@ export function assignPhiWorkspacePublicRoutePaths(
   });
 }
 
-/** Catalog fields an undo or redo puts back (`splitWorkspacePatch`). */
-export function restorePhiWorkspaceCatalog(fields: Partial<PhiWorkspaceCatalogState>) {
-  if (Object.keys(fields).length === 0) return;
-  patchCatalog((current) => ({ ...current, ...fields }));
-}
-
 /** What the server rendered the Builder with, as its preload hands it in. */
 export type PhiWorkspaceCatalogPreload = Pick<
   PhiWorkspaceCatalogState,
@@ -143,13 +137,11 @@ export type PhiWorkspaceCatalogPreload = Pick<
 > & {
   runtimeModuleDefinitions: readonly PhiWorkspaceCatalogState["runtimeModuleDefinitions"][number][];
   runtimeModuleIdsByArea: Readonly<Record<string, PhiRuntimeModuleId[]>>;
+  /** The Areas whose Module selection was edited here and is not published: theirs is not taken. */
+  unsavedModuleAreas: readonly PhiDeveloperBuilderArea[];
   /** The Pages and surfaces of the active Modules, which is what the catalog holds. */
   activeCatalogs: Pick<PhiWorkspaceCatalogState, "modulePresetPagesByArea" | "navigationSurfacesByArea">;
-  /**
-   * The server's answer, serialized, per field: a field is taken again only when this differs from what
-   * the catalog holds, so an unsaved edit -- a Module selection, a collision answer -- survives a
-   * re-render that brought nothing new.
-   */
+  /** The server's answer, serialized, per field: a field counts as changed when the catalog differs from it. */
   keys: {
     runtimeModuleDefinitions: string;
     modulePresetPagesByArea: string;
@@ -182,11 +174,11 @@ export function applyPhiWorkspaceCatalogPreload(preload: PhiWorkspaceCatalogPrel
     const publicRouteClaimsChanged = JSON.stringify(current.publicRouteClaims) !== preload.keys.publicRouteClaims;
     const serverUnavailableModulesChanged = JSON.stringify(current.serverUnavailableModules) !== preload.keys.serverUnavailableModules;
     /*
-     * The assignments arrive with the Modules draft and are edited by the collision dialog, so this
-     * follows the same rule as the Module selection beside it: what the server sent replaces what is
-     * here when the server's answer changed, and an unsaved answer survives a re-render.
+     * The assignments arrive with the Modules draft and are edited by the collision dialog, so they
+     * follow the Module selection beside them: an unsaved answer survives a re-render.
      */
-    const publicRoutePathsChanged = JSON.stringify(current.publicRoutePaths) !== preload.keys.publicRoutePaths;
+    const publicRoutePathsChanged = !preload.unsavedModuleAreas.includes("public") &&
+      JSON.stringify(current.publicRoutePaths) !== preload.keys.publicRoutePaths;
     const catalogHydrationChanged = !current.catalogHydrated;
     /*
      * The Area's landing, where it has one, rather than the first Page in the catalog -- which is an
@@ -201,6 +193,9 @@ export function applyPhiWorkspaceCatalogPreload(preload: PhiWorkspaceCatalogPrel
     const nextModuleIdsByArea = { ...(current.runtimeModuleIdsByArea ?? {}) };
     for (const [area, moduleIds] of Object.entries(preload.runtimeModuleIdsByArea)) {
       const builderArea = preload.normalizeArea(area);
+      if (nextModuleIdsByArea[builderArea] && preload.unsavedModuleAreas.includes(builderArea)) {
+        continue;
+      }
       if (JSON.stringify(nextModuleIdsByArea[builderArea] ?? []) !== JSON.stringify(moduleIds ?? [])) {
         nextModuleIdsByArea[builderArea] = moduleIds;
         changed = true;

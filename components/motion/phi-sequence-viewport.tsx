@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import {
   clampPhiSequenceTransitionMs,
@@ -14,6 +14,7 @@ import {
   shouldPhiCmsContentStayMounted,
   type PhiCmsMountPolicy,
 } from "../../types/cms-mount-policy";
+import { usePhiReducedMotion } from "./use-phi-reduced-motion";
 
 /**
  * A window onto a sequence, and the movement from one window to the next.
@@ -129,32 +130,10 @@ export function PhiSequenceViewport({
   }
 
   /*
-   * The window we are leaving, so a cross-fade has something to fade.
-   *
-   * Only meaningful off the track: on a track the items travel and nothing is left behind. Held as
-   * state and cleared when the animation is over, the way the Stack has always tracked its outgoing
-   * slot.
+   * Read after hydration, not during the first render: the server cannot know the preference, and a first
+   * client pass that already knew it drew different transition styles than the HTML it was hydrating.
    */
-  const [fadeState, setFadeState] = useState(() => ({ start, outgoingStart: null as number | null }));
-  if (fadeState.start !== start) {
-    setFadeState({ start, outgoingStart: onTrack || transition === "none" ? null : fadeState.start });
-  }
-
-  /*
-   * Read in an effect, not during render: the server cannot know the preference, and a first client
-   * pass that already knew it drew different transition styles than the HTML it was hydrating --
-   * React then rebuilt the tree, which read as a jump on every page with a sequence under reduced
-   * motion. The first pass agrees with the server; the preference arrives one render later.
-   */
-  const [reducedMotion, setReducedMotion] = useState(false);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const reducedMotion = usePhiReducedMotion();
   /*
    * Reduced motion means none of it rather than less of it. Somebody who has asked for no movement
    * has not asked for shorter movement, so the duration is taken to zero instead of being shortened.
@@ -164,6 +143,23 @@ export function PhiSequenceViewport({
     : durationMs === undefined
       ? PHI_SEQUENCE_DEFAULT_DURATION_MS
       : clampPhiSequenceTransitionMs(durationMs);
+  /*
+   * The window we are leaving, so a cross-fade has something to fade.
+   *
+   * Only meaningful off the track: on a track the items travel and nothing is left behind. Held as
+   * state and cleared when the animation is over, the way the Stack has always tracked its outgoing
+   * slot.
+   */
+  const [fadeState, setFadeState] = useState(() => ({ start, outgoingStart: null as number | null }));
+  /*
+   * Without a duration nothing is left behind: no transition or animation would end to let it go.
+   */
+  if (fadeState.start !== start) {
+    setFadeState({ start, outgoingStart: onTrack || resolvedDurationMs === 0 ? null : fadeState.start });
+  } else if (fadeState.outgoingStart !== null && resolvedDurationMs === 0) {
+    setFadeState({ start, outgoingStart: null });
+  }
+
   const resolvedEasing = easing ?? PHI_SEQUENCE_DEFAULT_EASING;
 
   const gapLength = toCssLength(gap);

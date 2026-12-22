@@ -132,19 +132,26 @@ export function usePhiCollectionViewBinding({
     if (!provider.action) throw new Error(`Collection provider "${source.providerKey}" is read-only.`);
     const abortController = new AbortController();
     const requestId = ++latestRequestRef.current;
-    const nextData = await provider.action({
-      ...request,
-      resourceKey: source.resourceKey,
-      params: source.params,
-      query: request.query ?? query,
-      signal: abortController.signal,
-    });
+    let nextData;
+    try {
+      nextData = await provider.action({
+        ...request,
+        resourceKey: source.resourceKey,
+        params: source.params,
+        query: request.query ?? query,
+        signal: abortController.signal,
+      });
+    } catch (actionError) {
+      // The action took over from a query that may still be running and answers nothing in its place.
+      if (requestId === latestRequestRef.current) reload();
+      throw actionError;
+    }
     if (requestId === latestRequestRef.current) {
       setData(nextData);
       setError(nextData.error);
     }
     return nextData;
-  }, [bindingError, provider, query, source]);
+  }, [bindingError, provider, query, reload, source]);
 
   // One object while nothing in it changes, so a View can depend on the binding without restarting
   // whatever it runs on every render of the Widget around it.
