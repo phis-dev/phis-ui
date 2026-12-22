@@ -57,6 +57,17 @@ export function addPhiWorkspaceCustomPage(area: PhiDeveloperBuilderArea, page: P
   }));
 }
 
+/** Takes a Page the Builder listed on its own off the list again. */
+export function removePhiWorkspaceCustomPage(area: PhiDeveloperBuilderArea, pageKey: string) {
+  patchCatalog((current) => ({
+    ...current,
+    customPages: {
+      ...current.customPages,
+      [area]: (current.customPages[area] ?? []).filter((page) => page.key !== pageKey),
+    },
+  }));
+}
+
 /** A navigation created in the Builder, added to the surfaces of its Area. */
 export function addPhiWorkspaceNavigationSurface(
   area: PhiDeveloperBuilderArea,

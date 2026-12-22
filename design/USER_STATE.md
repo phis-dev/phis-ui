@@ -144,7 +144,7 @@ declaring Module: an undismissed card is shown, an unread feed is entirely unrea
 - **A write touches one sub-key.** Reading the whole column, changing it and writing it back would let two
   Modules writing at the same moment overwrite each other -- and on one shared row that is not a rare
   case. The write names its key and Core sets that path, leaving every other namespace untouched.
-- **The server's check is the one that counts.** `@phis/ui` and phis ship separately and may carry
+- **The server's check is the one that counts.** `@phis/ui` and PhiS ship separately and may carry
   different versions of the shared contract, so the browser checking before it sends is a saved round
   trip, not a substitute. A shape the server does not know is refused with an error rather than stored
   and read back as something else -- which keeps a newer Module against an older server a clear failure

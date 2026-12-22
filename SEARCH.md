@@ -6,10 +6,10 @@ the index, the query, the endpoints -- is phis-server `SEARCH.md`; the shapes bo
 
 ## The split
 
-A Page's words are not in one place phis could read: they stand in Widget configs of Pages a package
+A Page's words are not in one place PhiS could read: they stand in Widget configs of Pages a package
 brings as Presets, in content bound to a Widget instance that only a Page's tree names, and in documents
 a Widget fetches while the Page is drawn. Only the Site, resolving a Page the way a visitor's request
-resolves it, sees the whole text. So the Site writes the documents and phis keeps and searches them.
+resolves it, sees the whole text. So the Site writes the documents and PhiS keeps and searches them.
 
 ## Which Areas
 
@@ -38,10 +38,10 @@ brings its own box, Page and results the same way, as a Module, over the same en
 |---|---|
 | `searchText` on a Widget plugin | The words a Widget shows, in reading order, translated for the language being indexed (`types/cms-plugins.ts`). A Widget without it contributes nothing. Markdown, Simple Text, HTML, Description and Card say theirs; a Module's Widget that draws words a visitor would search for says them the same way (THIRD_PARTY_MODULES.md "Add a Widget"). |
 | `server-helpers/search-text.ts` | What a `searchText` is made of: the Widget's own sentences masked, translated and filled the way its render does them; a rendered Markdown document as lines; an HTML fragment without its tags. |
-| `server-helpers/search-index.ts` | The indexer. For each Area the Search Module is on in, it enumerates the Pages the way the sitemap does, resolves each one per language as a lookup, asks every Widget on it for its words, and writes one set per Area and language to phis under a fingerprint of what it was built from. |
+| `server-helpers/search-index.ts` | The indexer. For each Area the Search Module is on in, it enumerates the Pages the way the sitemap does, resolves each one per language as a lookup, asks every Widget on it for its words, and writes one set per Area and language to PhiS under a fingerprint of what it was built from. |
 | `gateway/site-read-marker-listeners.ts` | How the indexer learns of a publish: the Site config read says when the read marker was first seen or moved, and the indexer listens. |
 | `search-box` Widget | A `GET` form the browser submits to the results Page, `?q=` in the URL. It works before anything hydrated and in a static render. It always leads to the Module's results Page of the Area it stands in (`search/page-references.ts`), which always holds the results; there is no Page to pick. `variant` draws it as the input, as a magnifier alone that opens into the field (`icon-only`, see below), or `auto`: the input, and the magnifier on a phone. The Builder draws it as a visitor sees it, inert. Its placeholder, like the results Widget's heading, is always translated: neither offers the "Translate text" switch. |
-| `search-results` Widget | Reads `q` from the page's address, asks phis with the Areas this reader may search, and lists the hits: title, address, description, the passage with the words marked. No `q` says what to do; a `q` too short says what a query needs. |
+| `search-results` Widget | Reads `q` from the page's address, asks PhiS with the Areas this reader may search, and lists the hits: title, address, description, the passage with the words marked. No `q` says what to do; a `q` too short says what a query needs. |
 | The results Pages | The Module's routes (`search/presets.ts`): `/search` in Public, and in App under the package as every Module route outside Public, `/app/phis/ui/search`. The box at a form's width and the results, no menu entry, `NoIndex`. The Public header preset carries a magnifier before the locale switch. The App header preset places its magnifier before the Account menu. Both are ordinary Widgets that a Builder can remove or move. |
 
 ## The magnifier
@@ -60,7 +60,7 @@ push the page down on a phone. So the box can stand as a magnifier:
 
 - When a Site process first sees the Site's read marker, and whenever it moves -- which a publish does.
   A burst of publishes is one run; a marker that moves during a run queues one more.
-- Only the sets whose fingerprint phis does not hold: the fingerprint names the live revisions, the Area
+- Only the sets whose fingerprint PhiS does not hold: the fingerprint names the live revisions, the Area
   preset, the active Modules, the Site's locales, the Site's build, the Site's read marker and its
   translation markers, so a publish, an unpublish, a path change, a Module switched on or off, a
   language added, published content a Widget is bound to, a corrected translation, or a new build of

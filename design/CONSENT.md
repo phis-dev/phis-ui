@@ -35,7 +35,7 @@ becomes necessary, and the same FAQ says that setting a session-id cookie on a b
 "grundsätzlich nicht notwendig". And the **shape** of the consent record: it is exempt as a *status*, never
 as a unique id. Everything under "Proof" follows from that second sentence.
 
-## What phis stores today
+## What PhiS stores today
 
 | Cookie | Lifetime | Purpose | § 25(2)? |
 | --- | --- | --- | --- |
@@ -89,13 +89,13 @@ this system asks for. It is worth knowing that it is not free, and worth not add
 
 Site auth uses `openid-client` server-side with PKCE and a stored auth transaction
 (`phis-server/src/lib/site-auth/provider-flow.ts`). The browser is redirected to the provider; no Google
-script, SDK, One Tap, or `gsi/client` is ever loaded into a phis page. That is what makes the provider
+script, SDK, One Tap, or `gsi/client` is ever loaded into a PhiS page. That is what makes the provider
 legally uninteresting: nothing reaches Google until a person clicks "Sign in with Google", and that click
 is the explicit request § 25(2) speaks of. The provider's own cookies are set on the provider's domain, in
 a flow the person started.
 
 **The rule this design fixes:** an identity provider is a redirect, never an embedded script. A
-one-tap prompt, a rendered Google button, or any provider JS on a phis page turns a consent-free login into
+one-tap prompt, a rendered Google button, or any provider JS on a PhiS page turns a consent-free login into
 a third-party load before consent, and moves it into the gate below. If that feature is ever wanted, it is
 a consent case and not an auth case.
 
@@ -110,7 +110,7 @@ Asking for consent one does not need is a transparency and fairness breach, beca
 that does not exist: nobody can withdraw the session cookie that carries their login. So a Site declares
 what it has, and the banner follows from that declaration rather than from a switch somebody forgot:
 
-1. **Nothing** -- the default, and the state of every phis Site today. No banner, no bar, no dialog.
+1. **Nothing** -- the default, and the state of every PhiS Site today. No banner, no bar, no dialog.
 2. **A notice** -- no consent, no buttons that accept or reject, dismissible, and it never blocks. This is
    the honest "this site needs a few cookies to work and uses none for marketing", and it is information.
 3. **A consent banner** -- only once the Site has declared at least one consent-bearing category.
@@ -340,7 +340,7 @@ there is nothing to remember in order not to nag.
 **The decision this raises is how long an answer lasts, and only the last step brings the apparatus of this
 document with it.**
 
-- **The click.** *Built.* It loads this embed for this view, and phis stores nothing. § 25 then asks nothing of *us*
+- **The click.** *Built.* It loads this embed for this view, and PhiS stores nothing. § 25 then asks nothing of *us*
   at all: no record, no duration, no withdrawal surface, no banner anywhere on the Site. Whatever the third
   party stores afterwards, it stores on the basis of a click that is unmistakably the person's own. The cost
   is a click per embed per visit.

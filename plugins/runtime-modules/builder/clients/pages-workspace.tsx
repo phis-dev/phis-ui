@@ -45,6 +45,12 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
    */
   const constructedRoot = usePhiDeveloperBuilderStateValue((state) =>
     isPhiBuilderConstructedRootPage(state, pageMetaArea, pageMetaPageKey));
+  // Dropping a draft takes these away again, and the Page's answer may read the same as before.
+  const metaDraftKey = getPhiBuilderPageDraftKey(pageMetaArea, "page_meta", pageMetaPageKey);
+  const metaDraftMissing = usePhiDeveloperBuilderStateValue((state) => state.pageMetaDrafts[metaDraftKey] == null);
+  const controllerSettingsMissing = usePhiDeveloperBuilderStateValue(
+    (state) => state.pageControllerSettings[metaDraftKey] == null,
+  );
 
   useEffect(() => {
     mergePhiDeveloperPageMetaDrafts(pageMetaArea, {
@@ -59,6 +65,7 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
       [getPhiBuilderPageDraftKey(pageMetaArea, "page_delete", pageMetaPageKey)]: pageMeta?.isDeleted === true,
     });
   }, [
+    metaDraftMissing,
     pageMeta?.description,
     pageMeta?.index,
     pageMeta?.isDeleted,
@@ -78,7 +85,7 @@ export function PhiDeveloperBuilderPagesWorkspaceWidgetClient({
       getPhiBuilderPageDraftKey(pageMetaArea, "page_meta", pageMetaPageKey),
       constructedRoot ? [] : pageMeta.controllerSettings,
     );
-  }, [constructedRoot, pageMeta, pageMetaArea, pageMetaPageKey]);
+  }, [constructedRoot, controllerSettingsMissing, pageMeta, pageMetaArea, pageMetaPageKey]);
 
   return (
     <div style={{ minWidth: 0, width: "100%", minHeight: 0, flex: "1 1 auto" }}>

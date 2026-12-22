@@ -42,7 +42,8 @@ The builder area is the workspace for composing site structure, page trees, bran
 - Switching from editor to server-rendered preview sends the materialized transient snapshot through the
   Builder API and navigates with only its opaque preview id. The Site Skeleton owns one stable
   `/builder/api/[[...path]]` App Router entrypoint; endpoint dispatch, payload validation, and preview semantics
-  belong to `@phis/ui`.
+  belong to `@phis/ui`. A snapshot is taken only from a viewer with Builder access (403 otherwise) and only up
+  to 2 MiB (413); the store keeps the newest ten per author.
 - The preview store (`plugins/runtime-modules/builder/preview-store.ts`) is a process-local, TTL-bound handoff and is valid only while one Node.js process
   handles both the snapshot POST and the following preview render. `globalThis` and `Symbol.for(...)` share the
   store only inside that process; they do not provide cross-worker, cross-instance, restart, or serverless

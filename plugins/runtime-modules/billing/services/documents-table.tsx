@@ -212,6 +212,7 @@ export function toPhiBillingDocumentRow(
     settleable: document.issuer.kind === "merchant" && openMinor !== null &&
       document.status !== "voided" && document.status !== "failed",
     marks: readMarks(document.flags),
+    retryable: document.status === "failed" && document.source.kind === "provider",
     correctsNumber,
     correctsLabel: correctsNumber ? readForInvoiceText(params).replace("%1", correctsNumber) : null,
     retainUntil: document.retainUntil,
@@ -573,7 +574,6 @@ export function toPhiBillingDocumentRecord(answer: {
     writtenOffLine: formatWriteOff(document, locale, timeZone, params),
     reminderLines: formatReminders(answer.corrections, locale, timeZone, params),
     ...readRendering(document, locale, timeZone, params),
-    retryable: document.status === "failed" && document.source.kind === "provider",
   };
 }
 

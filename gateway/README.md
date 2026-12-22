@@ -26,7 +26,7 @@ This directory is the internal adapter layer between `@phis/ui` and `@phis/serve
   and the dispatch that keeps a path under `/api/site` in the Site (`site-proxy.ts`, `site-area-bridges.ts`,
   `module-diagnostics-route.ts`, `navigation-target-route.ts`, `link-targets-route.ts`, `signet-route.ts`)
 - encoding at the proxy doors: the browser's `accept-encoding` is not forwarded to Core and Core's
-  `content-encoding`/`content-length` are not passed back, because the Site's `fetch` negotiates and decodes
+  `content-encoding` (with the `content-length` of the encoded bytes) is not passed back, because the Site's `fetch` negotiates and decodes
   its own hop and compression towards the browser is the runtime's or nginx's
   ([NEXT_INTEGRATION.md](../NEXT_INTEGRATION.md#encoding), `net/phi-next-proxy.ts`)
 - the data-source (`data-source.ts`) and mutation (`mutation.ts`) descriptor types; mutations are a

@@ -8,6 +8,7 @@ import {
   findPhiSignalRoutesByCapabilityId,
   resolvePhiSignalRouteValue,
 } from "../../../../types/signals";
+import { resolvePhiSignalListenFilter } from "../../../../helpers/signal-listen-routes";
 import { usePhiSignalListener } from "../../../runtime/runtime-signal-bus";
 import { usePhiSignalEmitter, usePhiSignalIdentity } from "../../../runtime/runtime-signal-identity";
 import { findPhiControlListenRoute, readPhiControlSignalCommand } from "./phi-control-signal-routing";
@@ -200,24 +201,7 @@ export function usePhiControlSignalController<TValue = unknown>({
     ],
   );
 
-  const signalFilter = useMemo(
-    () => {
-      if (listenRoutes.length === 0) {
-        return null;
-      }
-
-      const valueSchemas = Array.from(
-        new Set(listenRoutes.map((route) => route.valueSchema).filter((schema): schema is NonNullable<typeof schema> => Boolean(schema))),
-      );
-
-      return {
-        scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
-        channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
-        ...(valueSchemas.length > 0 ? { valueSchemas } : null),
-      };
-    },
-    [listenRoutes],
-  );
+  const signalFilter = useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]);
 
   usePhiSignalListener(handleSignal, signalFilter, signalSender);
 

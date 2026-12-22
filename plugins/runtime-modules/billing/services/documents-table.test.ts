@@ -146,6 +146,13 @@ describe("the billing documents Provider", () => {
     expect(String(record.lines)).toContain("Pro");
   });
 
+  it("marks a list row for Retry only where a Provider's document was given up", () => {
+    const source = { kind: "provider", addonId: "@phis/stripe" };
+    const retryable = (status: string) => toPhiBillingDocumentRow(document({ status, source }) as never).retryable;
+    expect(retryable("failed")).toBe(true);
+    expect(retryable("issued")).toBe(false);
+  });
+
   it("says how far a document is paid: what is open, overdue past its due date, credited, and where to pay it online", () => {
     const now = Date.parse("2026-12-06T12:00:00.000Z");
     const open = document({

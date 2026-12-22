@@ -100,13 +100,16 @@ const HOP_BY_HOP_RESPONSE_HEADERS = ["connection", "keep-alive", "transfer-encod
  * from 16.4.6) would stack a second layer on a body that still claims the first -- or, from 16.4.5, drop
  * the claim and leave a compressed body unlabelled. The `content-length` counts the compressed bytes.
  * Both go for a decoded body; the runtime frames the body it actually sends and compresses towards the
- * browser itself, as nginx does in front of it.
+ * browser itself, as nginx does in front of it. A body that carried no encoding arrives byte for byte,
+ * so its `content-length` stays: a download keeps its size.
  */
 export function buildPhiProxyResponseHeaders(upstream: Headers) {
   const headers = new Headers(upstream);
   for (const name of HOP_BY_HOP_RESPONSE_HEADERS) headers.delete(name);
-  headers.delete("content-encoding");
-  headers.delete("content-length");
+  if (headers.has("content-encoding")) {
+    headers.delete("content-encoding");
+    headers.delete("content-length");
+  }
   return headers;
 }
 
@@ -132,6 +135,13 @@ async function proxyRequest(
     throw error;
   }
   const startedAt = Date.now();
+  /*
+   * `timeoutMs` bounds the wait for the response headers only. The timer is cleared once they are there,
+   * because an aborted signal also errors the body: a download slower than the timeout was cut off.
+   * `request.signal` stays chained, so a browser that goes away still cancels the upstream.
+   */
+  const headerTimeout = new AbortController();
+  let headerTimer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     /*
@@ -140,14 +150,22 @@ async function proxyRequest(
      * fetch decoded, never the Server's bytes as they came.
      */
     const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
+    const unbounded = config.unboundedRequest?.(request, path) ?? false;
+    if (!unbounded) {
+      headerTimer = setTimeout(
+        () => headerTimeout.abort(new DOMException("Upstream sent no response in time.", "TimeoutError")),
+        config.timeoutMs,
+      );
+    }
     const targetResponse = await fetch(targetUrl, {
       method: request.method,
       headers: config.buildHeaders(request, path),
       ...(hasBody ? { body: request.body, duplex: "half" } : {}),
       ...(config.buildFetchInit?.(request, path) ?? { cache: "no-store" }),
       redirect: "manual",
-      signal: config.unboundedRequest?.(request, path) ? request.signal : AbortSignal.timeout(config.timeoutMs),
+      signal: unbounded ? request.signal : AbortSignal.any([request.signal, headerTimeout.signal]),
     } as RequestInit);
+    clearTimeout(headerTimer);
 
     const durationMs = Date.now() - startedAt;
     if (durationMs >= config.timeoutMs / 2 && targetResponse.ok) {
@@ -193,7 +211,8 @@ async function proxyRequest(
       headers: buildPhiProxyResponseHeaders(targetResponse.headers),
     });
   } catch (error) {
-    logRuntimeEvent("error", "proxy.request.failed", {
+    // A browser that went away is nobody's failure.
+    logRuntimeEvent(request.signal.aborted ? "debug" : "error", "proxy.request.failed", {
       area: "proxy",
       message: "Proxy request failed.",
       method: request.method,
@@ -210,6 +229,8 @@ async function proxyRequest(
       { message: "Upstream request failed." },
       { status: 504 },
     );
+  } finally {
+    clearTimeout(headerTimer);
   }
 }
 

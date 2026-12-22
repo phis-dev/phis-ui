@@ -25,12 +25,12 @@ vi.mock("../../components/widgets/label-sets/content-entries", () => ({
     categories: {
       widgetLabel: "", title: "", columns: { label: "", slug: "", order: "", entries: "" },
       empty: { title: "", text: "" }, footer: "%1", actions: { new: "", edit: "", delete: "" },
-      overlays: { create: "", edit: "" }, delete: { title: "", description: "" },
+      overlays: { create: "", edit: "" }, delete: { title: "?", description: "" },
       form: { labelError: "", slugPlaceholder: "" },
     },
-    withdraw: { title: "", description: "" },
-    submit: { title: "", description: "" },
-    delete: { title: "", description: "" },
+    withdraw: { title: "?", description: "" },
+    submit: { title: "?", description: "" },
+    delete: { title: "?", description: "" },
     empty: { text: "" },
     overlays: { publication: "", curation: "" },
     form: {
@@ -83,6 +83,7 @@ import { PHI_BLOG_FORM_IDS, PHI_BLOG_PRESET_KEYS, PHI_BLOG_RUNTIME_MODULE_ID } f
 import { PHI_BLOG_RUNTIME_MODULE_ROUTES } from "./blog/presets";
 import { PHI_BLOG_FORM_HANDLER_PROVIDER_DESCRIPTORS, PHI_BLOG_RUNTIME_MODULE_FORMS } from "./blog/forms";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../constants/core-data-provider-keys";
+import { checkPhiPresetTables } from "../../helpers/preset-table-check";
 import { PhiCmsWidgetType } from "../../constants/cms-widget-types";
 import { PhiCmsFlags, PhiCmsPageType, PhiCmsStatus } from "../../constants/phi-cms";
 import { readPhiTourTargets } from "../../types/tours";
@@ -192,7 +193,7 @@ describe("the entries surface Core carries for every kind", () => {
     for (const resource of (table?.resources ?? []) as readonly Resource[]) {
       expect(resource.rowIdentityPath).toBe("contentId");
       expect(resource.query).toMatchObject({ pagination: "offset", search: true, facets: ["tags"] });
-      expect(resource.actions?.map((action) => action.key)).toEqual(["withdraw", "delete", "refresh"]);
+      expect(resource.actions?.map((action) => action.key)).toEqual(["withdraw", "submit", "delete", "refresh"]);
       expect(resource.fields?.find((field) => field.key === "tags")).toMatchObject({
         type: "enum[]",
         optionsProvider: { providerKey: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.contentEntryTags },
@@ -442,6 +443,11 @@ describe.each(KINDS)("what the $kind Module brings", ({ kind, moduleId, routes, 
     };
     expect(await rowActionKeys(AUTHOR_RUNTIME)).toEqual(["edit", "submit", "delete"]);
     expect(await rowActionKeys(PUBLISHER_RUNTIME)).toEqual(["edit", "curate", "publish", "withdraw", "delete"]);
+    // What the Table draws: a `provider` action its resource does not declare is dropped without a word.
+    for (const runtime of [AUTHOR_RUNTIME, PUBLISHER_RUNTIME]) {
+      const tree = await routes[2]!.loadTree({ page: pageAt(`/${kind}`, 16), runtime } as never);
+      expect(checkPhiPresetTables(tree, { dataProviders: PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS })).toEqual([]);
+    }
   });
 
   /*

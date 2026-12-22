@@ -168,6 +168,8 @@ export function PhiFormDescriptorRuntimeClient({
     [configuredInitialValues, record],
   );
   const [loading, setLoading] = useState(source !== null);
+  // The row asked for could not be read, so there is no form to draw: not even an empty one to save.
+  const [rowUnread, setRowUnread] = useState(false);
   const [recordKey, setRecordKey] = useState("inline");
   const [conditionControllerStates, setConditionControllerStates] = useState<
     Record<string, Record<string, unknown>>
@@ -291,7 +293,20 @@ export function PhiFormDescriptorRuntimeClient({
   ) => {
     setLoading(true);
     setError(null);
+    setRowUnread(false);
     setTextOverrides({});
+    /*
+     * Another row takes nothing over from the one before: not its values, hidden identity fields among
+     * them, and not its identity. A failed read would otherwise leave them ready to be saved. A re-read of
+     * the same row keeps them.
+     */
+    const otherRow = rowIdentity !== recordIdentityRef.current;
+    if (otherRow) {
+      formRef.current = null;
+      recordIdentityRef.current = null;
+      setRecord(null);
+      setRecordKey("inline");
+    }
     const abortController = beginRecordLoad();
     const signal = abortController.signal;
     try {
@@ -304,6 +319,7 @@ export function PhiFormDescriptorRuntimeClient({
     } catch (readError) {
       if (!signal.aborted) {
         setError(readError instanceof Error ? readError.message : "Form record loading failed.");
+        setRowUnread(otherRow);
       }
     } finally {
       if (!signal.aborted) setLoading(false);
@@ -584,7 +600,7 @@ export function PhiFormDescriptorRuntimeClient({
   }, [completed, submitSlot]);
   const content = loading ? <PhiSkeletonControl lines={4} withTitle /> : (
     <>
-      {answersInPlace && error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
+      {(answersInPlace || rowUnread) && error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
       {answersInPlace && succeeded && success ? (
         <PhiAlertControl
           level="success"
@@ -593,7 +609,7 @@ export function PhiFormDescriptorRuntimeClient({
           description={success.text ? resolvePhiFormText(success.text, labels) : undefined}
         />
       ) : null}
-      {completed ? null : (
+      {completed || rowUnread ? null : (
         <>
       <PhiFormControl
         key={recordKey}

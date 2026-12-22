@@ -344,6 +344,7 @@ const PHI_SITE_DOORS = new Set(["./shells", "./root", "./cms", "./cms/root-layou
 const PHI_VERIFY_DOORS = new Set(["./module/package-check"]);
 // Doors for server code and the Next app, which run on Node and may say so.
 const PHI_SERVER_DOORS = new Set([
+  "./builder-api-route",
   "./shells",
   "./root",
   "./server-helpers",

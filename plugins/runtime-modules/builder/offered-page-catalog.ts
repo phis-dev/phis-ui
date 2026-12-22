@@ -303,7 +303,7 @@ export function resolvePhiBuilderOfferedPageKeyFromCatalogPath(
 }
 
 /** The key of the Page a reference names, anywhere in the tree. */
-function findPageKeyByReference(
+export function findPageKeyByReference(
   nodes: readonly PhiPresetPageNode[],
   reference: PhiPageReference,
 ): string | null {

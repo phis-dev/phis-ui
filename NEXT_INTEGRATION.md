@@ -61,9 +61,10 @@ Encoding is each hop's own, and a proxy door passes none of it on.
   Site to Core negotiates for itself: `fetch` sends its own and decodes the answer. A request with a
   `range` is the one exception and asks Core for `accept-encoding: identity`, because a range names bytes
   of the stored representation and must not be cut out of a compressed stream.
-- Response: the body is passed on decoded, so `content-encoding`, `content-length` and the hop headers
-  (`connection`, `keep-alive`, `transfer-encoding`) of Core's answer are dropped
-  (`buildPhiProxyResponseHeaders`); `content-range`, `accept-ranges`, `etag`, `vary`, `cache-control` and
+- Response: the body is passed on decoded, so the hop headers (`connection`, `keep-alive`,
+  `transfer-encoding`) of Core's answer are dropped, and `content-encoding` with the `content-length`
+  that counted the encoded bytes (`buildPhiProxyResponseHeaders`). An answer without an encoding keeps
+  its `content-length`; `content-range`, `accept-ranges`, `etag`, `vary`, `cache-control` and
   every `set-cookie` are kept. Compression towards the browser is the runtime's (Next compresses route
   handler responses from 16.4.6 on) or nginx's. Passing Core's `content-encoding` on instead produced a
   body labelled twice, or compressed and unlabelled, depending on the Next patch release.
@@ -303,7 +304,7 @@ server-rendered head and nothing reaches the browser bundle. No other Area state
 - `og:title` is the Page's own title without the Area's template (the tab says `Contact | phis.dev`, the
   preview `Contact` beside the site name). `og:description` is the Page's description, else the Theme's
   slogan, else the starter's placeholder (`PHI_DEFAULT_SITE_DESCRIPTION`): "Default description of the
-  phis starter. Set your own in the Page meta or as the Theme's slogan." The Root Layout's
+  PhiS starter. Set your own in the Page meta or as the Theme's slogan." The Root Layout's
   `<meta name="description">` falls back the same way.
 - A Page about a record ([MODULES.md](./MODULES.md#the-fields-of-a-record-and-the-record-a-page-is-about))
   answers first where its Provider marks fields for it (`record.share`): their title and description
@@ -520,7 +521,7 @@ The Site's readiness is one of those paths as well: `GET /api/site/ready` (`gate
 its transport key. `instance` is `PHIS_SITE_INSTANCE` from the template unit, `release` the `releaseId` of
 the `release.json` beside the server (`phis update`). No token and no call to Core: an unreachable Core
 must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
-checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (phis docs/CLI.md, "Several instances of a Site on one host").
+checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (PhiS docs/CLI.md, "Several instances of a Site on one host").
 
 Asset bytes need no route of their own. Every delivery address this package builds is
 `/api/site/media/{id}/content|variants|subsets`, which the Site's `/api/site` proxy already forwards, and
@@ -533,7 +534,7 @@ semantics. A Module installation must not change this entrypoint shape.
 
 ## Versions side by side
 
-While a rollout runs, instances on two releases answer one browser (phis docs/CLI.md, "Several instances
+While a rollout runs, instances on two releases answer one browser (PhiS docs/CLI.md, "Several instances
 of a Site on one host"). A page loaded from release A loads A's chunks; whatever reaches it from an
 instance on B must not name B's.
 

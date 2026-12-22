@@ -2,7 +2,7 @@
 
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type { PhiSignal, PhiSignalAddress, PhiSignalRoute, PhiSignalValue } from "../../../../types";
+import type { PhiSignal, PhiSignalAddress, PhiSignalValue } from "../../../../types";
 import type { PhiCmsInstanceId } from "../../../../types/cms-instance-id";
 import type { PhiCommandButtonConfig } from "../../../../types/core-widget-placements";
 import {
@@ -10,6 +10,7 @@ import {
   findPhiSignalRoutesByCapabilityId,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
+import { resolvePhiSignalListenFilter } from "../../../../helpers/signal-listen-routes";
 import { usePhiDialogPrimaryRegistrar, type PhiDialogPrimaryState } from "../../../overlays/phi-dialog-primary";
 import { usePhiSignalListener } from "../../../runtime/runtime-signal-bus";
 import { usePhiSignalEmitter, usePhiSignalIdentity } from "../../../runtime/runtime-signal-identity";
@@ -387,24 +388,7 @@ export function usePhiCommandButtons({
     [listenRoutes, readButtonKeyFromReceiver, signalsEnabled, widgetReceiver],
   );
 
-  const signalFilter = useMemo(
-    () => {
-      if (listenRoutes.length === 0) {
-        return null;
-      }
-
-      const valueSchemas = Array.from(
-        new Set(listenRoutes.map((route) => route.valueSchema).filter((schema): schema is NonNullable<PhiSignalRoute["valueSchema"]> => Boolean(schema))),
-      );
-
-      return {
-        scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
-        channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
-        ...(valueSchemas.length > 0 ? { valueSchemas } : null),
-      };
-    },
-    [listenRoutes],
-  );
+  const signalFilter = useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]);
 
   /*
    * The addresses this one listener answers for: the Widget, and every button in it.

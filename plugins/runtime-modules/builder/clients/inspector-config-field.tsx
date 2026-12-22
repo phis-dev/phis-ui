@@ -355,7 +355,7 @@ function resolveInspectorSizeValue(value: unknown) {
   return typeof value === "number" || typeof value === "string" ? value : undefined;
 }
 
-export function resolvePhiInspectorDimensionValue(value: unknown): PhiRenderableBlockSize | null {
+function resolvePhiInspectorDimensionValue(value: unknown): PhiRenderableBlockSize | null {
   if (typeof value === "number" || typeof value === "string") {
     return {
       width: value,

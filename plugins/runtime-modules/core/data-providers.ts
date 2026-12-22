@@ -137,7 +137,7 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         recordRead: true,
         /*
          * What an entry can have done to it without opening a form. Saving and publishing both state
-         * values -- words, dates -- so they are Forms; these three state nothing.
+         * values -- words, dates -- so they are Forms; these state nothing.
          *
          * `delete` is refused by Core while an entry is published, and that refusal arrives here as a
          * rejected mutation with its reason. Disabling it in the row as well would be a second answer to
@@ -153,6 +153,7 @@ export const PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             ] },
             confirmation: "required",
           },
+          { key: "submit", title: "Submit", scope: "row", confirmation: "required" },
           { key: "delete", title: "Delete", scope: "row", intent: "destructive", confirmation: "required" },
           { key: "refresh", title: "Refresh", scope: "resource" },
         ],

@@ -888,9 +888,10 @@ plan dialog and saved with the listing in one submit.
   Whether a day is required is the `required` rule. The day is shown and picked in the field's calendar
   ([Calendars](#calendars)); the value is the ISO day in every calendar.
 - `datetime` is one moment: the value is an ISO instant (`2026-12-06T10:00:00.000Z`), `null` with none. It
-  is shown and picked as the wall time it reads in `config.timeZone`, an IANA zone (`UTC` where none is
-  stated, refused where `Intl` does not know it), and a pick is converted back through the same zone, so a
-  moment picked again unchanged is the same instant (`PhiDateTimeFormControl`).
+  is shown and picked as the wall time it reads in `config.timeZone`, an IANA zone (refused where `Intl`
+  does not know it). Where none is stated it is the zone the page shows times in, the Site's
+  (`usePhiIntlTimeZone`), so a form and a table name one moment the same way. A pick is converted back
+  through the same zone, so a moment picked again unchanged is the same instant (`PhiDateTimeFormControl`).
 - `time` is a wall-clock time, no date, no zone and no calendar -- opening hours, a daily cut-off: a time
   that means the same on every day and wherever it is read. The value is `HH:MM`, or `HH:MM:SS` where
   `config.seconds` is `true` (`PhiTimeFormControl`, `components/forms/time-form-control.tsx`, drawn by

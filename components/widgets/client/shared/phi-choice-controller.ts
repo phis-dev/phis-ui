@@ -208,6 +208,8 @@ export function usePhiStackChoiceController<TConfig extends PhiStackChoiceContro
     initialReadOnly: readOnly,
     clearValue: fallbackValue,
     onSetValue: (nextValue) => setPicked({ source: fallbackValue, value: nextValue }),
+    // A Stack's answer is no value to set; the listener below reads it, and only the followed Stack's.
+    onReceiveCapability: (capabilityId) => capabilityId === "stackMeta",
     coerceValue: (nextValue) => (typeof nextValue === "string" ? nextValue : nextValue == null ? "" : String(nextValue)),
   });
   const emitControlCapability = controlSignals.emitCapability;

@@ -1,6 +1,7 @@
 "use client";
 
 import type { PhiFormFieldProviderProps } from "./form-provider-registry";
+import { usePhiIntlTimeZone } from "../root/phi-intl-locale";
 import { PhiDatePickerControl } from "../controls/phi-date-picker-control";
 import { usePhiCalendarAdapterClient } from "../runtime/runtime-module-calendar-adapter-client-manifest";
 import {
@@ -76,7 +77,8 @@ export function PhiDateTimeFormControl({
   size,
   getPopupContainer,
 }: PhiFormFieldProviderProps) {
-  const { timeZone } = readPhiFormDateTimeFieldConfig(field.config);
+  const siteTimeZone = usePhiIntlTimeZone();
+  const timeZone = readPhiFormDateTimeFieldConfig(field.config).timeZone ?? siteTimeZone;
   const { adapterKey, calendarSystem } = useFieldCalendar(field);
 
   return (

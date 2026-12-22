@@ -29,11 +29,12 @@ export function readPhiFormCalendarFieldConfig(
 
 /**
  * The `datetime` field's zone (FORMS.md): `config.timeZone`, an IANA zone the moment is shown and picked in,
- * `UTC` where none is stated. The value is the instant whatever the zone. Read strictly: a zone `Intl`
+ * `null` where none is stated: the Control then takes the zone the page shows times in
+ * (`usePhiIntlTimeZone`). The value is the instant whatever the zone. Read strictly: a zone `Intl`
  * does not know is refused rather than shown in another.
  */
 export type PhiFormDateTimeFieldConfig = {
-  timeZone: string;
+  timeZone: string | null;
 };
 
 function readTimeZone(value: unknown) {
@@ -50,7 +51,7 @@ export function readPhiFormDateTimeFieldConfig(
   config: Readonly<Record<string, unknown>> | undefined,
 ): PhiFormDateTimeFieldConfig {
   const timeZone = createPhiConfigReader(config ?? {}, "config").value("timeZone", "an IANA time zone (`Europe/Zurich`)", readTimeZone);
-  return { timeZone: timeZone ?? "UTC" };
+  return { timeZone: timeZone ?? null };
 }
 
 /**

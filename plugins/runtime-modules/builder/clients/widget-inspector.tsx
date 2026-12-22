@@ -51,7 +51,6 @@ import {
   readPhiInspectorConfigPathValue,
   renderPhiInspectorConfigField,
   renderPhiInspectorSwitchRow,
-  resolvePhiInspectorDimensionValue,
   resolvePhiInspectorFieldLock,
   type PhiInspectorWidgetReferenceOption,
 } from "./inspector-config-field";
@@ -217,9 +216,10 @@ export function PhiDeveloperBuilderWidgetInspectorWidgetClient({
   const geometryValue: PhiCmsGeometryWidgetConfig = {
     sticky: false,
     offsetTop: 0,
-    size: resolvePhiInspectorDimensionValue(currentBlockConfig.size ?? null) ?? undefined,
-    minSize: resolvePhiInspectorDimensionValue(currentBlockConfig.minSize ?? null) ?? undefined,
-    maxSize: resolvePhiInspectorDimensionValue(currentBlockConfig.maxSize ?? null) ?? undefined,
+    // Whole, profiles included: every change writes all three back.
+    size: currentBlockConfig.size,
+    minSize: currentBlockConfig.minSize,
+    maxSize: currentBlockConfig.maxSize,
     zIndex: typeof currentBlockConfig.zIndex === "number" ? currentBlockConfig.zIndex : 0,
     viewportFlags: currentBlockConfig.viewportFlags,
   };

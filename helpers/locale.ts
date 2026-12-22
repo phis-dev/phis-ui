@@ -210,7 +210,8 @@ export function resolvePhiNavHref(
     return localizeAreaPath(locale, currentArea, "/");
   }
 
-  if (/^https?:\/\//i.test(normalizedHref)) {
+  // `mailto:`, `tel:`, `phi-mail:` and `//host` are no paths either; the regex adds `HTTPS:` in capitals.
+  if (isPhiExternalHref(normalizedHref) || /^https?:\/\//i.test(normalizedHref)) {
     return normalizedHref;
   }
 

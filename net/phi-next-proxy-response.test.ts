@@ -1,3 +1,7 @@
+import { createServer, type RequestListener, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
+
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +30,12 @@ function upstreamHeaders() {
 describe("the headers a proxy door answers with", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("keeps the length of a body that carried no encoding", () => {
+    const headers = buildPhiProxyResponseHeaders(new Headers({ "content-length": "20971520" }));
+
+    expect(headers.get("content-length")).toBe("20971520");
   });
 
   it("drops the encoding and length of a body fetch already decoded", () => {
@@ -136,5 +146,72 @@ describe("how long a proxy door waits", () => {
     const bounded = new NextRequest("https://site.test/api/site/x", { method: "PUT", body: "part" });
     await proxyWith(false, fetchMock).PUT(bounded, { params: Promise.resolve({ path: ["x"] }) });
     expect(fetchMock.mock.calls[1]?.[1]?.signal).not.toBe(bounded.signal);
+  });
+});
+
+/* Against a real socket and Node's own `fetch`: what a signal aborts and what gets decoded is theirs. */
+describe("a proxy door in front of a real upstream", () => {
+  let server: Server | null = null;
+
+  afterEach(async () => {
+    server?.closeAllConnections();
+    await new Promise((resolve) => (server ? server.close(resolve) : resolve(null)));
+    server = null;
+  });
+
+  async function get(listener: RequestListener, init: { signal?: AbortSignal } = {}) {
+    server = createServer(listener);
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const proxy = PhiNextProxy({
+      upstreamBaseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      upstreamPrefix: "/api/site",
+      timeoutMs: 200,
+      logLabel: "test",
+      missingBaseUrlMessage: "missing",
+      buildHeaders: () => new Headers(),
+    });
+    return proxy.GET(new NextRequest("https://site.test/api/site/x", init), {
+      params: Promise.resolve({ path: ["x"] }),
+    });
+  }
+
+  it("streams a body that takes longer than the timeout, with its length", async () => {
+    const response = await get((_request, reply) => {
+      reply.writeHead(200, { "content-length": "8" });
+      reply.write("part");
+      setTimeout(() => reply.end("rest"), 500);
+    });
+
+    expect(response.headers.get("content-length")).toBe("8");
+    expect(await response.text()).toBe("partrest");
+  });
+
+  it("gives up on an upstream that sends no headers in time", async () => {
+    const response = await get(() => undefined);
+
+    expect(response.status).toBe(504);
+  });
+
+  it("cancels the upstream body when the browser goes away", async () => {
+    const browser = new AbortController();
+    const response = await get((_request, reply) => {
+      reply.writeHead(200);
+      reply.write("part");
+    }, { signal: browser.signal });
+
+    const body = response.text();
+    browser.abort();
+    await expect(body).rejects.toThrow();
+  });
+
+  it("answers decoded bytes without the encoded length", async () => {
+    const encoded = gzipSync("x".repeat(1000));
+    const response = await get((_request, reply) => {
+      reply.writeHead(200, { "content-encoding": "gzip", "content-length": String(encoded.length) });
+      reply.end(encoded);
+    });
+
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(await response.text()).toBe("x".repeat(1000));
   });
 });

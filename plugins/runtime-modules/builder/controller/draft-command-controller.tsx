@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { PhiAccessViewer } from "../../../../types/access";
 import { PHI_BUILDER_AREA_KEYS } from "../../../../constants/cms-areas";
@@ -16,11 +16,19 @@ import { createPhiDefaultAreaRuntimeModuleIds } from "../../area-module-defaults
 import { getPhiBuilderPageDraftKey } from "../region-keys";
 import { resolvePhiBuilderCmsStoragePath } from "../../../../helpers/cms-paths";
 import {
+  findPhiPageNodePath,
   resolvePhiBuilderActivePageCatalog,
   resolvePhiBuilderActivePageKey,
   resolvePhiBuilderPagePresetSource,
 } from "../../../../helpers/cms-page-catalog";
 import { deleteCmsDraft } from "../../../../helpers/cms-draft-delete";
+import {
+  normalizePhiBuilderPageSearchParam,
+  PHI_BUILDER_PAGE_SEARCH_PARAM,
+} from "../../../../helpers/cms-scope-search-params";
+import { findPageKeyByReference } from "../offered-page-catalog";
+import { loadPhiBuilderPersistedPageCatalog } from "../page-catalog-client";
+import { PHI_BUILDER_PREVIEW_SEARCH_PARAM } from "../preview-transport";
 import { buildPhiBuilderLiveHref,
   clearPhiDeveloperBuilderDraftAllocation,
   createPhiDeveloperBuilderInitialPageDrafts,
@@ -49,6 +57,7 @@ import {
 } from "../navigation-persistence";
 import {
   clearPhiBuilderModuleAreasDirty,
+  invalidatePhiBuilderDraftContext,
   getPhiDeveloperRegionDraftsSnapshot,
   markPhiBuilderPageDeleted,
   restorePhiBuilderWorkspaceState,
@@ -69,7 +78,12 @@ import {
   type PhiBuilderHistorySnapshot,
 } from "../history";
 import { usePhiBuilderModuleMetas } from "../plugin-meta-store";
-import { setPhiWorkspaceModuleSelection } from "../workspace-catalog-actions";
+import {
+  addPhiWorkspaceCustomPage,
+  removePhiWorkspaceCustomPage,
+  setPhiWorkspaceModuleSelection,
+  storePhiWorkspacePersistedPages,
+} from "../workspace-catalog-actions";
 import type { PhiBuilderNavigationItem } from "../../../../helpers/cms-navigation-catalog";
 import {
   applyPhiBuilderNavigationFolderTargets,
@@ -134,6 +148,35 @@ export function usePhiBuilderDraftCommandController({
   const setActiveDraftAction = (next: PhiDeveloperBuilderToolbarCommand | null) => {
     activeDraftActionRef.current = next;
   };
+  /*
+   * A discarded draft is dropped here only once the server's new answer has arrived: the canvas fills
+   * whatever it misses from the props it holds, and until then those still carry the discarded draft.
+   */
+  const [isRereading, startReread] = useTransition();
+  const pendingDiscardRef = useRef<Parameters<typeof invalidatePhiBuilderDraftContext>[0] | null>(null);
+  useEffect(() => {
+    const discarded = pendingDiscardRef.current;
+    if (isRereading || !discarded) {
+      return;
+    }
+    pendingDiscardRef.current = null;
+    invalidatePhiBuilderDraftContext(discarded);
+    activeDraftActionRef.current = null;
+  }, [isRereading]);
+  /*
+   * A published rename whose new address is not yet the Page address on screen. The old key stays listed
+   * until then, so nothing on screen asks for a Page the catalog no longer has.
+   */
+  const movedPageRef = useRef<{ area: PhiDeveloperBuilderArea; pageKey: string } | null>(null);
+  useEffect(() => {
+    const moved = movedPageRef.current;
+    if (!moved || (moved.area === effectiveArea && moved.pageKey === effectivePageKey)) {
+      return;
+    }
+    movedPageRef.current = null;
+    removePhiWorkspaceCustomPage(moved.area, moved.pageKey);
+    invalidatePhiBuilderDraftContext({ workspace: "pages", area: moved.area, pageKey: moved.pageKey });
+  }, [effectiveArea, effectivePageKey]);
   const currentPageTree = resolvePhiBuilderActivePageCatalog(
     effectiveArea,
     state.modulePresetPagesByArea,
@@ -208,6 +251,58 @@ export function usePhiBuilderDraftCommandController({
   }
 
 
+
+  /* The catalog is read once per Area; what a publish or a discard changed in it is read again. */
+  async function rereadPageCatalog(area: PhiDeveloperBuilderArea) {
+    try {
+      return await loadPhiBuilderPersistedPageCatalog(area, { refresh: true });
+    } catch (error) {
+      showMessage({ level: "error", content: error instanceof Error ? error.message : "Failed to load page catalog." });
+      return null;
+    }
+  }
+
+  /** A Site Page's key is its path, so publishing a rename moves the Builder to the new one. */
+  async function adoptPublishedPageCatalog() {
+    const published = findPhiPageNodePath(currentPageTree, effectivePageKey)?.at(-1);
+    const persisted = await rereadPageCatalog(effectiveArea);
+    if (!persisted) {
+      return;
+    }
+    const nextPageKey = published?.reference
+      ? findPageKeyByReference(
+          resolvePhiBuilderActivePageCatalog(effectiveArea, state.modulePresetPagesByArea, state.customPages, {
+            [effectiveArea]: persisted,
+          }),
+          published.reference,
+        )
+      : null;
+    if (!published || !nextPageKey || nextPageKey === effectivePageKey) {
+      storePhiWorkspacePersistedPages(effectiveArea, persisted);
+      return;
+    }
+
+    const search = new URLSearchParams(window.location.search);
+    const addressed = normalizePhiBuilderPageSearchParam(search.get(PHI_BUILDER_PAGE_SEARCH_PARAM));
+    if (typeof pathname !== "string" || (addressed ?? effectivePageKey) !== effectivePageKey) {
+      removePhiWorkspaceCustomPage(effectiveArea, effectivePageKey);
+      storePhiWorkspacePersistedPages(effectiveArea, persisted);
+      return;
+    }
+    if (!state.customPages[effectiveArea]?.some((page) => page.key === effectivePageKey)) {
+      addPhiWorkspaceCustomPage(effectiveArea, {
+        key: effectivePageKey,
+        title: published.title,
+        storagePath: published.storagePath,
+      });
+    }
+    movedPageRef.current = { area: effectiveArea, pageKey: effectivePageKey };
+    invalidatePhiBuilderDraftContext({ workspace: "pages", area: effectiveArea, pageKey: nextPageKey });
+    storePhiWorkspacePersistedPages(effectiveArea, persisted);
+    search.set(PHI_BUILDER_PAGE_SEARCH_PARAM, nextPageKey);
+    search.delete(PHI_BUILDER_PREVIEW_SEARCH_PARAM);
+    router.replace(`${pathname}?${search.toString()}`, { scroll: false });
+  }
 
   /**
    * The Areas a site-wide Modules command has to reach: every Area with unsaved selection edits,
@@ -358,6 +453,9 @@ export function usePhiBuilderDraftCommandController({
 
     reportSaved("published", null, savedAt);
     showMessage({ level: "success", content: "Published CMS draft." });
+    if (workspaceKind === "pages") {
+      await adoptPublishedPageCatalog();
+    }
   }
 
   async function runPreviewCommand(
@@ -482,24 +580,34 @@ export function usePhiBuilderDraftCommandController({
                 : { path: resolvePhiBuilderCmsStoragePath(effectiveArea, effectivePageKey, pages) }),
             });
           }
-          clearPhiDeveloperBuilderDraftAllocation({
-            area: effectiveArea,
-            pageKey: effectivePageKey,
-            workspaceKind,
-          });
-          phiBuilderHistory.clear(createPhiBuilderHistoryContext({
-            workspace: workspaceKind,
-            area: effectiveArea,
-            pageKey: effectivePageKey,
-          }));
+          if (workspaceKind === "pages") {
+            const persisted = await rereadPageCatalog(effectiveArea);
+            if (persisted) {
+              storePhiWorkspacePersistedPages(effectiveArea, persisted);
+            }
+          }
           reportSaved("published", null, captureHistoryHead());
           showMessage({ level: "success", content: "Discarded the draft." });
-          router.refresh();
+          pendingDiscardRef.current = workspaceKind === "pages"
+            ? { workspace: "pages", area: effectiveArea, pageKey: effectivePageKey }
+            : { workspace: "structure", area: effectiveArea };
+          startReread(() => {
+            // A preview snapshot holds the discarded draft and would be merged back.
+            const search = new URLSearchParams(window.location.search);
+            if (typeof pathname === "string" && search.has(PHI_BUILDER_PREVIEW_SEARCH_PARAM)) {
+              search.delete(PHI_BUILDER_PREVIEW_SEARCH_PARAM);
+              router.replace(`${pathname}?${search.toString()}`, { scroll: false });
+            }
+            router.refresh();
+          });
         } catch (error) {
           showMessage({ level: "error", content: error instanceof Error ? error.message : "Discarding the draft failed." });
           throw error;
         } finally {
-          setActiveDraftAction(null);
+          // A discard under way keeps the commands off until the draft is gone here as well.
+          if (!pendingDiscardRef.current) {
+            setActiveDraftAction(null);
+          }
         }
       },
     });
@@ -533,7 +641,7 @@ export function usePhiBuilderDraftCommandController({
       danger: true,
       cancelLabel: "Cancel",
       onConfirm: async () => {
-        if (activeDraftActionRef.current != null) {
+        if (activeDraftActionRef.current != null || movedPageRef.current) {
           return;
         }
         setActiveDraftAction("reset");
@@ -698,7 +806,8 @@ export function usePhiBuilderDraftCommandController({
       return;
     }
 
-    if (activeDraftActionRef.current != null) {
+    // Nor while the address still names the Page a publish has just moved: a save would recreate it.
+    if (activeDraftActionRef.current != null || movedPageRef.current) {
       return;
     }
 

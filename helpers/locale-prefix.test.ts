@@ -5,6 +5,7 @@ import {
   localizePathUnlessLocalized,
   matchPhiLocalePrefixSegment,
   phiAreaPath,
+  resolvePhiNavHref,
   stripLocaleFromPathname,
 } from "./locale";
 
@@ -78,5 +79,26 @@ describe("localizePathUnlessLocalized", () => {
     expect(localizePathUnlessLocalized("de", "/pt-br", locales)).toBe("/pt-br");
     expect(localizePathUnlessLocalized("de", "https://example.com/x", locales)).toBe("https://example.com/x");
     expect(localizePathUnlessLocalized("de", "mailto:a@example.com", locales)).toBe("mailto:a@example.com");
+  });
+});
+
+describe("resolvePhiNavHref", () => {
+  it("leaves an href that is no path as it is, in every Area", () => {
+    for (const href of [
+      "mailto:info@example.com",
+      "tel:+41441234567",
+      "phi-mail:5a1f0c",
+      "//cdn.example.com/x",
+      "https://example.com/x",
+      "HTTPS://example.com/x",
+    ]) {
+      expect(resolvePhiNavHref("en", "public", href)).toBe(href);
+      expect(resolvePhiNavHref("en", "admin", href)).toBe(href);
+    }
+  });
+
+  it("still localizes a path", () => {
+    expect(resolvePhiNavHref("de", "public", "/home")).toBe("/de/home");
+    expect(resolvePhiNavHref("de", "admin", "/users")).toBe("/admin/users");
   });
 });
