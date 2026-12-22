@@ -7,7 +7,7 @@
  * words in the browser and the head builder would bring the whole route metadata along with them.
  */
 export const PHI_DEFAULT_SITE_DESCRIPTION =
-  "Default description of the phis starter. Set your own in the Page meta or as the Theme's slogan.";
+  "Default description of the PhiS starter. Set your own in the Page meta or as the Theme's slogan.";
 
 /** The Site's description: the Theme's slogan, else the starter's placeholder. */
 export function resolvePhiSiteDescription(slogan: string | null | undefined) {

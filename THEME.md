@@ -658,9 +658,9 @@ as `--phi-surface-radius` and, where a component has a token for it, as that tok
 - **Pictures** -- an Image Widget's corners the author left unstated, and every picture in a Markdown text.
   A corner the Image Widget states keeps its value, as a Layout's does; a mask draws its own outline.
 - **A Phi Control that draws its own surface** -- the frame of a bordered Tree, and a media tile together with
-  the skeleton standing in for it. There is no component token to carry the step to a box phis draws itself, so
+  the skeleton standing in for it. There is no component token to carry the step to a box PhiS draws itself, so
   it reads the variable, bare. The Config Provider declares it on its element in the server render and mirrors
-  it onto the document for portals, and nothing of phis renders outside it (`usePhiConfig` throws there), so
+  it onto the document for portals, and nothing of PhiS renders outside it (`usePhiConfig` throws there), so
   an `--phi-*` fallback beside it would only hide a missing Provider.
 Intrinsic geometry stays authoritative: Switch stays a capsule, Checkbox and Radio keep their shapes, joined
 groups round only their outer boundary.

@@ -2018,7 +2018,7 @@ no route.
   needs no bump to appear. Start at `1`, and raise it when a release of your package changes the
   preset in a way a saved copy should hear about -- a Region, Layout or Widget added, removed or
   re-keyed. That is what lets the Revisions table tell an author their saved Page is behind. (The
-  Modules that ship inside `@phis/ui` keep theirs at `1` until phis reaches v1; that rule is for this
+  Modules that ship inside `@phis/ui` keep theirs at `1` until PhiS reaches v1; that rule is for this
   repository, not for your package, whose users already hold saved copies.)
 
 ### The tree builder

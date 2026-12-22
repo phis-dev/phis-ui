@@ -8,7 +8,7 @@ Nothing here is built. What *is* built, and what the reasoning below has to stay
 Video Widget's provider half: a placeholder that asks at the embed and fetches nothing until somebody
 presses it ([CONSENT.md](./CONSENT.md), [MODULES.md](../MODULES.md)).
 
-## What phis records about a file today
+## What PhiS records about a file today
 
 `phis.media_assets` keeps `content_type`, `bytes`, `checksum_algorithm`/`checksum_value`,
 `variant_version`, `width`, `height`, `blur_data_url`, `meta`, `title`, `alt_text`, `lifecycle_status`,
@@ -53,7 +53,7 @@ time. That is the whole argument for a seam.
 
 The seam belongs in Core. The pipeline does not.
 
-phis already separates the two kinds of extension: a **Module** is a Site extension compiled into a Site
+PhiS already separates the two kinds of extension: a **Module** is a Site extension compiled into a Site
 application, an **Add-on** is a server extension installed into `phis` through `phis-cli`. A Module cannot
 contribute server code at all, and `SERVER_ADDONS.md` names the attempt as a contract violation. Add-ons,
 on the other hand, are a real server extension surface -- `apiRoutes`, `hooks`, `jobs`,
