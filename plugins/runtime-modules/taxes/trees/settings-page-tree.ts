@@ -1,3 +1,4 @@
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
@@ -14,7 +15,6 @@ import { PHI_TAXES_DEFINITION_ACCESS } from "../access";
 import { getPhiTaxesSettingsPageLabels } from "../labels";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import {
-  buildPhiTaxesDeniedPageTree,
   buildPhiTaxesDialogNodes,
   createPhiTaxesPageIds,
   loadPhiTaxesWords,
@@ -51,11 +51,13 @@ export async function buildPhiTaxesSettingsPageTree({ page, runtime }: { page: P
   const pageMeta = phiTaxesPageMeta(labels.page_title, "Taxes", labels.page_description,
     "The rates, their changes, the registrations and the rate sources, and how often the sources are checked.");
   if (!canPhiViewerAccess(runtime.viewer, PHI_TAXES_DEFINITION_ACCESS)) {
-    return buildPhiTaxesDeniedPageTree({
+    return buildPhiRefusedPageTree({
       page,
       regionId: SYNTHETIC_REGION_ID,
       pageMeta,
-      denied: { widgetId: IDS.widgetOrder, label: labels.page_title, text: words.not_manager },
+      widgetId: IDS.widgetOrder,
+      label: labels.page_title,
+      text: words.not_manager,
     });
   }
 

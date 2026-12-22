@@ -16,6 +16,12 @@ export function readPhiTableStringFilter(query: PhiTableQuery, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** A sentence the Page handed the Provider in its binding params, else the Provider's own. */
+export function readPhiTableParamText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
+  const value = params?.[key];
+  return typeof value === "string" && value.trim() ? value : fallback;
+}
+
 /** The rows of an answer: every record in the array, nothing else. */
 export function readPhiTableRows(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isPhiRecord) : [];

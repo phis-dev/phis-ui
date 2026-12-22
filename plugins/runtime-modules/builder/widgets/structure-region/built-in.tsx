@@ -842,15 +842,16 @@ export function PhiStructureRegionScaffold({
       nodeKind: node.nodeKind,
       title,
     });
-  const canDropStructureNode = (
+  /* The move a drop into a slot would make, or null where it is refused: what accepts and drop both ask. */
+  const resolveStructureNodeMove = (
     target: {
       parentLayoutNodeId: PhiCmsInstanceId;
       slotIndex: number;
     },
     payload: PhiStructureDragData,
-  ) => {
+  ): (() => void) | null => {
     if (isPreviewMode || !hasRootNode || rootNodeId == null) {
-      return false;
+      return null;
     }
 
     if (
@@ -858,99 +859,224 @@ export function PhiStructureRegionScaffold({
       payload.pageKey !== builderState.pageKey ||
       payload.nodeId === rootNodeId
     ) {
-      return false;
+      return null;
     }
 
-    let draggedNode: PhiCmsLayoutRenderNode | PhiCmsContentWidgetNode | null;
-    let targetTreeLayouts: PhiCmsLayoutRenderNode[];
-    let targetTreeWidgets: PhiCmsContentWidgetNode[];
-    if (payload.regionKey === config.regionKey) {
-      const extracted = extractStructureNode(
-        rootNodeChildLayouts,
-        rootNodeChildWidgets,
-        payload.nodeId,
-        payload.nodeKind,
-      );
-      draggedNode = extracted.node;
-      targetTreeLayouts = extracted.childLayouts;
-      targetTreeWidgets = extracted.childWidgets;
-    } else {
+    if (payload.regionKey !== config.regionKey) {
       if (
         isPhiBuilderPageScopedRegion(payload.regionKey) !==
         isPhiBuilderPageScopedRegion(config.regionKey)
       ) {
-        return false;
+        return null;
       }
+      const sourceDraftKey = getPhiBuilderRegionDraftKey(
+        payload.area,
+        payload.regionKey,
+        payload.pageKey,
+      );
       const sourceDraft =
-        getPhiDeveloperRegionDraftsSnapshot()[
-          getPhiBuilderRegionDraftKey(
-            payload.area,
-            payload.regionKey,
-            payload.pageKey,
-          )
-        ] ?? null;
+        getPhiDeveloperRegionDraftsSnapshot()[sourceDraftKey] ?? null;
       if (!sourceDraft?.rootNode) {
-        return false;
+        return null;
       }
-      draggedNode =
-        payload.nodeId === sourceDraft.rootNode?.id
-          ? buildStructureRootLayoutNode(
-              sourceDraft,
+      const movingSourceRoot =
+        payload.nodeId === sourceDraft.rootNode?.id &&
+        (payload.nodeKind === "layout");
+      const sourceRootNode = movingSourceRoot
+        ? buildStructureRootLayoutNode(
+            sourceDraft,
+            target.parentLayoutNodeId,
+            target.slotIndex,
+          )
+        : null;
+      const extractedSource = sourceRootNode
+        ? {
+            childLayouts: [] as PhiCmsLayoutRenderNode[],
+            childWidgets: [] as PhiCmsContentWidgetNode[],
+            node: sourceRootNode,
+          }
+        : extractStructureNode(
+            readPhiBuilderRegionRootChildLayouts(sourceDraft),
+            readPhiBuilderRegionRootChildWidgets(sourceDraft),
+            payload.nodeId,
+            payload.nodeKind,
+          );
+      if (!extractedSource.node) {
+        return null;
+      }
+      const movedSourceNode = extractedSource.node;
+
+      const targetLayout =
+        target.parentLayoutNodeId === rootNodeId
+          ? null
+          : findPhiBuilderLayoutNodeById(
+              rootNodeChildLayouts,
               target.parentLayoutNodeId,
-              target.slotIndex,
-            )
-          : extractStructureNode(
-              readPhiBuilderRegionRootChildLayouts(sourceDraft),
-              readPhiBuilderRegionRootChildWidgets(sourceDraft),
-              payload.nodeId,
-              payload.nodeKind,
-            ).node;
-      targetTreeLayouts = rootNodeChildLayouts;
-      targetTreeWidgets = rootNodeChildWidgets;
+            );
+      if (
+        target.parentLayoutNodeId !== rootNodeId &&
+        !targetLayout
+      ) {
+        return null;
+      }
+      if (
+        !canMoveStructureLayoutToTarget(
+          movedSourceNode,
+          target.parentLayoutNodeId,
+          rootNodeId,
+          rootNodeChildLayouts,
+        )
+      ) {
+        return null;
+      }
+      const targetDefinition =
+        target.parentLayoutNodeId === rootNodeId
+          ? rootNodeDefinition
+          : layoutMetasByType.get(targetLayout!.widgetType) ?? null;
+      const compactTarget = compactsPhiCmsSequentialSlots(targetDefinition);
+      const targetLayouts =
+        target.parentLayoutNodeId === rootNodeId
+          ? rootNodeChildLayouts
+          : targetLayout?.childLayouts ?? [];
+      const targetWidgets =
+        target.parentLayoutNodeId === rootNodeId
+          ? rootNodeChildWidgets
+          : targetLayout?.childWidgets ?? [];
+      if (
+        !compactTarget &&
+        (
+          targetLayouts.some((node) => node.slotIndex === target.slotIndex) ||
+          targetWidgets.some((node) => node.slotIndex === target.slotIndex)
+        )
+      ) {
+        return null;
+      }
+
+      return () => {
+        const movedNode = {
+          ...movedSourceNode,
+          parentLayoutNodeId: target.parentLayoutNodeId,
+          slotIndex: target.slotIndex,
+          sortOrder: Math.max(0, movedSourceNode.sortOrder),
+        };
+        const targetsRoot = target.parentLayoutNodeId === rootNodeId;
+        const { childLayouts: nextTargetLayouts, childWidgets: nextTargetWidgets } = insertStructureNodeIntoTarget({
+          childLayouts: rootNodeChildLayouts,
+          childWidgets: rootNodeChildWidgets,
+          movedNode,
+          parentLayoutNodeId: target.parentLayoutNodeId,
+          targetsRoot,
+          compact: compactTarget,
+        });
+
+        const sourceRootDefinition = layoutMetasByType.get(sourceDraft.rootNode!.widgetType) ?? null;
+        let nextSourceLayouts = compactPhiStructureSequentialLayouts(
+          extractedSource.childLayouts,
+          layoutMetasByType,
+        );
+        let nextSourceWidgets = extractedSource.childWidgets;
+        if (compactsPhiCmsSequentialSlots(sourceRootDefinition)) {
+          const compactedSource = compactPhiCmsSequentialChildren({
+            childLayouts: nextSourceLayouts,
+            childWidgets: nextSourceWidgets,
+          });
+          nextSourceLayouts = compactedSource.childLayouts;
+          nextSourceWidgets = compactedSource.childWidgets;
+        }
+
+        setPhiDeveloperRegionDraftsWithHistory(
+          {
+            [sourceDraftKey]: movingSourceRoot
+              ? clearStructureRootNode(sourceDraft)
+              : withPhiBuilderRegionRootChildren(sourceDraft, { childLayouts: nextSourceLayouts, childWidgets: nextSourceWidgets }),
+            [draftKey]: withPhiBuilderRegionRootChildren((effectiveDraft ?? getDefaultRegionDraft(config.regionKey)), { childLayouts: compactPhiStructureSequentialLayouts(nextTargetLayouts, layoutMetasByType), childWidgets: nextTargetWidgets }),
+          },
+          {
+            history: { context: historyContext, action: { key: "moveNode", subject: payload.title } },
+          },
+        );
+      };
     }
-    if (!draggedNode) {
-      return false;
+
+    const extracted = extractStructureNode(
+      rootNodeChildLayouts,
+      rootNodeChildWidgets,
+      payload.nodeId,
+      payload.nodeKind,
+    );
+    if (!extracted.node) {
+      return null;
     }
+    const draggedNode = extracted.node;
 
     const targetsRoot = target.parentLayoutNodeId === rootNodeId;
     const targetLayout = targetsRoot
       ? null
       : findPhiBuilderLayoutNodeById(
-          targetTreeLayouts,
+          extracted.childLayouts,
           target.parentLayoutNodeId,
         );
     if (!targetsRoot && !targetLayout) {
-      return false;
+      return null;
     }
     if (
       !canMoveStructureLayoutToTarget(
         draggedNode,
         target.parentLayoutNodeId,
         rootNodeId,
-        targetTreeLayouts,
+        extracted.childLayouts,
       )
     ) {
-      return false;
+      return null;
     }
 
     const targetDefinition = targetsRoot
       ? rootNodeDefinition
       : layoutMetasByType.get(targetLayout!.widgetType) ?? null;
-    const compactTarget = compactsPhiCmsSequentialSlots(targetDefinition);
-    if (compactTarget) {
-      return true;
-    }
+    const compactSequential = compactsPhiCmsSequentialSlots(targetDefinition);
     const targetLayouts = targetsRoot
-      ? targetTreeLayouts
+      ? extracted.childLayouts
       : targetLayout?.childLayouts ?? [];
     const targetWidgets = targetsRoot
-      ? targetTreeWidgets
+      ? extracted.childWidgets
       : targetLayout?.childWidgets ?? [];
-    return !targetLayouts.some(
-      (node) => node.slotIndex === target.slotIndex,
-    ) && !targetWidgets.some(
-      (node) => node.slotIndex === target.slotIndex,
-    );
+    const targetOccupied =
+      targetLayouts.some((node) => node.slotIndex === target.slotIndex) ||
+      targetWidgets.some((node) => node.slotIndex === target.slotIndex);
+    if (!compactSequential && targetOccupied) {
+      return null;
+    }
+
+    return () => {
+      const insertionSlotIndex =
+        compactSequential &&
+        draggedNode.parentLayoutNodeId === target.parentLayoutNodeId &&
+        draggedNode.slotIndex < target.slotIndex
+          ? target.slotIndex - 1
+          : target.slotIndex;
+      const movedNode = {
+        ...draggedNode,
+        parentLayoutNodeId: target.parentLayoutNodeId,
+        slotIndex: insertionSlotIndex,
+        sortOrder: Math.max(0, draggedNode.sortOrder),
+      };
+      const { childLayouts: nextChildLayouts, childWidgets: nextChildWidgets } = insertStructureNodeIntoTarget({
+        childLayouts: extracted.childLayouts,
+        childWidgets: extracted.childWidgets,
+        movedNode,
+        parentLayoutNodeId: target.parentLayoutNodeId,
+        targetsRoot,
+        compact: compactSequential,
+      });
+
+      setPhiDeveloperRegionDraft(
+        draftKey,
+        withPhiBuilderRegionRootChildren((effectiveDraft ?? getDefaultRegionDraft(config.regionKey)), { childLayouts: compactPhiStructureSequentialLayouts(nextChildLayouts, layoutMetasByType), childWidgets: nextChildWidgets }),
+        {
+          history: { context: historyContext, action: { key: "moveNode", subject: payload.title } },
+        },
+      );
+    };
   };
   const resolveStructureDropTarget = (
     target: {
@@ -971,8 +1097,8 @@ export function PhiStructureRegionScaffold({
     regionKey: config.regionKey,
     dropMode: "child",
     title: `${config.title} slot ${target.slotIndex + 1}`,
-    accepts: (source) => canDropStructureNode(target, source),
-    drop: (source) => dropStructureNode(target, source),
+    accepts: (source) => resolveStructureNodeMove(target, source) !== null,
+    drop: (source) => resolveStructureNodeMove(target, source)?.(),
   });
   const resolveWidgetSwapSourceDraft = (payload: PhiStructureDragData) => {
     const sourceDraftKey = getPhiBuilderRegionDraftKey(
@@ -1096,241 +1222,12 @@ export function PhiStructureRegionScaffold({
     accepts: (source) => canSwapStructureWidgets(targetWidget, source),
     drop: (source) => swapStructureWidgets(targetWidget, source),
   });
-  const dropStructureNode = (
-    target: {
-      parentLayoutNodeId: PhiCmsInstanceId;
-      slotIndex: number;
-    },
+  /* The same for a drop as the Region's root. */
+  const resolveStructureRootMove = (
     payload: PhiStructureDragData,
-  ) => {
-    if (isPreviewMode || !hasRootNode || rootNodeId == null) {
-      return;
-    }
-
-    if (
-      payload.area !== builderState.area ||
-      payload.pageKey !== builderState.pageKey ||
-      payload.nodeId === rootNodeId
-    ) {
-      return;
-    }
-
-    if (payload.regionKey !== config.regionKey) {
-      if (
-        isPhiBuilderPageScopedRegion(payload.regionKey) !==
-        isPhiBuilderPageScopedRegion(config.regionKey)
-      ) {
-        return;
-      }
-      const sourceDraftKey = getPhiBuilderRegionDraftKey(
-        payload.area,
-        payload.regionKey,
-        payload.pageKey,
-      );
-      const sourceDraft =
-        getPhiDeveloperRegionDraftsSnapshot()[sourceDraftKey] ?? null;
-      if (!sourceDraft?.rootNode) {
-        return;
-      }
-      const movingSourceRoot =
-        payload.nodeId === sourceDraft.rootNode?.id &&
-        (payload.nodeKind === "layout");
-      const sourceRootNode = movingSourceRoot
-        ? buildStructureRootLayoutNode(
-            sourceDraft,
-            target.parentLayoutNodeId,
-            target.slotIndex,
-          )
-        : null;
-      const extractedSource = sourceRootNode
-        ? {
-            childLayouts: [] as PhiCmsLayoutRenderNode[],
-            childWidgets: [] as PhiCmsContentWidgetNode[],
-            node: sourceRootNode,
-          }
-        : extractStructureNode(
-            readPhiBuilderRegionRootChildLayouts(sourceDraft),
-            readPhiBuilderRegionRootChildWidgets(sourceDraft),
-            payload.nodeId,
-            payload.nodeKind,
-          );
-      if (!extractedSource.node) {
-        return;
-      }
-
-      const targetLayout =
-        target.parentLayoutNodeId === rootNodeId
-          ? null
-          : findPhiBuilderLayoutNodeById(
-              rootNodeChildLayouts,
-              target.parentLayoutNodeId,
-            );
-      if (
-        target.parentLayoutNodeId !== rootNodeId &&
-        !targetLayout
-      ) {
-        return;
-      }
-      if (
-        !canMoveStructureLayoutToTarget(
-          extractedSource.node,
-          target.parentLayoutNodeId,
-          rootNodeId,
-          rootNodeChildLayouts,
-        )
-      ) {
-        return;
-      }
-      const targetDefinition =
-        target.parentLayoutNodeId === rootNodeId
-          ? rootNodeDefinition
-          : layoutMetasByType.get(targetLayout!.widgetType) ?? null;
-      const compactTarget = compactsPhiCmsSequentialSlots(targetDefinition);
-      const targetLayouts =
-        target.parentLayoutNodeId === rootNodeId
-          ? rootNodeChildLayouts
-          : targetLayout?.childLayouts ?? [];
-      const targetWidgets =
-        target.parentLayoutNodeId === rootNodeId
-          ? rootNodeChildWidgets
-          : targetLayout?.childWidgets ?? [];
-      if (
-        !compactTarget &&
-        (
-          targetLayouts.some((node) => node.slotIndex === target.slotIndex) ||
-          targetWidgets.some((node) => node.slotIndex === target.slotIndex)
-        )
-      ) {
-        return;
-      }
-
-      const movedNode = {
-        ...extractedSource.node,
-        parentLayoutNodeId: target.parentLayoutNodeId,
-        slotIndex: target.slotIndex,
-        sortOrder: Math.max(0, extractedSource.node.sortOrder),
-      };
-      const targetsRoot = target.parentLayoutNodeId === rootNodeId;
-      const { childLayouts: nextTargetLayouts, childWidgets: nextTargetWidgets } = insertStructureNodeIntoTarget({
-        childLayouts: rootNodeChildLayouts,
-        childWidgets: rootNodeChildWidgets,
-        movedNode,
-        parentLayoutNodeId: target.parentLayoutNodeId,
-        targetsRoot,
-        compact: compactTarget,
-      });
-
-      const sourceRootDefinition = layoutMetasByType.get(sourceDraft.rootNode!.widgetType) ?? null;
-      let nextSourceLayouts = compactPhiStructureSequentialLayouts(
-        extractedSource.childLayouts,
-        layoutMetasByType,
-      );
-      let nextSourceWidgets = extractedSource.childWidgets;
-      if (compactsPhiCmsSequentialSlots(sourceRootDefinition)) {
-        const compactedSource = compactPhiCmsSequentialChildren({
-          childLayouts: nextSourceLayouts,
-          childWidgets: nextSourceWidgets,
-        });
-        nextSourceLayouts = compactedSource.childLayouts;
-        nextSourceWidgets = compactedSource.childWidgets;
-      }
-
-      setPhiDeveloperRegionDraftsWithHistory(
-        {
-          [sourceDraftKey]: movingSourceRoot
-            ? clearStructureRootNode(sourceDraft)
-            : withPhiBuilderRegionRootChildren(sourceDraft, { childLayouts: nextSourceLayouts, childWidgets: nextSourceWidgets }),
-          [draftKey]: withPhiBuilderRegionRootChildren((effectiveDraft ?? getDefaultRegionDraft(config.regionKey)), { childLayouts: compactPhiStructureSequentialLayouts(nextTargetLayouts, layoutMetasByType), childWidgets: nextTargetWidgets }),
-        },
-        {
-          history: { context: historyContext, action: { key: "moveNode", subject: payload.title } },
-        },
-      );
-      return;
-    }
-
-    const extracted = extractStructureNode(
-      rootNodeChildLayouts,
-      rootNodeChildWidgets,
-      payload.nodeId,
-      payload.nodeKind,
-    );
-    if (!extracted.node) {
-      return;
-    }
-
-    const targetsRoot = target.parentLayoutNodeId === rootNodeId;
-    const targetLayout = targetsRoot
-      ? null
-      : findPhiBuilderLayoutNodeById(
-          extracted.childLayouts,
-          target.parentLayoutNodeId,
-        );
-    if (!targetsRoot && !targetLayout) {
-      return;
-    }
-    if (
-      !canMoveStructureLayoutToTarget(
-        extracted.node,
-        target.parentLayoutNodeId,
-        rootNodeId,
-        extracted.childLayouts,
-      )
-    ) {
-      return;
-    }
-
-    const targetDefinition = targetsRoot
-      ? rootNodeDefinition
-      : layoutMetasByType.get(targetLayout!.widgetType) ?? null;
-    const compactSequential = compactsPhiCmsSequentialSlots(targetDefinition);
-    const targetLayouts = targetsRoot
-      ? extracted.childLayouts
-      : targetLayout?.childLayouts ?? [];
-    const targetWidgets = targetsRoot
-      ? extracted.childWidgets
-      : targetLayout?.childWidgets ?? [];
-    const targetOccupied =
-      targetLayouts.some((node) => node.slotIndex === target.slotIndex) ||
-      targetWidgets.some((node) => node.slotIndex === target.slotIndex);
-    if (!compactSequential && targetOccupied) {
-      return;
-    }
-
-    const insertionSlotIndex =
-      compactSequential &&
-      extracted.node.parentLayoutNodeId === target.parentLayoutNodeId &&
-      extracted.node.slotIndex < target.slotIndex
-        ? target.slotIndex - 1
-        : target.slotIndex;
-    const movedNode = {
-      ...extracted.node,
-      parentLayoutNodeId: target.parentLayoutNodeId,
-      slotIndex: insertionSlotIndex,
-      sortOrder: Math.max(0, extracted.node.sortOrder),
-    };
-    const { childLayouts: nextChildLayouts, childWidgets: nextChildWidgets } = insertStructureNodeIntoTarget({
-      childLayouts: extracted.childLayouts,
-      childWidgets: extracted.childWidgets,
-      movedNode,
-      parentLayoutNodeId: target.parentLayoutNodeId,
-      targetsRoot,
-      compact: compactSequential,
-    });
-
-    setPhiDeveloperRegionDraft(
-      draftKey,
-      withPhiBuilderRegionRootChildren((effectiveDraft ?? getDefaultRegionDraft(config.regionKey)), { childLayouts: compactPhiStructureSequentialLayouts(nextChildLayouts, layoutMetasByType), childWidgets: nextChildWidgets }),
-      {
-        history: { context: historyContext, action: { key: "moveNode", subject: payload.title } },
-      },
-    );
-  };
-  const canDropStructureNodeAsRoot = (
-    payload: PhiStructureDragData,
-  ) => {
+  ): (() => void) | null => {
     if (isPreviewMode || hasRootNode) {
-      return false;
+      return null;
     }
 
     if (
@@ -1341,19 +1238,18 @@ export function PhiStructureRegionScaffold({
       isPhiBuilderPageScopedRegion(payload.regionKey) !==
         isPhiBuilderPageScopedRegion(config.regionKey)
     ) {
-      return false;
+      return null;
     }
 
+    const sourceDraftKey = getPhiBuilderRegionDraftKey(
+      payload.area,
+      payload.regionKey,
+      payload.pageKey,
+    );
     const sourceDraft =
-      getPhiDeveloperRegionDraftsSnapshot()[
-        getPhiBuilderRegionDraftKey(
-          payload.area,
-          payload.regionKey,
-          payload.pageKey,
-        )
-      ] ?? null;
+      getPhiDeveloperRegionDraftsSnapshot()[sourceDraftKey] ?? null;
     if (!sourceDraft?.rootNode) {
-      return false;
+      return null;
     }
 
     const movingSourceRoot = payload.nodeId === sourceDraft.rootNode.id;
@@ -1369,72 +1265,48 @@ export function PhiStructureRegionScaffold({
       !movingSourceRoot &&
       (!extractedSource?.node || "contentVersionId" in extractedSource.node)
     ) {
-      return false;
+      return null;
     }
-    return true;
-  };
-  const dropStructureNodeAsRoot = (
-    payload: PhiStructureDragData,
-  ) => {
-    if (!canDropStructureNodeAsRoot(payload)) {
-      return;
-    }
-
-    const sourceDraftKey = getPhiBuilderRegionDraftKey(
-      payload.area,
-      payload.regionKey,
-      payload.pageKey,
-    );
-    const sourceDraft =
-      getPhiDeveloperRegionDraftsSnapshot()[sourceDraftKey]!;
-    const movingSourceRoot = payload.nodeId === sourceDraft.rootNode?.id;
-    const extractedSource = movingSourceRoot
-      ? null
-      : extractStructureNode(
-          readPhiBuilderRegionRootChildLayouts(sourceDraft),
-          readPhiBuilderRegionRootChildWidgets(sourceDraft),
-          payload.nodeId,
-          payload.nodeKind,
+    return () => {
+      let nextSourceDraft: PhiDeveloperBuilderRegionDraft;
+      let nextTargetDraft: PhiDeveloperBuilderRegionDraft;
+      const targetBase =
+        effectiveDraft ?? getDefaultRegionDraft(config.regionKey);
+      if (movingSourceRoot) {
+        nextSourceDraft = clearStructureRootNode(sourceDraft);
+        nextTargetDraft = copyStructureRootNode(targetBase, sourceDraft);
+      } else {
+        const sourceRootDefinition = layoutMetasByType.get(sourceDraft.rootNode!.widgetType) ?? null;
+        let nextSourceLayouts = compactPhiStructureSequentialLayouts(
+          extractedSource!.childLayouts,
+          layoutMetasByType,
         );
-
-    let nextSourceDraft: PhiDeveloperBuilderRegionDraft;
-    let nextTargetDraft: PhiDeveloperBuilderRegionDraft;
-    const targetBase =
-      effectiveDraft ?? getDefaultRegionDraft(config.regionKey);
-    if (movingSourceRoot) {
-      nextSourceDraft = clearStructureRootNode(sourceDraft);
-      nextTargetDraft = copyStructureRootNode(targetBase, sourceDraft);
-    } else {
-      const sourceRootDefinition = layoutMetasByType.get(sourceDraft.rootNode!.widgetType) ?? null;
-      let nextSourceLayouts = compactPhiStructureSequentialLayouts(
-        extractedSource!.childLayouts,
-        layoutMetasByType,
-      );
-      let nextSourceWidgets = extractedSource!.childWidgets;
-      if (compactsPhiCmsSequentialSlots(sourceRootDefinition)) {
-        const compactedSource = compactPhiCmsSequentialChildren({
-          childLayouts: nextSourceLayouts,
-          childWidgets: nextSourceWidgets,
-        });
-        nextSourceLayouts = compactedSource.childLayouts;
-        nextSourceWidgets = compactedSource.childWidgets;
+        let nextSourceWidgets = extractedSource!.childWidgets;
+        if (compactsPhiCmsSequentialSlots(sourceRootDefinition)) {
+          const compactedSource = compactPhiCmsSequentialChildren({
+            childLayouts: nextSourceLayouts,
+            childWidgets: nextSourceWidgets,
+          });
+          nextSourceLayouts = compactedSource.childLayouts;
+          nextSourceWidgets = compactedSource.childWidgets;
+        }
+        nextSourceDraft = withPhiBuilderRegionRootChildren(sourceDraft, { childLayouts: nextSourceLayouts, childWidgets: nextSourceWidgets });
+        nextTargetDraft = promoteStructureLayoutToRoot(
+          targetBase,
+          extractedSource!.node as PhiCmsLayoutRenderNode,
+        );
       }
-      nextSourceDraft = withPhiBuilderRegionRootChildren(sourceDraft, { childLayouts: nextSourceLayouts, childWidgets: nextSourceWidgets });
-      nextTargetDraft = promoteStructureLayoutToRoot(
-        targetBase,
-        extractedSource!.node as PhiCmsLayoutRenderNode,
-      );
-    }
 
-    setPhiDeveloperRegionDraftsWithHistory(
-      {
-        [sourceDraftKey]: nextSourceDraft,
-        [draftKey]: nextTargetDraft,
-      },
-      {
-        history: { context: historyContext, action: { key: "moveLayoutToRoot", subject: payload.title } },
-      },
-    );
+      setPhiDeveloperRegionDraftsWithHistory(
+        {
+          [sourceDraftKey]: nextSourceDraft,
+          [draftKey]: nextTargetDraft,
+        },
+        {
+          history: { context: historyContext, action: { key: "moveLayoutToRoot", subject: payload.title } },
+        },
+      );
+    };
   };
   const rootDropTarget: PhiStructureDropTargetData | null =
     !isPreviewMode && !hasRootNode
@@ -1450,8 +1322,8 @@ export function PhiStructureRegionScaffold({
           regionKey: config.regionKey,
           dropMode: "child",
           title: `${config.title} root`,
-          accepts: canDropStructureNodeAsRoot,
-          drop: dropStructureNodeAsRoot,
+          accepts: (source) => resolveStructureRootMove(source) !== null,
+          drop: (source) => resolveStructureRootMove(source)?.(),
         }
       : null;
   const {

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
-import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
+import { readPhiTableStringFilter, readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
   PhiTableProviderError,
@@ -22,7 +22,6 @@ import {
   readPhiTaxesCursor,
   readPhiTaxesJson,
   readPhiTaxesList,
-  readPhiTaxesParamText,
   readPhiTaxesText,
   resolvePhiTaxesRatesProfile,
   writePhiTaxesJson,
@@ -107,9 +106,9 @@ async function mutateChanges(request: PhiTableProviderMutationRequest): Promise<
   });
   const recordedSince = typeof answer.recordedSince === "number" ? answer.recordedSince : 0;
   const message = recordedSince > 0
-    ? formatPhiTranslation(readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.recordedSinceText,
+    ? formatPhiTranslation(readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.recordedSinceText,
       "Confirmed. %1 sales were recorded at the old row since that day."), [recordedSince])
-    : readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.confirmedText, "Confirmed.");
+    : readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.confirmedText, "Confirmed.");
   return { status: "accepted", invalidation: "view", message };
 }
 

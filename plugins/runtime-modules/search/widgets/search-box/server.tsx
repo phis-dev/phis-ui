@@ -5,10 +5,10 @@ import { getPhiSearchWidgetLabels } from "../../../../../components/widgets/labe
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { resolvePhiLinkHref } from "../../../../../helpers/link-target";
 import { resolvePhiLinkTargetReferences } from "../../../../../server-helpers/cms-link-targets";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import type { PhiNoLabels, PhiServerBlockBaseProps } from "../../../../../types";
 import { resolvePhiSearchPageLinkTarget } from "../../page-references";
 import type { PhiSearchBoxWidgetConfig } from "./config";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiSearchBoxWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiSearchBoxWidgetConfig>;
 
@@ -24,8 +24,6 @@ export type PhiSearchBoxWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiSe
  * the results Widget reads.
  */
 export async function PhiSearchBoxWidget({ config, runtime }: PhiSearchBoxWidgetProps) {
-  const rt = phiRuntime(runtime);
-  const locale = runtime.locale.current;
   const target = resolvePhiSearchPageLinkTarget(runtime.area);
   const resolved = target.kind === "page"
     ? await resolvePhiLinkTargetReferences(
@@ -40,7 +38,7 @@ export async function PhiSearchBoxWidget({ config, runtime }: PhiSearchBoxWidget
 
   // The placeholder arrives translated (server-helpers/cms-widget-texts.ts).
   const placeholder = config?.placeholder ?? "";
-  const labels = await getPhiSearchWidgetLabels({ apiBaseUrl: rt.apiBaseUrl, internalToken: rt.internalToken, locale });
+  const labels = await getPhiSearchWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   return (
     <PhiRuntimeModuleRenderClientHost

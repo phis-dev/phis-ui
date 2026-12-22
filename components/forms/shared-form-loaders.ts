@@ -1,4 +1,5 @@
 import type { PhiFormInitialValuesLoader, PhiFormLabelSetLoader } from "./form-resolution";
+import { buildPhiWidgetLabelTranslatorOptions } from "../widgets/label-sets/runtime-options";
 
 /**
  * A Form's labels from a Label Set: the Set is loaded when the Form is rendered, read in the page's
@@ -6,7 +7,7 @@ import type { PhiFormInitialValuesLoader, PhiFormLabelSetLoader } from "./form-r
  *
  * `select` picks and renames: a Form that calls a field `name` while the Set says `fields.siteName`
  * states that mapping here. Ten Module forms used to spell the whole loader for themselves to do only
- * that -- the dynamic import, the credentials, the locale, the flattening -- and the one thing that was
+ * that -- the dynamic import, the translator options, the flattening -- and the one thing that was
  * theirs stood in the middle of it.
  */
 export function createPhiFormLabelSetLoader<TLabels>(
@@ -16,17 +17,11 @@ export function createPhiFormLabelSetLoader<TLabels>(
   select?: (labels: TLabels) => unknown,
 ): PhiFormLabelSetLoader {
   return async ({ runtime }) => {
-    const [{ flattenPhiFormLabels }, { phiRuntime }, loadLabels] = await Promise.all([
+    const [{ flattenPhiFormLabels }, loadLabels] = await Promise.all([
       import("./form-labels"),
-      import("../../server-helpers/phi-runtime"),
       load(),
     ]);
-    const rt = phiRuntime(runtime);
-    const labels = await loadLabels({
-      apiBaseUrl: rt.apiBaseUrl,
-      internalToken: rt.internalToken,
-      locale: runtime.locale.current,
-    });
+    const labels = await loadLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
     return flattenPhiFormLabels(select ? select(labels) : labels);
   };
 }

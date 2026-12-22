@@ -19,6 +19,7 @@ import {
 } from "../../../types/dashboard-cards";
 import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_ID, PHI_BILLING_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { readPhiBillingOpenMinor, type PhiBillingOpenDocument } from "./open-amount";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * The Billing Module's card on the App Dashboard: what the signed-in person still has to pay.
@@ -59,11 +60,7 @@ const ACCOUNT_LIST_LIMIT = 100;
 type Labels = Awaited<ReturnType<typeof readLabels>>;
 
 function readLabels(context: PhiDashboardCardContext) {
-  return getPhiLabelSet({
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  }, PHI_BILLING_CARD_LABEL_SET);
+  return getPhiLabelSet(buildPhiCardLabelTranslatorOptions(context), PHI_BILLING_CARD_LABEL_SET);
 }
 
 export type PhiBillingOpenFigures = {

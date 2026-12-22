@@ -19,10 +19,7 @@ import {
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { PHI_GROUPS_OPTIONS_REVISION } from "../services/options-revision";
 import { PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../../../../plugins/runtime-modules/groups/data-providers";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { fetchPhiGrantViewerUserId } from "../../viewer-user-id";
 import {
   readPhiGroupEditableFlag,
@@ -217,12 +214,7 @@ async function mutateInvitations(request: PhiTableProviderMutationRequest) {
     const body = shapePhiGroupInvitationBody(value?.values, value?.groupId);
     if (!body) throw new PhiTableProviderError("invalid-action-value", "invalid_invitation");
     // The answer is `{ status: "sent" }` whatever the address is; there is nothing else to read from it.
-    await readPhiTableProviderResponse<ApiResponse>(await fetch(INVITATIONS_PATH, {
-      ...init,
-      method: "POST",
-      headers: { ...init.headers, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }), RESPONSE_OPTIONS);
+    await sendPhiTableProviderRequest<ApiResponse>(INVITATIONS_PATH, init, "POST", RESPONSE_OPTIONS, body);
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   if (request.actionKey === "revoke") {
@@ -230,10 +222,7 @@ async function mutateInvitations(request: PhiTableProviderMutationRequest) {
     // Core names the Team beside the invitation (`?groupId=&id=`), so one Team's Manager reaches only its own.
     const groupId = readPhiPositiveInteger(request.query.filters?.groupId);
     if (!id || !groupId) throw new PhiTableProviderError("invalid-query", "Withdrawing needs the Team and the invitation.");
-    await readPhiTableProviderResponse<ApiResponse>(
-      await fetch(`${INVITATIONS_PATH}?groupId=${groupId}&id=${id}`, { ...init, method: "DELETE" }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<ApiResponse>(`${INVITATIONS_PATH}?groupId=${groupId}&id=${id}`, init, "DELETE", RESPONSE_OPTIONS);
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   throw new PhiTableProviderError("action-not-supported", `Unsupported invitation action "${request.actionKey}".`);
@@ -253,12 +242,7 @@ async function mutateMemberGroups(request: PhiTableProviderMutationRequest) {
     const value = isPhiRecord(request.actionValue) ? request.actionValue : null;
     const body = shapePhiGroupNestingBody(value?.values, value?.groupId);
     if (!body) throw new PhiTableProviderError("invalid-action-value", "invalid_nesting");
-    await readPhiTableProviderResponse<unknown>(await fetch(NESTING_PATH, {
-      ...init,
-      method: "PUT",
-      headers: { ...init.headers, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }), NESTING_WRITE_RESPONSE_OPTIONS);
+    await sendPhiTableProviderRequest<unknown>(NESTING_PATH, init, "PUT", NESTING_WRITE_RESPONSE_OPTIONS, body);
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   if (request.actionKey === "delete") {
@@ -268,10 +252,7 @@ async function mutateMemberGroups(request: PhiTableProviderMutationRequest) {
     if (!groupId || !memberGroupId) {
       throw new PhiTableProviderError("invalid-query", "Removing a member group needs both groups.");
     }
-    await readPhiTableProviderResponse<unknown>(
-      await fetch(`${NESTING_PATH}?groupId=${groupId}&memberGroupId=${memberGroupId}`, { ...init, method: "DELETE" }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<unknown>(`${NESTING_PATH}?groupId=${groupId}&memberGroupId=${memberGroupId}`, init, "DELETE", RESPONSE_OPTIONS);
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   throw new PhiTableProviderError("action-not-supported", `Unsupported member group action "${request.actionKey}".`);
@@ -296,15 +277,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
       if (!body) {
         throw new PhiTableProviderError("invalid-action-value", "Create action requires a key, a name and a kind.");
       }
-      await readPhiTableProviderResponse<ApiResponse>(
-        await fetch(API_PATH, {
-          ...init,
-          method: "POST",
-          headers: { ...init.headers, "content-type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<ApiResponse>(API_PATH, init, "POST", RESPONSE_OPTIONS, body);
       PHI_GROUPS_OPTIONS_REVISION.bump();
       return { status: "accepted" as const, invalidation: "view" as const };
     }
@@ -316,15 +289,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
       if (!groupId || !name) {
         throw new PhiTableProviderError("invalid-action-value", "Rename action requires a group and a name.");
       }
-      await readPhiTableProviderResponse<ApiResponse>(
-        await fetch(`${API_PATH}?groupId=${groupId}`, {
-          ...init,
-          method: "PATCH",
-          headers: { ...init.headers, "content-type": "application/json" },
-          body: JSON.stringify({ name }),
-        }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<ApiResponse>(`${API_PATH}?groupId=${groupId}`, init, "PATCH", RESPONSE_OPTIONS, { name });
       PHI_GROUPS_OPTIONS_REVISION.bump();
       return { status: "accepted" as const, invalidation: "view" as const };
     }
@@ -335,10 +300,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
       if (!groupId || !userId) {
         throw new PhiTableProviderError("invalid-query", "Leaving a group needs the group and the signed-in account.");
       }
-      await readPhiTableProviderResponse<ApiResponse>(
-        await fetch(`${API_PATH}?groupId=${groupId}&userId=${userId}`, { ...init, method: "DELETE" }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<ApiResponse>(`${API_PATH}?groupId=${groupId}&userId=${userId}`, init, "DELETE", RESPONSE_OPTIONS);
       PHI_GROUPS_OPTIONS_REVISION.bump();
       return { status: "accepted" as const, invalidation: "view" as const };
     }
@@ -365,15 +327,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
       if (!groupId) {
         throw new PhiTableProviderError("invalid-query", "Retiring a group needs the group.");
       }
-      await readPhiTableProviderResponse<ApiResponse>(
-        await fetch(`${API_PATH}?groupId=${groupId}`, {
-          ...init,
-          method: "PATCH",
-          headers: { ...init.headers, "content-type": "application/json" },
-          body: JSON.stringify({ retired: request.actionKey === "retire" }),
-        }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<ApiResponse>(`${API_PATH}?groupId=${groupId}`, init, "PATCH", RESPONSE_OPTIONS, { retired: request.actionKey === "retire" });
       PHI_GROUPS_OPTIONS_REVISION.bump();
       return { status: "accepted" as const, invalidation: "view" as const };
     }
@@ -399,15 +353,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
     if (spaceBody && request.kind === "field") {
       const groupId = readPhiPositiveInteger(request.rowIdentity);
       if (!groupId) throw new PhiTableProviderError("invalid-query", "A Space edit needs the group.");
-      await readPhiTableProviderResponse<ApiResponse>(
-        await fetch(`${SPACES_PATH}/group:${groupId}`, {
-          ...init,
-          method: "PATCH",
-          headers: { ...init.headers, "content-type": "application/json" },
-          body: JSON.stringify(spaceBody),
-        }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<ApiResponse>(`${SPACES_PATH}/group:${groupId}`, init, "PATCH", RESPONSE_OPTIONS, spaceBody);
       return { status: "accepted" as const, invalidation: "view" as const };
     }
     // The kind first: only a field mutation has a `fieldKey` to look up at all. A group's own `kind` is
@@ -419,15 +365,7 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
         "Only the group flags are editable here; retirement is an action.",
       );
     }
-    await readPhiTableProviderResponse<ApiResponse>(
-      await fetch(`${API_PATH}?groupId=${readPhiPositiveInteger(request.rowIdentity)}`, {
-        ...init,
-        method: "PATCH",
-        headers: { ...init.headers, "content-type": "application/json" },
-        body: JSON.stringify({ [fieldKey]: request.proposedValue === true }),
-      }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<ApiResponse>(`${API_PATH}?groupId=${readPhiPositiveInteger(request.rowIdentity)}`, init, "PATCH", RESPONSE_OPTIONS, { [fieldKey]: request.proposedValue === true });
     if (fieldKey === "showMemberCompany") {
       return {
         status: "accepted" as const,
@@ -463,25 +401,14 @@ async function mutateGroups(request: PhiTableProviderMutationRequest) {
     if (level == null) {
       throw new PhiTableProviderError("invalid-field-value", "Unknown membership level.");
     }
-    await readPhiTableProviderResponse<ApiResponse>(
-      await fetch(url, {
-        ...init,
-        method: "PUT",
-        headers: { ...init.headers, "content-type": "application/json" },
-        body: JSON.stringify({ membershipFlags: level }),
-      }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<ApiResponse>(url, init, "PUT", RESPONSE_OPTIONS, { membershipFlags: level });
     // The level decides which groups this actor manages, and that is what one of the lists offers.
     PHI_GROUPS_OPTIONS_REVISION.bump();
     return { status: "accepted" as const, invalidation: "none" as const, canonicalValue: String(level) };
   }
 
   if (request.kind === "action" && request.actionKey === "delete") {
-    await readPhiTableProviderResponse<ApiResponse>(
-      await fetch(url, { ...init, method: "DELETE" }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<ApiResponse>(url, init, "DELETE", RESPONSE_OPTIONS);
     PHI_GROUPS_OPTIONS_REVISION.bump();
     return { status: "accepted" as const, invalidation: "view" as const };
   }

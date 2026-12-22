@@ -43,6 +43,8 @@ const moduleRoot = "plugins/runtime-modules";
  */
 const overlayMarker = /\bbodyLayoutNodeId\b\s*[:,]/gu;
 const openRoutePattern = /capabilityId:\s*"open"/u;
+// The same route written through `helpers/preset-signal-routes`, which always states the Table's schema.
+const openRouteHelperPattern = /\bphiOpenOnActionRoute\s*\(/gu;
 // A Table's row action or a Collection View's item action: both name the action in the message.
 const actionSchemas = ["PHI_SIGNAL_VALUE_SCHEMAS.tableAction", "PHI_SIGNAL_VALUE_SCHEMAS.collectionAction"];
 // Written out or as a shorthand property (`openActionKey,` where a helper takes it as a parameter).
@@ -169,9 +171,11 @@ for (const file of presetFiles) {
       overlaysChecked += 1;
       const statesKey = openActionKeyPattern.test(overlay.text)
         && !emptyOpenActionKeyPattern.test(overlay.text);
-      const openRoutes = openRoutePattern.test(overlay.text)
-        ? readOpenRoutes(overlay.text, braces, overlay.start)
-        : [];
+      const openRoutes = [
+        ...(openRoutePattern.test(overlay.text) ? readOpenRoutes(overlay.text, braces, overlay.start) : []),
+        ...[...overlay.text.matchAll(openRouteHelperPattern)]
+          .map((match) => ({ index: match.index, tableShaped: true })),
+      ];
       const tableShaped = openRoutes.filter((route) => route.tableShaped);
 
       if (tableShaped.length > 0) {

@@ -35,6 +35,7 @@ import {
 } from "../page-ids";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { PHI_BUILDER_REVISIONS_KIND_SEARCH_PARAM } from "../../../../helpers/cms-scope-search-params";
+import { phiReloadListenRoute, phiSubmitListenRoute } from "../../../../helpers/preset-signal-routes";
 
 /** Where the history's kind stands in the address, for a `page` condition. */
 const KIND_QUERY_PATH = `query.${PHI_BUILDER_REVISIONS_KIND_SEARCH_PARAM}`;
@@ -160,18 +161,10 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
                 PHI_REVISIONS_DELETE_AREA_OVERLAY_IDS.overlayDeleteArea,
               ),
             },
-            {
-              routeKey: "builder-delete-area-submit",
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: createPhiSignalAddress(
+            phiSubmitListenRoute("builder-delete-area-submit", createPhiSignalAddress(
                 "cms",
                 PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaForm,
-              ),
-            },
+              )),
           ],
           listens: [
             {
@@ -477,15 +470,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
              * hands a signal over in its receiver's scope -- a listen route in `area` filtered it out.
              */
             listens: [
-              {
-                routeKey: "builder-delete-area-submit-form",
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaForm),
-              },
+              phiSubmitListenRoute("builder-delete-area-submit-form", createPhiSignalAddress("cms", PHI_REVISIONS_DELETE_AREA_WIDGET_IDS.deleteAreaForm)),
             ],
           },
         },
@@ -693,15 +678,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
               },
             ],
             listens: [
-              {
-                routeKey: "builder-revisions-table-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_REVISIONS_TABLE_WIDGET_ID),
-              },
+              phiReloadListenRoute("builder-revisions-table-reload", createPhiSignalAddress("cms", PHI_REVISIONS_TABLE_WIDGET_ID)),
               {
                 routeKey: "builder-revisions-table-binding-input",
                 capabilityId: "bindingParamsChange",

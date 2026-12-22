@@ -1,3 +1,4 @@
+import { PHI_MODULE_SEGMENT_PATTERN } from "./module-segment";
 import { isPhiNpmPackageName } from "./package";
 
 /**
@@ -18,10 +19,8 @@ import { isPhiNpmPackageName } from "./package";
  */
 export const PHI_MODULE_MARKER = "modules";
 
-const SEGMENT_PATTERN = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
-
 function isModuleSegment(value: string) {
-  return SEGMENT_PATTERN.test(value);
+  return PHI_MODULE_SEGMENT_PATTERN.test(value);
 }
 
 /**

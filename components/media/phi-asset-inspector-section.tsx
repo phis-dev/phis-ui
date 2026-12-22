@@ -20,6 +20,7 @@ import { PHI_FORM_FIELD_PROVIDER_KEYS } from "../forms/form-provider-contract";
 import { PHI_FORM_DESCRIPTOR_SCHEMA_VERSION, type PhiFormDescriptor } from "../../types/form-descriptor";
 import { PHI_ASSET_INSPECTOR_FORM_LAYOUT } from "./asset-inspector-form-layout";
 import { usePhiConfig } from "../root/phi-config-provider";
+import { usePhiIntlLocale } from "../root/phi-intl-locale";
 import { PhiMediaKindIcon } from "./phi-media-kind-icon";
 import { resolvePhiMediaAssetDisplayDimensions } from "./phi-image-preview-data";
 import type { PhiAssetModuleLabels } from "./media-widget-labels";
@@ -53,7 +54,7 @@ const PHI_ASSET_VARIANT_LABEL_KEYS = {
   keyof PhiAssetModuleLabels["inspector"]
 >;
 
-function formatBytes(bytes: number | null | undefined) {
+function formatBytes(bytes: number | null | undefined, locale: string) {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0) return null;
   const units = ["B", "KB", "MB", "GB"];
   let value = bytes;
@@ -62,7 +63,9 @@ function formatBytes(bytes: number | null | undefined) {
     value /= 1024;
     unitIndex += 1;
   }
-  return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+  const digits = value >= 10 || unitIndex === 0 ? 0 : 1;
+  const amount = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  return `${amount} ${units[unitIndex]}`;
 }
 
 function resolvePreviewFrame(
@@ -185,6 +188,7 @@ export function PhiAssetInspectorSection({
   onFocalRectOpen?: () => void;
 }) {
   const { token } = usePhiConfig();
+  const locale = usePhiIntlLocale();
   const overlayTagStyle = resolveOverlayTagStyle(
     token.colorBgContainer,
     token.colorText,
@@ -240,7 +244,7 @@ export function PhiAssetInspectorSection({
       })
     : null;
   const selectedVariantCoverImageStyle = variantPresentation?.simulatedCropStyle ?? null;
-  const byteLabel = formatBytes(asset.bytes);
+  const byteLabel = formatBytes(asset.bytes, locale);
   /*
    * Every picture below is the original: the variant previews draw the original with a simulated crop.
    * So the one question is whether the optimiser may touch this original, which for an SVG it may not.

@@ -4,14 +4,14 @@ import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { requirePhiAssetController } from "../../../../../components/media/asset-controller-requirement";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
 } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 function parsePhiCmsAssetFocalRectWidgetConfig(
   config: Record<string, unknown>,
 ): PhiCmsAssetFocalRectWidgetConfig {
   return {
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
   };
 }
 

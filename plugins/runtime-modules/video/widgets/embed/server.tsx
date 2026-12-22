@@ -5,8 +5,8 @@ import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runt
 import { resolvePhiImagePresentation } from "../../../../../components/media/image-presentation";
 import { resolvePhiPublicAssetReference } from "../../../../../components/widgets/helpers/internal-reference-resolver.server";
 import { getPhiVideoWidgetLabels } from "../../../../../components/widgets/label-sets/video";
-import { readPhiServerApiCredentials } from "../../../../../helpers/phis-server-credentials";
 import type { PhiVideoEmbedWidgetConfig } from "./config";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiVideoEmbedWidgetServerProps = {
   runtime: Pick<PhiBlockRuntime, "locale" | "site">;
@@ -21,12 +21,7 @@ export type PhiVideoEmbedWidgetServerProps = {
  * -- this renderer's whole contribution is a picture this Site already owns.
  */
 export async function PhiVideoEmbedWidgetServer({ runtime, config }: PhiVideoEmbedWidgetServerProps) {
-  const credentials = readPhiServerApiCredentials();
-  const labels = await getPhiVideoWidgetLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiVideoWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   const posterAsset = typeof config?.posterAssetId === "number"
     ? await resolvePhiPublicAssetReference({ runtime, assetId: config.posterAssetId })

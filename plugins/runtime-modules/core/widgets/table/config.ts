@@ -27,7 +27,7 @@ import {
   readPhiValueLabelsProvider,
   readPhiValueMaps,
 } from "../value-definition-config";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { readPhiLinkTarget } from "../../../../../types/references";
 import type { PhiFeedbackLevel } from "../../../../../types/control";
 import type {
@@ -54,6 +54,8 @@ import {
 } from "./condition-state";
 import type { PhiSurface } from "../../../../../types/surface";
 import { isPhiTableSurfaceDrawable, type PhiTableSurface } from "../../../../../components/tables/phi-table-surface";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
+import { PHI_ACTION_DISPLAY_OPTIONS, PHI_ACTION_MODE_OPTIONS } from "../../../../../components/widgets/config/common-action-field";
 
 /*
  * The fields of one condition. A column's `visibleWhen` (`forColumn`) is one answer for every row: no `row`
@@ -184,16 +186,8 @@ const PHI_TABLE_ACTION_CONFIG_FIELDS: PhiCmsConfigField[] = [
   },
   { key: "label", type: "string", label: "Label", required: true },
   { key: "icon", type: "icon", label: "Icon" },
-  { key: "display", type: "choice", label: "Display", options: [
-    { value: "icon", label: "Icon" },
-    { value: "label", label: "Label" },
-    { value: "icon-label", label: "Icon and label" },
-  ] },
-  { key: "mode", type: "choice", label: "Mode", options: [
-    { value: "normal", label: "Normal" },
-    { value: "primary", label: "Primary" },
-    { value: "danger", label: "Danger" },
-  ] },
+  { key: "display", type: "choice", label: "Display", options: PHI_ACTION_DISPLAY_OPTIONS },
+  { key: "mode", type: "choice", label: "Mode", options: PHI_ACTION_MODE_OPTIONS },
   { key: "linkTarget", type: "link-target", label: "Link target", visibleWhen: { field: "execution", equals: "link" } },
   {
     key: "hrefPath",
@@ -800,7 +794,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
     },
     ...(fixedFilters ? { fixedFilters } : {}),
     source: root.value("source", "a provider source", (value) => readPhiProviderResourceSource(value) ?? undefined) ?? null,
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
   } satisfies PhiTableWidgetConfig;
   // A `filters.<key>` condition is known to name a filter only once every filter is read.
   checkTableConditionFilterKeys(parsed);
@@ -1186,11 +1180,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
         { key: "create.label", type: "string", label: "Create label" },
         { key: "create.description", type: "string", label: "Create description" },
         { key: "create.icon", type: "icon", label: "Create icon" },
-        { key: "create.display", type: "choice", label: "Create display", options: [
-          { value: "icon", label: "Icon" },
-          { value: "label", label: "Label" },
-          { value: "icon-label", label: "Icon and label" },
-        ] },
+        { key: "create.display", type: "choice", label: "Create display", options: PHI_ACTION_DISPLAY_OPTIONS },
         { key: "create.placeholder", type: "string", label: "Create placeholder" },
         { key: "create.submitLabel", type: "string", label: "Create submit label" },
       ],

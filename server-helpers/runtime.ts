@@ -3,7 +3,7 @@ import { hasPhiSiteSessionCookie } from "../constants/site-cookies";
 
 import { cache } from "react";
 import { resolvePhiCmsAreaKey, type PhiCmsAreaKey } from "../constants/cms-areas";
-import { PHI_LADDER_DUTY_MASK, isPhiLadderKey, type PhiLadderKey } from "@phis/contracts/access";
+import { PHI_LADDER_DUTY_MASK, isPhiLadderKey, isPhiProviderId, isPhiSiteGroupKey, type PhiLadderKey } from "@phis/contracts/access";
 import { readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import { resolvePhiRuntimeConfig } from "../helpers/phis-runtime";
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
@@ -228,8 +228,7 @@ async function getPhiCmsRuntimeInfo({
         resolvedArea: requirePhiViewerArea(payload.area),
         roleClaims: (payload.user?.roleClaims ?? [])
           .filter((claim): claim is { providerId: `@${string}/${string}`; flags: number } =>
-            typeof claim.providerId === "string" &&
-            /^@[^/]+\/[^/]+/.test(claim.providerId) &&
+            isPhiProviderId(claim.providerId) &&
             typeof claim.flags === "number" &&
             Number.isInteger(claim.flags) &&
             claim.flags >= 0,
@@ -237,10 +236,8 @@ async function getPhiCmsRuntimeInfo({
           .map((claim) => ({ providerId: claim.providerId, flags: claim.flags })),
         groupClaims: (payload.user?.groupClaims ?? [])
           .filter((claim): claim is { providerId: `@${string}/${string}`; key: string; flags: number } =>
-            typeof claim.providerId === "string" &&
-            /^@[^/]+\/[^/]+/.test(claim.providerId) &&
-            typeof claim.key === "string" &&
-            /^[a-z0-9][a-z0-9._-]{0,159}$/u.test(claim.key) &&
+            isPhiProviderId(claim.providerId) &&
+            isPhiSiteGroupKey(claim.key) &&
             typeof claim.flags === "number" &&
             Number.isInteger(claim.flags) &&
             claim.flags > 0,

@@ -9,7 +9,6 @@ import { canPhiViewerAccess, PHI_VIEWER_ACCESS_PUBLISHING } from "../../../types
 import type { PhiTableActionDefinition } from "../../../types/table-widget";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../../helpers/cms-preset-nodes";
-import { readPhiServerApiCredentials } from "../../../helpers/phis-server-credentials";
 import { createPhiPresetCmsInstanceIdMap, type PhiCmsInstanceId } from "../../../types/cms-instance-id";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../types/cms";
 import type { PhiBlockRuntime, PhiRuntimeModuleId } from "../../../types";
@@ -19,7 +18,6 @@ import {
   PHI_BASE_PAGE_LAYOUT_NODE_ID,
 } from "./phi-base-page-layout";
 import {
-  PHI_SIGNAL_VALUE_SCHEMAS,
   createPhiSignalAddress,
   type PhiSignalAddress,
 } from "../../../types/signals";
@@ -33,6 +31,16 @@ import { PHI_CONTENT_ENTRY_CURATION_NONE_CONFIG_KEYS } from "../../forms/content
 import { PHI_SITE_LOCALES_CONFIG_KEY } from "../../forms/site-locales-config";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN, resolvePhiDialogFormGeometry } from "../../../helpers/cms-dialog";
 import type { PhiFormDescriptor } from "../../../types/form-descriptor";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiReloadOnSubmitRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../helpers/preset-signal-routes";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../widgets/label-sets/runtime-options";
 
 /**
  * The words of an editor Page that differ by kind; everything else is the shared Label Set's.
@@ -197,8 +205,8 @@ function buildEntryDialogNodes(
       openActionKey: input.openActionKey,
       signalRoutes: {
         listens: [
-          { routeKey: `${prefix}-overlay-open`, capabilityId: "open", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: overlayAddress },
-          { routeKey: `${prefix}-overlay-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          phiOpenOnActionRoute(`${prefix}-overlay-open`, overlayAddress),
+          phiDialogCloseListenRoute(`${prefix}-overlay-close`, overlayAddress),
         ],
       },
     },
@@ -222,8 +230,8 @@ function buildEntryDialogNodes(
         ],
         signalRoutes: {
           emits: [
-            { routeKey: `${prefix}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-            { routeKey: `${prefix}-save`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+            phiDialogCloseListenRoute(`${prefix}-cancel`, overlayAddress),
+            phiSubmitListenRoute(`${prefix}-save`, formAddress),
           ],
         },
       },
@@ -264,13 +272,13 @@ function buildEntryDialogNodes(
                * Table once never reloaded although the save had gone through.
                */
               { routeKey: `${prefix}-form-success-close`, capabilityId: "submitSuccess", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-              { routeKey: `${prefix}-form-success-reload`, capabilityId: "submitSuccess", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: input.tableAddress },
+              phiReloadOnSubmitRoute(`${prefix}-form-success-reload`, input.tableAddress),
             ],
             listens: [
               ...(input.bindsRecord
-                ? [{ routeKey: `${prefix}-form-open`, capabilityId: "recordOpen", scope: "page" as const, channel: "action", action: "activate" as const, valueType: "json" as const, valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: formAddress }]
+                ? [phiRecordOpenRoute(`${prefix}-form-open`, formAddress)]
                 : []),
-              { routeKey: `${prefix}-form-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+              phiSubmitListenRoute(`${prefix}-form-submit`, formAddress),
             ],
           },
         },
@@ -311,12 +319,7 @@ export async function buildPhiContentEntryEditorPageTree({
   formIds: { entry: PhiFormId; publication: PhiFormId; curation: PhiFormId; category: PhiFormId };
   kindLabels: PhiContentEntryKindEditorLabels;
 }): Promise<PhiResolvedCmsPageTree> {
-  const credentials = readPhiServerApiCredentials();
-  const widgetLabels = await getPhiContentEntryEditorLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const widgetLabels = await getPhiContentEntryEditorLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   const ids = createPhiPresetCmsInstanceIdMap({ domain: "page", ownerModuleId, presetKey }, EDITOR_NODE_KEYS);
   const routePrefix = `editor-${kind}`;
   const tableAddress = createPhiSignalAddress("cms", ids.widgetNews);
@@ -673,16 +676,7 @@ export async function buildPhiContentEntryEditorPageTree({
                 ids.overlayPublication,
                 ids.widgetPublicationForm,
                 ...(publishes ? [ids.overlayCuration, ids.widgetCurationForm] : []),
-              ].map((receiverId, index) => ({
-                routeKey: `${routePrefix}-table-action-${index}`,
-                capabilityId: "actionActivate",
-                scope: "page" as const,
-                channel: "action",
-                action: "activate" as const,
-                valueType: "json" as const,
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: createPhiSignalAddress("cms", receiverId),
-              })),
+              ].map((receiverId, index) => (phiTableActionRoute(`${routePrefix}-table-action-${index}`, createPhiSignalAddress("cms", receiverId)))),
             ],
             listens: [{
               // What a saved Form leads to: the list read again, decided by the Table and not by the Form.
@@ -858,25 +852,8 @@ function buildPublisherParts({
           ids.overlayCategoryCreate,
           ids.overlayCategoryEdit,
           ids.widgetCategoryEditForm,
-        ].map((receiverId, index) => ({
-          routeKey: `${categoriesPrefix}-table-action-${index}`,
-          capabilityId: "actionActivate",
-          scope: "page" as const,
-          channel: "action",
-          action: "activate" as const,
-          valueType: "json" as const,
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: createPhiSignalAddress("cms", receiverId),
-        })),
-        listens: [{
-          routeKey: `${categoriesPrefix}-table-reload`,
-          capabilityId: "reload",
-          scope: "page",
-          channel: "reload",
-          action: "activate",
-          valueType: "none",
-          receiver: categoriesAddress,
-        }],
+        ].map((receiverId, index) => (phiTableActionRoute(`${categoriesPrefix}-table-action-${index}`, createPhiSignalAddress("cms", receiverId)))),
+        listens: [phiReloadListenRoute(`${categoriesPrefix}-table-reload`, categoriesAddress)],
       },
     },
   });

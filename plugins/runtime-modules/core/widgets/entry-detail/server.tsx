@@ -1,14 +1,9 @@
-import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
-import { PhiWidgetFailureServer } from "../../../../../components/widgets/shared/widget-failure.server";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
-import { getPhiContentEntryReaderLabels } from "../../../../../components/widgets/label-sets/content-entries";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import type { PhiNoLabels, PhiServerBlockBaseProps } from "../../../../../types";
 import type { PhiCmsRuntimeRenderRegistry } from "../../../../../types/cms-plugins";
 import type { PhiCmsInstanceId } from "../../../../../types/cms-instance-id";
-import { readPhiRuntimeTreeRenderMode } from "../../../render-mode";
-import { readPhiBoundContentEntry } from "../../content-entries/record-source.server";
+import { resolvePhiEntryWidgetRecord } from "../entry-widget-record.server";
 import { buildPhiEntryViews } from "../entry-list/view.server";
 import { normalizePhiEntryDetailWidgetConfig, type PhiEntryDetailWidgetConfig } from "./config";
 
@@ -30,33 +25,19 @@ export type PhiEntryDetailWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, Phi
  */
 export async function PhiEntryDetailWidget({ config, runtime, registry, widgetId }: PhiEntryDetailWidgetProps) {
   const settings = normalizePhiEntryDetailWidgetConfig(config);
-  const rt = phiRuntime(runtime);
-  const labels = await getPhiContentEntryReaderLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
+  const resolved = await resolvePhiEntryWidgetRecord({
+    config,
+    runtime,
+    registry,
+    binding: settings.entry,
+    widgetType: PhiCmsWidgetType.EntryDetail,
+    widgetId,
   });
-
-  const bound = await readPhiBoundContentEntry({ registry, runtime, binding: settings.entry });
-  if (bound.status === "unavailable") {
-    return (
-      <PhiWidgetFailureServer
-        renderMode={readPhiRuntimeTreeRenderMode(config ?? {})}
-        widgetType={PhiCmsWidgetType.EntryDetail}
-        widgetId={widgetId}
-        title={labels.unavailable}
-        description={bound.reason}
-      />
-    );
-  }
-  // No entry at that address is said to the reader: it is the page's content, not a broken binding.
-  if (bound.status === "missing") {
-    return <PhiAlertControl level="info" showIcon title={labels.emptyTitle} description={labels.emptyText} />;
-  }
+  if (resolved.fallback) return resolved.fallback;
 
   const [view] = await buildPhiEntryViews({
-    kind: bound.record.kind,
-    entries: [bound.record.entry],
+    kind: resolved.record.kind,
+    entries: [resolved.record.entry],
     runtime,
     parts: settings.show,
   });
@@ -64,7 +45,7 @@ export async function PhiEntryDetailWidget({ config, runtime, registry, widgetId
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiCmsWidgetType.EntryDetail}
-      componentProps={{ entry: view, labels, parts: settings.show }}
+      componentProps={{ entry: view, labels: resolved.labels, parts: settings.show }}
     />
   );
 }

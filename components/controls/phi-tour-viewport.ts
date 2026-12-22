@@ -17,13 +17,10 @@
  * the earlier siblings of the target's ancestors that are stuck, sit at the top, and stand over the target.
  */
 
-/** Whether the viewer asked for less motion: the Tour then jumps rather than glides. */
-function prefersPhiTourReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
+import { readPhiReducedMotion } from "../motion/use-phi-reduced-motion";
 
 export function resolvePhiTourScrollBehavior(): ScrollBehavior {
-  return prefersPhiTourReducedMotion() ? "auto" : "smooth";
+  return readPhiReducedMotion() ? "auto" : "smooth";
 }
 
 /** Air between the cover and the target, so a highlighted edge is not drawn against the Header. */

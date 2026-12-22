@@ -67,6 +67,21 @@ export function readPhiJsonError(
   return fallback;
 }
 
+/**
+ * The sentence of a refusal for a reader: `message` where the route sends one, because `error` then holds
+ * its code; else `error`, followed by the reasons listed in `details`. `null` where the body says nothing.
+ */
+export function readPhiRefusalText(payload: unknown): string | null {
+  const message = readPhiJsonError(payload, "", ["message"]);
+  if (message) return message;
+  const details = payload && typeof payload === "object" ? (payload as { details?: unknown }).details : null;
+  const parts = [
+    readPhiJsonError(payload, ""),
+    ...(Array.isArray(details) ? details.map((detail) => (typeof detail === "string" ? detail.trim() : "")) : []),
+  ];
+  return [...new Set(parts.filter(Boolean))].join(" ") || null;
+}
+
 export async function requestPhiJson<T = Record<string, unknown>>(
   path: string,
   options: PhiJsonRequestOptions = {},

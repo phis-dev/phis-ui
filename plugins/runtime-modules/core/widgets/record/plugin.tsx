@@ -1,11 +1,11 @@
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
 import { definePhiPassiveWidgetRenderers } from "../../../../../plugins/factories/widget-renderers";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import { getPhiRecordWidgetLabels } from "../../../../../components/widgets/label-sets/record";
 import type { PhiRecordWidgetConfig } from "../../../../../types/record-widget";
 import { readPhiRuntimeTreeRenderMode } from "../../../render-mode";
 import { PHI_RECORD_WIDGET_DEFINITION } from "./config";
 import { PhiRecordWidget } from "./server";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 async function PhiRecordWidgetPluginServer({
   widget,
@@ -16,12 +16,7 @@ async function PhiRecordWidgetPluginServer({
   config: PhiRecordWidgetConfig;
   runtime: Parameters<NonNullable<PhiCmsServerWidgetPlugin<PhiRecordWidgetConfig>["render"]>>[0]["runtime"];
 }) {
-  const rt = phiRuntime(runtime);
-  const labels = await getPhiRecordWidgetLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiRecordWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   return <PhiRecordWidget config={config} labels={labels} renderMode={readPhiRuntimeTreeRenderMode(widget.config)} />;
 }
 

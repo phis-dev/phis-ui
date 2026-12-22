@@ -13,8 +13,8 @@ import {
   createPhiSharedFormProviderKey,
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
-import { readPhiServerApiCredentials } from "../../../helpers/phis-server-credentials";
 import { phiFormLabel as label } from "../../../components/forms/form-descriptor-text";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 export const PHI_MEDIA_SETTINGS_FORM_IDS = {
   general: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "asset/media-settings"),
@@ -200,11 +200,7 @@ async function loadLabels(
   context: Parameters<NonNullable<ReturnType<typeof definePhiRuntimeModuleForm>["loadLabels"]>>[0],
 ) {
   const { getPhiMediaSettingsPageLabels } = await import("../../../components/media/media-settings-labels");
-  const labels = await getPhiMediaSettingsPageLabels({
-    apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-    internalToken: readPhiServerApiCredentials().internalToken,
-    locale: context.runtime.locale.current,
-  });
+  const labels = await getPhiMediaSettingsPageLabels(buildPhiWidgetLabelTranslatorOptions(context.runtime));
   return flattenPhiFormLabels({
     actions: { submitLabel: labels.submitLabel },
     defaultUserQuota: labels.fields.defaultUserQuota,
@@ -230,11 +226,7 @@ async function loadStorageLabels(
   context: Parameters<NonNullable<ReturnType<typeof definePhiRuntimeModuleForm>["loadLabels"]>>[0],
 ) {
   const { getPhiMediaSettingsPageLabels } = await import("../../../components/media/media-settings-labels");
-  const labels = await getPhiMediaSettingsPageLabels({
-    apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-    internalToken: readPhiServerApiCredentials().internalToken,
-    locale: context.runtime.locale.current,
-  });
+  const labels = await getPhiMediaSettingsPageLabels(buildPhiWidgetLabelTranslatorOptions(context.runtime));
   return flattenPhiFormLabels({
     actions: { submitLabel: labels.submitLabel },
     storageSiteSpace: labels.storage.siteSpace,

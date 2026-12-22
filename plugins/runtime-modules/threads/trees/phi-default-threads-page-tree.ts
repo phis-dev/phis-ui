@@ -23,8 +23,16 @@ import { PHI_SHARED_FORM_IDS } from "../../../../components/forms/shared-form-id
 import { buildPhiThreadMessageFormConfig } from "../../../../components/forms/thread-message-language";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { getPhiThreadPageLabels } from "../labels";
-import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 /** The content region of each Area's conversations Page. */
 const SYNTHETIC_THREADS_REGION_ID_BY_AREA = {
@@ -63,12 +71,7 @@ export async function buildPhiDefaultThreadsPageTree({
   area: PhiSidebarAreaKey;
 }): Promise<PhiResolvedCmsPageTree> {
   const { widgets: widgetIds, overlays: overlayIds, layouts: layoutIds } = createPhiThreadsPageIds(area);
-  const credentials = readPhiServerApiCredentials();
-  const labels = await getPhiThreadPageLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiThreadPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   const controllerAddress = createPhiThreadsControllerAddress();
   const inboxAddress = createPhiSignalAddress("cms", widgetIds.widgetInbox);
@@ -109,24 +112,7 @@ export async function buildPhiDefaultThreadsPageTree({
       closeMode: "immediate",
       openActionKey: "reply",
       signalRoutes: {
-        listens: [{
-          routeKey: "app-threads-reply-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: replyOverlayAddress,
-        }, {
-          routeKey: "app-threads-reply-close",
-          capabilityId: "close",
-          scope: "page",
-          channel: "dialog",
-          action: "close",
-          valueType: "none",
-          receiver: replyOverlayAddress,
-        }],
+        listens: [phiOpenOnActionRoute("app-threads-reply-open", replyOverlayAddress), phiDialogCloseListenRoute("app-threads-reply-close", replyOverlayAddress)],
       },
     },
     commands: {
@@ -147,23 +133,7 @@ export async function buildPhiDefaultThreadsPageTree({
           },
         ],
         signalRoutes: {
-          emits: [{
-            routeKey: "app-threads-reply-cancel",
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: replyOverlayAddress,
-          }, {
-            routeKey: "app-threads-reply-commands-submit",
-            capabilityId: "submit",
-            scope: "page",
-            channel: "submit",
-            action: "activate",
-            valueType: "none",
-            receiver: replyFormAddress,
-          }],
+          emits: [phiDialogCloseListenRoute("app-threads-reply-cancel", replyOverlayAddress), phiSubmitListenRoute("app-threads-reply-commands-submit", replyFormAddress)],
         },
       },
     },
@@ -213,15 +183,7 @@ export async function buildPhiDefaultThreadsPageTree({
           action: "activate",
           valueType: "none",
           receiver: overlayAddress,
-        }, {
-          routeKey: "app-threads-new-close",
-          capabilityId: "close",
-          scope: "page",
-          channel: "dialog",
-          action: "close",
-          valueType: "none",
-          receiver: overlayAddress,
-        }],
+        }, phiDialogCloseListenRoute("app-threads-new-close", overlayAddress)],
       },
     },
     commands: {
@@ -313,15 +275,7 @@ export async function buildPhiDefaultThreadsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.threadSelection,
               receiver: conversationAddress,
             },
-            {
-              routeKey: "app-threads-controller-reload-inbox",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: inboxAddress,
-            },
+            phiReloadListenRoute("app-threads-controller-reload-inbox", inboxAddress),
             {
               routeKey: "app-threads-controller-dialog-open",
               capabilityId: "dialogOpen",
@@ -584,16 +538,7 @@ export async function buildPhiDefaultThreadsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableSelection,
               receiver: controllerAddress,
-            }, {
-              routeKey: "app-threads-table-action",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: controllerAddress,
-            }, {
+            }, phiTableActionRoute("app-threads-table-action", controllerAddress), {
               /*
                * The route that mounts the Controller at all. A Controller kept on demand is brought in
                * by a Widget asking it for the condition state, so the Page has to ask -- even here,
@@ -609,15 +554,7 @@ export async function buildPhiDefaultThreadsPageTree({
             }],
             // A message written on this Page reorders the listing, and the Table is the one surface
             // that cannot notice: it reloads after its own mutations, not after somebody else's.
-            listens: [{
-              routeKey: "app-threads-inbox-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: inboxAddress,
-            }],
+            listens: [phiReloadListenRoute("app-threads-inbox-reload", inboxAddress)],
           },
         },
       }),
@@ -662,15 +599,7 @@ export async function buildPhiDefaultThreadsPageTree({
               valueType: "boolean",
               receiver: controllerAddress,
             }],
-            listens: [{
-              routeKey: "app-threads-new-submit",
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: formAddress,
-            }, {
+            listens: [phiSubmitListenRoute("app-threads-new-submit", formAddress), {
               routeKey: "app-threads-new-reset",
               capabilityId: "reset",
               scope: "page",
@@ -786,24 +715,7 @@ export async function buildPhiDefaultThreadsPageTree({
               valueType: "none",
               receiver: replyOverlayAddress,
             }],
-            listens: [{
-              routeKey: "app-threads-reply-submit",
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: replyFormAddress,
-            }, {
-              routeKey: "app-threads-reply-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: replyFormAddress,
-            }],
+            listens: [phiSubmitListenRoute("app-threads-reply-submit", replyFormAddress), phiRecordOpenRoute("app-threads-reply-record-open", replyFormAddress)],
           },
         },
       }),

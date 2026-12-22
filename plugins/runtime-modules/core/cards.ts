@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { PHI_TR_CTX_WEB_UI_LABEL } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_CORE_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { readPhiSiteRuntime } from "../../../gateway/site-runtime";
@@ -15,6 +15,7 @@ import {
   type PhiDashboardCardProvider,
 } from "../../../types/dashboard-cards";
 import { PHI_CORE_RUNTIME_MODULE_ID } from "./ids";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * The runtime the Site itself is running in.
@@ -55,11 +56,7 @@ const PHI_CORE_MEMORY_STALENESS_SECONDS = 300;
 const BYTES_PER_MIB = 1024 * 1024;
 
 function readLabels(context: PhiDashboardCardContext) {
-  const options: PhiGlobalTranslatorOptions = {
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  };
+  const options = buildPhiCardLabelTranslatorOptions(context);
   return getPhiLabelSet(options, PHI_CORE_DASHBOARD_CARD_LABEL_SET);
 }
 

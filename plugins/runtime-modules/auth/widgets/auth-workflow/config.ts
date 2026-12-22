@@ -7,8 +7,8 @@ import {
   findPhiSignalRoutesByCapabilityId,
   PHI_SIGNAL_VALUE_SCHEMAS,
   readPhiControllerSignalAddressParts,
-  readPhiSignalRouteSet,
 } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * The step that follows a password, when the account asks for one.
@@ -19,13 +19,13 @@ import {
  * sign-in is not finished.
  */
 export type PhiCmsAuthWorkflowWidgetConfig = {
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function parsePhiAuthWorkflowWidgetConfig(
   rawConfig: Record<string, unknown>,
 ): PhiCmsAuthWorkflowWidgetConfig {
-  return { signalRoutes: readPhiSignalRouteSet(rawConfig.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(rawConfig) };
 }
 
 /**

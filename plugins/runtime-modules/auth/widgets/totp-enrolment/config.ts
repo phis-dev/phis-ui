@@ -1,6 +1,7 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * What an authenticator app being added needs shown, and nothing it asks for.
@@ -20,7 +21,7 @@ type PhiAuthTotpEnrolmentView = (typeof PHI_AUTH_TOTP_ENROLMENT_VIEWS)[number];
 
 export type PhiAuthTotpEnrolmentWidgetConfig = {
   view: PhiAuthTotpEnrolmentView;
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function parsePhiAuthTotpEnrolmentWidgetConfig(
@@ -29,7 +30,7 @@ function parsePhiAuthTotpEnrolmentWidgetConfig(
   const raw = rawConfig ?? {};
   return {
     view: raw.view === "recovery-codes" ? "recovery-codes" : "setup",
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   };
 }
 

@@ -14,7 +14,8 @@ import { fetchPhiAuthTableCsrfToken } from "./table-csrf";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiTableProviderResponse } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
-import { PHI_AUTH_TABLE_PARAM_KEYS, readPhiAuthTableParamText } from "../table-params";
+import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
+import { readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 
 const SECURITY_PATH = "/api/auth/account/security";
 const SESSIONS_PATH = "/api/auth/account/sessions";
@@ -36,7 +37,7 @@ function readDevice(row: Record<string, unknown>, params: Record<string, unknown
   const browser = readText(row.browser);
   const os = readText(row.os);
   if (browser && os) {
-    return formatPhiTranslation(readPhiAuthTableParamText(params, PHI_AUTH_TABLE_PARAM_KEYS.deviceTemplate, "%1 on %2"), [browser, os]);
+    return formatPhiTranslation(readPhiTableParamText(params, PHI_AUTH_TABLE_PARAM_KEYS.deviceTemplate, "%1 on %2"), [browser, os]);
   }
   return browser ?? os ?? readText(row.userAgent);
 }
@@ -103,7 +104,7 @@ async function mutateSession(request: PhiTableProviderMutationRequest) {
       status: "accepted" as const,
       invalidation: "view" as const,
       message: formatPhiTranslation(
-        readPhiAuthTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.revokedOthersText, "%1 other sessions signed out."),
+        readPhiTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.revokedOthersText, "%1 other sessions signed out."),
         [revoked],
       ),
     };

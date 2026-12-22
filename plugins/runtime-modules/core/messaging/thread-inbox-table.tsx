@@ -17,10 +17,7 @@ import {
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { PHI_THREAD_LIBRARY_DATA_PROVIDER_KEYS } from "../../../../constants/thread-library-provider-keys";
 import { PHI_CORE_MESSAGING_DATA_PROVIDER_DESCRIPTORS } from "./data-providers";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 const API_PATH = "/api/site/threads";
 
@@ -134,15 +131,7 @@ async function mutateThreadTable(request: PhiTableProviderMutationRequest) {
     );
   }
   const init = createPhiTableProviderRequestInit(request.signal);
-  await readPhiTableProviderResponse<ApiResponse>(
-    await fetch(`${API_PATH}/${readThreadId(request.rowIdentity)}`, {
-      ...init,
-      method: "PATCH",
-      headers: { ...init.headers, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-    RESPONSE_OPTIONS,
-  );
+  await sendPhiTableProviderRequest<ApiResponse>(`${API_PATH}/${readThreadId(request.rowIdentity)}`, init, "PATCH", RESPONSE_OPTIONS, body);
   return { status: "accepted" as const, invalidation: "view" as const };
 }
 

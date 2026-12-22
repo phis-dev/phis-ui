@@ -7,12 +7,14 @@ import type {
   PhiTreeBindingToolDefinition,
   PhiTreeWidgetConfig,
 } from "../../../../../types/tree-widget";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { readPhiLengthValue } from "../../../../../types/length";
 import { resolvePhiRuntimeConditionControllerRequirements } from "../../../../../types/runtime-condition";
 import { PHI_CONTROL_SIZE_FIELD, parsePhiControlPresentationConfig } from "../../../../../components/widgets/config/control-signal-config";
 import { readBoolean, readNumber, readString } from "../../../../../components/widgets/config/parser-primitives";
 import { isPhiRecord } from "../../../../../helpers/is-record";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
+import { PHI_ACTION_DISPLAY_OPTIONS, PHI_ACTION_MODE_OPTIONS } from "../../../../../components/widgets/config/common-action-field";
 
 function readActions(value: unknown): PhiTreeActionDefinition[] {
   if (!Array.isArray(value)) return [];
@@ -147,7 +149,7 @@ export function parsePhiTreeWidgetConfig(raw: Record<string, unknown>): PhiTreeW
     },
     initialQuery: { search: readString(initialQuery.search) },
     source: readSource(raw.source),
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   };
 }
 
@@ -158,12 +160,8 @@ const ACTION_FIELDS: PhiCmsConfigField[] = [
   ] },
   { key: "label", type: "string", label: "Label", required: true },
   { key: "icon", type: "icon", label: "Icon" },
-  { key: "display", type: "choice", label: "Display", options: [
-    { value: "icon", label: "Icon" }, { value: "label", label: "Label" }, { value: "icon-label", label: "Icon and label" },
-  ] },
-  { key: "mode", type: "choice", label: "Mode", options: [
-    { value: "normal", label: "Normal" }, { value: "primary", label: "Primary" }, { value: "danger", label: "Danger" },
-  ] },
+  { key: "display", type: "choice", label: "Display", options: PHI_ACTION_DISPLAY_OPTIONS },
+  { key: "mode", type: "choice", label: "Mode", options: PHI_ACTION_MODE_OPTIONS },
   { key: "confirm.title", type: "string", label: "Confirm title" },
   { key: "confirm.description", type: "string", label: "Confirm description" },
 ];

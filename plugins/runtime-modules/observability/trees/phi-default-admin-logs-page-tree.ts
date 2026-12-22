@@ -9,9 +9,14 @@ import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from ".
 import { getPhiAdminLogsPageLabels } from "./admin-logs-label-set";
 import { getPhiObservabilityLogsWidgetLabels } from "../../../../components/widgets/label-sets/observability-logs";
 import { PHI_OBSERVABILITY_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { canPhiViewerAccess, PHI_VIEWER_ACCESS_SITE_ADMIN } from "../../../../types/access";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import {
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 /** The cell action a log line's User cell sends, and what the account dialog listens for. */
 const PHI_ADMIN_LOGS_USER_ACTION_KEY = "user";
@@ -93,16 +98,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
           valueType: "boolean",
           receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail),
         }],
-        listens: [{
-          routeKey: "admin-logs-detail-modal-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail),
-        }],
+        listens: [phiOpenOnActionRoute("admin-logs-detail-modal-open", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail))],
       },
     },
   });
@@ -135,16 +131,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
               valueType: "boolean",
               receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
             }],
-            listens: [{
-              routeKey: "admin-logs-user-modal-open",
-              capabilityId: "open",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser),
-            }],
+            listens: [phiOpenOnActionRoute("admin-logs-user-modal-open", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser))],
           },
         },
       })
@@ -283,44 +270,8 @@ export async function buildPhiDefaultAdminLogsPageTree({
             },
           },
           signalRoutes: {
-            emits: [{
-              routeKey: "admin-logs-table-view-detail",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail),
-            }, {
-              routeKey: "admin-logs-table-open-detail-overlay",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail),
-            }, ...(showUser
-              ? [{
-                  routeKey: "admin-logs-table-open-user-record",
-                  capabilityId: "actionActivate",
-                  scope: "page" as const,
-                  channel: "action" as const,
-                  action: "activate" as const,
-                  valueType: "json" as const,
-                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
-                }, {
-                  routeKey: "admin-logs-table-open-user-overlay",
-                  capabilityId: "actionActivate",
-                  scope: "page" as const,
-                  channel: "action" as const,
-                  action: "activate" as const,
-                  valueType: "json" as const,
-                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser),
-                }]
+            emits: [phiTableActionRoute("admin-logs-table-view-detail", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail)), phiTableActionRoute("admin-logs-table-open-detail-overlay", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayDetail)), ...(showUser
+              ? [phiTableActionRoute("admin-logs-table-open-user-record", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser)), phiTableActionRoute("admin-logs-table-open-user-overlay", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_OVERLAY_IDS.overlayUser))]
               : [])],
           },
         },
@@ -373,16 +324,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
             ],
           },
           signalRoutes: {
-            listens: [{
-              routeKey: "admin-logs-detail-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail),
-            }, {
+            listens: [phiRecordOpenRoute("admin-logs-detail-record-open", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetDetail)), {
               routeKey: "admin-logs-detail-modal-closed",
               capabilityId: "close",
               scope: "page",
@@ -431,16 +373,7 @@ export async function buildPhiDefaultAdminLogsPageTree({
                 ],
               },
               signalRoutes: {
-                listens: [{
-                  routeKey: "admin-logs-user-record-open",
-                  capabilityId: "recordOpen",
-                  scope: "page",
-                  channel: "action",
-                  action: "activate",
-                  valueType: "json",
-                  valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                  receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser),
-                }, {
+                listens: [phiRecordOpenRoute("admin-logs-user-record-open", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOGS_WIDGET_IDS.widgetUser)), {
                   routeKey: "admin-logs-user-modal-closed",
                   capabilityId: "close",
                   scope: "page",

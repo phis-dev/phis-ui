@@ -20,6 +20,7 @@ import type { PhiSearchWidgetLabels } from "../../../../../components/widgets/la
 import type { PhiClientBlockBaseProps } from "../../../../../types";
 import type { PhiControlSize } from "../../../../../types/control";
 import type { PhiSearchBoxVariant } from "./config";
+import { readPhiReducedMotion } from "../../../../../components/motion/use-phi-reduced-motion";
 
 export type PhiSearchBoxWidgetClientConfig = {
   /** The results Page, as the form's address. Absent on the Builder's canvas, where nothing submits. */
@@ -61,11 +62,6 @@ type PhiSearchBoxOpen =
   | null
   | { kind: "inline"; closing?: true }
   | { kind: "row"; region: HTMLElement; closing?: true };
-
-/** Whether the reader asked for less motion: then there is no fold to wait for. */
-function readPhiReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
 
 /**
  * A `GET` form around one search field (SEARCH.md), as the input or as a magnifier alone that opens into one (`icon-only`).

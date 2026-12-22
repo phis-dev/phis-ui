@@ -2,8 +2,8 @@ import type { PhiBlockRuntime } from "../../../../../types";
 import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-render-client-types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { getPhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-sets/auth-workflow";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import type { PhiSignalRouteSet } from "../../../../../types/signals";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 /**
  * The second factor's server half, which exists for one reason: its words.
@@ -19,12 +19,7 @@ export type PhiAuthWorkflowWidgetProps = {
 };
 
 export async function PhiAuthWorkflowWidget({ runtime, signalRoutes }: PhiAuthWorkflowWidgetProps) {
-  const rt = phiRuntime(runtime);
-  const labels = await getPhiAuthWorkflowBodyLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiAuthWorkflowBodyLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   return (
     <PhiRuntimeModuleRenderClientHost

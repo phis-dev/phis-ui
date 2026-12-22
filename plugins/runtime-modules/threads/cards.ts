@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { PHI_TR_CTX_WEB_UI_LABEL } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_THREADS_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { getPhiThreadInboxStats } from "../../../gateway/thread-inbox-stats";
@@ -14,6 +14,7 @@ import {
   type PhiDashboardCardProvider,
 } from "../../../types/dashboard-cards";
 import { PHI_THREADS_RUNTIME_MODULE_ID } from "./ids";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * What is waiting in this person's inbox, on the Dashboard of the Area the inbox lives in.
@@ -45,11 +46,7 @@ const PHI_THREADS_INBOX_CARD_ID =
   createPhiDashboardCardId(PHI_THREADS_RUNTIME_MODULE_ID, "inbox");
 
 function readLabels(context: PhiDashboardCardContext) {
-  const options: PhiGlobalTranslatorOptions = {
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  };
+  const options = buildPhiCardLabelTranslatorOptions(context);
   return getPhiLabelSet(options, PHI_THREADS_DASHBOARD_CARD_LABEL_SET);
 }
 

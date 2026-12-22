@@ -14,6 +14,7 @@ import { getPhiAdminLocalesWidgetLabels } from "../../../../components/widgets/l
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { PHI_LOCALIZATION_FORM_IDS } from "../forms";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import { phiReloadListenRoute } from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_ADMIN_LOCALES_REGION_IDS = {
   regionContent: -461,
@@ -251,15 +252,7 @@ export async function buildPhiDefaultAdminLocalesPageTree({
           },
           initialQuery: { filters: {} },
           signalRoutes: {
-            listens: [{
-                routeKey: "admin-locales-table-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOCALES_WIDGET_IDS.widgetLocales),
-            }],
+            listens: [phiReloadListenRoute("admin-locales-table-reload", createPhiSignalAddress("cms", SYNTHETIC_ADMIN_LOCALES_WIDGET_IDS.widgetLocales))],
           },
         },
       }),

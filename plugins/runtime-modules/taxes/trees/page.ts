@@ -13,7 +13,8 @@ import type {
 import type { PhiBlockRuntime } from "../../../../types";
 import type { PhiRecordFieldDefinition } from "../../../../types/record-widget";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { createPhiSignalAddress, createPhiSignalSubcontrolAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
+import { createPhiSignalAddress, createPhiSignalSubcontrolAddress } from "../../../../types/signals";
 import type { PhiFormId } from "../../../../types/form-id";
 import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-placements";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
@@ -22,6 +23,15 @@ import type { PhiSettingsPageShellPanel } from "../../../../components/regions/p
 import { PHI_TAXES_PAGE_PRESET_KEYS, PHI_TAXES_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_TAXES_RUNTIME_MODULE_FORMS } from "../forms";
 import { buildPhiTaxesValueMaps, getPhiTaxesWordLabels } from "../labels";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiReloadOnSubmitRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 /*
  * What every Taxes Page is built from: the base scaffold with the Page's Tables in its slots, the
@@ -93,56 +103,22 @@ export function phiTaxesReloadOnMutation(routeKey: string, tableId: string) {
 
 /** A Table's announcement of an action, to one receiver that decides by the action's key. */
 export function phiTaxesTableActionRoute(routeKey: string, receiverId: string) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver: createPhiSignalAddress("cms", receiverId),
-  };
+  return phiTableActionRoute(routeKey, createPhiSignalAddress("cms", receiverId));
 }
 
 /** A Table's own reload input. */
 export function phiTaxesTableReloadListen(routeKey: string, tableId: string) {
-  return {
-    routeKey,
-    capabilityId: "reload",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: createPhiSignalAddress("cms", tableId),
-  };
+  return phiReloadListenRoute(routeKey, createPhiSignalAddress("cms", tableId));
 }
 
 /** A saved dialog's Form tells a Table to read again; the reload listener takes no value. */
 function phiTaxesReloadOnSuccess(routeKey: string, tableId: string) {
-  return {
-    routeKey,
-    capabilityId: "submitSuccess",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: createPhiSignalAddress("cms", tableId),
-  };
+  return phiReloadOnSubmitRoute(routeKey, createPhiSignalAddress("cms", tableId));
 }
 
 /** A Form's or a record's input for the row a Table's action names. */
 function phiTaxesRecordOpenListen(routeKey: string, receiverId: string) {
-  return {
-    routeKey,
-    capabilityId: "recordOpen",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver: createPhiSignalAddress("cms", receiverId),
-  };
+  return phiRecordOpenRoute(routeKey, createPhiSignalAddress("cms", receiverId));
 }
 
 function descriptorOf(formId: string) {
@@ -220,17 +196,8 @@ function buildPhiTaxesFormDialogNodes(
       signalRoutes: {
         listens: [
           // The Table's own action channel, filtered by `openActionKey`: without it the dialog would open for every action.
-          {
-            routeKey: `${key}-open`,
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: overlayAddress,
-          },
-          { routeKey: `${key}-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          phiOpenOnActionRoute(`${key}-open`, overlayAddress),
+          phiDialogCloseListenRoute(`${key}-close`, overlayAddress),
           { routeKey: `${key}-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
         ],
       },
@@ -248,8 +215,8 @@ function buildPhiTaxesFormDialogNodes(
         ],
         signalRoutes: {
           emits: [
-            { routeKey: `${key}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-            { routeKey: `${key}-commands-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+            phiDialogCloseListenRoute(`${key}-cancel`, overlayAddress),
+            phiSubmitListenRoute(`${key}-commands-submit`, formAddress),
           ],
           listens: [
             { routeKey: `${key}-commands-submit-loading`, capabilityId: "loading", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
@@ -286,7 +253,7 @@ function buildPhiTaxesFormDialogNodes(
           { routeKey: `${key}-submit-loading`, capabilityId: "submitting", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
         ],
         listens: [
-          { routeKey: `${key}-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+          phiSubmitListenRoute(`${key}-submit`, formAddress),
           ...(dialog.record ? [phiTaxesRecordOpenListen(`${key}-record-open`, formWidgetId)] : []),
         ],
       },
@@ -367,16 +334,7 @@ export function buildPhiTaxesDialogNodes({
             valueType: "boolean",
             receiver: recordAddress,
           }],
-          listens: [{
-            routeKey: `${dialog.key}-open`,
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: overlayAddress,
-          }],
+          listens: [phiOpenOnActionRoute(`${dialog.key}-open`, overlayAddress)],
         },
       },
     });
@@ -413,42 +371,6 @@ export function buildPhiTaxesDialogNodes({
 }
 
 /**
- * The tree a viewer Core refuses is given -- a Maintainer, or an Accountant on a Settings page: one sentence
- * in place of everything, and nothing read.
- */
-export function buildPhiTaxesDeniedPageTree({
-  page,
-  regionId,
-  pageMeta,
-  denied,
-}: {
-  page: PhiCmsPageNode;
-  regionId: number;
-  pageMeta: PhiResolvedCmsPageTree["pageMeta"];
-  denied: { widgetId: PhiCmsInstanceId; label: string; text: string };
-}): PhiResolvedCmsPageTree {
-  const nodes = createPhiCmsPresetNodes(page);
-  const scaffold = buildPhiBasePageContentScaffold({ page, regionId });
-  return {
-    page: nodes.page({ pageType: PhiCmsPageType.Standard }),
-    pageMeta,
-    regions: [scaffold.region],
-    layoutNodes: [scaffold.layoutNode],
-    overlays: [],
-    contentWidgets: [nodes.widget({
-      id: denied.widgetId,
-      parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-      typeKey: "simple-text",
-      slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-      sortOrder: 0,
-      label: denied.label,
-      flags: PhiCmsFlags.NoTranslate,
-      config: { text: denied.text, tone: "secondary" },
-    })],
-  };
-}
-
-/**
  * A Page of Tables on the base scaffold: each section a Widget in a slot of the Page column, beside it its
  * dialogs (`buildPhiTaxesDialogNodes`). For a viewer Core refuses -- a Maintainer -- one sentence in place
  * of all of it, and nothing read.
@@ -476,7 +398,7 @@ export function buildPhiTaxesPageTree({
   formDialogs?: readonly PhiTaxesFormDialog[];
   recordDialogs?: readonly PhiTaxesRecordDialog[];
 }): PhiResolvedCmsPageTree {
-  if (!canPhiViewerAccess(runtime.viewer, access)) return buildPhiTaxesDeniedPageTree({ page, regionId, pageMeta, denied });
+  if (!canPhiViewerAccess(runtime.viewer, access)) return buildPhiRefusedPageTree({ page, regionId, pageMeta, ...denied });
   const nodes = createPhiCmsPresetNodes(page);
   const scaffold = buildPhiBasePageContentScaffold({ page, regionId });
   const dialogs = buildPhiTaxesDialogNodes({ nodes, presetKey, formDialogs, recordDialogs });

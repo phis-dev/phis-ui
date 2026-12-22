@@ -34,13 +34,23 @@ describe("readPhiTableProviderResponse", () => {
     })).rejects.toMatchObject({ message: "User Management request failed with status 500." });
   });
 
-  it("reads `message` before `error` only where the caller asks", async () => {
+  it("reads the sentence in `message` rather than the code in `error`", async () => {
     const body = { message: "Group is retired.", error: "retired" };
     await expect(readPhiTableProviderResponse(jsonResponse(body, 409), { subject: "Groups" }))
-      .rejects.toMatchObject({ message: "retired" });
+      .rejects.toMatchObject({ message: "Group is retired." });
+  });
+
+  it("adds the reasons listed in `details`", async () => {
+    const body = { error: "Invalid Media Space update.", details: ["The quota exceeds 5 GiB."] };
+    await expect(readPhiTableProviderResponse(jsonResponse(body, 400), { subject: "Storage Spaces" }))
+      .rejects.toMatchObject({ message: "Invalid Media Space update. The quota exceeds 5 GiB." });
+  });
+
+  it("reads the keys the caller names, in their order", async () => {
+    const body = { message: "Group is retired.", error: "retired" };
     await expect(readPhiTableProviderResponse(jsonResponse(body, 409), {
       subject: "Groups",
-      errorKeys: ["message", "error"],
-    })).rejects.toMatchObject({ message: "Group is retired." });
+      errorKeys: ["error", "message"],
+    })).rejects.toMatchObject({ message: "retired" });
   });
 });

@@ -14,7 +14,7 @@ import {
   type PhisCdnCheckReportV1,
 } from "@phis/contracts/addon";
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
+import { requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
 import {
   PHI_CDN_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_CDN_TABLE_RESOURCE_KEYS,
@@ -22,6 +22,7 @@ import {
 import {
   buildPhiTablePageParams,
   readPhiTableStringFilter,
+  readPhiTableParamText,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { PHI_TABLE_PROVIDER_REFUSED_CODE } from "../../../../components/widgets/client/shared/phi-table-provider-refusal";
 import {
@@ -39,24 +40,12 @@ import { readPhiCdnPlatformTags } from "../platform";
 import { formatPhiCdnBytes } from "../bytes";
 import { PHI_CDN_TABLE_PARAM_KEYS } from "../table-params";
 import { writePhiClipboardText } from "../../../../components/controls/phi-clipboard";
+import { readPhiTableJsonRefusal } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 export const PHI_CDN_ADMIN_API_PATH = "/api/site/admin/cdn";
 
-function readParamText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
-  const value = params?.[key];
-  return typeof value === "string" && value.trim() ? value : fallback;
-}
-
 function readNoCdnText(params: Record<string, unknown> | undefined) {
-  return readParamText(params, PHI_CDN_TABLE_PARAM_KEYS.noCdnText, "This Site has no CDN. The operator attaches one with phis cdn attach.");
-}
-
-/** A refusal as Core says it: `{ error: <code>, message }`; the sentence is the one the person reads. */
-function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
-  return new PhiTableProviderError(
-    "request-failed",
-    readPhiJsonError(reply.payload, `${subject} failed with status ${reply.status}.`, ["message", "error"]),
-  );
+  return readPhiTableParamText(params, PHI_CDN_TABLE_PARAM_KEYS.noCdnText, "This Site has no CDN. The operator attaches one with phis cdn attach.");
 }
 
 function readErrorCode(reply: PhiJsonReply<unknown>) {
@@ -157,7 +146,7 @@ function buildListParams(query: PhiTableProviderQueryRequest["query"]) {
 
 async function requestList(params: URLSearchParams, signal: AbortSignal) {
   const reply = await requestPhiJson(`${PHI_CDN_ADMIN_API_PATH}?${params.toString()}`, { signal });
-  if (!reply.ok) throw readRefusal(reply, "The CDN list");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The CDN list", ["message", "error"]);
   return readList(reply.payload);
 }
 
@@ -226,7 +215,7 @@ async function queryCheck({ params, locale, signal }: PhiTableProviderQueryReque
     if (readErrorCode(reply) === "no_cdn") {
       throw new PhiTableProviderError(PHI_TABLE_PROVIDER_REFUSED_CODE, readNoCdnText(params));
     }
-    throw readRefusal(reply, "The CDN check");
+    throw readPhiTableJsonRefusal(reply, "The CDN check", ["message", "error"]);
   }
   const report = readCheckReport(reply.payload);
   const rows = toPhiCdnCheckRows(report, locale);
@@ -283,7 +272,7 @@ function readMutatedFile(value: unknown) {
 
 async function copyAddress(key: string, params: Record<string, unknown> | undefined): Promise<PhiTableProviderMutationResult> {
   const url = lastRows.get(key)?.url;
-  const copyFailed = readParamText(params, PHI_CDN_TABLE_PARAM_KEYS.copyFailedText, "The browser did not allow copying.");
+  const copyFailed = readPhiTableParamText(params, PHI_CDN_TABLE_PARAM_KEYS.copyFailedText, "The browser did not allow copying.");
   if (typeof url !== "string" || !url) {
     return { status: "rejected", invalidation: "none", errorCode: "copy-failed", message: copyFailed };
   }
@@ -293,7 +282,7 @@ async function copyAddress(key: string, params: Record<string, unknown> | undefi
   return {
     status: "accepted",
     invalidation: "none",
-    message: readParamText(params, PHI_CDN_TABLE_PARAM_KEYS.copiedText, "Address copied."),
+    message: readPhiTableParamText(params, PHI_CDN_TABLE_PARAM_KEYS.copiedText, "Address copied."),
   };
 }
 
@@ -313,7 +302,7 @@ async function deleteSelected(request: PhiTableProviderActionMutationRequest): P
     try {
       const reply = await requestPhiJson<PhisCdnAdminWithdrawResultV1>(buildFilePath(key), { method: "DELETE", signal: request.signal });
       status = reply.status;
-      if (!reply.ok) throw readRefusal(reply, "Deleting");
+      if (!reply.ok) throw readPhiTableJsonRefusal(reply, "Deleting", ["message", "error"]);
       lastRows.delete(readMutatedFile(reply.payload).key);
     } catch (error) {
       if (request.signal.aborted) throw error;
@@ -328,7 +317,7 @@ async function deleteSelected(request: PhiTableProviderActionMutationRequest): P
   if (failed === 0) {
     return { status: "accepted", invalidation: "view" };
   }
-  const template = readParamText(request.params, PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText, "%1 of %2 files could not be deleted.");
+  const template = readPhiTableParamText(request.params, PHI_CDN_TABLE_PARAM_KEYS.deleteFailedText, "%1 of %2 files could not be deleted.");
   return {
     status: "rejected",
     // What was deleted is gone from the view whatever else failed.
@@ -357,7 +346,7 @@ async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTabl
       body,
       signal: request.signal,
     });
-    if (!reply.ok) throw readRefusal(reply, "Adopting");
+    if (!reply.ok) throw readPhiTableJsonRefusal(reply, "Adopting", ["message", "error"]);
     const refused = reply.payload?.refused?.find((entry) => entry.key === key);
     if (refused) {
       return { status: "rejected", invalidation: "none", errorCode: "adopt-refused", message: refused.reason };
@@ -376,7 +365,7 @@ async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTabl
       request.actionKey === "withdraw" ? `${buildFilePath(key)}/withdraw` : buildFilePath(key),
       { method: request.actionKey === "withdraw" ? "POST" : "DELETE", signal: request.signal },
     );
-    if (!reply.ok) throw readRefusal(reply, request.actionKey === "withdraw" ? "Withdrawing" : "Deleting");
+    if (!reply.ok) throw readPhiTableJsonRefusal(reply, request.actionKey === "withdraw" ? "Withdrawing" : "Deleting", ["message", "error"]);
     const file = readMutatedFile(reply.payload);
     lastRows.delete(file.key);
     // The state filter may no longer hold the row, so the view is read again rather than patched.

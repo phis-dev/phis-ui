@@ -1,5 +1,6 @@
 "use client";
 
+import { readPhiRefusalText } from "../../helpers/client-json-request";
 import { isPhiRecord } from "../../helpers/is-record";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -751,8 +752,8 @@ export function PhiFormDescriptorRuntimeClient({
             if (!result.ok) {
               /*
                * The code first: it is the only part of a refusal that can be said in the visitor's
-               * language, because the descriptor maps it to a label. `error` is what the handler wrote
-               * for a log, and it stands in only where the code is absent or nothing maps it. A mapped
+               * language, because the descriptor maps it to a label. The server's own words
+               * (`readPhiRefusalText`) stand in only where the code is absent or nothing maps it. A mapped
                * text may name values of the same answer (`product`), filled after it is translated.
                */
               const code = typeof result.payload?.code === "string" ? result.payload.code : null;
@@ -760,9 +761,7 @@ export function PhiFormDescriptorRuntimeClient({
               const declared = code ? descriptor.errors?.[code] : undefined;
               const message = declared
                 ? resolvePhiFormErrorText(declared, result.payload, labels)
-                : typeof result.payload?.error === "string"
-                  ? result.payload.error
-                  : "Form submission failed.";
+                : readPhiRefusalText(result.payload) ?? "Form submission failed.";
               throw new Error(message);
             }
             emitCapability(

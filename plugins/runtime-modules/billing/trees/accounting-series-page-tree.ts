@@ -1,16 +1,13 @@
 import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
-import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
-import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
-import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime, PhiFormDescriptor } from "../../../../types";
-import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import {
   buildPhiSettingsPageShellTree,
   type PhiSettingsPageShellOverlay,
 } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess } from "../../../../types/access";
 import {
@@ -23,6 +20,12 @@ import {
 import { PHI_BILLING_RUNTIME_MODULE_FORMS } from "../forms";
 import { PHI_BILLING_SETTINGS_ACCESS } from "../access";
 import { getPhiBillingSeriesPageLabels } from "../labels";
+import {
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiReloadOnSubmitRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_REGION_ID = -587;
 
@@ -49,16 +52,7 @@ function descriptorOf(formId: string): PhiFormDescriptor {
 }
 
 function tableActionRoute(routeKey: string, receiver: string) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver: createPhiSignalAddress("cms", receiver),
-  };
+  return phiTableActionRoute(routeKey, createPhiSignalAddress("cms", receiver));
 }
 
 /**
@@ -96,39 +90,20 @@ export async function buildPhiBillingAccountingSeriesPageTree({
     },
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS)) {
-    const nodes = createPhiCmsPresetNodes(page);
-    const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_REGION_ID });
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_REGION_ID,
       pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: IDS.widgetSeriesTable,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.pageTitle,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+      widgetId: IDS.widgetSeriesTable,
+      label: labels.pageTitle,
+      text: labels.notStaff,
+    });
   }
 
   const tableAddress = createPhiSignalAddress("cms", IDS.widgetSeriesTable);
   const source = { providerKey: PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS.series, resourceKey: PHI_BILLING_SERIES_RESOURCE_KEY };
   // The Table's reload listener takes no value, and a listener matches on the value type too.
-  const reloadTable = (routeKey: string) => ({
-    routeKey,
-    capabilityId: "submitSuccess",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: tableAddress,
-  });
+  const reloadTable = (routeKey: string) => (phiReloadOnSubmitRoute(routeKey, tableAddress));
   const dialog = (
     nodeKey: string,
     title: string,
@@ -153,16 +128,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
         openActionKey,
         signalRoutes: {
           emits: [reloadTable(`${nodeKey}-success`)],
-          listens: [{
-            routeKey: `${nodeKey}-record-open`,
-            capabilityId: "recordOpen",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: createPhiSignalAddress("cms", formAddress),
-          }],
+          listens: [phiRecordOpenRoute(`${nodeKey}-record-open`, createPhiSignalAddress("cms", formAddress))],
         },
       },
   });
@@ -260,15 +226,7 @@ export async function buildPhiBillingAccountingSeriesPageTree({
               tableActionRoute("billing-series-table-open-replace", IDS.overlaySeriesReplace),
               tableActionRoute("billing-series-table-record-replace", IDS.overlaySeriesReplaceForm),
             ],
-            listens: [{
-              routeKey: "billing-series-table-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("billing-series-table-reload", tableAddress)],
           },
         },
       }],

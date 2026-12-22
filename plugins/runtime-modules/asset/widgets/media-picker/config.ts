@@ -5,7 +5,6 @@ import { normalizePhiMediaKind, PhiMediaKind } from "../../../../../constants/me
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
 } from "../../../../../types/signals";
 import { PHI_ASSET_RUNTIME_DATA_PROVIDER_KEYS } from "../../ids";
 import { resolvePhiAssetControllerRouteRequirements } from "../../../../../components/media/asset-controller-requirement";
@@ -17,6 +16,7 @@ import {
   PHI_MEDIA_PICKER_MIN_COLUMN_WIDTH,
   normalizePhiMediaPickerMinColumnWidth,
 } from "../../../../../components/controls/phi-media-picker-control-contract";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 const PHI_MEDIA_PICKER_DATA_SOURCE = {
   providerKey: PHI_ASSET_RUNTIME_DATA_PROVIDER_KEYS.mediaCollection,
@@ -48,7 +48,7 @@ function normalizePhiCmsMediaPickerWidgetConfig(config: unknown): PhiCmsMediaPic
     showSearchBar: readBoolean(raw.showSearchBar) ?? true,
     showFolderFilter: readBoolean(raw.showFolderFilter) ?? true,
     showPagination: readBoolean(raw.showPagination) ?? true,
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
     dataSource: PHI_MEDIA_PICKER_DATA_SOURCE,
   };
 }

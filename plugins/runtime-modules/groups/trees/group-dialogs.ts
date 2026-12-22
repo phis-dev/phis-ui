@@ -7,6 +7,11 @@ import type { PhiFormId } from "../../../../types/form-id";
 import type { PhiCmsInstanceId } from "@phis/contracts/cms";
 import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiControllerSignalAddress, type PhiSignalAddress, type PhiSignalRoute } from "../../../../types/signals";
 import type { getPhiGroupFormLabels } from "../labels";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiSubmitListenRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 type PhiGroupLabels = Awaited<ReturnType<typeof getPhiGroupFormLabels>>;
 
@@ -78,24 +83,7 @@ export function buildPhiGroupFormDialog({
       closeMode: "immediate",
       openActionKey,
       signalRoutes: {
-        listens: [{
-          routeKey: `${workflow}-open`,
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: overlayAddress,
-        }, {
-          routeKey: `${workflow}-close`,
-          capabilityId: "close",
-          scope: "page",
-          channel: "dialog",
-          action: "close",
-          valueType: "none",
-          receiver: overlayAddress,
-        }],
+        listens: [phiOpenOnActionRoute(`${workflow}-open`, overlayAddress), phiDialogCloseListenRoute(`${workflow}-close`, overlayAddress)],
       },
     },
     commands: {
@@ -111,23 +99,7 @@ export function buildPhiGroupFormDialog({
           { key: "save", emits: [{ capabilityId: "submit", value: null }], label: text.submit, variant: "primary", icon: "save" },
         ],
         signalRoutes: {
-          emits: [{
-            routeKey: `${workflow}-cancel`,
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: overlayAddress,
-          }, {
-            routeKey: `${workflow}-commands-submit`,
-            capabilityId: "submit",
-            scope: "page",
-            channel: "submit",
-            action: "activate",
-            valueType: "none",
-            receiver: formAddress,
-          }],
+          emits: [phiDialogCloseListenRoute(`${workflow}-cancel`, overlayAddress), phiSubmitListenRoute(`${workflow}-commands-submit`, formAddress)],
         },
       },
     },
@@ -191,15 +163,7 @@ export function buildPhiGroupFormDialog({
               valueType: "json" as const,
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
               receiver: formAddress,
-            }] : []), {
-              routeKey: `${workflow}-submit`,
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: formAddress,
-            }],
+            }] : []), phiSubmitListenRoute(`${workflow}-submit`, formAddress)],
           },
         },
       }),

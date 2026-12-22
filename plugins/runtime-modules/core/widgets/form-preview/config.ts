@@ -1,8 +1,9 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { isPhiFormId, normalizePhiFormId, type PhiFormId } from "../../../../../types/form-id";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * What a form is about to do, shown before it is done.
@@ -17,7 +18,7 @@ export type PhiCmsFormPreviewWidgetConfig = {
   formId: PhiFormId | null;
   /** Which query parameter carries the token this preview is about. */
   tokenParam: string;
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function parsePhiFormPreviewWidgetConfig(
@@ -33,7 +34,7 @@ function parsePhiFormPreviewWidgetConfig(
   return {
     formId: isPhiFormId(normalizedFormId) ? normalizedFormId : null,
     tokenParam,
-    signalRoutes: readPhiSignalRouteSet(rawConfig.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(rawConfig),
   };
 }
 

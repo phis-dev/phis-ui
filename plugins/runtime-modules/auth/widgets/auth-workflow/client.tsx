@@ -5,11 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PhiAuthWorkflowBody } from "./body";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import {
+  emitPhiSignalCapability,
   usePhiSignalEmitter,
   usePhiSignalIdentity,
 } from "../../../../../components/runtime/runtime-signal-identity";
 import {
-  findPhiSignalRoutesByCapabilityId,
   PHI_SIGNAL_VALUE_SCHEMAS,
   type PhiSignalRouteSet,
   type PhiSignalValue,
@@ -47,18 +47,7 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWor
   const active = workflow != null && workflow.state !== "complete";
 
   const emitCapability = useCallback((capabilityId: string, value: PhiSignalValue) => {
-    for (const route of findPhiSignalRoutesByCapabilityId(emitRoutes, capabilityId)) {
-      if (route.receiver == null || (route.valueType === "json" && !route.valueSchema)) continue;
-      emitSignal({
-        scope: route.scope,
-        channel: route.channel,
-        action: route.action,
-        value: route.valueType === "none" ? null : value,
-        valueType: route.valueType,
-        valueSchema: route.valueSchema ?? null,
-        receiver: route.receiver,
-      });
-    }
+    emitPhiSignalCapability(emitSignal, emitRoutes, capabilityId, value);
   }, [emitRoutes, emitSignal]);
 
   /*

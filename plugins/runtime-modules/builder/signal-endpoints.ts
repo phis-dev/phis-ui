@@ -11,11 +11,7 @@ import {
   resolvePhiWidgetSignalEndpoints,
   type PhiSignalEndpoint,
 } from "../../../components/widgets/signals/signal-endpoints";
-import { resolvePhiRuntimeAreaDefinition } from "../../../plugins/runtime-modules/area-definitions";
-import {
-  listPhiAlwaysActiveRuntimeModuleIds,
-  resolvePhiRuntimeModuleIdsForArea,
-} from "../../../plugins/runtime-modules/settings";
+import { resolvePhiBuilderActiveModuleIds } from "./active-module-ids";
 import { getPhiRegionWidgetLabelEntry, type PhiRegionWidgetLabels } from "../../../components/widgets/label-types/region";
 import { isPhiBuilderPageScopedRegion, } from "./region-keys";
 import type { PhiBuilderPluginMeta } from "../../../types/builder";
@@ -178,12 +174,7 @@ export function collectPhiBuilderControllerSignalEndpoints({
   area: PhiWorkspaceCatalogState["area"];
   demandSettings: readonly PhiRuntimeControllerSetting[];
 }) {
-  const activeModuleIds = new Set([
-    ...moduleDefinitions.filter((definition) => definition.kind === "platform").map((definition) => definition.moduleId),
-    resolvePhiRuntimeAreaDefinition(area === "public" ? "public" : area).baseModuleId,
-    ...listPhiAlwaysActiveRuntimeModuleIds(area, moduleDefinitions),
-    ...resolvePhiRuntimeModuleIdsForArea(area, selectedModuleIds as never, moduleDefinitions),
-  ]);
+  const activeModuleIds = resolvePhiBuilderActiveModuleIds(area, selectedModuleIds as never, moduleDefinitions);
 
   const endpointsByKey = new Map<string, PhiSignalEndpoint>();
   for (const definition of moduleDefinitions) {

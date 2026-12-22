@@ -2,7 +2,6 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
 import {
   PHI_MENU_SELECTION_STYLES,
   type PhiMenuSelectionStyle,
@@ -12,6 +11,7 @@ import {
   readString,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../components/widgets/config/parser-primitives";
+import { PHI_NAVIGATION_SURFACE_FIELD } from "../../../../../components/widgets/config/navigation-surface-field";
 
 export type PhiCmsHeaderNavigationWidgetConfig = PhiCmsWidgetConfigBase & {
   navKey?: string;
@@ -56,21 +56,7 @@ export const PHI_HEADER_NAVIGATION_WIDGET_DEFINITION = {
   /* What the Inspector shows chosen where a header states nothing, and what an absent value renders as. */
   defaultConfig: { align: "left", selectionStyle: "auto", phoneMenu: "button" },
   fields: [
-    {
-      key: "navKey",
-      type: "choice",
-      label: "Navigation",
-      presentation: "select",
-      optionsProvider: {
-        providerKey: PHI_AUTHORING_OPTION_PROVIDER_KEYS.navigationSets,
-        loadMode: "hybrid",
-        search: { enabled: true, minChars: 1 },
-        params: {
-          value: "scopeKey",
-        },
-      },
-      placeholder: "Select an Area navigation surface",
-    },
+    PHI_NAVIGATION_SURFACE_FIELD,
     {
       key: "align",
       type: "choice",

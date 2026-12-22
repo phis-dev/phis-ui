@@ -7,10 +7,7 @@ import {
   readPhiPositiveInteger,
   readPhiTableRows,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import {
   createPhiCollectionProviderClient,
   type PhiCollectionProviderRegistration,
@@ -103,22 +100,11 @@ async function actOnAddress(request: PhiCollectionProviderActionRequest): Promis
   if (!id) throw new Error("An address id is required.");
   const init = createPhiTableProviderRequestInit(request.signal);
   if (request.actionKey === "delete") {
-    await readPhiTableProviderResponse<unknown>(
-      await fetch(`${PHI_APP_ADDRESSES_PATH}/${id}`, { ...init, method: "DELETE" }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<unknown>(`${PHI_APP_ADDRESSES_PATH}/${id}`, init, "DELETE", RESPONSE_OPTIONS);
   } else if (request.actionKey === "makeDefaultBilling" || request.actionKey === "makeDefaultShipping") {
     const address = listed.get(id);
     if (!isPhiRecord(address)) throw new Error("This address is no longer listed.");
-    await readPhiTableProviderResponse<unknown>(
-      await fetch(PHI_APP_ADDRESSES_PATH, {
-        ...init,
-        method: "POST",
-        headers: { ...init.headers, "content-type": "application/json" },
-        body: JSON.stringify(buildPhiAppAddressDefaultRequest(address, request.actionKey)),
-      }),
-      RESPONSE_OPTIONS,
-    );
+    await sendPhiTableProviderRequest<unknown>(PHI_APP_ADDRESSES_PATH, init, "POST", RESPONSE_OPTIONS, buildPhiAppAddressDefaultRequest(address, request.actionKey));
   } else {
     throw new Error(`Unsupported addresses action "${request.actionKey}".`);
   }

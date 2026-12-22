@@ -9,9 +9,14 @@ import type { PhiProviderResourceSource } from "../../../../types/runtime-data-p
 import {
   createPhiSignalAddress,
   createPhiSignalSubcontrolAddress,
-  PHI_SIGNAL_VALUE_SCHEMAS,
   type PhiSignalRoute,
 } from "../../../../types/signals";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiSubmitListenRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 /**
  * A dialog of the Security Page: what a panel's Widget asks for -- adding an authenticator app, and next a
@@ -95,15 +100,7 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
     throw new Error(`Security dialog "${workflow}" edits a row but names no Table action that opens it.`);
   }
   const formAddress = ids.form ? createPhiSignalAddress("cms", ids.form) : null;
-  const closeRoute = {
-    routeKey: `${workflow}-cancel`,
-    capabilityId: "close",
-    scope: "page",
-    channel: "dialog",
-    action: "close",
-    valueType: "none",
-    receiver: overlayAddress,
-  } satisfies PhiSignalRoute;
+  const closeRoute = phiDialogCloseListenRoute(`${workflow}-cancel`, overlayAddress) satisfies PhiSignalRoute;
 
   const dialog = nodes.dialog({
     id: ids.overlay,
@@ -123,9 +120,9 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
         listens: [
           input.openActionKey
             // The Table's own action channel, filtered by `openActionKey`: without it the dialog would open for every action.
-            ? { routeKey: `${workflow}-open`, capabilityId: "open", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: overlayAddress }
+            ? phiOpenOnActionRoute(`${workflow}-open`, overlayAddress)
             : { routeKey: `${workflow}-open`, capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress },
-          { routeKey: `${workflow}-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          phiDialogCloseListenRoute(`${workflow}-close`, overlayAddress),
           ...(form ? [{ routeKey: `${workflow}-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress } satisfies PhiSignalRoute] : []),
         ],
       },
@@ -145,7 +142,7 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
         signalRoutes: {
           emits: [
             closeRoute,
-            { routeKey: `${workflow}-commands-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+            phiSubmitListenRoute(`${workflow}-commands-submit`, formAddress),
           ],
           listens: [{
             routeKey: `${workflow}-commands-submit-loading`,
@@ -211,17 +208,8 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
           },
         ],
         listens: [
-          { routeKey: `${workflow}-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
-          ...(form.record ? [{
-            routeKey: `${workflow}-record`,
-            capabilityId: "recordOpen",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: formAddress,
-          } satisfies PhiSignalRoute] : []),
+          phiSubmitListenRoute(`${workflow}-submit`, formAddress),
+          ...(form.record ? [phiRecordOpenRoute(`${workflow}-record`, formAddress) satisfies PhiSignalRoute] : []),
           ...(form.listens ?? []),
         ],
       },

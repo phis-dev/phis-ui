@@ -10,6 +10,7 @@ import type {
   PhiSequenceAnchor,
   PhiSequenceTransition,
 } from "../../../helpers/motion";
+import { PhiSequenceDots } from "../../motion/phi-sequence-dots";
 import { PhiSequenceViewport } from "../../motion/phi-sequence-viewport";
 import { usePhiSequenceAutoplay } from "../../motion/use-phi-sequence-autoplay";
 import { usePhiSequenceGestures } from "../../motion/use-phi-sequence-gestures";
@@ -281,30 +282,17 @@ export function PhiCarouselLayout({
         ) : null}
       </div>
       {showDots ? (
-        <div role="group" aria-label="Pages" style={{ display: "flex", flex: "0 0 auto", justifyContent: "center", gap: token.marginXXS, paddingBlockStart: token.marginXS }}>
-          {Array.from({ length: pageCount }, (_, page) => (
-            <button
-              key={page}
-              type="button"
-              aria-label={slotLabelAt(pageStarts[page] ?? 0)}
-              aria-current={page === currentPage || undefined}
-              onClick={() => {
-                stepTo(pageStarts[page] ?? 0);
-                autoplay.restart();
-              }}
-              style={{
-                width: page === currentPage ? token.controlHeightXS : token.marginXS,
-                height: token.marginXS,
-                padding: 0,
-                border: "none",
-                cursor: "pointer",
-                borderRadius: token.borderRadiusSM,
-                background: page === currentPage ? token.colorPrimary : token.colorFill,
-                transition: `width ${token.motionDurationMid}, background ${token.motionDurationMid}`,
-              }}
-            />
-          ))}
-        </div>
+        <PhiSequenceDots
+          pageStarts={pageStarts}
+          currentPage={currentPage}
+          labels={pageStarts.map((start) => slotLabelAt(start))}
+          ariaLabel="Pages"
+          onSelect={(start) => {
+            stepTo(start);
+            autoplay.restart();
+          }}
+          style={{ flex: "0 0 auto", paddingBlockStart: token.marginXS }}
+        />
       ) : null}
     </PhiLayoutSurfaceBox>
   );

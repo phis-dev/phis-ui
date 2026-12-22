@@ -24,6 +24,19 @@ const PHI_COMMON_ACTION_KEYS = Object.keys(PHI_COMMON_CONTROL_DEFAULT_LABELS.act
 const PHI_COMMON_ACTION_OPTIONS = PHI_COMMON_ACTION_KEYS
   .map((value) => ({ value, label: PHI_COMMON_CONTROL_DEFAULT_LABELS.actions[value].label }));
 
+/** How a provider action of a Table, a Tree or a Command Toolbar may show itself, as the Inspector offers it. */
+export const PHI_ACTION_DISPLAY_OPTIONS = [
+  { value: "icon", label: "Icon" },
+  { value: "label", label: "Label" },
+  { value: "icon-label", label: "Icon and label" },
+];
+
+export const PHI_ACTION_MODE_OPTIONS = [
+  { value: "normal", label: "Normal" },
+  { value: "primary", label: "Primary" },
+  { value: "danger", label: "Danger" },
+];
+
 /**
  * The Action field of a button -- the Button Widget's, and each of a Command Toolbar's.
  *

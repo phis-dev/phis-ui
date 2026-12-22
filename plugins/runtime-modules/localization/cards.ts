@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { PHI_TR_CTX_WEB_UI_LABEL } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_LOCALIZATION_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { formatPhiTranslation } from "../../../helpers/translation-format";
@@ -14,6 +14,7 @@ import {
   type PhiDashboardCardProvider,
 } from "../../../types/dashboard-cards";
 import { PHI_LOCALIZATION_RUNTIME_MODULE_ID } from "./ids";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * Which language this request is in, and which ones the Site offers.
@@ -44,11 +45,7 @@ const PHI_LOCALIZATION_AVAILABLE_LOCALES_CARD_ID =
   createPhiDashboardCardId(PHI_LOCALIZATION_RUNTIME_MODULE_ID, "available-locales");
 
 function readLabels(context: PhiDashboardCardContext) {
-  const options: PhiGlobalTranslatorOptions = {
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  };
+  const options = buildPhiCardLabelTranslatorOptions(context);
   return getPhiLabelSet(options, PHI_LOCALIZATION_DASHBOARD_CARD_LABEL_SET);
 }
 

@@ -5,7 +5,6 @@ import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/c
 import { buildPhiSettingsPageShellTree } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
 import { getPhiSecurityPageLabels } from "./security-label-set";
 import { getPhiProfileEmailWidgetLabels, getPhiProfilePasswordWidgetLabels } from "../../../../components/widgets/label-sets/profile";
-import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import { getPhiAuthWorkflowBodyLabels } from "../../../../components/widgets/label-sets/auth-workflow";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
@@ -23,6 +22,8 @@ import {
   PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_DESCRIPTOR,
   PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID,
 } from "../recovery-codes-form";
+import { phiReloadListenRoute, phiTableActionRoute } from "../../../../helpers/preset-signal-routes";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const REGION_CONTENT_ID = -484;
 const PRESET_KEY = "app-auth-security-page";
@@ -119,12 +120,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const credentials = readPhiServerApiCredentials();
-  const labelOptions = {
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  };
+  const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
   /*
    * The panels' own prose comes from the same label sets the Forms read, because it is the same
    * sentence: what this panel is for was written once, when it was a Widget's subtitle.
@@ -234,16 +230,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
     receiver: passkeysAddress,
   } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">;
   // A Table's announcement of an action, to a dialog or a Form that decides by the action's key.
-  const tableActionRoute = (routeKey: string, receiver: typeof passkeysAddress) => ({
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page",
-    channel: "action",
-    action: "activate",
-    valueType: "json",
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver,
-  } satisfies PhiSignalRoute);
+  const tableActionRoute = (routeKey: string, receiver: typeof passkeysAddress) => (phiTableActionRoute(routeKey, receiver) satisfies PhiSignalRoute);
 
   const passkeyDialog = buildPhiSecurityDialog({
     nodes,
@@ -517,15 +504,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 valueType: "none",
                 receiver: totpAddress,
               }, { ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" }],
-              listens: [{
-                routeKey: "security-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: securityAddress,
-              }],
+              listens: [phiReloadListenRoute("security-reload", securityAddress)],
             },
           },
         }],
@@ -627,15 +606,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 // A removed passkey; the codes Table only needs to hear that something happened.
                 { ...reloadRecoveryCodes("security-passkeys-removed"), capabilityId: "mutationChange", scope: "page" },
               ],
-              listens: [{
-                routeKey: "security-passkeys-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: passkeysAddress,
-              }],
+              listens: [phiReloadListenRoute("security-passkeys-reload", passkeysAddress)],
             },
           },
         }],
@@ -717,15 +688,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
             },
             signalRoutes: {
               emits: [tableActionRoute("security-recovery-codes-open-regenerate", createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerate))],
-              listens: [{
-                routeKey: "security-recovery-codes-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: recoveryCodesAddress,
-              }],
+              listens: [phiReloadListenRoute("security-recovery-codes-reload", recoveryCodesAddress)],
             },
           },
         }],

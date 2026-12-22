@@ -12,6 +12,7 @@ import {
 } from "../../../../../components/widgets/config/control-signal-config";
 import { readBoolean, readNumber, readString } from "../../../../../components/widgets/config/parser-primitives";
 import { clampPhiSliderValue } from "./value";
+import { PHI_SLIDER_SETTING_FIELDS } from "../../../../../components/widgets/config/value-control-fields";
 
 export type PhiSliderWidgetConfig = PhiControlStateConfig & {
   label?: string;
@@ -68,22 +69,7 @@ export const PHI_SLIDER_WIDGET_DEFINITION = {
   fields: [
     { key: "label", type: "string", label: "Label" },
     { key: "value", type: "number", label: "Value" },
-    { key: "min", type: "number", label: "Minimum" },
-    { key: "max", type: "number", label: "Maximum" },
-    { key: "step", type: "number", label: "Step", min: 0 },
-    { key: "dots", type: "boolean", label: "Step dots" },
-    { key: "included", type: "boolean", label: "Highlight selected range" },
-    { key: "reverse", type: "boolean", label: "Reverse" },
-    {
-      key: "tooltipMode",
-      type: "choice",
-      label: "Tooltip",
-      options: [
-        { value: "auto", label: "Automatic" },
-        { value: "always", label: "Always" },
-        { value: "hidden", label: "Hidden" },
-      ],
-    },
+    ...PHI_SLIDER_SETTING_FIELDS,
     { key: "tooltipSuffix", type: "string", label: "Tooltip suffix", text: "label" },
     ...PHI_CONTROL_STATE_FIELDS,
   ],

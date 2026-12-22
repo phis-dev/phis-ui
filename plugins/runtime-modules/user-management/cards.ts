@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { PHI_TR_CTX_WEB_UI_LABEL } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_IDENTITY } from "./ids";
 import { getResolvedSiteStats } from "../../../gateway/site-stats";
@@ -13,6 +13,7 @@ import {
   type PhiDashboardCardProvider,
 } from "../../../types/dashboard-cards";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID } from "./ids";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * How many accounts this Site has, answered by the Module that manages them.
@@ -38,11 +39,7 @@ const PHI_USER_MANAGEMENT_ACCOUNTS_CARD_ID =
   createPhiDashboardCardId(PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID, "accounts");
 
 function readLabels(context: PhiDashboardCardContext) {
-  const options: PhiGlobalTranslatorOptions = {
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  };
+  const options = buildPhiCardLabelTranslatorOptions(context);
   return getPhiLabelSet(options, PHI_USER_MANAGEMENT_DASHBOARD_CARD_LABEL_SET);
 }
 

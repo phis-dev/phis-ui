@@ -8,8 +8,8 @@ import type { PhiContentEntryKind } from "../../constants/content-entry-kinds";
 import type { PhiFormId } from "../../types/form-id";
 import type { PhiGlobalTranslatorOptions } from "../../gateway/tr";
 import type { PhiContentEntryKindEditorLabels } from "../../components/regions/presets/content-entry-editor-page-tree";
-import { readPhiServerApiCredentials } from "../../helpers/phis-server-credentials";
 import { buildPhiContentEntryEditorTour } from "../../components/regions/presets/content-entry-editor-tour";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../components/widgets/label-sets/runtime-options";
 
 type PhiEntryListPresentationName = "stack" | "cards" | "compact";
 
@@ -130,7 +130,6 @@ export function definePhiContentEntryRoutes(spec: PhiContentEntryRoutesSpec) {
             import("../../components/regions/presets/content-entry-editor-page-tree"),
             spec.loadKindLabels(),
           ]);
-          const credentials = readPhiServerApiCredentials();
           return buildPhiContentEntryEditorPageTree({
             page,
             runtime,
@@ -138,11 +137,7 @@ export function definePhiContentEntryRoutes(spec: PhiContentEntryRoutesSpec) {
             ownerModuleId: spec.ownerModuleId,
             presetKey: spec.presetKeys.editor,
             formIds: spec.formIds,
-            kindLabels: await getKindLabels({
-              apiBaseUrl: credentials.apiBaseUrl,
-              internalToken: credentials.internalToken,
-              locale: runtime.locale.current,
-            }),
+            kindLabels: await getKindLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
           });
         },
       }),

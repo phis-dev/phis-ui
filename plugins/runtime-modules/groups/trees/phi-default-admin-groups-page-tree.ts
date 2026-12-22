@@ -43,6 +43,7 @@ import type { PhiFormDescriptor } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { getResolvedSiteMediaSettings } from "../../../../gateway/site-media-settings";
 import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
+import { phiReloadListenRoute, phiTableActionRoute } from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_ADMIN_GROUPS_REGION_IDS = {
   regionContent: -451,
@@ -275,15 +276,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               ["invitations", invitationsTableAddress],
               ["requests", requestsTableAddress],
               ["member-groups", memberGroupsTableAddress],
-            ] as const).map(([name, receiver]) => ({
-              routeKey: `admin-groups-controller-reload-${name}`,
-              capabilityId: "reload",
-              scope: "page" as const,
-              channel: "reload",
-              action: "activate" as const,
-              valueType: "none" as const,
-              receiver,
-            })),
+            ] as const).map(([name, receiver]) => (phiReloadListenRoute(`admin-groups-controller-reload-${name}`, receiver))),
             {
               // Whether the selected group takes invitations from this viewer: the `+` stands on it.
               routeKey: "admin-groups-controller-invitations-condition",
@@ -316,24 +309,8 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
               receiver: membersTableAddress,
             },
-            {
-              routeKey: "admin-groups-controller-reload-groups",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: groupsTableAddress,
-            },
-            {
-              routeKey: "admin-groups-controller-reload-members",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: membersTableAddress,
-            },
+            phiReloadListenRoute("admin-groups-controller-reload-groups", groupsTableAddress),
+            phiReloadListenRoute("admin-groups-controller-reload-members", membersTableAddress),
             {
               routeKey: "admin-groups-controller-members-condition",
               capabilityId: "conditionStateChange",
@@ -500,16 +477,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: editOverlayAddress,
-            }, {
-              routeKey: "admin-groups-edit-action-controller",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: controllerAddress,
-            }, {
+            }, phiTableActionRoute("admin-groups-edit-action-controller", controllerAddress), {
               routeKey: "admin-groups-selection",
               capabilityId: "selectionChange",
               scope: "page",
@@ -575,16 +543,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
             }],
           }),
           signalRoutes: {
-            emits: [{
-              routeKey: "admin-groups-membership-action",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: membershipOverlayAddress,
-            }, {
+            emits: [phiTableActionRoute("admin-groups-membership-action", membershipOverlayAddress), {
               routeKey: "admin-groups-members-condition-request",
               capabilityId: "conditionStateRequest",
               scope: "page",
@@ -766,15 +725,7 @@ export async function buildPhiDefaultAdminGroupsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableMutation,
               receiver: controllerAddress,
             }],
-            listens: [{
-              routeKey: "admin-groups-requests-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: requestsTableAddress,
-            }],
+            listens: [phiReloadListenRoute("admin-groups-requests-reload", requestsTableAddress)],
           },
         },
       }),

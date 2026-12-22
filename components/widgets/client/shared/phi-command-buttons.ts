@@ -7,14 +7,12 @@ import type { PhiCmsInstanceId } from "../../../../types/cms-instance-id";
 import type { PhiCommandButtonConfig } from "../../../../types/core-widget-placements";
 import {
   createPhiSignalSubcontrolAddress,
-  findPhiSignalRoutesByCapabilityId,
-  resolvePhiSignalRouteValue,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import { resolvePhiSignalListenFilter } from "../../../../helpers/signal-listen-routes";
 import { usePhiDialogPrimaryRegistrar, type PhiDialogPrimaryState } from "../../../overlays/phi-dialog-primary";
 import { usePhiSignalListener } from "../../../runtime/runtime-signal-bus";
-import { usePhiSignalEmitter, usePhiSignalIdentity } from "../../../runtime/runtime-signal-identity";
+import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../../../runtime/runtime-signal-identity";
 import { registerPhiSignalInstance } from "../../../runtime/runtime-signal-registry";
 import { usePhiSignalRuntimePartition } from "../../../runtime/runtime-signal-partition";
 import type { PhiToolbarControlItem } from "../../../controls/phi-toolbar-control";
@@ -256,21 +254,12 @@ export function usePhiCommandButtons({
 
     const sender = buttonAddresses.get(button.key) ?? widgetReceiver;
     for (const buttonEmit of button.emits) {
-      for (const route of findPhiSignalRoutesByCapabilityId(emitRoutes, buttonEmit.capabilityId)) {
-        if (route.receiver == null || (route.valueType === "json" && !route.valueSchema)) {
-          continue;
-        }
-        emitSignal({
-          sender,
-          scope: route.scope,
-          channel: route.channel,
-          action: route.action,
-          value: resolvePhiSignalRouteValue(route, buttonEmit.value as PhiSignalValue),
-          valueType: route.valueType,
-          valueSchema: route.valueSchema ?? null,
-          receiver: route.receiver,
-        });
-      }
+      emitPhiSignalCapability(
+        (signal) => emitSignal({ ...signal, sender }),
+        emitRoutes,
+        buttonEmit.capabilityId,
+        buttonEmit.value as PhiSignalValue,
+      );
     }
   }
 

@@ -2,7 +2,6 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import { readPhiTextSource, type PhiTextSource } from "../../../../../helpers/text-source";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
-import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
 import {
   readBoolean,
   readNumber,
@@ -10,6 +9,7 @@ import {
   readString,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../components/widgets/config/parser-primitives";
+import { PHI_NAVIGATION_SURFACE_FIELD } from "../../../../../components/widgets/config/navigation-surface-field";
 
 export type PhiCmsQuickLinksWidgetConfig = PhiCmsWidgetConfigBase & {
   navKey?: string;
@@ -44,21 +44,7 @@ export const PHI_QUICK_LINKS_WIDGET_DEFINITION = {
   iconFamily: "navigation",
   slotSizePolicy: "fill-inline",
   fields: [
-    {
-      key: "navKey",
-      type: "choice",
-      label: "Navigation",
-      presentation: "select",
-      optionsProvider: {
-        providerKey: PHI_AUTHORING_OPTION_PROVIDER_KEYS.navigationSets,
-        loadMode: "hybrid",
-        search: { enabled: true, minChars: 1 },
-        params: {
-          value: "scopeKey",
-        },
-      },
-      placeholder: "Select an Area navigation surface",
-    },
+    PHI_NAVIGATION_SURFACE_FIELD,
     { key: "title", type: "string", label: "Title" },
     {
       key: "columns",

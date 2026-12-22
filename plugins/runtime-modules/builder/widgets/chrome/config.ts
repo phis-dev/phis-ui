@@ -1,13 +1,14 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 export type PhiBuilderChromeWidgetConfig = {
   signalRoutes?: PhiSignalRouteSet;
 };
 
 function parseBuilderChromeWidgetConfig(config: Record<string, unknown>): PhiBuilderChromeWidgetConfig {
-  return { signalRoutes: readPhiSignalRouteSet(config.signalRoutes) ?? undefined };
+  return { signalRoutes: readPhiConfigSignalRoutes(config) ?? undefined };
 }
 
 /** A chrome Widget that only draws Builder state -- the Inspector's heading -- reads no config at all. */

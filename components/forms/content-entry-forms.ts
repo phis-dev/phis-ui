@@ -12,7 +12,6 @@ import {
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
   createPhiSharedFormProviderKey,
 } from "./form-provider-contract";
-import { readPhiServerApiCredentials } from "../../helpers/phis-server-credentials";
 import type { PhiFormDescriptor, PhiFormHandlerProviderDescriptor } from "../../types/form-descriptor";
 import type { PhiFormId } from "../../types/form-id";
 import type { PhiRuntimeModuleId } from "../../types";
@@ -22,6 +21,7 @@ import {
 } from "../../constants/content-entry-kinds";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../constants/core-data-provider-keys";
 import { phiFormLabel as label, phiFormRequired as required } from "./form-descriptor-text";
+import { buildPhiWidgetLabelTranslatorOptions } from "../widgets/label-sets/runtime-options";
 
 /** Where the page that places the entry Form names the Site's source language, for the empty "Written in". */
 export const PHI_CONTENT_ENTRY_SOURCE_LOCALE_PLACEHOLDER_CONFIG_KEY = "sourceLocalePlaceholder";
@@ -262,11 +262,7 @@ async function loadContentEntryFormLabels(
   context: Parameters<NonNullable<ReturnType<typeof definePhiRuntimeModuleForm>["loadLabels"]>>[0],
 ) {
   const { getPhiContentEntryEditorLabels } = await import("../widgets/label-sets/content-entries");
-  const labels = await getPhiContentEntryEditorLabels({
-    apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-    internalToken: readPhiServerApiCredentials().internalToken,
-    locale: context.runtime.locale.current,
-  });
+  const labels = await getPhiContentEntryEditorLabels(buildPhiWidgetLabelTranslatorOptions(context.runtime));
   return flattenPhiFormLabels({
     saveLabel: labels.form.save,
     savingLabel: labels.form.save,

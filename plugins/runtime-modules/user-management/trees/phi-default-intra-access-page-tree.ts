@@ -18,6 +18,12 @@ import { PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_IDS } from "../addresses";
 import { PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_DESCRIPTOR, PHI_USER_MANAGEMENT_LADDER_GRANT_FORM_ID } from "../forms-grant";
 import { getPhiUserManagementGrantLabels } from "./grants-label-set";
 import { buildPhiGrantSourceParams, buildPhiLadderHoldersTable, buildPhiUserAccessTable } from "./grants-tables";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_STAFF_ACCESS_REGION_IDS = {
   regionContent: -433,
@@ -128,24 +134,7 @@ export async function buildPhiDefaultIntraAccessPageTree({
       closeMode: "immediate",
       openActionKey: "add",
       signalRoutes: {
-        listens: [{
-          routeKey: "intra-access-grant-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: overlayAddress,
-        }, {
-          routeKey: "intra-access-grant-close",
-          capabilityId: "close",
-          scope: "page",
-          channel: "dialog",
-          action: "close",
-          valueType: "none",
-          receiver: overlayAddress,
-        }],
+        listens: [phiOpenOnActionRoute("intra-access-grant-open", overlayAddress), phiDialogCloseListenRoute("intra-access-grant-close", overlayAddress)],
       },
     },
     commands: {
@@ -161,23 +150,7 @@ export async function buildPhiDefaultIntraAccessPageTree({
           { key: "save", emits: [{ capabilityId: "submit", value: null }], label: labels.grant_submit, variant: "primary", icon: "save" },
         ],
         signalRoutes: {
-          emits: [{
-            routeKey: "intra-access-grant-cancel",
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: overlayAddress,
-          }, {
-            routeKey: "intra-access-grant-submit",
-            capabilityId: "submit",
-            scope: "page",
-            channel: "submit",
-            action: "activate",
-            valueType: "none",
-            receiver: formAddress,
-          }],
+          emits: [phiDialogCloseListenRoute("intra-access-grant-cancel", overlayAddress), phiSubmitListenRoute("intra-access-grant-submit", formAddress)],
         },
       },
     },
@@ -267,15 +240,7 @@ export async function buildPhiDefaultIntraAccessPageTree({
               valueType: "none",
               receiver: accessAddress,
             }],
-            listens: [{
-              routeKey: "intra-access-holders-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: holdersAddress,
-            }],
+            listens: [phiReloadListenRoute("intra-access-holders-reload", holdersAddress)],
           },
         },
       }),
@@ -313,15 +278,7 @@ export async function buildPhiDefaultIntraAccessPageTree({
                 valueType: "json",
                 valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
                 receiver: accessAddress,
-              }, {
-                routeKey: "intra-access-person-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: accessAddress,
-              }],
+              }, phiReloadListenRoute("intra-access-person-reload", accessAddress)],
             },
           };
         })(),
@@ -351,15 +308,7 @@ export async function buildPhiDefaultIntraAccessPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
               receiver: controllerAddress,
             }],
-            listens: [{
-              routeKey: "intra-access-grant-form-submit",
-              capabilityId: "submit",
-              scope: "page",
-              channel: "submit",
-              action: "activate",
-              valueType: "none",
-              receiver: formAddress,
-            }],
+            listens: [phiSubmitListenRoute("intra-access-grant-form-submit", formAddress)],
           },
         },
       }),

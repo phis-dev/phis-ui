@@ -2,6 +2,7 @@
 
 import { PhisTaxRateSourceFeatureFlag } from "@phis/contracts/taxes";
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
+import { formatPhiDateTime } from "../../../../helpers/format-date-time";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { requestPhiJson } from "../../../../helpers/client-json-request";
 import { movePhiTableBindingRows } from "../../../../helpers/table-binding";
@@ -21,11 +22,11 @@ import {
   PHI_TAXES_API_PATH,
   readPhiTaxesJson,
   readPhiTaxesList,
-  readPhiTaxesParamText,
   readPhiTaxesRefusal,
   readPhiTaxesText,
   sharePhiTaxesRead,
 } from "./shared";
+import { readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 
 /** The Settings route the order is written to (Admin only); Accounting reads it from the sources. */
 const ORDER_PATH = "/api/site/settings/taxes/sources/order";
@@ -108,10 +109,10 @@ function describeSchedule(schedule: unknown, request: PhiTableProviderQueryReque
   const everyDays = typeof record.everyDays === "number" ? record.everyDays : null;
   const lastRunAt = readPhiTaxesText(record.lastRunAt);
   const last = lastRunAt
-    ? new Intl.DateTimeFormat(request.locale, { timeZone: request.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(lastRunAt))
-    : readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.neverAskedText, "not asked yet");
+    ? formatPhiDateTime(lastRunAt, request.locale, request.timeZone)
+    : readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.neverAskedText, "not asked yet");
   return formatPhiTranslation(
-    readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.everyDaysText, "asked every %1 days, last %2"),
+    readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.everyDaysText, "asked every %1 days, last %2"),
     [everyDays ?? "?", last],
   );
 }
@@ -176,7 +177,7 @@ async function checkNow(request: PhiTableProviderMutationRequest): Promise<PhiTa
       status: "rejected",
       invalidation: "none",
       errorCode: "rate_limited",
-      message: readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.rateLimitedText,
+      message: readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.rateLimitedText,
         "The rate sources were asked less than 10 minutes ago."),
     };
   }
@@ -188,7 +189,7 @@ async function checkNow(request: PhiTableProviderMutationRequest): Promise<PhiTa
     status: "accepted",
     invalidation: "view",
     message: formatPhiTranslation(
-      readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.syncResultText,
+      readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.syncResultText,
         "Checked: %1 rows confirmed, %2 changes proposed, %3 already pending, %4 without an answer."),
       [count("checked"), count("proposed"), count("pending"), count("silent")],
     ),

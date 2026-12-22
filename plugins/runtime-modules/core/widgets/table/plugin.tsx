@@ -1,11 +1,11 @@
 import type { PhiCmsServerWidgetPlugin, PhiTableWidgetConfig } from "../../../../../types";
 import { definePhiPassiveWidgetRenderers } from "../../../../../plugins/factories/widget-renderers";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import { readPhiRuntimeTreeRenderMode } from "../../../render-mode";
 import { PHI_TABLE_WIDGET_DEFINITION } from "./config";
 import { PhiTableWidget } from "./server";
 import { resolvePhiTableActionLinks } from "../../../../../helpers/table-action-links";
 import { getPhiTableWidgetLabels } from "../../../../../components/widgets/label-sets/table";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 type PhiTableWidgetRenderArgs = Parameters<NonNullable<PhiCmsServerWidgetPlugin<PhiTableWidgetConfig>["render"]>>[0];
 
@@ -39,12 +39,7 @@ async function PhiTableWidgetPluginServer({
   links?: PhiTableWidgetRenderArgs["links"];
 }) {
   const config = resolvePhiTableConfigLinks(stored, links);
-  const rt = phiRuntime(runtime);
-  const labels = await getPhiTableWidgetLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiTableWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   return <PhiTableWidget config={config} labels={labels} renderMode={readPhiRuntimeTreeRenderMode(widget.config)} />;
 }
 

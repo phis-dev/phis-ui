@@ -1,11 +1,10 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { PHI_TR_CTX_WEB_UI_LABEL } from "../../../gateway/tr";
 import { definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import { getPhiBuilderModulesPageLabels } from "../../../components/widgets/label-sets/builder-modules";
 import {
   createPhiDashboardCardId,
-  type PhiDashboardCardContext,
   type PhiDashboardCardDescriptor,
   type PhiDashboardCardId,
   type PhiDashboardCardPayload,
@@ -13,6 +12,7 @@ import {
 } from "../../../types/dashboard-cards";
 import { readPhiBuilderAreasWithOpenDraft } from "./area-shell-presets.server";
 import { PHI_BUILDER_RUNTIME_MODULE_ID, PHI_BUILDER_RUNTIME_MODULE_IDENTITY } from "./ids";
+import { buildPhiCardLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 /**
  * What is open on the Builder's Dashboard: the Areas whose structure has a draft nobody published.
@@ -38,17 +38,9 @@ const PHI_BUILDER_DASHBOARD_CARD_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_
 
 const PHI_BUILDER_DRAFTS_CARD_ID = createPhiDashboardCardId(PHI_BUILDER_RUNTIME_MODULE_ID, "drafts");
 
-function readTranslatorOptions(context: PhiDashboardCardContext): PhiGlobalTranslatorOptions {
-  return {
-    apiBaseUrl: context.apiBaseUrl,
-    internalToken: context.internalToken,
-    locale: context.locale,
-  };
-}
-
 export const PHI_BUILDER_RUNTIME_MODULE_DASHBOARD_CARDS: PhiDashboardCardProvider = {
   async listCards(context): Promise<readonly PhiDashboardCardDescriptor[]> {
-    const labels = await getPhiLabelSet(readTranslatorOptions(context), PHI_BUILDER_DASHBOARD_CARD_LABEL_SET);
+    const labels = await getPhiLabelSet(buildPhiCardLabelTranslatorOptions(context), PHI_BUILDER_DASHBOARD_CARD_LABEL_SET);
     return [{
       cardId: PHI_BUILDER_DRAFTS_CARD_ID,
       form: "list",
@@ -67,7 +59,7 @@ export const PHI_BUILDER_RUNTIME_MODULE_DASHBOARD_CARDS: PhiDashboardCardProvide
     if (cardId !== PHI_BUILDER_DRAFTS_CARD_ID) {
       throw new Error(`Unknown Builder Dashboard card "${cardId}".`);
     }
-    const options = readTranslatorOptions(context);
+    const options = buildPhiCardLabelTranslatorOptions(context);
     const [labels, areaLabels, drafted] = await Promise.all([
       getPhiLabelSet(options, PHI_BUILDER_DASHBOARD_CARD_LABEL_SET),
       getPhiBuilderModulesPageLabels(options).then((page) => page.areas),

@@ -6,6 +6,7 @@ import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-ren
 import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
 import type { PhiBlockRuntime } from "../../../../../types";
 import type { PhiCmsAuthMethodsWidgetConfig } from "./config";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiAuthMethodsWidgetProps = {
   runtime: Pick<PhiBlockRuntime, "site" | "locale">;
@@ -22,11 +23,7 @@ export type PhiAuthMethodsWidgetProps = {
  */
 export async function PhiAuthMethodsWidget({ runtime, config }: PhiAuthMethodsWidgetProps) {
   const rt = phiRuntime(runtime);
-  const labels = await getPhiAuthMethodsLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiAuthMethodsLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   let manifest;
   try {

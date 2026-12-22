@@ -26,6 +26,7 @@ import {
   phiDialogHeaderTabsIdBase,
   usePhiDialogHeaderTabs,
 } from "../../overlays/phi-dialog-header-tabs-context";
+import { readPhiReducedMotion } from "../../motion/use-phi-reduced-motion";
 
 export type PhiStackLayoutProps = PhiSequenceLayoutProps & {
   slotDisplay?: "single" | "stacked";
@@ -134,7 +135,7 @@ export function PhiStackLayout({
         ? { ...current, outgoingSlotIndex: null }
         : current);
     };
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = readPhiReducedMotion();
     /*
      * A configured length, or the theme's. Reduced motion still means none of it rather than less of
      * it: somebody who has asked for no movement has not asked for shorter movement.

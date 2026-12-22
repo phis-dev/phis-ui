@@ -2,7 +2,6 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import type { PhiWidgetFontFamilyKey, PhiWidgetFontSizeKey } from "../../../../../types/site-theme";
-import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
 import {
   readRenderableBlockConfig,
   readString,
@@ -10,6 +9,7 @@ import {
 } from "../../../../../components/widgets/config/parser-primitives";
 import { readPhiWidgetFontFamily } from "../../../../../components/widgets/helpers/font-family";
 import { readPhiWidgetFontSize } from "../../../../../components/widgets/helpers/font-size";
+import { PHI_NAVIGATION_SURFACE_FIELD } from "../../../../../components/widgets/config/navigation-surface-field";
 
 export type PhiCmsSidebarNavigationWidgetConfig = PhiCmsWidgetConfigBase & {
   navKey?: string;
@@ -46,21 +46,7 @@ export const PHI_SIDEBAR_NAVIGATION_WIDGET_DEFINITION = {
    * about the Settings container for the same reason; this is where a Builder is told.
    */
   requiredRegionOwnership: "shell",
-  fields: [{
-    key: "navKey",
-    type: "choice",
-    label: "Navigation",
-    presentation: "select",
-    optionsProvider: {
-      providerKey: PHI_AUTHORING_OPTION_PROVIDER_KEYS.navigationSets,
-      loadMode: "hybrid",
-      search: { enabled: true, minChars: 1 },
-      params: {
-        value: "scopeKey",
-      },
-    },
-    placeholder: "Select an Area navigation surface",
-  }],
+  fields: [PHI_NAVIGATION_SURFACE_FIELD],
   parseConfig: parsePhiCmsSidebarNavigationWidgetConfig,
 } satisfies Pick<
   PhiCmsWidgetPlugin<PhiCmsSidebarNavigationWidgetConfig>,

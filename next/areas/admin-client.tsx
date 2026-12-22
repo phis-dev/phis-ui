@@ -8,8 +8,7 @@ import {
   PHI_ADMIN_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
   PHI_ADMIN_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
 } from "../../plugins/runtime-modules/client-manifests/admin";
-import { PhiNextRuntimeModuleClientBoundary } from "../runtime-module-client-boundary";
-import { PhiSiteModuleClientDoorsProvider } from "../../components/runtime/runtime-module-client-doors";
+import { createPhiAreaClientBoundary } from "./area-client-boundary";
 import {
   PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS,
   type PhiSiteModuleClientContributions,
@@ -25,33 +24,17 @@ import {
 export function createPhiAdminRuntimeModuleClientBoundary(
   siteModules: PhiSiteModuleClientContributions = PHI_NO_SITE_MODULE_CLIENT_CONTRIBUTIONS,
 ) {
-  const manifests = {
-    controller: PHI_ADMIN_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST,
-    render: PHI_ADMIN_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
-    dataProvider: PHI_ADMIN_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
-    calendarAdapter: PHI_ADMIN_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST,
-    mediaSource: PHI_ADMIN_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST,
-    uiProvider: PHI_ADMIN_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST,
-  };
-
-  return function PhiAdminRuntimeModuleClientBoundary({
-    children,
-  }: {
-    children: React.ReactNode;
-  }) {
-    return (
-      <PhiNextRuntimeModuleClientBoundary
-        calendarAdapterManifest={manifests.calendarAdapter}
-        mediaSourceManifest={manifests.mediaSource}
-        controllerManifest={manifests.controller}
-        dataProviderManifest={manifests.dataProvider}
-        renderManifest={manifests.render}
-        uiProviderManifest={manifests.uiProvider}
-      >
-        <PhiSiteModuleClientDoorsProvider doors={siteModules.doors}>{children}</PhiSiteModuleClientDoorsProvider>
-      </PhiNextRuntimeModuleClientBoundary>
-    );
-  };
+  return createPhiAreaClientBoundary(
+    {
+      controllerManifest: PHI_ADMIN_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST,
+      renderManifest: PHI_ADMIN_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST,
+      dataProviderManifest: PHI_ADMIN_RUNTIME_MODULE_DATA_PROVIDER_CLIENT_MANIFEST,
+      calendarAdapterManifest: PHI_ADMIN_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST,
+      mediaSourceManifest: PHI_ADMIN_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST,
+      uiProviderManifest: PHI_ADMIN_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST,
+    },
+    siteModules,
+  );
 }
 
 export const PhiAdminRuntimeModuleClientBoundary = createPhiAdminRuntimeModuleClientBoundary();

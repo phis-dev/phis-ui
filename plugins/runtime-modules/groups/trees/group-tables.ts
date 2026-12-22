@@ -20,6 +20,7 @@ import { PHI_GROUPS_COMPANY_ICON } from "../icons";
 import type { getPhiGroupFormLabels } from "../labels";
 import type { PhiSiteMediaStorageSettings } from "../../../../gateway/site-media-storage-reader";
 import { PHI_STORAGE_SIZE_UNIT_LABEL } from "../../../../components/forms/storage-size";
+import { phiReloadListenRoute, phiTableActionRoute } from "../../../../helpers/preset-signal-routes";
 
 /*
  * What the two Groups Pages have in common, written once.
@@ -466,16 +467,7 @@ function buildPhiSelectedGroupTableRoutes(
   controllerAddress: PhiControllerSignalAddress,
 ): PhiSignalRouteSet {
   return {
-    emits: [{
-      routeKey: `${prefix}-${action}-action`,
-      capabilityId: "actionActivate",
-      scope: "page",
-      channel: "action",
-      action: "activate",
-      valueType: "json",
-      valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-      receiver: overlayAddress,
-    }, {
+    emits: [phiTableActionRoute(`${prefix}-${action}-action`, overlayAddress), {
       routeKey: `${prefix}-${table}-condition-request`,
       capabilityId: "conditionStateRequest",
       scope: "page",
@@ -493,15 +485,7 @@ function buildPhiSelectedGroupTableRoutes(
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
       receiver: tableAddress,
-    }, {
-      routeKey: `${prefix}-${table}-reload`,
-      capabilityId: "reload",
-      scope: "page",
-      channel: "reload",
-      action: "activate",
-      valueType: "none",
-      receiver: tableAddress,
-    }, {
+    }, phiReloadListenRoute(`${prefix}-${table}-reload`, tableAddress), {
       routeKey: `${prefix}-${table}-condition-state`,
       capabilityId: "conditionStateChange",
       scope: "page",

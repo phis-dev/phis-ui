@@ -2,7 +2,7 @@
 
 import { createPhiControlOptionsProviderClient } from "../../../../components/controls/phi-options-provider";
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
+import { requestPhiJson } from "../../../../helpers/client-json-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
   PhiTableProviderError,
@@ -17,6 +17,8 @@ import {
   PHI_INTRA_ENTITLEMENTS_DATA_PROVIDER_KEY,
   PHI_INTRA_ENTITLEMENTS_RESOURCE_KEYS,
 } from "../ids";
+import { readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
+import { readPhiTableJsonRefusal } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 const API_PATH = "/api/site/accounting/entitlements";
 // What the Table shows before the reader picks another size; Core answers at most 100.
@@ -59,13 +61,6 @@ export type PhiIntraEntitlementEntry = {
  */
 const entriesById = new Map<number, PhiIntraEntitlementEntry>();
 
-function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
-  return new PhiTableProviderError(
-    "request-failed",
-    readPhiJsonError(reply.payload, `${subject} failed with status ${reply.status}.`, ["error", "message"]),
-  );
-}
-
 function isNamedProduct(value: unknown): value is { id: string; title: string | null } {
   return isPhiRecord(value) && typeof value.id === "string" && (value.title === null || typeof value.title === "string");
 }
@@ -87,19 +82,14 @@ function readListAnswer(value: unknown) {
   return { entries: value.entitlements as PhiIntraEntitlementEntry[], cursor: value.cursor as string | null };
 }
 
-function readText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
-  const value = params?.[key];
-  return typeof value === "string" && value ? value : fallback;
-}
-
 /** How far one product is delivered, in the Page's words: "PhiVision Pro: Delivered". */
 function describeDelivery(deliverable: PhiIntraEntitlementDeliverable, params: Record<string, unknown> | undefined) {
   const texts = params?.[PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryStateTexts];
   const state = deliverable.delivery?.state;
   const stateText = state
     ? (isPhiRecord(texts) && typeof texts[state] === "string" && texts[state]) || state
-    : readText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.notReportedText, "Not reported");
-  const template = readText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryText, "%1: %2");
+    : readPhiTableParamText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.notReportedText, "Not reported");
+  const template = readPhiTableParamText(params, PHI_INTRA_ENTITLEMENT_PARAM_KEYS.deliveryText, "%1: %2");
   const values: Record<string, string> = { "%1": deliverable.product.title ?? deliverable.product.id, "%2": String(stateText) };
   return template.replace(/%[12]/gu, (placeholder) => values[placeholder] ?? placeholder);
 }
@@ -164,7 +154,7 @@ async function queryEntitlements(request: PhiTableProviderQueryRequest): Promise
   });
   if (query.cursor) params.set("cursor", query.cursor);
   const reply = await requestPhiJson(`${API_PATH}?${params.toString()}`, { signal: request.signal });
-  if (!reply.ok) throw readRefusal(reply, "The entitlements");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The entitlements");
   const { entries, cursor } = readListAnswer(reply.payload);
   for (const entry of entries) entriesById.set(entry.entryId, entry);
   return { rows: entries.map((entry) => toPhiIntraEntitlementRow(entry, request.params)), nextCursor: cursor };

@@ -3,7 +3,7 @@ import { getPhiThreadConversationLabels } from "../../messaging/labels";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import type { PhiThreadWidgetConfig } from "../thread-widget-config";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
-import { readPhiServerApiCredentials } from "../../../../../helpers/phis-server-credentials";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiThreadConversationWidgetProps = {
   runtime: Pick<PhiBlockRuntime, "site" | "locale" | "viewer" | "area">;
@@ -22,12 +22,7 @@ export async function PhiThreadConversationWidget({ runtime, config }: PhiThread
     return null;
   }
 
-  const credentials = readPhiServerApiCredentials();
-  const labels = await getPhiThreadConversationLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiThreadConversationLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   return (
     <PhiRuntimeModuleRenderClientHost

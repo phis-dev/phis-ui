@@ -6,7 +6,7 @@ import {
   buildPhiSettingsPageShellTree,
   type PhiSettingsPageShellOverlay,
 } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import {
   PHI_ACCESS_ADMIN_PAGE_PRESET_KEY,
@@ -17,6 +17,11 @@ import {
 } from "../ids";
 import { PHI_ACCESS_FORM_IDS, PHI_ACCESS_RUNTIME_MODULE_FORMS } from "../forms";
 import { getPhiAdminAccessLabels } from "./admin-access-label-set";
+import {
+  phiReloadListenRoute,
+  phiReloadOnSubmitRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const REGION_CONTENT_ID = -489;
 
@@ -36,41 +41,16 @@ function grantDescriptor(): PhiFormDescriptor {
 }
 
 function tableAction(routeKey: string, receiver: string) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver: createPhiSignalAddress("cms", receiver),
-  };
+  return phiTableActionRoute(routeKey, createPhiSignalAddress("cms", receiver));
 }
 
 /** The Table's reload listener takes no value, and a listener matches on the value type too. */
 function reloadRoute(routeKey: string, receiver: string) {
-  return {
-    routeKey,
-    capabilityId: "submitSuccess",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: createPhiSignalAddress("cms", receiver),
-  };
+  return phiReloadOnSubmitRoute(routeKey, createPhiSignalAddress("cms", receiver));
 }
 
 function reloadListener(routeKey: string, receiver: string) {
-  return {
-    routeKey,
-    capabilityId: "reload",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: createPhiSignalAddress("cms", receiver),
-  };
+  return phiReloadListenRoute(routeKey, createPhiSignalAddress("cms", receiver));
 }
 
 /**

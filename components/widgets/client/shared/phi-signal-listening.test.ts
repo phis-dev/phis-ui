@@ -33,7 +33,8 @@ vi.mock("../../../runtime/runtime-signal-bus", async (importActual) => {
     },
   };
 });
-vi.mock("../../../runtime/runtime-signal-identity", () => ({
+vi.mock("../../../runtime/runtime-signal-identity", async (importActual) => ({
+  ...await importActual<typeof import("../../../runtime/runtime-signal-identity")>(),
   usePhiSignalIdentity: () => ({ sender: null, scope: null }),
   usePhiSignalEmitter: () => (signal: unknown) => harness.sent.push(signal),
 }));

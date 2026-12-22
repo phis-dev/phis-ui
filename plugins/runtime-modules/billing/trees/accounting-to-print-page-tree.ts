@@ -5,6 +5,7 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess } from "../../../../types/access";
 import {
@@ -71,19 +72,14 @@ export async function buildPhiBillingAccountingToPrintPageTree({
     overlays: [],
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_STAFF_ACCESS)) {
-    return {
-      ...frame,
-      contentWidgets: [nodes.widget({
-        id: WIDGET_IDS.widgetTable,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.pageTitle,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_REGION_ID,
+      pageMeta,
+      widgetId: WIDGET_IDS.widgetTable,
+      label: labels.pageTitle,
+      text: labels.notStaff,
+    });
   }
 
   return {

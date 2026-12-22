@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readPhiJsonError, readPhiJsonPayload, requestPhiJson } from "./client-json-request";
+import { readPhiJsonError, readPhiJsonPayload, readPhiRefusalText, requestPhiJson } from "./client-json-request";
 import { PHI_CSRF_TOKEN_PATH } from "./csrf-token";
 
 function jsonResponse(body: unknown, status = 200) {
@@ -137,5 +137,17 @@ describe("readPhiJsonError", () => {
     expect(readPhiJsonError(payload, "fallback")).toBe("code");
     expect(readPhiJsonError(payload, "fallback", ["message", "error"])).toBe("For a person.");
     expect(readPhiJsonError({ error: "code" }, "fallback", ["message", "error"])).toBe("code");
+  });
+});
+
+describe("readPhiRefusalText", () => {
+  it("prefers the sentence, then the error line with its details", () => {
+    expect(readPhiRefusalText({ error: "group_retired", message: "This group has been retired." }))
+      .toBe("This group has been retired.");
+    expect(readPhiRefusalText({ error: "Invalid payload.", details: ["a is missing.", 3, " "] }))
+      .toBe("Invalid payload. a is missing.");
+    expect(readPhiRefusalText({ error: "Nope.", details: ["Nope."] })).toBe("Nope.");
+    expect(readPhiRefusalText({ ok: false })).toBeNull();
+    expect(readPhiRefusalText(null)).toBeNull();
   });
 });

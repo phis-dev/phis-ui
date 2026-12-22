@@ -35,6 +35,11 @@ import {
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { PHI_INSPECTOR_DRAWER_BODY_INSET } from "../../../../helpers/cms-inspector-drawer";
+import {
+  phiDialogCloseListenRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const PHI_ASSET_MEDIA_PAGE_REGION_IDS = {
   regionHeaderBottom: -511,
@@ -161,15 +166,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
             valueType: "none",
             receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
           },
-          {
-            routeKey: "builder-media-folder-create-close",
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate),
-          },
+          phiDialogCloseListenRoute("builder-media-folder-create-close", createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaFolderCreate)),
         ],
       },
     },
@@ -316,15 +313,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
                 valueType: "none",
                 receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaInspector),
               },
-              {
-                routeKey: "builder-media-inspector-close",
-                capabilityId: "close",
-                scope: "page",
-                channel: "dialog",
-                action: "close",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaInspector),
-              },
+              phiDialogCloseListenRoute("builder-media-inspector-close", createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_OVERLAY_IDS.overlayMediaInspector)),
             ],
           },
         },
@@ -541,15 +530,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
                 receiver: createPhiAssetControllerAddress(),
               },
             ],
-            listens: [{
-              routeKey: "builder-media-collection-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: createPhiSignalAddress("cms", PHI_ASSET_MEDIA_PAGE_WIDGET_IDS.widgetMediaPreview),
-            }],
+            listens: [phiReloadListenRoute("builder-media-collection-reload", createPhiSignalAddress("cms", PHI_ASSET_MEDIA_PAGE_WIDGET_IDS.widgetMediaPreview))],
           },
         },
       }),
@@ -610,15 +591,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
               },
             ],
             listens: [
-              {
-                routeKey: "builder-media-metadata-submit",
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaMetadataForm),
-              },
+              phiSubmitListenRoute("builder-media-metadata-submit", createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaMetadataForm)),
               {
                 routeKey: "builder-media-metadata-reset",
                 capabilityId: "reset",
@@ -751,15 +724,7 @@ export async function buildPhiDefaultBuilderMediaPageTree({
               },
             ],
             listens: [
-              {
-                routeKey: "builder-media-folder-submit",
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateForm),
-              },
+              phiSubmitListenRoute("builder-media-folder-submit", createPhiSignalAddress("cms", PHI_ASSET_INSPECTOR_WIDGET_IDS.widgetMediaFolderCreateForm)),
               {
                 routeKey: "builder-media-folder-reset",
                 capabilityId: "reset",

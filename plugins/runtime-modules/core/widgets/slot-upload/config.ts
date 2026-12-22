@@ -4,7 +4,6 @@ import {
 } from "../../../../../constants/cms-widget-types";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../../types/signals";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
@@ -13,6 +12,7 @@ import {
   readString,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../widget-config";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * A file on a row of an Add-on's own table.
@@ -69,7 +69,7 @@ export function parsePhiSlotUploadWidgetConfig(
     table: readString(config.table),
     slot: readString(config.slot),
     ownerParam: readString(config.ownerParam) ?? "id",
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
   };
 }
 

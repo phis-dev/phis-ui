@@ -11,6 +11,8 @@ import { PhiAlertControl } from "../../../../../components/controls/phi-alert-co
 import { PhiConfirmControl } from "../../../../../components/controls/phi-confirm-control";
 import { PhiFlexControl } from "../../../../../components/controls/phi-flex-control";
 import { PhiSkeletonControl } from "../../../../../components/controls/phi-skeleton-control";
+import { usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { formatPhiDateTime } from "../../../../../helpers/format-date-time";
 import { PHI_LAYOUT_GAP } from "../../../../../theme/antd-css-var-contract";
 import { readPhiJsonError, readPhiJsonPayload, requestPhiJson } from "../../../../../helpers/client-json-request";
 import { fetchPhiSharedRead, forgetPhiSharedReads } from "../../../../../helpers/shared-pending-read";
@@ -60,10 +62,7 @@ export function PhiAuthSecurityWidgetClient({
   const listenRoutes = useMemo(() => config?.signalRoutes?.listens ?? [], [config?.signalRoutes?.listens]);
   const emitRoutes = useMemo(() => config?.signalRoutes?.emits ?? [], [config?.signalRoutes?.emits]);
   const pageLocale = runtime.locale.current;
-  const dateFormat = useMemo(
-    () => new Intl.DateTimeFormat(pageLocale, { dateStyle: "medium", timeStyle: "short" }),
-    [pageLocale],
-  );
+  const timeZone = usePhiIntlTimeZone();
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -180,7 +179,7 @@ export function PhiAuthSecurityWidgetClient({
               description: factor.lastUsedAt
                 ? formatPhiAuthSecurityWidgetLabel(
                     labels.authenticators.lastUsed,
-                    dateFormat.format(new Date(factor.lastUsedAt)),
+                    formatPhiDateTime(factor.lastUsedAt, pageLocale, timeZone),
                   )
                 : labels.authenticators.neverUsed,
               status: payload.policy.factor?.requirement === "second-factor"

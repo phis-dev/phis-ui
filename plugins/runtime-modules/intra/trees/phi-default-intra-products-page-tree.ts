@@ -5,7 +5,7 @@ import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/c
 import type { PhiBlockRuntime } from "../../../../types";
 import type { PhiRecordFieldDefinition } from "../../../../types/record-widget";
 import type { PhiTableColumnDefinition } from "../../../../types/table-widget";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import {
   buildPhiBasePageContentScaffold,
   PHI_BASE_PAGE_LAYOUT_NODE_ID,
@@ -19,6 +19,13 @@ import {
   PHI_INTRA_PRODUCTS_RESOURCE_KEY,
 } from "../ids";
 import { getPhiIntraProductsPageLabels } from "./intra-products-label-set";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_INTRA_PRODUCTS_REGION_IDS = { regionContent: -571 } as const;
 
@@ -185,16 +192,7 @@ export async function buildPhiDefaultIntraProductsPageTree({
           valueType: "boolean",
           receiver: termsRecordAddress,
         }],
-        listens: [{
-          routeKey: "intra-products-terms-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: termsOverlayAddress,
-        }, {
+        listens: [phiOpenOnActionRoute("intra-products-terms-open", termsOverlayAddress), {
           routeKey: "intra-products-terms-title",
           capabilityId: "title",
           scope: "page",
@@ -202,15 +200,7 @@ export async function buildPhiDefaultIntraProductsPageTree({
           action: "change",
           valueType: "string",
           receiver: termsOverlayAddress,
-        }, {
-          routeKey: "intra-products-terms-close",
-          capabilityId: "close",
-          scope: "page",
-          channel: "dialog",
-          action: "close",
-          valueType: "none",
-          receiver: termsOverlayAddress,
-        }],
+        }, phiDialogCloseListenRoute("intra-products-terms-close", termsOverlayAddress)],
       },
     },
     commands: {
@@ -233,15 +223,7 @@ export async function buildPhiDefaultIntraProductsPageTree({
           },
         ],
         signalRoutes: {
-          emits: [{
-            routeKey: "intra-products-terms-cancel",
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: termsOverlayAddress,
-          }, {
+          emits: [phiDialogCloseListenRoute("intra-products-terms-cancel", termsOverlayAddress), {
             routeKey: "intra-products-terms-release",
             capabilityId: "release",
             scope: "page",
@@ -382,35 +364,9 @@ export async function buildPhiDefaultIntraProductsPageTree({
             },
           },
           signalRoutes: {
-            emits: [{
-              routeKey: "intra-products-table-terms-record",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: termsRecordAddress,
-            }, {
-              routeKey: "intra-products-table-terms-overlay",
-              capabilityId: "actionActivate",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: termsOverlayAddress,
-            }],
+            emits: [phiTableActionRoute("intra-products-table-terms-record", termsRecordAddress), phiTableActionRoute("intra-products-table-terms-overlay", termsOverlayAddress)],
             // Read again once the dialog released a product's terms.
-            listens: [{
-              routeKey: "intra-products-table-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("intra-products-table-reload", tableAddress)],
           },
         },
       }),
@@ -482,16 +438,7 @@ export async function buildPhiDefaultIntraProductsPageTree({
               valueType: "none",
               receiver: tableAddress,
             }],
-            listens: [{
-              routeKey: "intra-products-terms-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: termsRecordAddress,
-            }, {
+            listens: [phiRecordOpenRoute("intra-products-terms-record-open", termsRecordAddress), {
               routeKey: "intra-products-terms-record-closed",
               capabilityId: "close",
               scope: "page",

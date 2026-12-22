@@ -9,8 +9,9 @@ import {
 } from "@phis/contracts/billing";
 import { formatPhisMoney } from "@phis/contracts/payments";
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
-import { readZoneDayStart } from "../../../../helpers/zone-wall-time";
+import { requestPhiJson } from "../../../../helpers/client-json-request";
+import { formatPhiDate, formatPhiDateTime } from "../../../../helpers/format-date-time";
+import { readZoneDayStart, readZoneWallTime } from "../../../../helpers/zone-wall-time";
 import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
@@ -30,6 +31,7 @@ import {
   PHI_BILLING_SETTLEMENT_RESOURCE_KEY,
 } from "../ids";
 import { isPhiBillingDocumentDead, PHI_BILLING_OPEN_STATES, readPhiBillingOpenMinor } from "../open-amount";
+import { readPhiTableJsonRefusal } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 const ACCOUNT_PATH = "/api/site/account/billing-documents";
 const ACCOUNTING_PATH = "/api/site/accounting/billing-documents";
@@ -59,13 +61,6 @@ type ListedDocument = Omit<PhisBillingDocument, "content" | "settlements" | "wri
   /** The number of the invoice a credit note or reminder refers to. */
   correctsNumber?: string | null;
 };
-
-function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
-  return new PhiTableProviderError(
-    "request-failed",
-    readPhiJsonError(reply.payload, `${subject} failed with status ${reply.status}.`, ["error", "message"]),
-  );
-}
 
 function isListedDocument(value: unknown): value is ListedDocument {
   return isPhiRecord(value) &&
@@ -118,7 +113,7 @@ function readDelivery(document: ListedDocument, params: Record<string, unknown> 
     deliveredAt: delivery.at,
     deliveryLine: waiting
       ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.deliveryPendingText, "Not sent yet", false)
-      : readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.deliverySentText, "Sent %1").replace("%1", formatInstant(delivery.at!, locale, timeZone)),
+      : readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.deliverySentText, "Sent %1").replace("%1", formatPhiDateTime(delivery.at!, locale, timeZone)),
     printPending: waiting && delivery.channel === "paper" && document.status === "available",
     toEmail: waiting && live && delivery.channel === "paper",
     toPaper: waiting && live && delivery.channel === "email",
@@ -140,9 +135,7 @@ function dayIn(value: string | number | null, timeZone: string) {
   if (value === null) return null;
   const time = typeof value === "number" ? value : Date.parse(value);
   if (!Number.isFinite(time)) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(time);
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return readZoneWallTime(new Date(time).toISOString(), timeZone).isoDate;
 }
 
 /** What is still open of a document, in minor units; null for nothing or for amounts that do not read. */
@@ -278,7 +271,7 @@ async function queryToPrint(request: PhiTableProviderQueryRequest): Promise<PhiT
   const params = new URLSearchParams({ limit: pageLimit(request) });
   if (request.query.cursor) params.set("cursor", request.query.cursor);
   const reply = await requestPhiJson(`${ACCOUNTING_PATH}/to-print?${params.toString()}`, { signal: request.signal });
-  if (!reply.ok) throw readRefusal(reply, "The documents to print");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The documents to print");
   const { documents, cursor } = readListAnswer(reply.payload);
   const now = Date.now();
   return {
@@ -324,7 +317,7 @@ export function toPhiBillingDunningRow(
   const nextLine = next === null ? null
     : next.action === "remind" ? levelText(params, next.level)
       : next.action === "wait" && next.at
-        ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.nextAtText, "On %1").replace("%1", formatDay(next.at, locale, timeZone))
+        ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.nextAtText, "On %1").replace("%1", formatPhiDate(next.at, locale, timeZone))
         : null;
   return {
     ...toPhiBillingDocumentRow(entry.invoice, params, locale, timeZone, now),
@@ -344,7 +337,7 @@ async function queryDunning(request: PhiTableProviderQueryRequest): Promise<PhiT
   const params = new URLSearchParams({ limit: pageLimit(request), state: request.query.filters?.ended === true ? "ended" : "running" });
   if (request.query.cursor) params.set("cursor", request.query.cursor);
   const reply = await requestPhiJson(`/api/site/accounting/dunning?${params.toString()}`, { signal: request.signal });
-  if (!reply.ok) throw readRefusal(reply, "The dunning list");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The dunning list");
   const payload = reply.payload;
   if (!isPhiRecord(payload) || !Array.isArray(payload.rows) || !payload.rows.every(isDunningRow) ||
     (payload.cursor !== null && typeof payload.cursor !== "string")) {
@@ -362,7 +355,7 @@ async function queryDocuments(request: PhiTableProviderQueryRequest): Promise<Ph
   if (request.resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.dunning) return await queryDunning(request);
   const path = pathOf(request.resourceKey);
   const reply = await requestPhiJson(`${path}?${buildListParams(request).toString()}`, { signal: request.signal });
-  if (!reply.ok) throw readRefusal(reply, "The billing documents");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The billing documents");
   const { documents, cursor } = readListAnswer(reply.payload);
   const now = Date.now();
   return {
@@ -394,12 +387,6 @@ function formatFile(file: ListedDocument["file"], locale: string) {
   return `${file.contentType === "application/pdf" ? "PDF" : "HTML"}, ${kilobytes} KB`;
 }
 
-/** A day as the reader reads it, in the Site's time zone. */
-function formatDay(value: string, locale: string, timeZone: string) {
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(time) : value;
-}
-
 function readMethodText(params: Record<string, unknown> | undefined, method: string) {
   const texts = params?.[PHI_BILLING_DOCUMENT_PARAM_KEYS.methodTexts];
   const text = isPhiRecord(texts) ? texts[method] : undefined;
@@ -419,7 +406,7 @@ function formatSettlements(document: ListedDocument, locale: string, timeZone: s
   const settlements = document.settlements ?? [];
   if (settlements.length === 0) return null;
   return settlements.map((settlement) => [
-    formatDay(settlement.at, locale, timeZone),
+    formatPhiDate(settlement.at, locale, timeZone),
     formatPhisMoney({ currency: document.total.currency, minor: settlement.minor }, locale),
     readMethodText(params, settlement.method),
     settlement.reference,
@@ -430,7 +417,7 @@ function formatSettlements(document: ListedDocument, locale: string, timeZone: s
 function formatWriteOff(document: ListedDocument, locale: string, timeZone: string, params?: Record<string, unknown>) {
   const writtenOff = document.writtenOff;
   if (!writtenOff) return null;
-  return [formatDay(writtenOff.at, locale, timeZone), writtenOff.reason, recordedBy(params, writtenOff.recordedByName)]
+  return [formatPhiDate(writtenOff.at, locale, timeZone), writtenOff.reason, recordedBy(params, writtenOff.recordedByName)]
     .filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" · ");
 }
 
@@ -443,16 +430,10 @@ function formatReminders(corrections: readonly ListedDocument[], locale: string,
     const due = reminder.dueAt ?? reminder.content?.payment?.dueAt ?? null;
     const terms = typeof level === "number" && due
       ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.reminderText, "Level %1, due %2")
-        .replace("%1", String(level)).replace("%2", formatDay(due, locale, timeZone))
+        .replace("%1", String(level)).replace("%2", formatPhiDate(due, locale, timeZone))
       : null;
     return [reminder.number ?? reminder.label, terms].filter(Boolean).join(" · ");
   }).join("\n");
-}
-
-/** An instant as the reader reads it, day and time, in the Site's time zone. */
-function formatInstant(value: string, locale: string, timeZone: string) {
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(time) : value;
 }
 
 /*
@@ -463,7 +444,7 @@ function formatInstant(value: string, locale: string, timeZone: string) {
 function readRendering(document: ListedDocument, locale: string, timeZone: string, params?: Record<string, unknown>) {
   const rendering = document.rendering;
   if (!rendering || rendering.state !== "pending") return { renderingLine: null, renderingError: null };
-  const next = rendering.nextAttemptAt ? formatInstant(rendering.nextAttemptAt, locale, timeZone) : null;
+  const next = rendering.nextAttemptAt ? formatPhiDateTime(rendering.nextAttemptAt, locale, timeZone) : null;
   return {
     renderingLine: next
       ? readParamText(params, PHI_BILLING_DOCUMENT_PARAM_KEYS.renderingText, "Waiting to be rendered: %1 attempts so far, the next at %2")
@@ -594,7 +575,7 @@ export function toPhiBillingSettlementRecord(document: ListedDocument, locale: s
 async function readStaffDocument(id: string, signal: AbortSignal) {
   const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(id)}`, { signal });
   if (reply.status === 404) throw new PhiTableProviderError("record-not-found", `No billing document ${id}.`);
-  if (!reply.ok) throw readRefusal(reply, "The billing document");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The billing document");
   const payload = reply.payload;
   if (!isPhiRecord(payload) || !isListedDocument(payload.document) || !Array.isArray(payload.corrections)) {
     throw new PhiTableProviderError("invalid-response", "The billing document answer is not in the shape Core states.");
@@ -606,7 +587,7 @@ async function readStaffDocument(id: string, signal: AbortSignal) {
 async function readOwnDocument(id: string, signal: AbortSignal) {
   const reply = await requestPhiJson(`${ACCOUNT_PATH}/${encodeURIComponent(id)}`, { signal });
   if (reply.status === 404) throw new PhiTableProviderError("record-not-found", `No billing document ${id}.`);
-  if (!reply.ok) throw readRefusal(reply, "The billing document");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The billing document");
   const payload = reply.payload;
   if (!isPhiRecord(payload) || !isListedDocument(payload.document)) {
     throw new PhiTableProviderError("invalid-response", "The billing document answer is not in the shape Core states.");
@@ -649,7 +630,7 @@ async function openDocument(request: PhiTableProviderMutationRequest, id: string
     body: { disposition },
     signal: request.signal,
   });
-  if (!reply.ok) throw readRefusal(reply, disposition === "inline" ? "Opening the document" : "Downloading the document");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, disposition === "inline" ? "Opening the document" : "Downloading the document");
   const url = reply.payload?.url;
   if (typeof url !== "string" || !url) {
     throw new PhiTableProviderError("invalid-response", "Core answered no address for the document.");
@@ -681,13 +662,13 @@ async function mutateDocuments(request: PhiTableProviderMutationRequest): Promis
       body: { action: delivery },
       signal: request.signal,
     });
-    if (!reply.ok) throw readRefusal(reply, "Changing the delivery");
+    if (!reply.ok) throw readPhiTableJsonRefusal(reply, "Changing the delivery");
     // Marked sent, it leaves "to print"; its acts change with its delivery: the list is read again.
     return { status: "accepted", invalidation: "view" };
   }
   if (request.actionKey === "retry" && request.resourceKey === PHI_BILLING_DOCUMENT_RESOURCE_KEYS.site) {
     const reply = await requestPhiJson(`${ACCOUNTING_PATH}/${encodeURIComponent(id)}/retry`, { method: "POST", signal: request.signal });
-    if (!reply.ok) throw readRefusal(reply, "Fetching the document again");
+    if (!reply.ok) throw readPhiTableJsonRefusal(reply, "Fetching the document again");
     // Its state is another now: the list is read again rather than patched.
     return { status: "accepted", invalidation: "view" };
   }

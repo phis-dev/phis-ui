@@ -14,6 +14,7 @@ import {
   parsePhiChoiceOptionsConfig,
   type PhiChoiceOptionsConfig,
 } from "../../../../../components/widgets/config/choice-shared";
+import { PHI_CASCADER_VALUE_SETTING_FIELDS } from "../../../../../components/widgets/config/value-control-fields";
 
 export type PhiCascaderWidgetConfig = PhiControlConfig & PhiChoiceOptionsConfig & {
   label?: string;
@@ -73,18 +74,7 @@ export const PHI_CASCADER_WIDGET_DEFINITION = {
     { key: "value", type: "string", label: "Value" },
     { key: "placeholder", type: "string", label: "Placeholder" },
     ...buildPhiChoiceControlOptionFields("toolbar"),
-    { key: "allowRoot", type: "boolean", label: "Allow Root" },
-    { key: "separator", type: "string", label: "Separator character" },
-    { key: "rootValue", type: "string", label: "Root Value" },
-    {
-      key: "normalize",
-      type: "choice",
-      label: "Normalize",
-      options: [
-        { value: "raw", label: "Raw" },
-        { value: "path", label: "Path" },
-      ],
-    },
+    ...PHI_CASCADER_VALUE_SETTING_FIELDS,
     {
       key: "expandTrigger",
       type: "choice",

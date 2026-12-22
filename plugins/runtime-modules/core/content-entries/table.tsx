@@ -26,11 +26,11 @@ import {
 } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../../../constants/core-data-provider-keys";
 import {
-  isPhiContentEntryKind,
   resolvePhiContentEntryEditorApiPaths,
   type PhiContentEntryKind,
 } from "../../../../constants/content-entry-kinds";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
+import { readPhiContentEntryResourceKind } from "./entry-kind";
 
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Entries" };
 
@@ -106,14 +106,6 @@ async function loadEntries(
   };
 }
 
-/** The kind a request names, which is its resource key; one this release does not know is refused. */
-function readResourceKind(resourceKey: string) {
-  if (!isPhiContentEntryKind(resourceKey)) {
-    throw new PhiTableProviderError("resource-not-found", `Unknown content entry kind "${resourceKey}".`);
-  }
-  return resourceKey;
-}
-
 /**
  * Every content kind's entries for a Table, one resource per kind, and the things an entry can have done to
  * it without a Form (`CONTENT_ENTRIES.md`).
@@ -129,7 +121,7 @@ export function PhiContentEntriesTableProviderClient({ children }: { children: R
   const recordsRef = useRef(new Map<string, Record<string, unknown>>());
 
   const query = useCallback(async (request: PhiTableProviderQueryRequest) => {
-    const kind = readResourceKind(request.resourceKey);
+    const kind = readPhiContentEntryResourceKind(request.resourceKey);
     const data = await loadEntries(kind, request);
     for (const row of data.rows) {
       recordsRef.current.set(`${kind}:${String(row.contentId)}`, row);
@@ -148,7 +140,7 @@ export function PhiContentEntriesTableProviderClient({ children }: { children: R
     if (rowIdentity == null) {
       throw new PhiTableProviderError("record-identity-required", "An entry identity is required.");
     }
-    const record = recordsRef.current.get(`${readResourceKind(resourceKey)}:${String(rowIdentity)}`);
+    const record = recordsRef.current.get(`${readPhiContentEntryResourceKind(resourceKey)}:${String(rowIdentity)}`);
     if (!record) {
       throw new PhiTableProviderError(
         "record-not-loaded",
@@ -162,7 +154,7 @@ export function PhiContentEntriesTableProviderClient({ children }: { children: R
     if (request.kind !== "action") {
       throw new PhiTableProviderError("mutation-not-supported", "Entries are edited through the Form.");
     }
-    const kind = readResourceKind(request.resourceKey);
+    const kind = readPhiContentEntryResourceKind(request.resourceKey);
     const paths = resolvePhiContentEntryEditorApiPaths(kind);
     if (request.actionKey === "refresh") {
       return { status: "accepted" as const, invalidation: "view" as const };

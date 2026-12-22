@@ -76,6 +76,11 @@ import { PHI_BUILDER_AREA_SETTINGS_FORM_ID } from "../area-settings-form";
 import { getPhiBuilderNavigationPageLabels } from "./builder-navigation-label-set";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import {
+  phiDialogCloseListenRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_DEV_REGION_IDS = {
   regionHeaderTop: -509,
@@ -917,7 +922,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
         emits: [{ routeKey: "builder-page-meta-visibility", capabilityId: "openChange", scope: "area", channel: "pageMetaVisibility", action: "change", valueType: "boolean", receiver: createPhiBuilderControllerAddress() }],
         listens: [
           { routeKey: "builder-page-meta-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
-          { routeKey: "builder-page-meta-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
+          phiDialogCloseListenRoute("builder-page-meta-close", createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor)),
           { routeKey: "builder-page-meta-title", capabilityId: "title", scope: "page", channel: "title", action: "change", valueType: "string", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_OVERLAY_IDS.editor) },
         ],
       },
@@ -977,7 +982,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
       signalRoutes: {
         listens: [
           { routeKey: "builder-module-detail-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
-          { routeKey: "builder-module-detail-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail) },
+          phiDialogCloseListenRoute("builder-module-detail-close", createPhiSignalAddress("cms", PHI_BUILDER_MODULE_DETAIL_OVERLAY_IDS.overlayModuleDetail)),
         ],
       },
     },
@@ -1285,7 +1290,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
             source: null,
             signalRoutes: {
               emits: [{ routeKey: "builder-page-meta-values", capabilityId: "submitValues", scope: "area", channel: "pageMetaForm", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues, receiver: createPhiBuilderControllerAddress() }],
-              listens: [{ routeKey: "builder-page-meta-submit-form", capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.form) }],
+              listens: [phiSubmitListenRoute("builder-page-meta-submit-form", createPhiSignalAddress("cms", PHI_BUILDER_PAGE_META_WIDGET_IDS.form))],
             },
           },
         }),
@@ -1394,18 +1399,10 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                     valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
                     receiver: createPhiBuilderControllerAddress(),
                   }],
-                  listens: [{
-                    routeKey: "builder-area-settings-submit",
-                    capabilityId: "submit",
-                    scope: "page",
-                    channel: "submit",
-                    action: "activate",
-                    valueType: "none",
-                    receiver: createPhiSignalAddress(
+                  listens: [phiSubmitListenRoute("builder-area-settings-submit", createPhiSignalAddress(
                       "cms",
                       PHI_BUILDER_AREA_SETTINGS_WIDGET_IDS.areaSettingsForm,
-                    ),
-                  }],
+                    ))],
                 },
               },
             }),
@@ -1798,7 +1795,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                   },
                   signalRoutes: {
                     listens: [
-                      { routeKey: "builder-module-usage-reload", capabilityId: "reload", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_WIDGET_IDS.moduleUsageTable) },
+                      phiReloadListenRoute("builder-module-usage-reload", createPhiSignalAddress("cms", PHI_BUILDER_MODULE_USAGE_WIDGET_IDS.moduleUsageTable)),
                     ],
                   },
                 },
@@ -1875,7 +1872,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                   },
                   signalRoutes: {
                     listens: [
-                      { routeKey: "builder-public-routes-reload", capabilityId: "reload", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_WIDGET_IDS.publicRoutesTable) },
+                      phiReloadListenRoute("builder-public-routes-reload", createPhiSignalAddress("cms", PHI_BUILDER_PUBLIC_ROUTES_WIDGET_IDS.publicRoutesTable)),
                     ],
                   },
                 },

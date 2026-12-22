@@ -26,10 +26,7 @@ import {
 import { createPhiLocalizationControllerAddress } from "../controller/address";
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../../../../plugins/runtime-modules/localization/data-providers";
 import { isPhiRecord } from "../../../../helpers/is-record";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 const ADMIN_LOCALES_API_PATH = "/api/site/admin/locales";
 const EDITOR_TRANSLATIONS_API_PATH = "/api/site/editor/translations";
@@ -282,10 +279,7 @@ export function PhiLocalizationTableProviderClient({ children }: { children: Rea
           if (recordsRef.current.get(`editorTranslations:${String(identity)}`)?.protected === true) {
             throw new Error("protected-external-source");
           }
-          await readPhiTableProviderResponse<ApiResponse>(
-            await fetch(`${apiPath}?${new URLSearchParams({ msgId, locale }).toString()}`, { ...init, method: "DELETE" }),
-            RESPONSE_OPTIONS,
-          );
+          await sendPhiTableProviderRequest<ApiResponse>(`${apiPath}?${new URLSearchParams({ msgId, locale }).toString()}`, init, "DELETE", RESPONSE_OPTIONS);
         } catch (error) {
           if (request.signal.aborted) throw error;
           failed += 1;

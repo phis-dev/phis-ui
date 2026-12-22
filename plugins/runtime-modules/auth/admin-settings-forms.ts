@@ -8,8 +8,8 @@ import {
   PHI_FORM_VALIDATION_PROVIDER_KEYS,
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
-import { readPhiServerApiCredentials } from "../../../helpers/phis-server-credentials";
 import { phiFormLabel as label } from "../../../components/forms/form-descriptor-text";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 export const PHI_AUTH_ADMIN_SETTINGS_FORM_IDS = {
   policy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-policy"),
@@ -382,11 +382,7 @@ async function loadLabels(
   context: Parameters<NonNullable<ReturnType<typeof definePhiRuntimeModuleForm>["loadLabels"]>>[0],
 ) {
   const { getPhiAuthAdminSettingsLabels } = await import("../../../components/forms/auth-admin-settings-labels");
-  const labels = await getPhiAuthAdminSettingsLabels({
-    apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-    internalToken: readPhiServerApiCredentials().internalToken,
-    locale: context.runtime.locale.current,
-  });
+  const labels = await getPhiAuthAdminSettingsLabels(buildPhiWidgetLabelTranslatorOptions(context.runtime));
   return flattenPhiFormLabels({
     actions: { submitLabel: labels.submitLabel },
     registrationMode: labels.policy.registrationMode,

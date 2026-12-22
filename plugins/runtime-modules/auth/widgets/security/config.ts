@@ -2,10 +2,10 @@ import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widge
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import type { PhiCmsPaddingOnlyWidgetConfig } from "../../../../../components/widgets/config/helpers";
 import { parsePhiPaddingOnlyWidgetConfig } from "../../../../../components/widgets/config/helpers";
-import { readPhiSignalRouteSet } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 export type PhiAuthSecurityWidgetConfig = PhiCmsPaddingOnlyWidgetConfig & {
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 export function parsePhiAuthSecurityWidgetConfig(
@@ -13,7 +13,7 @@ export function parsePhiAuthSecurityWidgetConfig(
 ): PhiAuthSecurityWidgetConfig {
   return {
     ...parsePhiPaddingOnlyWidgetConfig(rawConfig),
-    signalRoutes: readPhiSignalRouteSet(rawConfig?.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(rawConfig ?? {}),
   };
 }
 

@@ -10,7 +10,7 @@ import type { PhiRuntimeModuleCatalog } from "../plugins/runtime-modules/contrac
 import { PHIS_FORM_RELAY_HEADER, PHIS_SITE_KEY_HEADER } from "../constants/http-headers";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
 import { isPhiRecord } from "../helpers/is-record";
-import { PHI_SITE_SESSION_COOKIE } from "../constants/site-cookies";
+import { PHI_CSRF_COOKIE_NAME, PHI_SITE_SESSION_COOKIE } from "../constants/site-cookies";
 import { shapePhiFormHandlerRequest } from "./form-handler-request";
 import { getResolvedSiteConfig } from "./site-config";
 import { shapePhiAuthFactorPolicyBody } from "../helpers/auth-grace-day";
@@ -50,8 +50,7 @@ type SiteFormSubmitBody = {
 };
 
 const PHI_AUTH_LINK_COOKIE_NAME = "phis_auth_link";
-/** Core's double-submit pair: the cookie `/api/auth/csrf` sets and the header that repeats it. */
-const PHI_CSRF_COOKIE_NAME = "phis_csrf";
+/** The header that repeats the `PHI_CSRF_COOKIE_NAME` cookie of Core's double-submit pair. */
 const PHI_CSRF_HEADER_NAME = "x-csrf-token";
 
 function toJsonResponse(payload: unknown, status: number) {

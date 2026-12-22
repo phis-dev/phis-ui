@@ -9,7 +9,7 @@ import type {
   PhiRecordWidgetConfig,
 } from "../../../../../types/record-widget";
 import { isPhiRuntimeDataProviderKey } from "../../../../../types/runtime-data-provider";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { PHI_TABLE_TAG_VARIANTS } from "../../../../../types/table-widget";
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import {
@@ -20,6 +20,7 @@ import {
   readPhiValueLabelsProvider,
   readPhiValueMaps,
 } from "../value-definition-config";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /** A required text: absent is as wrong as the wrong type, because the entry means nothing without it. */
 function requireText(reader: PhiConfigReader, key: string) {
@@ -90,7 +91,7 @@ function parsePhiRecordWidgetConfig(
     },
     actions: reader.list("actions", readRecordAction) ?? [],
     titleFromRecord: readPhiRecordWidgetTitleFromRecord(rawConfig.titleFromRecord),
-    signalRoutes: readPhiSignalRouteSet(rawConfig.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(rawConfig),
   };
 }
 

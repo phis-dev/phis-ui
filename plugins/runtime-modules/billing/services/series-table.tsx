@@ -2,7 +2,7 @@
 
 import { PHIS_BILLING_CUSTOMER_NUMBER_SERIES_KEY, PhisBillingNumberSeriesFlag, type PhisBillingNumberSeries } from "@phis/contracts/billing";
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { readPhiJsonError, requestPhiJson, type PhiJsonReply } from "../../../../helpers/client-json-request";
+import { requestPhiJson } from "../../../../helpers/client-json-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
   PhiTableProviderError,
@@ -14,15 +14,9 @@ import {
 } from "../../../../types/table-widget";
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS, PHI_BILLING_SERIES_RESOURCE_KEY } from "../ids";
+import { readPhiTableJsonRefusal } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 export const PHI_BILLING_SERIES_API_PATH = "/api/site/accounting/billing-series";
-
-function readRefusal(reply: PhiJsonReply<unknown>, subject: string) {
-  return new PhiTableProviderError(
-    "request-failed",
-    readPhiJsonError(reply.payload, `${subject} failed with status ${reply.status}.`, ["error", "message"]),
-  );
-}
 
 function isSeries(value: unknown): value is PhisBillingNumberSeries {
   return isPhiRecord(value) &&
@@ -68,7 +62,7 @@ export function toPhiBillingSeriesRow(series: PhisBillingNumberSeries): Record<s
 /** Every series of the Site, newest first, and the Add-ons a series may name (`issuers`). */
 export async function loadPhiBillingSeries(signal?: AbortSignal) {
   const reply = await requestPhiJson(PHI_BILLING_SERIES_API_PATH, { ...(signal ? { signal } : {}) });
-  if (!reply.ok) throw readRefusal(reply, "The number series");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "The number series");
   const payload = reply.payload;
   if (!isPhiRecord(payload) || !Array.isArray(payload.series) || !payload.series.every(isSeries) || !Array.isArray(payload.issuers)) {
     throw new PhiTableProviderError("invalid-response", "The number series answer is not in the shape Core states.");
@@ -112,7 +106,7 @@ async function mutateSeries(request: PhiTableProviderMutationRequest): Promise<P
     method: "POST",
     signal: request.signal,
   });
-  if (!reply.ok) throw readRefusal(reply, "Closing the series");
+  if (!reply.ok) throw readPhiTableJsonRefusal(reply, "Closing the series");
   return { status: "accepted", invalidation: "view" };
 }
 

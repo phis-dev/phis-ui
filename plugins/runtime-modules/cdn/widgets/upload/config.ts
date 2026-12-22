@@ -2,13 +2,14 @@ import {
   buildPhiCmsWidgetNamespacedTypeKey,
   resolvePhiCmsWidgetPluginKey,
 } from "../../../../../constants/cms-widget-types";
-import { readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { type PhiSignalRouteSet } from "../../../../../types/signals";
 import { PHI_CDN_RUNTIME_DATA_PROVIDER_KEYS } from "../../ids";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import {
   readRenderableBlockConfig,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../widget-config";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * A file put into the Site's CDN from the browser: its name, version and file name, the platform it is
@@ -39,7 +40,7 @@ export type PhiCdnUploadWidgetConfig = PhiCmsWidgetConfigBase & {
 function parsePhiCdnUploadWidgetConfig(config: Record<string, unknown>): PhiCdnUploadWidgetConfig {
   return {
     ...readRenderableBlockConfig(config),
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
   };
 }
 

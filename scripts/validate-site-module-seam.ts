@@ -154,10 +154,13 @@ assert.ok(
 );
 
 // Every Client Area host hands the Site's doors on, and the Builder also extends the Authoring union.
+// Most hosts do so through the shared boundary; the Editor and the Builder open every door themselves.
+const DOORS_HANDED_ON = /<PhiSiteModuleClientDoorsProvider doors=\{siteModules\.doors\}>/;
+assert.match(readFileSync("next/areas/area-client-boundary.tsx", "utf8"), DOORS_HANDED_ON);
 for (const area of PHI_CMS_AREA_KEYS) {
-  assert.match(
-    readFileSync(`next/areas/${area}-client.tsx`, "utf8"),
-    /<PhiSiteModuleClientDoorsProvider doors=\{siteModules\.doors\}>/,
+  const host = readFileSync(`next/areas/${area}-client.tsx`, "utf8");
+  assert.ok(
+    DOORS_HANDED_ON.test(host) || /createPhiAreaClientBoundary\([\s\S]*?\n    siteModules,\n  \);/.test(host),
     `the ${area} Client Area host must hand on the Site's own Modules' doors`,
   );
 }

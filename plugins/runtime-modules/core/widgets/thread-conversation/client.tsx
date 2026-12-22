@@ -12,6 +12,8 @@ import { PhiCardControl } from "../../../../../components/controls/phi-card-cont
 import { PhiDividerControl } from "../../../../../components/controls/phi-divider-control";
 import { PhiTagControl } from "../../../../../components/controls/phi-tag-control";
 import { PhiIcon } from "../../../../../components/shell/phi-icon";
+import { usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { formatPhiDateTime } from "../../../../../helpers/format-date-time";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../../../../../components/runtime/runtime-signal-identity";
 import { readPhiThreadSignalValue } from "../../../../../types/thread-widget";
@@ -618,16 +620,11 @@ export function PhiThreadConversationView({
   sampleLabel?: string;
 }) {
   const { token } = usePhiConfig();
-  const formatTime = useMemo(() => {
-    const formatter = new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-    return (value: string) => {
-      const parsed = new Date(value);
-      return Number.isNaN(parsed.getTime()) ? value : formatter.format(parsed);
-    };
-  }, [locale]);
+  const timeZone = usePhiIntlTimeZone();
+  const formatTime = useCallback(
+    (value: string) => formatPhiDateTime(value, locale, timeZone),
+    [locale, timeZone],
+  );
 
   const archived = detail.thread.status === PhisThreadStatus.Archived;
   const locked = isPhiThreadLocked(detail);

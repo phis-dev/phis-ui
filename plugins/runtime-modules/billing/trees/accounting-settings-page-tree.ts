@@ -1,10 +1,7 @@
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
-import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
-import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
-import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
-import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import { buildPhiSettingsPageShellTree } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess } from "../../../../types/access";
@@ -62,25 +59,14 @@ export async function buildPhiBillingAccountingSettingsPageTree({
     },
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_SETTINGS_ACCESS)) {
-    const nodes = createPhiCmsPresetNodes(page);
-    const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_REGION_ID });
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_REGION_ID,
       pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: IDS.widgetSite,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.pageTitle,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+      widgetId: IDS.widgetSite,
+      label: labels.pageTitle,
+      text: labels.notStaff,
+    });
   }
 
   // The words the Provider writes into rows and answers, the same for every Table of the Page.

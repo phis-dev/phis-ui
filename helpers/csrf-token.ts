@@ -11,6 +11,8 @@
  * A caller that means to stay quiet writes a `catch` and is visibly quiet on purpose.
  */
 
+import { PHI_CSRF_COOKIE_NAME } from "../constants/site-cookies";
+
 /**
  * Core's CSRF endpoint for a browser, as `validate-form-gateway-contracts.ts` knows it.
  *
@@ -39,9 +41,6 @@ export async function fetchPhiCsrfToken(options: FetchPhiCsrfTokenOptions = {}):
   }
   return token;
 }
-
-/** The cookie Core's CSRF endpoint sets, readable by the page so it can repeat it in `x-csrf-token`. */
-const PHI_CSRF_COOKIE_NAME = "phis_csrf";
 
 function readPhiCsrfCookie(): string {
   if (typeof document === "undefined") return "";

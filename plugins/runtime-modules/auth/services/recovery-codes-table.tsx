@@ -12,8 +12,9 @@ import {
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiTableProviderResponse } from "../../../../components/widgets/client/shared/phi-table-provider-response";
-import { PHI_AUTH_TABLE_PARAM_KEYS, readPhiAuthTableParamText } from "../table-params";
+import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
+import { readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 
 const SECURITY_PATH = "/api/auth/account/security";
 const RESPONSE_OPTIONS = { subject: "Recovery code" };
@@ -82,7 +83,7 @@ async function queryRecoveryCodes({
   );
   const { rows, summary } = readPhiAuthRecoveryCodeRows(
     answer,
-    readPhiAuthTableParamText(params, PHI_AUTH_TABLE_PARAM_KEYS.codeTemplate, "Code %1"),
+    readPhiTableParamText(params, PHI_AUTH_TABLE_PARAM_KEYS.codeTemplate, "Code %1"),
   );
   return { rows, total: rows.length, summary };
 }

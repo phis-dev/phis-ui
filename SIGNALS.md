@@ -292,6 +292,9 @@ type PhiSignalRoute = {
 };
 ```
 
+- A Widget or Form config parser reads `signalRoutes` strictly: a route nobody can read, or a key used
+  twice, is a config error that names it, never a block that quietly sends and hears nothing. A Controller's
+  parser leaves unreadable routes out, because nothing contains its error.
 - `routeKey` is the route's identity, unique across the instance's emit and listen routes. Route CRUD
   uses it. Presets write explicit stable keys; the Builder creates keys with `createPhiSignalRouteKey()`.
   A key survives edits, publish, and receiver remapping, and is never derived from an index, the

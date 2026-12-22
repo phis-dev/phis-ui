@@ -13,10 +13,10 @@ import {
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { requestPhiJson } from "../../../../helpers/client-json-request";
 import { forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
-import { createPhiTableProviderRequestInit } from "../../../../components/widgets/client/shared/phi-table-provider-request";
+import { createPhiTableProviderRequestInit, readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiTableProviderResponse } from "../../../../components/widgets/client/shared/phi-table-provider-response";
-import { PHI_AUTH_TABLE_PARAM_KEYS, readPhiAuthTableParamText } from "../table-params";
+import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
 
 const PASSKEYS_PATH = "/api/auth/account/passkeys";
 const FACTORS_PATH = "/api/auth/account/factors";
@@ -86,10 +86,10 @@ async function removePasskey(request: PhiTableProviderMutationRequest, passkeyId
   }
   const code = typeof reply.payload?.code === "string" ? reply.payload.code : "";
   const message = code === "last_required_factor"
-    ? readPhiAuthTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.lastRequiredFactorText, "The site requires a second factor, and this is your last one.")
+    ? readPhiTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.lastRequiredFactorText, "The site requires a second factor, and this is your last one.")
     : code === "last_sign_in_method"
-      ? readPhiAuthTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.lastSignInMethodText, "This passkey is the last way to sign in to your account.")
-      : readPhiAuthTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.removeFailedText, "The passkey could not be removed.");
+      ? readPhiTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.lastSignInMethodText, "This passkey is the last way to sign in to your account.")
+      : readPhiTableParamText(request.params, PHI_AUTH_TABLE_PARAM_KEYS.removeFailedText, "The passkey could not be removed.");
   return { status: "rejected", invalidation: "none", errorCode: code || "request-failed", message };
 }
 

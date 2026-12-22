@@ -17,12 +17,3 @@ export const PHI_AUTH_TABLE_PARAM_KEYS = {
   /** Recovery codes: "Code %1", the code's position in its set. */
   codeTemplate: "codeTemplate",
 } as const;
-
-export function readPhiAuthTableParamText(
-  params: Record<string, unknown> | undefined,
-  key: string,
-  fallback: string,
-): string {
-  const value = params?.[key];
-  return typeof value === "string" && value.trim() ? value : fallback;
-}

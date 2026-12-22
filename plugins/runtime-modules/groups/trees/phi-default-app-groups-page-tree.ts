@@ -39,6 +39,7 @@ import {
 } from "../forms";
 import { buildPhiGroupFormDialog } from "./group-dialogs";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import { phiReloadListenRoute, phiTableActionRoute } from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_APP_GROUPS_REGION_IDS = {
   regionContent: -452,
@@ -189,15 +190,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
                 valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
                 receiver: invitationsTableAddress,
               },
-              {
-                routeKey: "app-groups-controller-reload-invitations",
-                capabilityId: "reload",
-                scope: "page" as const,
-                channel: "reload",
-                action: "activate" as const,
-                valueType: "none" as const,
-                receiver: invitationsTableAddress,
-              },
+              phiReloadListenRoute("app-groups-controller-reload-invitations", invitationsTableAddress),
               {
                 routeKey: "app-groups-controller-invitations-condition",
                 capabilityId: "conditionStateChange",
@@ -238,24 +231,8 @@ export async function buildPhiDefaultAppGroupsPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
               receiver: membersTableAddress,
             },
-            {
-              routeKey: "app-groups-controller-reload-my-groups",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: myGroupsTableAddress,
-            },
-            {
-              routeKey: "app-groups-controller-reload-members",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: membersTableAddress,
-            },
+            phiReloadListenRoute("app-groups-controller-reload-my-groups", myGroupsTableAddress),
+            phiReloadListenRoute("app-groups-controller-reload-members", membersTableAddress),
           ],
         },
       },
@@ -378,16 +355,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
               valueType: "json" as const,
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: editOverlayAddress,
-            }, {
-              routeKey: "app-groups-edit-action-controller",
-              capabilityId: "actionActivate",
-              scope: "page" as const,
-              channel: "action",
-              action: "activate" as const,
-              valueType: "json" as const,
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: controllerAddress,
-            }] : []), {
+            }, phiTableActionRoute("app-groups-edit-action-controller", controllerAddress)] : []), {
               routeKey: "app-groups-selection",
               capabilityId: "selectionChange",
               scope: "page",
@@ -405,15 +373,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
               valueType: "none",
               receiver: controllerAddress,
             }],
-            listens: [{
-              routeKey: "app-groups-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: myGroupsTableAddress,
-            }],
+            listens: [phiReloadListenRoute("app-groups-reload", myGroupsTableAddress)],
           },
         },
       }),

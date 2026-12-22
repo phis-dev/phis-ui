@@ -11,7 +11,6 @@ import {
   type PhiProviderResourceSource,
 } from "../../types/runtime-data-provider";
 import { isPhiFormId, normalizePhiFormId, type PhiFormId } from "../../types/form-id";
-import { readPhiSignalRouteSet } from "../../types/signals";
 import { readPhiFormWidgetTitleFromRecord, type PhiFormWidgetTitleFromRecord } from "./form-record-title";
 import { readPhiFormWidgetCardConfig } from "./form-widget-card-config";
 import { readPhiFormWidgetSuccessText } from "./form-success-text";
@@ -25,6 +24,7 @@ import { readPhiCommonControlActionKey } from "../widgets/label-types/common-con
 import { readPhiButtonVariant } from "../widgets/config/button-variant";
 import { readPhiControlLabel } from "../widgets/config/common-action-field";
 import { createPhiConfigReader } from "../widgets/config/strict-config-reader";
+import { readPhiConfigSignalRoutes } from "../widgets/config/signal-routes-config";
 
 /** The sizes a Form is drawn in: the Controls' vocabulary without `large` (FORMS.md, "Size"). */
 const PHI_FORM_SIZES = ["small", "medium"] as const satisfies readonly PhiFormSize[];
@@ -100,7 +100,7 @@ export type PhiCmsFormWidgetConfig = PhiCmsWidgetConfigBase & {
   openActionKey?: string;
   /** The title its record gives the dialog, announced on `recordTitle` (`form-record-title.ts`). */
   titleFromRecord: PhiFormWidgetTitleFromRecord | null;
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function readRecord(value: unknown): Record<string, unknown> {
@@ -238,6 +238,6 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
       ? rawConfig.openActionKey.trim()
       : undefined,
     titleFromRecord: readPhiFormWidgetTitleFromRecord(rawConfig.titleFromRecord),
-    signalRoutes: readPhiSignalRouteSet(rawConfig.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(rawConfig),
   };
 }

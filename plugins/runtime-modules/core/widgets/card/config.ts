@@ -44,7 +44,7 @@ import {
 } from "../../../../../components/widgets/shared/card-vocabulary";
 import { readPhiControlLabel } from "../../../../../components/widgets/config/common-action-field";
 import { PHI_CARD_SIGNALS } from "../../../../../components/widgets/signals/control-signal-capabilities";
-import { readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { type PhiSignalRouteSet } from "../../../../../types/signals";
 import { PHI_CARD_WIDGET_DEFAULT_LABELS } from "../../../../../components/widgets/label-types/card";
 import {
   readBoolean,
@@ -52,6 +52,7 @@ import {
   readString,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../components/widgets/config/parser-primitives";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 type PhiCardImageSource =
   | { sourceKind?: "url"; sourceUrl?: string }
@@ -202,7 +203,7 @@ function parsePhiCmsCardWidgetConfig(config: Record<string, unknown>): PhiCmsCar
     variant: readChoice(readString(config.variant), PHI_CARD_VARIANTS),
     highlight: readBoolean(config.highlight),
     hoverEffect: readChoice(readString(config.hoverEffect), PHI_CARD_HOVER_EFFECTS),
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes) ?? undefined,
+    signalRoutes: readPhiConfigSignalRoutes(config) ?? undefined,
   };
   return source.sourceKind === "asset"
     ? {

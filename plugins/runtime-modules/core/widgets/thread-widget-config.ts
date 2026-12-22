@@ -1,5 +1,4 @@
 import {
-  readPhiSignalRouteSet,
   type PhiSignal,
   type PhiSignalFilter,
   type PhiSignalReceiver,
@@ -7,6 +6,7 @@ import {
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import { findPhiControlListenRoute } from "../../../../components/widgets/client/shared/phi-control-signal-routing";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * What a conversation Widget is configured with: a padding, and where its signals go.
@@ -57,7 +57,7 @@ export function parsePhiThreadWidgetConfig(
     title: readText(raw.title),
     replyLabel: readText(raw.replyLabel),
     emptyDescription: readText(raw.emptyDescription),
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   };
 }
 

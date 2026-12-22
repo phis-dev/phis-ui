@@ -20,6 +20,7 @@ import {
   readPhiCommandButtons,
   type PhiCommandButtonBounds,
 } from "../../../../../components/widgets/config/command-buttons";
+import { PHI_ACTION_DISPLAY_OPTIONS } from "../../../../../components/widgets/config/common-action-field";
 
 export type PhiCommandToolbarWidgetConfig = PhiCmsWidgetConfigBase & PhiControlConfig & {
   compact?: boolean;
@@ -71,11 +72,7 @@ export const PHI_COMMAND_TOOLBAR_WIDGET_DEFINITION = {
         label: "Display",
         emptyOption: { value: "", label: "Toolbar", separator: "after" },
         emptyValue: undefined,
-        options: [
-          { value: "icon", label: "Icon" },
-          { value: "label", label: "Label" },
-          { value: "icon-label", label: "Icon and label" },
-        ],
+        options: PHI_ACTION_DISPLAY_OPTIONS,
       },
     ] }),
     /*

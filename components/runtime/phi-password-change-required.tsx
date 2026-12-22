@@ -1,12 +1,12 @@
 import { findPhiFormDefinitionByPurpose, PHI_FORM_PURPOSES } from "../forms/form-registry";
 import { getPhiPasswordChangeRequiredLabels } from "../widgets/label-sets/profile";
-import { readPhiServerApiCredentials } from "../../helpers/phis-server-credentials";
 import { PhiFormWidget } from "../forms/phi-form-widget";
 import { parsePhiFormWidgetConfig } from "../forms/form-widget-config";
 import type { PhiResolvedRuntimeRenderRegistry } from "../../plugins/runtime-modules/contracts";
 import type { PhiBlockRuntime } from "../../types";
 import { createPhiCoreRuntimeControllerAddress } from "./core-runtime-controller-address";
 import { PhiPasswordChangeRequiredModal } from "./phi-password-change-required-modal";
+import { buildPhiWidgetLabelTranslatorOptions } from "../widgets/label-sets/runtime-options";
 
 /*
  * The Form's success asks for the Page again: the account no longer carries the flag then, and the Page
@@ -39,12 +39,7 @@ export async function PhiPasswordChangeRequired({
   runtime: PhiBlockRuntime;
   registry: PhiResolvedRuntimeRenderRegistry;
 }) {
-  const credentials = readPhiServerApiCredentials();
-  const labels = await getPhiPasswordChangeRequiredLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiPasswordChangeRequiredLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   const form = findPhiFormDefinitionByPurpose(
     registry.formDefinitionsById.values(),
     PHI_FORM_PURPOSES.accountPasswordChange,

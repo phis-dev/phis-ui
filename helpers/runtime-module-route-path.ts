@@ -1,8 +1,6 @@
+import { PHI_MODULE_MARKER } from "../constants/module-identity";
+import { PHI_MODULE_SEGMENT_PATTERN } from "../constants/module-segment";
 import type { PhiRuntimeModuleId } from "../types/cms-module-descriptors";
-
-const PHI_RUNTIME_MODULE_ID_PART_PATTERN = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
-
-const PHI_RUNTIME_MODULE_ID_MARKER = "modules";
 
 /**
  * The path segments a Module's package occupies, from its id.
@@ -18,17 +16,17 @@ export function readPhiRuntimeModulePackageRouteParts(moduleId: PhiRuntimeModule
   const markerIndex = scoped ? 2 : 1;
   if (
     segments.length !== markerIndex + 2 ||
-    segments[markerIndex] !== PHI_RUNTIME_MODULE_ID_MARKER
+    segments[markerIndex] !== PHI_MODULE_MARKER
   ) {
     throw new Error(
-      `Runtime module id "${moduleId}" must use <npm-package>/${PHI_RUNTIME_MODULE_ID_MARKER}/<module-key>.`,
+      `Runtime module id "${moduleId}" must use <npm-package>/${PHI_MODULE_MARKER}/<module-key>.`,
     );
   }
 
   const packageParts = segments
     .slice(0, markerIndex)
     .map((segment, index) => (index === 0 && scoped ? segment.slice(1) : segment));
-  if (packageParts.some((part) => !part || !PHI_RUNTIME_MODULE_ID_PART_PATTERN.test(part))) {
+  if (packageParts.some((part) => !part || !PHI_MODULE_SEGMENT_PATTERN.test(part))) {
     throw new Error(
       `Runtime module id "${moduleId}" cannot be encoded as a route namespace.`,
     );

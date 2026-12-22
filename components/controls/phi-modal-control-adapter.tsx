@@ -22,6 +22,7 @@ import type { PhiModalControlProps } from "./phi-modal-control";
 import { usePhiDialogHeaderTabs } from "../overlays/phi-dialog-header-tabs-context";
 import { PhiDialogHeaderControl } from "./phi-dialog-header-control";
 import { usePhiHydrated } from "../state/use-phi-hydrated";
+import { readPhiReducedMotion } from "../motion/use-phi-reduced-motion";
 
 /** What a dialog opens on: the first thing to type into or choose from, never a button or a hint. */
 const PHI_MODAL_FIRST_FIELD_SELECTOR = [
@@ -86,7 +87,7 @@ export function PhiModalControlAdapter({
     }
 
     let targetBlockSize = bodyContent.getBoundingClientRect().height;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = readPhiReducedMotion();
     const duration = resolvePhiMotionDurationMs(token.motionDurationMid);
     const animateResize = (from: number, to: number) => {
       if (reducedMotion || duration <= 0 || typeof bodyMeasure.animate !== "function") return;

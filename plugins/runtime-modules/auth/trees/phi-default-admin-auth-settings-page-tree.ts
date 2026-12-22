@@ -7,11 +7,16 @@ import { getResolvedSiteAuthAdminSettings } from "../../../../gateway/site-auth-
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
-import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiSettingsPageShellTree } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
 import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN_WIDE } from "../../../../helpers/cms-dialog";
+import {
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_AUTH_SETTINGS_REGION_IDS = {
   regionContent: -482,
@@ -253,43 +258,8 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
                * receiver decides for itself whether it was meant: the edit Form by `openActionKey`, and
                * each Overlay by the same field on its own config.
                */
-              emits: [{
-                routeKey: "auth-installations-table-action",
-                capabilityId: "actionActivate",
-                scope: "page",
-                channel: "action",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: editFormAddress,
-              }, {
-                routeKey: "auth-installations-table-action-create-dialog",
-                capabilityId: "actionActivate",
-                scope: "page",
-                channel: "action",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: createOverlayAddress,
-              }, {
-                routeKey: "auth-installations-table-action-edit-dialog",
-                capabilityId: "actionActivate",
-                scope: "page",
-                channel: "action",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: editOverlayAddress,
-              }],
-              listens: [{
-                routeKey: "auth-installations-table-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: tableAddress,
-              }],
+              emits: [phiTableActionRoute("auth-installations-table-action", editFormAddress), phiTableActionRoute("auth-installations-table-action-create-dialog", createOverlayAddress), phiTableActionRoute("auth-installations-table-action-edit-dialog", editOverlayAddress)],
+              listens: [phiReloadListenRoute("auth-installations-table-reload", tableAddress)],
             },
           },
         }],
@@ -353,16 +323,7 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
               valueType: "none",
               receiver: tableAddress,
             }],
-            listens: [{
-              routeKey: "auth-installation-edit-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: editFormAddress,
-            }],
+            listens: [phiRecordOpenRoute("auth-installation-edit-open", editFormAddress)],
           },
         },
       },

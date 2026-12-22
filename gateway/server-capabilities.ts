@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isPhiProviderId } from "@phis/contracts/access";
+
 import type {
   PhiCapabilityDescriptor,
   PhiCapabilityProvider,
@@ -10,7 +12,6 @@ import { readPhiCapabilityProviderMediaLimits } from "./capability-media-limits"
 import { fetchPhiSiteApi } from "./site-api-request";
 import { readPhiSiteReadCache } from "./site-read-cache";
 
-const PROVIDER_ID_PATTERN = /^@[^/]+\/[^/]+(?:\/[^/]+)*$/;
 const CAPABILITY_ID_PATTERN = /^@[^/]+\/[^:]+:v[1-9]\d*$/;
 const CAPABILITY_STATES = new Set<PhiCapabilityState>([
   "available",
@@ -47,7 +48,7 @@ function parseProvider(value: unknown): PhiCapabilityProvider {
   const record = value as Record<string, unknown>;
   if (
     typeof record.providerId !== "string" ||
-    !PROVIDER_ID_PATTERN.test(record.providerId) ||
+    !isPhiProviderId(record.providerId) ||
     typeof record.state !== "string" ||
     !CAPABILITY_STATES.has(record.state as PhiCapabilityState) ||
     (record.diagnosticCode !== null && typeof record.diagnosticCode !== "string") ||

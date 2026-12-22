@@ -133,7 +133,7 @@ assert.equal(
   const service = await readSource("plugins/runtime-modules/groups/services/table.tsx");
   assert.match(
     service,
-    /JSON\.stringify\(\{ retired: request\.actionKey === "retire" \}\)/u,
+    /"PATCH", RESPONSE_OPTIONS, \{ retired: request\.actionKey === "retire" \}\)/u,
     "Both actions write the same property; which one is the action's own name.",
   );
 }

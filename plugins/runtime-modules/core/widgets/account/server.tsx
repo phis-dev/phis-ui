@@ -20,6 +20,7 @@ import type { PhiNavItem } from "../../../../../components/shell/shell-types";
 
 export type { PhiAccountWidgetConfig } from "./client";
 import { getPhiAccountMenuLabels } from "../../../../../components/widgets/label-sets/account";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiAccountWidgetGuestState = {
   kind: "guest";
@@ -79,11 +80,7 @@ export async function PhiAccountWidget({
   config: widgetConfig,
 }: PhiAccountWidgetProps) {
   const rt = phiRuntime(runtime);
-  const labelOptions = {
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  };
+  const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
   const [
     site,
     accountLabels,
@@ -210,12 +207,7 @@ export async function PhiAccountWidgetPreview({
   runtime: PhiAccountWidgetProps["runtime"];
   config?: PhiAccountWidgetConfig;
 }) {
-  const rt = phiRuntime(runtime);
-  const accountLabels = await getPhiAccountMenuLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const accountLabels = await getPhiAccountMenuLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiRuntimeRenderClientType.AccountPreview}

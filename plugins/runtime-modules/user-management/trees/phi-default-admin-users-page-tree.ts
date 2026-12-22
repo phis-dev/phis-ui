@@ -27,6 +27,13 @@ import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { getPhiUserManagementGrantLabels } from "./grants-label-set";
 import { buildPhiGrantValueMap, buildPhiUserAccessTable } from "./grants-tables";
+import {
+  phiDialogCloseListenRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_ADMIN_USERS_REGION_IDS = {
   regionContent: -431,
@@ -205,15 +212,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
             valueType: "none",
             receiver: createPhiSignalAddress("cms", id),
           },
-          {
-            routeKey: `${key}-close`,
-            capabilityId: "close",
-            scope: "page",
-            channel: "dialog",
-            action: "close",
-            valueType: "none",
-            receiver: createPhiSignalAddress("cms", id),
-          },
+          phiDialogCloseListenRoute(`${key}-close`, createPhiSignalAddress("cms", id)),
         ],
       },
     },
@@ -536,16 +535,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
           },
           signalRoutes: {
             emits: [
-              {
-                routeKey: "admin-users-table-action",
-                capabilityId: "actionActivate",
-                scope: "page",
-                channel: "action",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: controllerAddress,
-              },
+              phiTableActionRoute("admin-users-table-action", controllerAddress),
               {
                 routeKey: "admin-users-table-condition-request",
                 capabilityId: "conditionStateRequest",
@@ -557,15 +547,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
               },
             ],
             listens: [
-              {
-                routeKey: "admin-users-table-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: tableAddress,
-              },
+              phiReloadListenRoute("admin-users-table-reload", tableAddress),
               {
                 routeKey: "admin-users-table-condition-state",
                 capabilityId: "conditionStateChange",
@@ -658,15 +640,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
               },
             ],
             listens: [
-              {
-                routeKey: `admin-users-${mode}-submit`,
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: formAddress,
-              },
+              phiSubmitListenRoute(`admin-users-${mode}-submit`, formAddress),
               {
                 routeKey: `admin-users-${mode}-reset`,
                 capabilityId: "reset",
@@ -676,16 +650,7 @@ export async function buildPhiDefaultAdminUsersPageTree({
                 valueType: "none",
                 receiver: formAddress,
               },
-              ...(mode === "edit" ? [{
-                routeKey: "admin-users-edit-record",
-                capabilityId: "recordOpen",
-                scope: "page" as const,
-                channel: "action",
-                action: "activate" as const,
-                valueType: "json" as const,
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: formAddress,
-              }] : []),
+              ...(mode === "edit" ? [phiRecordOpenRoute("admin-users-edit-record", formAddress)] : []),
               {
                 routeKey: `admin-users-${mode}-condition-state`,
                 capabilityId: "conditionStateChange",

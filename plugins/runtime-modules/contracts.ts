@@ -1,3 +1,4 @@
+import { isPhiProviderId } from "@phis/contracts/access";
 import { PHI_SHARED_PACKAGE_NAME } from "../../constants/package";
 import { createPhiRuntimeModuleId, isPhiModuleScopedIdentifier, readPhiRuntimeModulePackageName } from "../../constants/module-identity";
 import type {
@@ -564,7 +565,7 @@ function assertPhiRuntimeModuleServerBinding(
   definition: PhiRuntimeModuleDefinition,
 ) {
   const { providerId, requiredCapabilities } = definition.serverBinding;
-  if (!/^@[^/]+\/[^/]+(?:\/[^/]+)*$/.test(providerId)) {
+  if (!isPhiProviderId(providerId)) {
     throw new Error(`${definition.moduleId}: invalid server provider id "${providerId}".`);
   }
   if (

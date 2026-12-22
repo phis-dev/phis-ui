@@ -23,10 +23,7 @@ import {
   usePhiSignalListener,
 } from "../../../../components/runtime/runtime-signal-bus";
 import { usePhiApplicationFeedback } from "../../../../components/runtime/use-phi-application-feedback";
-import {
-  listPhiAlwaysActiveRuntimeModuleIds,
-  resolvePhiRuntimeModuleIdsForArea,
-} from "../../../../plugins/runtime-modules/settings";
+import { resolvePhiRuntimeModuleIdsForArea } from "../../../../plugins/runtime-modules/settings";
 import type { PhiAnchorWidgetPlacement } from "../../../../components/controls/phi-anchor-control-contract";
 import {
   PHI_BUILDER_PREVIEW_SEARCH_PARAM,
@@ -62,7 +59,6 @@ import {
   isPhiBuilderAreaKey,
   resolvePhiBuilderAreaAsCmsArea,
 } from "../../../../constants/cms-areas";
-import { resolvePhiRuntimeAreaDefinition } from "../../../../plugins/runtime-modules/area-definitions";
 import { resolvePhiBuilderNavigationWidgetNavKey } from "../navigation-widget-runtime";
 import { parsePhiBuilderNavigationScopeKey } from "../../../../helpers/cms-navigation-catalog";
 import type {
@@ -151,6 +147,7 @@ import {
   applyPhiBuilderRuntimeModuleSelectionChange,
   applyPhiBuilderRuntimeModuleSelectionChanges,
 } from "../runtime-module-selection";
+import { resolvePhiBuilderActiveModuleIds } from "../active-module-ids";
 import {
   applyPhiBuilderPublicRouteAssignments,
   findPhiBuilderPublicRouteAnswerProblem,
@@ -249,23 +246,6 @@ const PHI_BUILDER_SIGNAL_WIRING_REFUSALS = {
   duplicate: "This signal route is already wired.",
 } as const;
 
-function resolveBuilderActiveModuleIds(
-  area: PhiDeveloperBuilderArea,
-  moduleIds: readonly PhiRuntimeModuleId[] | null | undefined,
-  definitions: readonly PhiRuntimeModuleDefinition[],
-) {
-  const cmsArea = resolvePhiBuilderAreaAsCmsArea(area);
-  const activeModuleIds = new Set<PhiRuntimeModuleId>([
-    resolvePhiRuntimeAreaDefinition(cmsArea).baseModuleId,
-    ...definitions
-      .filter((definition) => definition.kind === "platform")
-      .map((definition) => definition.moduleId),
-    ...listPhiAlwaysActiveRuntimeModuleIds(area, definitions),
-    ...selectRuntimeModuleIds(moduleIds, area, definitions),
-  ]);
-  return activeModuleIds;
-}
-
 function filterPresetPageNodes(
   nodes: readonly PhiPresetPageNode[],
   activeModuleIds: ReadonlySet<PhiRuntimeModuleId>,
@@ -305,7 +285,7 @@ function filterBuilderModuleCatalogs(
     Record<PhiDeveloperBuilderArea, readonly PhiCmsResolvedNavigationSurface[]>
   > = {};
   for (const area of Object.keys(filteredPages) as PhiDeveloperBuilderArea[]) {
-    const activeModuleIds = resolveBuilderActiveModuleIds(
+    const activeModuleIds = resolvePhiBuilderActiveModuleIds(
       area,
       runtimeModuleIdsByArea[area],
       definitions,
@@ -1941,68 +1921,8 @@ function usePhiDeveloperBuilderWorkspaceController(
   return <>{pageMetaDialog}{confirmDialog}</>;
 }
 
-export type PhiDeveloperBuilderWorkspaceControllerProps = {
-  viewer: PhiAccessViewer;
-  shellPresetDraftsByArea?: Record<string, Record<string, PhiDeveloperBuilderRegionDraft>>;
-  runtimeModuleDefinitions?: readonly PhiRuntimeModuleDefinition[];
-  runtimeModuleIdsByArea?: Record<string, PhiRuntimeModuleId[]>;
-  modulePresetPagesByArea?: PhiWorkspaceCatalogState["modulePresetPagesByArea"];
-  areaPresetSourcesByArea?: PhiWorkspaceCatalogState["areaPresetSourcesByArea"];
-  areaShellsByArea?: PhiWorkspaceCatalogState["areaShellsByArea"];
-  navigationSurfacesByArea?: PhiWorkspaceCatalogState["navigationSurfacesByArea"];
-  unresolvedModuleIdsByArea?: PhiWorkspaceCatalogState["unresolvedModuleIdsByArea"];
-  serverUnavailableModules?: PhiWorkspaceCatalogState["serverUnavailableModules"];
-  publicRouteClaims?: PhiWorkspaceCatalogState["publicRouteClaims"];
-  publicRoutePaths?: PhiWorkspaceCatalogState["publicRoutePaths"];
-  areaRootRoutesByArea?: Record<string, PhiAreaRootRoute | null>;
-  areaMetaByArea?: Record<string, PhiAreaMeta | null>;
-  areaControllerSettingsByArea?: Record<string, PhiCmsTreeControllerSettings>;
-  pageMetaLabels?: PhiBuilderPageMetaPresentationLabels;
-  /** What an undo or redo, and the toolbar's tooltips, say about a step. */
-  historyLabels: PhiHistoryLabels;
-  signalRoutes?: PhiSignalRouteSet | null;
-};
+export type PhiDeveloperBuilderWorkspaceControllerProps = PhiDeveloperBuilderWorkspaceControllerOptions;
 
-export function PhiDeveloperBuilderWorkspaceController({
-  viewer,
-  shellPresetDraftsByArea = {},
-  runtimeModuleDefinitions = [],
-  runtimeModuleIdsByArea = {},
-  modulePresetPagesByArea = EMPTY_MODULE_PRESET_PAGES_BY_AREA,
-  areaPresetSourcesByArea = {},
-  areaShellsByArea = EMPTY_AREA_SHELLS,
-  navigationSurfacesByArea = {},
-  unresolvedModuleIdsByArea = EMPTY_RUNTIME_MODULE_IDS_BY_AREA,
-  serverUnavailableModules = EMPTY_SERVER_UNAVAILABLE_MODULES,
-  publicRouteClaims = EMPTY_PUBLIC_ROUTE_CLAIMS,
-  publicRoutePaths = EMPTY_PUBLIC_ROUTE_PATHS,
-  areaRootRoutesByArea = EMPTY_AREA_ROOT_ROUTES,
-  areaMetaByArea = EMPTY_AREA_META,
-  areaControllerSettingsByArea = EMPTY_AREA_CONTROLLER_SETTINGS,
-  pageMetaLabels = PHI_BUILDER_PAGE_META_DEFAULT_PRESENTATION_LABELS,
-  historyLabels,
-  signalRoutes = null,
-}: PhiDeveloperBuilderWorkspaceControllerProps) {
-  const controller = usePhiDeveloperBuilderWorkspaceController({
-    viewer,
-    shellPresetDraftsByArea,
-    runtimeModuleDefinitions,
-    runtimeModuleIdsByArea,
-    modulePresetPagesByArea,
-    areaPresetSourcesByArea,
-    areaShellsByArea,
-    navigationSurfacesByArea,
-    unresolvedModuleIdsByArea,
-    serverUnavailableModules,
-    publicRouteClaims,
-    publicRoutePaths,
-    areaRootRoutesByArea,
-    areaMetaByArea,
-    areaControllerSettingsByArea,
-    pageMetaLabels,
-    historyLabels,
-    signalRoutes,
-  });
-
-  return controller;
+export function PhiDeveloperBuilderWorkspaceController(props: PhiDeveloperBuilderWorkspaceControllerProps) {
+  return usePhiDeveloperBuilderWorkspaceController(props);
 }

@@ -13,6 +13,7 @@ import { readPhiBoundContentEntry } from "../../content-entries/record-source.se
 import { buildPhiEntryViews } from "./view.server";
 import { normalizePhiEntryListWidgetConfig, type PhiEntryListWidgetConfig } from "./config";
 import { pickPhiSequenceSettings } from "../../../../../components/widgets/config/sequence-settings";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiEntryListWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiEntryListWidgetConfig> & {
   /** Where the record binding is answered; absent outside a page render, where nothing is bound. */
@@ -48,11 +49,7 @@ export async function PhiEntryListWidget({
   const renderMode = readPhiRuntimeTreeRenderMode(config ?? {});
   const rt = phiRuntime(runtime);
   const locale = runtime.locale.current;
-  const labels = await getPhiContentEntryReaderLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale,
-  });
+  const labels = await getPhiContentEntryReaderLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   const related = settings.source === "related";
   let kind = settings.kind;

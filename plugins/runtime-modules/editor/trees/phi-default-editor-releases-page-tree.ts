@@ -1,7 +1,6 @@
 import { PHI_CMS_SEQUENTIAL_LAYOUT_SLOTS } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
-import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import { canPhiViewerAccess, PHI_VIEWER_ACCESS_PUBLISHING } from "../../../../types/access";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
@@ -16,6 +15,7 @@ import {
   PHI_EDITOR_RELEASES_WIDGET_ID,
 } from "../ids";
 import { getPhiEditorReleasesPageLabels } from "./editor-releases-label-set";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_EDITOR_RELEASES_REGION_IDS = { regionContent: -563 } as const;
 
@@ -33,12 +33,7 @@ export async function buildPhiDefaultEditorReleasesPageTree({
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const credentials = readPhiServerApiCredentials();
-  const labels = await getPhiEditorReleasesPageLabels({
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiEditorReleasesPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
   const rowActions: PhiTableActionDefinition[] = canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_PUBLISHING)
     ? [
       {

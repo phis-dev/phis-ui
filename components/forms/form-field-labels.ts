@@ -7,7 +7,6 @@ import {
   PHI_MEDIA_ASSETS_FORM_FIELD_PROVIDER_KEY,
 } from "../../constants/media-library-provider-keys";
 import type { PhiGlobalTranslatorOptions } from "../../gateway/tr";
-import { phiRuntime } from "../../server-helpers/phi-runtime";
 import type { PhiFormDescriptor } from "../../types/form-descriptor";
 import { PHI_FORM_MEDIA_ASSET_PICKER_LABEL_KEYS } from "./media-asset-field-keys";
 import { PHI_FORM_UPLOAD_FIELD_PROVIDER_KEY, PHI_FORM_UPLOAD_LABEL_KEYS } from "./upload-field-keys";
@@ -19,6 +18,7 @@ import { PHI_FORM_LIST_FIELD_PROVIDER_KEY } from "./list-field-keys";
 import { PHI_FORM_LIST_LABEL_KEYS } from "./list-field-labels";
 import { listPhiFormFieldsDeep } from "./form-field-walk";
 import type { PhiFormRenderContext } from "./form-resolution";
+import { buildPhiWidgetLabelTranslatorOptions } from "../widgets/label-sets/runtime-options";
 
 /**
  * What a Form's field types say for themselves, under the keys their controls read.
@@ -50,12 +50,7 @@ export async function resolvePhiFormFieldLabels(
   const hasTable = fields.some((field) => field.fieldProviderKey === PHI_FORM_TABLE_FIELD_PROVIDER_KEY);
   const hasList = fields.some((field) => field.fieldProviderKey === PHI_FORM_LIST_FIELD_PROVIDER_KEY);
   if (!hasUpload && !hasMediaAsset && !hasTable && !hasList) return {};
-  const rt = phiRuntime(context.runtime);
-  const options = {
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: context.runtime.locale.current,
-  };
+  const options = buildPhiWidgetLabelTranslatorOptions(context.runtime);
   const [upload, media, table, list] = await Promise.all([
     hasUpload || hasMediaAsset ? readUploadFieldLabels(options) : {},
     hasMediaAsset ? readMediaAssetFieldLabels(options) : {},

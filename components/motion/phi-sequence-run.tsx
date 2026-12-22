@@ -16,6 +16,7 @@ import {
   type PhiSequenceSettings,
 } from "../widgets/config/sequence-settings";
 import type { PhiSequenceControlLabels } from "../widgets/label-types/sequence";
+import { PhiSequenceDots } from "./phi-sequence-dots";
 import { PhiSequenceViewport, resolvePhiSequenceWindowStart } from "./phi-sequence-viewport";
 import { usePhiNearViewport } from "./use-phi-near-viewport";
 import { usePhiSequenceAutoplay } from "./use-phi-sequence-autoplay";
@@ -238,34 +239,16 @@ export function PhiSequenceRun({
           </div>
         ) : null}
         {showDots ? (
-          <div role="group" aria-label={labels.pages} style={{ display: "flex", justifyContent: "center", gap: token.marginXXS }}>
-            {Array.from({ length: pageCount }, (_, page) => (
-              <button
-                key={page}
-                type="button"
-                aria-label={formatPageLabel(
-                  labels.page,
-                  (pageStarts[page] ?? 0) + 1,
-                  Math.min((pageStarts[page] ?? 0) + span, itemCount),
-                )}
-                aria-current={page === currentPage || undefined}
-                onClick={() => {
-                  setActiveIndex(pageStarts[page] ?? 0);
-                  autoplay.restart();
-                }}
-                style={{
-                  width: page === currentPage ? token.controlHeightXS : token.marginXS,
-                  height: token.marginXS,
-                  padding: 0,
-                  border: "none",
-                  cursor: "pointer",
-                  borderRadius: token.borderRadiusSM,
-                  background: page === currentPage ? token.colorPrimary : token.colorFill,
-                  transition: `width ${token.motionDurationMid}, background ${token.motionDurationMid}`,
-                }}
-              />
-            ))}
-          </div>
+          <PhiSequenceDots
+            pageStarts={pageStarts}
+            currentPage={currentPage}
+            labels={pageStarts.map((start) => formatPageLabel(labels.page, start + 1, Math.min(start + span, itemCount)))}
+            ariaLabel={labels.pages}
+            onSelect={(start) => {
+              setActiveIndex(start);
+              autoplay.restart();
+            }}
+          />
         ) : null}
       </div>
     </PhiSequenceRunNearContext.Provider>

@@ -5,6 +5,7 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess } from "../../../../types/access";
@@ -26,6 +27,7 @@ import {
   PHI_BILLING_DOCUMENT_COLORS,
 } from "./document-table";
 import { buildPhiBillingDocumentFormDialog } from "./document-dialogs";
+import { phiReloadListenRoute } from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_REGION_ID = -588;
 
@@ -78,23 +80,14 @@ export async function buildPhiBillingAccountingDunningPageTree({
     },
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_STAFF_ACCESS)) {
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_REGION_ID,
       pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: WIDGET_IDS.widgetTable,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.pageTitle,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+      widgetId: WIDGET_IDS.widgetTable,
+      label: labels.pageTitle,
+      text: labels.notStaff,
+    });
   }
 
   const tableAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetTable);
@@ -244,15 +237,7 @@ export async function buildPhiBillingAccountingDunningPageTree({
           },
           signalRoutes: {
             emits: [...settleDialog.tableEmits, ...writeOffDialog.tableEmits],
-            listens: [{
-              routeKey: "billing-dunning-table-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("billing-dunning-table-reload", tableAddress)],
           },
         },
       }),

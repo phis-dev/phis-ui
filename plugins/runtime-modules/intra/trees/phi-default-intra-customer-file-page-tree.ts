@@ -18,7 +18,7 @@ import { PhisThreadKind } from "../../../../constants/threads";
 import { PHI_SHARED_FORM_IDS } from "../../../../components/forms/shared-form-ids";
 import { buildPhiThreadMessageFormConfig } from "../../../../components/forms/thread-message-language";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import {
   createPhiThreadsControllerAddress,
@@ -40,6 +40,8 @@ import {
 import { PHI_INTRA_CUSTOMER_FILE_ACCESS, PHI_INTRA_ENTITLEMENTS_ACCESS } from "../customer-file-access";
 import { PHI_INTRA_RUNTIME_MODULE_FORMS } from "../forms";
 import { getPhiIntraCustomerFilePageLabels } from "./intra-customer-file-label-set";
+import { phiOpenOnActionRoute } from "../../../../helpers/preset-signal-routes";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 /** The content region of the customer file Page. */
 const SYNTHETIC_CUSTOMER_FILE_REGION_ID = -459;
@@ -86,12 +88,7 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
   const { widgets: widgetIds, overlays: overlayIds, layouts: layoutIds } = PHI_INTRA_CUSTOMER_FILE_PAGE_IDS;
-  const credentials = readPhiServerApiCredentials();
-  const labelOptions = {
-    apiBaseUrl: credentials.apiBaseUrl,
-    internalToken: credentials.internalToken,
-    locale: runtime.locale.current,
-  };
+  const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
   const labels = await getPhiIntraCustomerFilePageLabels(labelOptions);
 
   const nodes = createPhiCmsPresetNodes(page);
@@ -105,23 +102,14 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
     },
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_INTRA_CUSTOMER_FILE_ACCESS)) {
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_CUSTOMER_FILE_REGION_ID,
       pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: widgetIds.widgetPerson,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.title,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+      widgetId: widgetIds.widgetPerson,
+      label: labels.title,
+      text: labels.notStaff,
+    });
   }
 
   const controllerAddress = createPhiThreadsControllerAddress();
@@ -185,16 +173,7 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
           listens: [
             // Spelled out rather than through `tableAction`, so the schema stands beside `openActionKey`
             // where `validate-overlay-open-action-keys` reads the pair.
-            {
-              routeKey: `${prefix}-${kind}-open`,
-              capabilityId: "open",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: overlayAddress,
-            },
+            phiOpenOnActionRoute(`${prefix}-${kind}-open`, overlayAddress),
             route(`${prefix}-${kind}-close`, "close", "dialog", "close", overlayAddress),
           ],
         },
@@ -409,16 +388,7 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
         openActionKey: DELIVERY_ACTION_KEY,
         signalRoutes: {
           listens: [
-            {
-              routeKey: `${prefix}-delivery-open`,
-              capabilityId: "open",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: deliveryOverlayAddress,
-            },
+            phiOpenOnActionRoute(`${prefix}-delivery-open`, deliveryOverlayAddress),
             route(`${prefix}-delivery-close`, "close", "dialog", "close", deliveryOverlayAddress),
             { routeKey: `${prefix}-delivery-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: deliveryOverlayAddress },
           ],

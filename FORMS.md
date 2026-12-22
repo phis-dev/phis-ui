@@ -122,9 +122,10 @@ with the same parser.
   moves on.
 - `errors` is the counterpart of `success`: what the Form says when the handler refuses it, keyed by the
   `code` in the refusal's body. The wording is a label, so a visitor reads it in the Site's language; a
-  code nothing maps falls back to the body's `error` line, which is English and written for a log. A
-  handler that wants its refusal read by a person answers `{ code, error }` -- `code` alone is the
-  contract, `error` alone reaches the visitor untranslated.
+  code nothing maps falls back to the server's own words, which are English: the body's `message`, else
+  its `error` line followed by the reasons in `details`. A handler that wants its refusal read by a person
+  answers with a `code` the Form maps; `code` alone is the contract, the other keys reach the visitor
+  untranslated.
 - A code's text may name values of the refusal: `{ template, params, otherwise }` instead of a text; see
   [Refusal values](#refusal-values).
 - `persistDraft: true` keeps typed values in session storage for the tab, keyed by `descriptor.key`, and

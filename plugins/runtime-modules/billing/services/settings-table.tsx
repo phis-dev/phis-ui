@@ -19,6 +19,7 @@ import {
   PHI_BILLING_SETTINGS_RESOURCE_KEYS as RESOURCES,
 } from "../ids";
 import { loadPhiBillingSeries } from "./series-table";
+import { readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 
 /*
  * The Site's billing settings (phis-server `GET/PUT /api/site/accounting/billing-settings`, Admin and
@@ -119,11 +120,6 @@ export function resetPhiBillingSettingsCache() {
   pending = null;
 }
 
-function paramText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
-  const value = params?.[key];
-  return typeof value === "string" && value.trim() ? value : fallback;
-}
-
 function exponentOf(currency: string) {
   return PHIS_PAYMENT_CURRENCY_EXPONENTS[currency as keyof typeof PHIS_PAYMENT_CURRENCY_EXPONENTS];
 }
@@ -166,7 +162,7 @@ async function readSeriesOptions(view: PhiBillingSettingsView, params: Record<st
     // A series closed since, or numbering no reminders any more: shown as it is named, never chosen again.
     options.push({ value: named, label: named, disabled: true });
   }
-  return [{ value: "", label: paramText(params, PARAMS.noSeriesText, "None: Core does not remind yet") }, ...options];
+  return [{ value: "", label: readPhiTableParamText(params, PARAMS.noSeriesText, "None: Core does not remind yet") }, ...options];
 }
 
 export function toPhiBillingSettingsSiteRow(view: PhiBillingSettingsView, seriesOptions: readonly unknown[]) {
@@ -229,7 +225,7 @@ export function toPhiBillingSettingsSuggestionRows(view: PhiBillingSettingsView,
       currency: suggestion.currency,
       fees: suggestion.fees.map((minor) => formatPhisMoney({ currency: suggestion.currency, minor }, locale)).join(" · "),
       interestRate: suggestion.interestRate === null
-        ? paramText(params, PARAMS.baseRateText, "Tied to the base rate: enter it yourself")
+        ? readPhiTableParamText(params, PARAMS.baseRateText, "Tied to the base rate: enter it yourself")
         : `${suggestion.interestRate} %`,
       feeTaxable: (suggestion.dunningFlags & PhiBillingDunningFlag.FeeTaxable) !== 0,
       note: typeof note === "string" && note.trim() ? note : suggestion.note,
@@ -302,7 +298,7 @@ export function applyPhiBillingSettingsChange(
     else if (fieldKey === "interestRate" && typeof value === "string") {
       const rate = value.trim().replace(",", ".");
       if (rate && (!/^\d{1,3}(\.\d{1,4})?$/u.test(rate) || Number(rate) <= 0 || Number(rate) > 100)) {
-        return { refused: paramText(params, PARAMS.rateInvalidText, "Enter the rate in per cent a year, more than 0 and at most 100: 5 or 9.12. Empty for none.") };
+        return { refused: readPhiTableParamText(params, PARAMS.rateInvalidText, "Enter the rate in per cent a year, more than 0 and at most 100: 5 or 9.12. Empty for none.") };
       }
       next.dunning.interestRate = rate || null;
     } else if (fieldKey === "feeTaxable" && typeof value === "boolean") {
@@ -328,7 +324,7 @@ export function applyPhiBillingSettingsChange(
     if (!level || typeof value !== "string") return invalid;
     const minor = readPhiBillingFeeMinor(value, rowIdentity);
     if (minor === undefined) {
-      return { refused: paramText(params, PARAMS.feeInvalidText, "Enter the fee as an amount in the currency, such as 20 or 20.00. Empty for none.") };
+      return { refused: readPhiTableParamText(params, PARAMS.feeInvalidText, "Enter the fee as an amount in the currency, such as 20 or 20.00. Empty for none.") };
     }
     const fees = next.dunning.levels[Number(level[1]) - 1]!.fees;
     if (minor === null) delete fees[rowIdentity];
@@ -372,7 +368,7 @@ async function writeSettings(next: PhiBillingSettingsView, params: Record<string
   }
   if (reply.status === 409) {
     await readSettings();
-    return rejected("conflict", paramText(params, PARAMS.conflictText,
+    return rejected("conflict", readPhiTableParamText(params, PARAMS.conflictText,
       "Somebody saved the billing settings in the meantime. Reload the Tables and make your change again."));
   }
   return rejected("refused", readPhiJsonError(reply.payload, `Saving the billing settings failed with status ${reply.status}.`, ["error", "message"]));
@@ -391,7 +387,7 @@ async function mutateSettings(request: PhiTableProviderMutationRequest): Promise
     return {
       status: "accepted",
       invalidation: "view",
-      message: paramText(request.params, PARAMS.appliedText, "Applied the suggestion for %1. Reload the Tables above to see it.")
+      message: readPhiTableParamText(request.params, PARAMS.appliedText, "Applied the suggestion for %1. Reload the Tables above to see it.")
         .replace("%1", suggestion.country),
     };
   }

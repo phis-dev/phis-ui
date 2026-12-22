@@ -14,12 +14,8 @@ import {
 import type { PhiCmsAssetFocalRectWidgetConfig } from "../../types/media";
 import type { PhiMediaAsset } from "../../types/media";
 import type { PhiSignal, PhiSignalValue } from "../../types/signals";
-import {
-  findPhiSignalRoutesByCapabilityId,
-  resolvePhiSignalRouteValue,
-} from "../../types/signals";
 import { usePhiSignalListener } from "../runtime/runtime-signal-bus";
-import { usePhiSignalEmitter, usePhiSignalIdentity } from "../runtime/runtime-signal-identity";
+import { emitPhiSignalCapability, usePhiSignalEmitter, usePhiSignalIdentity } from "../runtime/runtime-signal-identity";
 import { PhiTagControl } from "../controls/phi-tag-control";
 import {
   createDefaultFocalRect,
@@ -150,19 +146,7 @@ function PhiAssetFocalRectEditor({
     value: PhiSignalValue,
     correlationId: string,
   ) => {
-    for (const route of findPhiSignalRoutesByCapabilityId(emitRoutes, capabilityId)) {
-      if (route.receiver == null || (route.valueType === "json" && !route.valueSchema)) continue;
-      emitSignal({
-        scope: route.scope,
-        channel: route.channel,
-        action: route.action,
-        value: resolvePhiSignalRouteValue(route, value),
-        valueType: route.valueType,
-        valueSchema: route.valueSchema ?? null,
-        receiver: route.receiver,
-        correlationId,
-      });
-    }
+    emitPhiSignalCapability(emitSignal, emitRoutes, capabilityId, value, correlationId);
   }, [emitRoutes, emitSignal]);
 
   const handleCommand = useCallback((signal: PhiSignal) => {

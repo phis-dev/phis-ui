@@ -1,6 +1,7 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * A passkey being added, as the browser makes it: nothing the person types.
@@ -16,13 +17,13 @@ import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../
  * (`recovery`) -- a later passkey brings none, and nothing opens.
  */
 export type PhiAuthPasskeyEnrolmentWidgetConfig = {
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function parsePhiAuthPasskeyEnrolmentWidgetConfig(
   rawConfig: Record<string, unknown> | null | undefined,
 ): PhiAuthPasskeyEnrolmentWidgetConfig {
-  return { signalRoutes: readPhiSignalRouteSet(rawConfig?.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(rawConfig ?? {}) };
 }
 
 export const PHI_AUTH_PASSKEY_ENROLMENT_WIDGET_DEFINITION = {

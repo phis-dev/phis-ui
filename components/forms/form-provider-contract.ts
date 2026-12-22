@@ -12,6 +12,7 @@ import { PHI_BUTTON_VARIANT_FIELD_OPTIONS } from "../widgets/config/button-varia
 import { PHI_FORM_UPLOAD_FIELD_PROVIDER_KEY } from "./upload-field-keys";
 import { PHI_FORM_TABLE_FIELD_PROVIDER_KEY } from "./table-field-keys";
 import { PHI_FORM_LIST_FIELD_PROVIDER_KEY } from "./list-field-keys";
+import { PHI_CASCADER_VALUE_SETTING_FIELDS, PHI_SLIDER_SETTING_FIELDS } from "../widgets/config/value-control-fields";
 
 export function createPhiSharedFormProviderKey(
   kind: "field" | "validation" | "handler",
@@ -280,22 +281,7 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
     valueType: "number",
     presentation: "control",
     settingsFields: [
-      { key: "min", type: "number", label: "Minimum" },
-      { key: "max", type: "number", label: "Maximum" },
-      { key: "step", type: "number", label: "Step", min: 0 },
-      { key: "dots", type: "boolean", label: "Step dots" },
-      { key: "included", type: "boolean", label: "Highlight selected range" },
-      { key: "reverse", type: "boolean", label: "Reverse" },
-      {
-        key: "tooltipMode",
-        type: "choice",
-        label: "Tooltip",
-        options: [
-          { value: "auto", label: "Automatic" },
-          { value: "always", label: "Always" },
-          { value: "hidden", label: "Hidden" },
-        ] as { value: string; label: string }[],
-      },
+      ...PHI_SLIDER_SETTING_FIELDS,
       { key: "tooltipSuffix", type: "string", label: "Tooltip suffix" },
       { key: "showInput", type: "boolean", label: "Show number input" },
       { key: "precision", type: "number", label: "Input precision", min: 0 },
@@ -311,18 +297,7 @@ export const PHI_SHARED_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
     valueType: "string",
     presentation: "control",
     settingsFields: [
-      { key: "allowRoot", type: "boolean", label: "Allow Root" },
-      { key: "separator", type: "string", label: "Separator character" },
-      { key: "rootValue", type: "string", label: "Root Value" },
-      {
-        key: "normalize",
-        type: "choice",
-        label: "Normalize",
-        options: [
-          { value: "raw", label: "Raw" },
-          { value: "path", label: "Path" },
-        ] as { value: string; label: string }[],
-      },
+      ...PHI_CASCADER_VALUE_SETTING_FIELDS,
     ],
   },
   { key: PHI_FORM_FIELD_PROVIDER_KEYS.table, title: "Table value", valueType: "json", presentation: "control" },

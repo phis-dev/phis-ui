@@ -6,7 +6,8 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { buildPhiRefusedPageTree } from "../../../../components/regions/presets/phi-refused-page-tree";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { canPhiViewerAccess } from "../../../../types/access";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS, PHI_SITE_MEMBER_SEARCH_MIN_CHARS } from "../../../../constants/core-data-provider-keys";
@@ -29,7 +30,13 @@ import {
   buildPhiBillingDocumentParams,
   PHI_BILLING_DOCUMENT_COLORS,
 } from "./document-table";
-import { buildPhiBillingDocumentFormDialog, phiBillingTableActionRoute } from "./document-dialogs";
+import { buildPhiBillingDocumentFormDialog } from "./document-dialogs";
+import {
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_REGION_ID = -586;
 
@@ -85,23 +92,14 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
     },
   };
   if (!canPhiViewerAccess(runtime.viewer, PHI_BILLING_STAFF_ACCESS)) {
-    return {
-      page: nodes.page({ pageType: PhiCmsPageType.Standard }),
+    return buildPhiRefusedPageTree({
+      page,
+      regionId: SYNTHETIC_REGION_ID,
       pageMeta,
-      regions: [scaffold.region],
-      layoutNodes: [scaffold.layoutNode],
-      overlays: [],
-      contentWidgets: [nodes.widget({
-        id: WIDGET_IDS.widgetTable,
-        parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
-        typeKey: "simple-text",
-        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
-        sortOrder: 0,
-        label: labels.pageTitle,
-        flags: PhiCmsFlags.NoTranslate,
-        config: { text: labels.notStaff, tone: "secondary" },
-      })],
-    };
+      widgetId: WIDGET_IDS.widgetTable,
+      label: labels.pageTitle,
+      text: labels.notStaff,
+    });
   }
 
   const tableAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetTable);
@@ -137,16 +135,7 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
           valueType: "boolean",
           receiver: detailAddress,
         }],
-        listens: [{
-          routeKey: "billing-document-detail-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: overlayAddress,
-        }],
+        listens: [phiOpenOnActionRoute("billing-document-detail-open", overlayAddress)],
       },
     },
   });
@@ -285,20 +274,12 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
           signalRoutes: {
             // One announcement, two listeners: the dialog and the record decide by the `view` key.
             emits: [
-              phiBillingTableActionRoute("billing-documents-table-view-detail", detailAddress),
-              phiBillingTableActionRoute("billing-documents-table-open-detail", overlayAddress),
+              phiTableActionRoute("billing-documents-table-view-detail", detailAddress),
+              phiTableActionRoute("billing-documents-table-open-detail", overlayAddress),
               ...settleDialog.tableEmits,
               ...writeOffDialog.tableEmits,
             ],
-            listens: [{
-              routeKey: "billing-documents-table-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("billing-documents-table-reload", tableAddress)],
           },
         },
       }),
@@ -385,16 +366,7 @@ export async function buildPhiBillingAccountingDocumentsPageTree({
             ],
           },
           signalRoutes: {
-            listens: [{
-              routeKey: "billing-document-detail-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: detailAddress,
-            }, {
+            listens: [phiRecordOpenRoute("billing-document-detail-record-open", detailAddress), {
               routeKey: "billing-document-detail-modal-closed",
               capabilityId: "close",
               scope: "page",

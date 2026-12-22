@@ -21,6 +21,7 @@ import {
   createPhiSignalSubcontrolAddress,
 } from "../../../types/signals";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "./phi-base-page-layout";
+import { phiDialogCloseListenRoute, phiSubmitListenRoute } from "../../../helpers/preset-signal-routes";
 
 export type PhiSettingsPageShellWidgetSection = {
   kind?: "widget";
@@ -285,15 +286,7 @@ export function buildPhiSettingsPageShellTree({
               valueSchema: overlay.openValueSchema ?? PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
             },
-            {
-              routeKey: `${overlay.nodeKey}-close`,
-              capabilityId: "close",
-              scope: "page",
-              channel: "dialog",
-              action: "close",
-              valueType: "none",
-              receiver: createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!),
-            },
+            phiDialogCloseListenRoute(`${overlay.nodeKey}-close`, createPhiSignalAddress("cms", overlayIds[overlay.nodeKey]!)),
             {
               routeKey: `${overlay.nodeKey}-busy`,
               capabilityId: "busy",
@@ -330,24 +323,8 @@ export function buildPhiSettingsPageShellTree({
           ],
           signalRoutes: {
             emits: [
-              {
-                routeKey: `${overlay.nodeKey}-cancel`,
-                capabilityId: "close",
-                scope: "page",
-                channel: "dialog",
-                action: "close",
-                valueType: "none",
-                receiver: overlayAddress,
-              },
-              {
-                routeKey: `${overlay.nodeKey}-commands-submit`,
-                capabilityId: "submit",
-                scope: "page",
-                channel: "submit",
-                action: "activate",
-                valueType: "none",
-                receiver: formAddress,
-              },
+              phiDialogCloseListenRoute(`${overlay.nodeKey}-cancel`, overlayAddress),
+              phiSubmitListenRoute(`${overlay.nodeKey}-commands-submit`, formAddress),
             ],
             listens: [
               {
@@ -506,15 +483,7 @@ export function buildPhiSettingsPageShellTree({
                      * Form Widget's own Button presses the form directly -- one call, no channel --
                      * so a Settings form that carries its own Save has nothing to hear.
                      */
-                    ...(section.submitOnChange ? [{
-                      routeKey: `${section.nodeKey}-submit`,
-                      capabilityId: "submit",
-                      scope: "page",
-                      channel: "submit",
-                      action: "activate",
-                      valueType: "none",
-                      receiver: formAddress,
-                    }] : []),
+                    ...(section.submitOnChange ? [phiSubmitListenRoute(`${section.nodeKey}-submit`, formAddress)] : []),
                     ...(extraSignalRoutes?.listens ?? []),
                   ],
                 },
@@ -591,15 +560,7 @@ export function buildPhiSettingsPageShellTree({
                 ...(extraSignalRoutes?.emits ?? []),
               ],
               listens: [
-                {
-                  routeKey: `${overlay.nodeKey}-submit`,
-                  capabilityId: "submit",
-                  scope: "page",
-                  channel: "submit",
-                  action: "activate",
-                  valueType: "none",
-                  receiver: formAddress,
-                },
+                phiSubmitListenRoute(`${overlay.nodeKey}-submit`, formAddress),
                 ...(extraSignalRoutes?.listens ?? []),
               ],
             },

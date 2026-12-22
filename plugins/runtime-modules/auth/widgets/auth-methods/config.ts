@@ -1,6 +1,7 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * The sign-in methods that are not a password, as the Site has them configured.
@@ -15,13 +16,13 @@ import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../
  * `busy` here, which gives up the waiting passkey suggestion while the password goes in.
  */
 export type PhiCmsAuthMethodsWidgetConfig = {
-  signalRoutes: ReturnType<typeof readPhiSignalRouteSet>;
+  signalRoutes: ReturnType<typeof readPhiConfigSignalRoutes>;
 };
 
 function parsePhiAuthMethodsWidgetConfig(
   rawConfig: Record<string, unknown> | null | undefined,
 ): PhiCmsAuthMethodsWidgetConfig {
-  return { signalRoutes: readPhiSignalRouteSet(rawConfig?.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(rawConfig ?? {}) };
 }
 
 export const PHI_AUTH_METHODS_WIDGET_DEFINITION = {

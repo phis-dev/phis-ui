@@ -30,6 +30,13 @@ import {
   createPhiLocalizationControllerAddress,
 } from "../controller/address";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
+import {
+  phiDialogCloseListenRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_EDITOR_TRANSLATIONS_REGION_IDS = { regionContent: -561 } as const;
 export async function buildPhiDefaultEditorTranslationsPageTree({
@@ -76,7 +83,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
         ],
         listens: [
           { routeKey: "editor-translation-overlay-open", capabilityId: "open", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
-          { routeKey: "editor-translation-overlay-close", capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID) },
+          phiDialogCloseListenRoute("editor-translation-overlay-close", createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_OVERLAY_ID)),
         ],
       },
     },
@@ -132,11 +139,11 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           emits: [
             { routeKey: "editor-translations-controller-dialog-open", capabilityId: "dialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress },
             { routeKey: "editor-translations-controller-dialog-close", capabilityId: "dialogClose", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-            { routeKey: "editor-translations-controller-form-open", capabilityId: "recordOpen", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: formAddress },
+            phiRecordOpenRoute("editor-translations-controller-form-open", formAddress),
             { routeKey: "editor-translations-controller-form-submit", capabilityId: "formSubmit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
             { routeKey: "editor-translations-controller-form-reset", capabilityId: "formReset", scope: "page", channel: "reset", action: "activate", valueType: "none", receiver: formAddress },
             { routeKey: "editor-translations-controller-save-submitting", capabilityId: "saveSubmitting", scope: "page", channel: "submitting", action: "change", valueType: "boolean", receiver: saveAddress },
-            { routeKey: "editor-translations-controller-table-reload", capabilityId: "reload", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: tableAddress },
+            phiReloadListenRoute("editor-translations-controller-table-reload", tableAddress),
             { routeKey: "editor-translations-controller-table-filters", capabilityId: "filters", scope: "page", channel: "filters", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters, receiver: tableAddress },
           ],
         },
@@ -296,16 +303,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           initialQuery: { filters: { context: "", status: "all" } },
           signalRoutes: {
             emits: [
-              {
-                routeKey: "editor-translations-table-action",
-                capabilityId: "actionActivate",
-                scope: "page",
-                channel: "action",
-                action: "activate",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-                receiver: createPhiLocalizationControllerAddress(),
-              },
+              phiTableActionRoute("editor-translations-table-action", createPhiLocalizationControllerAddress()),
               {
                 routeKey: "editor-translations-table-query",
                 capabilityId: "queryChange",
@@ -328,15 +326,7 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
                 valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
                 receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATIONS_WIDGET_ID),
               },
-              {
-                routeKey: "editor-translations-table-reload",
-                capabilityId: "reload",
-                scope: "page",
-                channel: "reload",
-                action: "activate",
-                valueType: "none",
-                receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATIONS_WIDGET_ID),
-              },
+              phiReloadListenRoute("editor-translations-table-reload", createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATIONS_WIDGET_ID)),
             ],
           },
         },
@@ -361,8 +351,8 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
               { routeKey: "editor-translations-form-submitting", capabilityId: "submitting", scope: "page", channel: "submitting", action: "change", valueType: "boolean", receiver: createPhiLocalizationControllerAddress() },
             ],
             listens: [
-              { routeKey: "editor-translations-form-open", capabilityId: "recordOpen", scope: "page", channel: "action", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction, receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_FORM_WIDGET_ID) },
-              { routeKey: "editor-translations-form-submit", capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_FORM_WIDGET_ID) },
+              phiRecordOpenRoute("editor-translations-form-open", createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_FORM_WIDGET_ID)),
+              phiSubmitListenRoute("editor-translations-form-submit", createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_FORM_WIDGET_ID)),
               { routeKey: "editor-translations-form-reset", capabilityId: "reset", scope: "page", channel: "reset", action: "activate", valueType: "none", receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATION_FORM_WIDGET_ID) },
             ],
           },

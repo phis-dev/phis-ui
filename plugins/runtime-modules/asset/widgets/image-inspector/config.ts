@@ -4,7 +4,7 @@ import type { PhiCmsAssetInspectorWidgetConfig } from "../../../../../types/medi
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { requirePhiAssetController } from "../../../../../components/media/asset-controller-requirement";
 import { PHI_ASSET_RUNTIME_DATA_PROVIDER_KEYS } from "../../ids";
-import { readPhiSignalRouteSet } from "../../../../../types/signals";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 function normalizePhiCmsAssetInspectorWidgetConfig(config: unknown): PhiCmsAssetInspectorWidgetConfig {
   const record = isPhiRecord(config)
@@ -12,7 +12,7 @@ function normalizePhiCmsAssetInspectorWidgetConfig(config: unknown): PhiCmsAsset
     : {};
   return {
     section: record.section === "technical" ? "technical" : "preview",
-    signalRoutes: readPhiSignalRouteSet(record.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(record),
   };
 }
 

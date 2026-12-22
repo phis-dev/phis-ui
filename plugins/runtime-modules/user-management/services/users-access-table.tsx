@@ -8,10 +8,7 @@ import {
   readPhiTableRows,
   readPhiTableStringFilter,
 } from "../../../../components/widgets/client/shared/phi-table-provider-request";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import {
   createPhiTableProviderClient,
   type PhiTableProviderRegistration,
@@ -177,15 +174,9 @@ async function mutateUsersAccess(request: PhiTableProviderMutationRequest) {
         RESPONSE_OPTIONS,
       );
     } else if (request.actionKey === "revoke") {
-      await readPhiTableProviderResponse<unknown>(
-        await fetch(buildPhiUsersAccessGrantPath(addonId), { ...init, method: "DELETE" }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<unknown>(buildPhiUsersAccessGrantPath(addonId), init, "DELETE", RESPONSE_OPTIONS);
     } else if (request.actionKey === "revokeShares") {
-      await readPhiTableProviderResponse<unknown>(
-        await fetch(buildPhiUsersAccessSharesPath(addonId), { ...init, method: "DELETE" }),
-        RESPONSE_OPTIONS,
-      );
+      await sendPhiTableProviderRequest<unknown>(buildPhiUsersAccessSharesPath(addonId), init, "DELETE", RESPONSE_OPTIONS);
     } else {
       throw new PhiTableProviderError("action-not-supported", `Unsupported customer data access action "${request.actionKey}".`);
     }

@@ -3,6 +3,7 @@
 import { PHIS_TAX_RATES_PROVIDER_KEY } from "@phis/contracts/taxes";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { readPhiJsonError, requestPhiJson, type PhiJsonReply, type PhiJsonRequestOptions } from "../../../../helpers/client-json-request";
+import { readZoneWallTime } from "../../../../helpers/zone-wall-time";
 import { PHI_TABLE_PROVIDER_REFUSED_CODE } from "../../../../components/widgets/client/shared/phi-table-provider-refusal";
 import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { PhiTableProviderError, type PhiTableQuery } from "../../../../types/table-widget";
@@ -73,7 +74,7 @@ export function readPhiTaxesCursor(payload: Record<string, unknown>) {
 
 /** Today in the Site's time zone, as Core counts days: `YYYY-MM-DD`. */
 export function readPhiTaxesToday(timeZone: string, now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return readZoneWallTime(now.toISOString(), timeZone).isoDate;
 }
 
 /** An amount of the payment contract (`PhisPaymentMoney`), which the `money` renderer draws. */
@@ -144,9 +145,3 @@ export async function resolvePhiTaxesRatesProfile(query: PhiTableQuery) {
 
 /** The profile's path segment; a key is the Site's own word, so it is encoded. */
 export const phiTaxesProfilePath = (profile: string) => `${PHI_TAXES_API_PATH}/profiles/${encodeURIComponent(profile)}`;
-
-/** A word the Page hands its Provider in the binding params, or the English one. */
-export function readPhiTaxesParamText(params: Record<string, unknown> | undefined, key: string, fallback: string) {
-  const value = params?.[key];
-  return typeof value === "string" && value.trim() ? value : fallback;
-}

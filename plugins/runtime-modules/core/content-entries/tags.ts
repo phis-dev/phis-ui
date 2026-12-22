@@ -6,16 +6,10 @@ import {
 } from "../../../../components/controls/phi-options-provider";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../../../constants/core-data-provider-keys";
 import {
-  isPhiContentEntryKind,
   resolvePhiContentEntryEditorApiPaths,
 } from "../../../../constants/content-entry-kinds";
 import { requestPhiJson } from "../../../../helpers/client-json-request";
-
-/** The kind a tag field offers the tags of, as its `config.kind` names it; none is no offer. */
-function readKind(context: Pick<PhiControlOptionsProviderContext, "sourceConfig">) {
-  const kind = context.sourceConfig?.kind;
-  return isPhiContentEntryKind(kind) ? kind : null;
-}
+import { readPhiContentEntryFieldKind } from "./entry-kind";
 
 /**
  * The tags one kind's entries already carry, which is the offer a tag field picks from.
@@ -31,13 +25,13 @@ function readKind(context: Pick<PhiControlOptionsProviderContext, "sourceConfig"
 export const PhiContentEntryTagsOptionsProviderClient = createPhiControlOptionsProviderClient({
   key: PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS.contentEntryTags,
   load: async (context) => {
-    const kind = readKind(context);
+    const kind = readPhiContentEntryFieldKind(context);
     if (!kind) return { tags: [] };
     const reply = await requestPhiJson(`${resolvePhiContentEntryEditorApiPaths(kind).entries}?page=1&pageSize=1`);
     if (!reply.ok) throw new Error("Failed to load the tags in use.");
     return reply.payload;
   },
-  resolveLoadKey: (context) => `content-entry-tags:${readKind(context) ?? ""}`,
+  resolveLoadKey: (context) => `content-entry-tags:${readPhiContentEntryFieldKind(context) ?? ""}`,
   resolve: (context: PhiControlOptionsProviderContext) => {
     const tags = (context.asyncData as { tags?: unknown } | null)?.tags;
     return {

@@ -1,22 +1,17 @@
 import type { PhiCmsServerWidgetPlugin, PhiCmsWidgetPluginRenderArgs } from "../../../../../types";
 import { definePhiPassiveWidgetRenderers } from "../../../../../plugins/factories/widget-renderers";
 import { getPhiHelloWorldWidgetLabels } from "../../../../../components/widgets/label-sets/hello-world";
-import { phiRuntime } from "../../../../../server-helpers/phi-runtime";
 import {
   type PhiCmsHelloWorldWidgetConfig,
 } from "./config";
 import { PHI_HELLO_WORLD_WIDGET_DEFINITION } from "./config";
 import { PhiHelloWorldWidget } from "./client";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 type PhiHelloWorldArgs = PhiCmsWidgetPluginRenderArgs<PhiCmsHelloWorldWidgetConfig>;
 
 async function PhiHelloWorldWidgetPluginServer({ widget, runtime, tree, config }: PhiHelloWorldArgs) {
-  const rt = phiRuntime(runtime);
-  const labels = await getPhiHelloWorldWidgetLabels({
-    apiBaseUrl: rt.apiBaseUrl,
-    internalToken: rt.internalToken,
-    locale: runtime.locale.current,
-  });
+  const labels = await getPhiHelloWorldWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   return (
     <PhiHelloWorldWidget

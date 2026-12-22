@@ -12,12 +12,18 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import { getPhiAdminCdnPageLabels } from "./admin-cdn-label-set";
 import { getPhiCdnUploadWidgetLabels } from "../widgets/upload/labels";
 import { PHI_CDN_TABLE_PARAM_KEYS } from "../table-params";
+import {
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_ADMIN_CDN_REGION_IDS = {
   regionContent: -443,
@@ -35,16 +41,7 @@ const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["widgetImportHosts",
 
 /** The Table's announcement of one of its actions, to one receiver that decides by the action's key. */
 function tableActionRoute(routeKey: string, receiverId: (typeof WIDGET_IDS)[keyof typeof WIDGET_IDS] | (typeof OVERLAY_IDS)[keyof typeof OVERLAY_IDS]) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver: createPhiSignalAddress("cms", receiverId),
-  };
+  return phiTableActionRoute(routeKey, createPhiSignalAddress("cms", receiverId));
 }
 
 /**
@@ -115,16 +112,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
           valueType: "boolean",
           receiver: createPhiSignalAddress("cms", WIDGET_IDS.widgetDetail),
         }],
-        listens: [{
-          routeKey: "admin-cdn-detail-modal-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: createPhiSignalAddress("cms", OVERLAY_IDS.overlayDetail),
-        }],
+        listens: [phiOpenOnActionRoute("admin-cdn-detail-modal-open", createPhiSignalAddress("cms", OVERLAY_IDS.overlayDetail))],
       },
     },
   });
@@ -140,16 +128,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
       // Closed, the upload stops and its session stays open: the same file picked again resumes it.
       mountPolicy: "remount",
       openActionKey: "upload",
-      signalRoutes: { listens: [{
-            routeKey: "admin-cdn-upload-modal-open",
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: createPhiSignalAddress("cms", OVERLAY_IDS.overlayUpload),
-          }] },
+      signalRoutes: { listens: [phiOpenOnActionRoute("admin-cdn-upload-modal-open", createPhiSignalAddress("cms", OVERLAY_IDS.overlayUpload))] },
     },
   });
   const check = nodes.dialog({
@@ -165,16 +144,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
       // Every opening is a new check: the bucket is read when the Table in it mounts.
       mountPolicy: "remount",
       openActionKey: "check",
-      signalRoutes: { listens: [{
-            routeKey: "admin-cdn-check-modal-open",
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: createPhiSignalAddress("cms", OVERLAY_IDS.overlayCheck),
-          }] },
+      signalRoutes: { listens: [phiOpenOnActionRoute("admin-cdn-check-modal-open", createPhiSignalAddress("cms", OVERLAY_IDS.overlayCheck))] },
     },
   });
 
@@ -427,15 +397,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
               tableActionRoute("admin-cdn-table-open-upload", OVERLAY_IDS.overlayUpload),
               tableActionRoute("admin-cdn-table-open-check", OVERLAY_IDS.overlayCheck),
             ],
-            listens: [{
-              routeKey: "admin-cdn-table-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("admin-cdn-table-reload", tableAddress)],
           },
         },
       }),
@@ -475,16 +437,7 @@ export async function buildPhiDefaultAdminCdnPageTree({
             ],
           },
           signalRoutes: {
-            listens: [{
-              routeKey: "admin-cdn-detail-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: createPhiSignalAddress("cms", WIDGET_IDS.widgetDetail),
-            }, {
+            listens: [phiRecordOpenRoute("admin-cdn-detail-record-open", createPhiSignalAddress("cms", WIDGET_IDS.widgetDetail)), {
               routeKey: "admin-cdn-detail-modal-closed",
               capabilityId: "close",
               scope: "page",

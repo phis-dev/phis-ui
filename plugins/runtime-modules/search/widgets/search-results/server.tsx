@@ -18,6 +18,7 @@ import type { PhiCmsInstanceId } from "../../../../../types/cms-instance-id";
 import { readPhiRuntimeTreeRenderMode } from "../../../render-mode";
 import type { PhiSearchResultsWidgetConfig } from "./config";
 import type { PhiSearchResultsWidgetClientConfig, PhiSearchResultsWidgetHit } from "./client";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
 
 export type PhiSearchResultsWidgetProps = PhiServerBlockBaseProps<PhiNoLabels, PhiSearchResultsWidgetConfig> & {
   widgetId?: PhiCmsInstanceId | null;
@@ -50,7 +51,7 @@ export async function PhiSearchResultsWidget({ config, runtime, widgetId }: PhiS
   const renderMode = readPhiRuntimeTreeRenderMode(config ?? {});
   // The heading arrives translated (server-helpers/cms-widget-texts.ts).
   const title = config?.title ?? "";
-  const labels = await getPhiSearchResultsWidgetLabels({ apiBaseUrl: rt.apiBaseUrl, internalToken: rt.internalToken, locale });
+  const labels = await getPhiSearchResultsWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
 
   const raw = runtime.request?.searchParams?.[PHI_SEARCH_QUERY_PARAM];
   const query = readPhiSearchQuery(raw);

@@ -3,9 +3,17 @@ import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-typ
 import { PhiCmsFlags } from "../../../../constants/phi-cms";
 import type { PhiCmsPresetPageNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsFormWidgetSuccessText } from "../../../../types/core-widget-placements";
-import { createPhiSignalAddress, createPhiSignalSubcontrolAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress, createPhiSignalSubcontrolAddress } from "../../../../types/signals";
 import { PHI_BILLING_FORM_IDS, PHI_BILLING_RUNTIME_DATA_PROVIDER_KEYS, PHI_BILLING_SETTLEMENT_RESOURCE_KEY } from "../ids";
 import { PHI_BILLING_RUNTIME_MODULE_FORMS } from "../forms";
+import {
+  phiDialogCloseListenRoute,
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadOnSubmitRoute,
+  phiSubmitListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 type PhiPresetCmsInstanceIdScope = Omit<PhiCmsPresetInstanceIdentity, "nodeKey">;
 
@@ -17,20 +25,6 @@ type PhiPresetCmsInstanceIdScope = Omit<PhiCmsPresetInstanceIdentity, "nodeKey">
 /** The nodes of one Form dialog, by its key: the Overlay, its Body and Footer, the Form and the Footer's toolbar. */
 function formDialogIds(preset: PhiPresetCmsInstanceIdScope, key: string) {
   return createPhiPresetCmsInstanceIdMap(preset, [key, `${key}Body`, `${key}Footer`, `${key}Form`, `${key}Commands`]);
-}
-
-/** A Table's one action announcement, routed to one receiver. */
-export function phiBillingTableActionRoute(routeKey: string, receiver: ReturnType<typeof createPhiSignalAddress>) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver,
-  };
 }
 
 /**
@@ -78,17 +72,8 @@ export function buildPhiBillingDocumentFormDialog(nodes: PhiCmsPresetPageNodes, 
       signalRoutes: {
         listens: [
           // The Table's own action channel, filtered by `openActionKey`: without it the dialog would open for every action.
-          {
-            routeKey: `${key}-open`,
-            capabilityId: "open",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: overlayAddress,
-          },
-          { routeKey: `${key}-close`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
+          phiOpenOnActionRoute(`${key}-open`, overlayAddress),
+          phiDialogCloseListenRoute(`${key}-close`, overlayAddress),
           { routeKey: `${key}-busy`, capabilityId: "busy", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
           { routeKey: `${key}-title`, capabilityId: "title", scope: "page", channel: "title", action: "change", valueType: "string", receiver: overlayAddress },
         ],
@@ -107,8 +92,8 @@ export function buildPhiBillingDocumentFormDialog(nodes: PhiCmsPresetPageNodes, 
         ],
         signalRoutes: {
           emits: [
-            { routeKey: `${key}-cancel`, capabilityId: "close", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
-            { routeKey: `${key}-commands-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
+            phiDialogCloseListenRoute(`${key}-cancel`, overlayAddress),
+            phiSubmitListenRoute(`${key}-commands-submit`, formAddress),
           ],
           listens: [
             { routeKey: `${key}-commands-submit-loading`, capabilityId: "loading", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
@@ -139,23 +124,14 @@ export function buildPhiBillingDocumentFormDialog(nodes: PhiCmsPresetPageNodes, 
         emits: [
           { routeKey: `${key}-success-close`, capabilityId: "submitSuccess", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
           // The Table's reload listener takes no value, and a listener matches on the value type too.
-          { routeKey: `${key}-success-reload`, capabilityId: "submitSuccess", scope: "page", channel: "reload", action: "activate", valueType: "none", receiver: input.tableAddress },
+          phiReloadOnSubmitRoute(`${key}-success-reload`, input.tableAddress),
           { routeKey: `${key}-busy-emit`, capabilityId: "submitting", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
           { routeKey: `${key}-submit-loading`, capabilityId: "submitting", scope: "page", channel: "loading", action: "change", valueType: "boolean", receiver: saveAddress },
           { routeKey: `${key}-record-title`, capabilityId: "recordTitle", scope: "page", channel: "title", action: "change", valueType: "string", receiver: overlayAddress },
         ],
         listens: [
-          { routeKey: `${key}-submit`, capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none", receiver: formAddress },
-          {
-            routeKey: `${key}-record-open`,
-            capabilityId: "recordOpen",
-            scope: "page",
-            channel: "action",
-            action: "activate",
-            valueType: "json",
-            valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-            receiver: formAddress,
-          },
+          phiSubmitListenRoute(`${key}-submit`, formAddress),
+          phiRecordOpenRoute(`${key}-record-open`, formAddress),
         ],
       },
     },
@@ -166,8 +142,8 @@ export function buildPhiBillingDocumentFormDialog(nodes: PhiCmsPresetPageNodes, 
     widgets: [...dialog.widgets, formWidget],
     // The Table's one announcement reaches the dialog and its Form; each decides by the action's key.
     tableEmits: [
-      phiBillingTableActionRoute(`${input.routePrefix}-open-${key}`, overlayAddress),
-      phiBillingTableActionRoute(`${input.routePrefix}-record-${key}`, formAddress),
+      phiTableActionRoute(`${input.routePrefix}-open-${key}`, overlayAddress),
+      phiTableActionRoute(`${input.routePrefix}-record-${key}`, formAddress),
     ],
   };
 }

@@ -8,6 +8,7 @@ import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-
 import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress } from "../../../../types/signals";
 import { PHI_DIALOG_WIDTH_SINGLE_COLUMN } from "../../../../helpers/cms-dialog";
 import type { getPhiAppAddressesLabels } from "./addresses-label-set";
+import { phiReloadListenRoute, phiReloadOnSubmitRoute } from "../../../../helpers/preset-signal-routes";
 
 type Labels = Awaited<ReturnType<typeof getPhiAppAddressesLabels>>;
 
@@ -47,15 +48,7 @@ export function buildPhiAccountAddressesPanel(labels: Labels, presetKey: string)
     receiver,
   });
   // The View's reload takes no value, and a listener matches on the value type too.
-  const reloadView = (routeKey: string) => ({
-    routeKey,
-    capabilityId: "submitSuccess",
-    scope: "page" as const,
-    channel: "reload",
-    action: "activate" as const,
-    valueType: "none" as const,
-    receiver: viewAddress,
-  });
+  const reloadView = (routeKey: string) => (phiReloadOnSubmitRoute(routeKey, viewAddress));
 
   return {
     panel: {
@@ -99,15 +92,7 @@ export function buildPhiAccountAddressesPanel(labels: Labels, presetKey: string)
               actionTo("app-addresses-action-create-dialog", createPhiSignalAddress("cms", ids.overlayAddressCreate)),
               actionTo("app-addresses-action-edit-dialog", createPhiSignalAddress("cms", ids.overlayAddressEdit)),
             ],
-            listens: [{
-              routeKey: "app-addresses-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: viewAddress,
-            }],
+            listens: [phiReloadListenRoute("app-addresses-reload", viewAddress)],
           },
         },
       }],

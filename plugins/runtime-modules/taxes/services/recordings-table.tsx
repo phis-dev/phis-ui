@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPhiTranslation } from "../../../../helpers/translation-format";
-import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
+import { readPhiTableStringFilter, readPhiTableParamText } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
   PhiTableProviderError,
@@ -18,7 +18,6 @@ import {
   readPhiTaxesCursor,
   readPhiTaxesJson,
   readPhiTaxesList,
-  readPhiTaxesParamText,
   readPhiTaxesText,
   writePhiTaxesJson,
 } from "./shared";
@@ -83,7 +82,7 @@ async function mutateRecordings(request: PhiTableProviderMutationRequest): Promi
   return {
     status: "accepted",
     invalidation: "view",
-    message: formatPhiTranslation(readPhiTaxesParamText(request.params, PHI_TAXES_PARAM_KEYS.retriedText, "Started again: %1 recordings."), [retried]),
+    message: formatPhiTranslation(readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.retriedText, "Started again: %1 recordings."), [retried]),
   };
 }
 

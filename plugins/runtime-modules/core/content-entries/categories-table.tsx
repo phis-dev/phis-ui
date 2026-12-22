@@ -20,20 +20,12 @@ import {
 } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_KEYS } from "../../../../constants/core-data-provider-keys";
 import {
-  isPhiContentEntryKind,
   resolvePhiContentEntryEditorApiPaths,
 } from "../../../../constants/content-entry-kinds";
 import { PHI_CORE_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
+import { readPhiContentEntryResourceKind } from "./entry-kind";
 
 const RESPONSE_OPTIONS: ReadPhiTableProviderResponseOptions = { subject: "Categories" };
-
-/** The kind a request names, which is its resource key; one this release does not know is refused. */
-function readResourceKind(resourceKey: string) {
-  if (!isPhiContentEntryKind(resourceKey)) {
-    throw new PhiTableProviderError("resource-not-found", `Unknown content entry kind "${resourceKey}".`);
-  }
-  return resourceKey;
-}
 
 /**
  * Every content kind's categories for a Table, one resource per kind (phis-server CONTENT.md, Terms).
@@ -45,7 +37,7 @@ export function PhiContentEntryCategoriesTableProviderClient({ children }: { chi
   const recordsRef = useRef(new Map<string, Record<string, unknown>>());
 
   const query = useCallback(async ({ resourceKey, signal }: PhiTableProviderQueryRequest) => {
-    const kind = readResourceKind(resourceKey);
+    const kind = readPhiContentEntryResourceKind(resourceKey);
     const result = await readPhiTableProviderResponse<{ categories?: unknown }>(
       await fetch(resolvePhiContentEntryEditorApiPaths(kind).categories, createPhiTableProviderRequestInit(signal)),
       RESPONSE_OPTIONS,
@@ -67,7 +59,7 @@ export function PhiContentEntryCategoriesTableProviderClient({ children }: { chi
   }) => {
     const record = rowIdentity == null
       ? null
-      : recordsRef.current.get(`${readResourceKind(resourceKey)}:${String(rowIdentity)}`);
+      : recordsRef.current.get(`${readPhiContentEntryResourceKind(resourceKey)}:${String(rowIdentity)}`);
     if (!record) {
       throw new PhiTableProviderError(
         "record-not-loaded",
@@ -81,7 +73,7 @@ export function PhiContentEntryCategoriesTableProviderClient({ children }: { chi
     if (request.kind !== "action") {
       throw new PhiTableProviderError("mutation-not-supported", "Categories are edited through the Form.");
     }
-    const kind = readResourceKind(request.resourceKey);
+    const kind = readPhiContentEntryResourceKind(request.resourceKey);
     if (request.actionKey === "refresh") {
       return { status: "accepted" as const, invalidation: "view" as const };
     }

@@ -1,10 +1,11 @@
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalRouteSet } from "../../../../../types/signals";
 import {
   readRenderableBlockConfig,
   type PhiCmsWidgetConfigBase,
 } from "../../../../../components/widgets/config/parser-primitives";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /**
  * The state of a draft, as the Controller that keeps it states it: unsaved, draft, published, or not
@@ -23,7 +24,7 @@ export type PhiDraftStatusWidgetConfig = PhiCmsWidgetConfigBase & {
 function parsePhiDraftStatusWidgetConfig(config: Record<string, unknown>): PhiDraftStatusWidgetConfig {
   return {
     ...readRenderableBlockConfig(config),
-    signalRoutes: readPhiSignalRouteSet(config.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(config),
   };
 }
 

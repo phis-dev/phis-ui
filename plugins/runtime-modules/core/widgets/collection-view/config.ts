@@ -24,7 +24,7 @@ import type {
 } from "../../../../../types/collection-provider";
 import { readPhiProviderResourceSource } from "../../../../../types/runtime-data-provider";
 import type { PhiCmsWidgetPlugin } from "../../../../../types/cms-plugins";
-import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { resolvePhiAssetControllerRouteRequirements } from "../../../../../components/media/asset-controller-requirement";
 import { isPhiNamespacedRuntimeKey } from "../../../../../types/runtime-data-provider";
 import { PHI_AUTHORING_OPTION_PROVIDER_KEYS } from "../../../../../constants/authoring-option-provider-keys";
@@ -37,6 +37,8 @@ import { createPhiConfigReader, type PhiConfigReader } from "../../../../../comp
 import { readPhiLinkTarget } from "../../../../../types/references";
 import { PHI_BULLET_LIST_ENTRY_STATES, PHI_BULLET_LIST_LEVELS } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
 import type { PhiCmsCollectionViewWidgetConfig } from "../../../../../types/collection-view-widget";
+import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
+import type { PhiCmsConfigField } from "../../../../../types/cms-plugins";
 
 export type PhiCmsAssetPreviewGridWidgetConfig = PhiCmsWidgetConfigBase & {
   emptyDescription?: string;
@@ -82,6 +84,33 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     actionGradient: readPhiThemeGradientKey(value.actionGradient),
   };
 }
+
+const PHI_COLLECTION_ACTION_FIELDS: PhiCmsConfigField[] = [
+  { key: "key", type: "string", label: "Provider Action Key", required: true },
+  { key: "label", type: "string", label: "Label" },
+  { key: "description", type: "string", label: "Description" },
+  { key: "icon", type: "icon", label: "Icon" },
+  {
+    key: "display",
+    type: "choice",
+    label: "Display",
+    options: [
+      { value: "icon", label: "Icon" },
+      { value: "label", label: "Label" },
+      { value: "icon-label", label: "Icon and Label" },
+    ],
+  },
+  {
+    key: "mode",
+    type: "choice",
+    label: "Mode",
+    options: [
+      { value: "normal", label: "Normal" },
+      { value: "primary", label: "Primary" },
+      { value: "danger", label: "Danger" },
+    ],
+  },
+];
 
 /** How many cards a Site may write before a card View's rows (`presentation.leadingCards`). */
 export const PHI_COLLECTION_VIEW_LEADING_CARDS_MAX = 4;
@@ -308,7 +337,7 @@ function normalizePhiCmsCollectionViewWidgetConfig(config: unknown): PhiCmsColle
     initialQuery: readInitialQuery(raw.initialQuery),
     source: readPhiProviderResourceSource(raw.source),
     itemRendererKey: isPhiNamespacedRuntimeKey(raw.itemRendererKey) ? raw.itemRendererKey : null,
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   };
 }
 
@@ -500,32 +529,7 @@ export const PHI_COLLECTION_VIEW_WIDGET_DEFINITION = {
           addLabel: "Add action",
           emptyLabel: "No actions",
           defaultItem: { key: "action", display: "icon", mode: "normal" },
-          itemFields: [
-            { key: "key", type: "string", label: "Provider Action Key", required: true },
-            { key: "label", type: "string", label: "Label" },
-            { key: "description", type: "string", label: "Description" },
-            { key: "icon", type: "icon", label: "Icon" },
-            {
-              key: "display",
-              type: "choice",
-              label: "Display",
-              options: [
-                { value: "icon", label: "Icon" },
-                { value: "label", label: "Label" },
-                { value: "icon-label", label: "Icon and Label" },
-              ],
-            },
-            {
-              key: "mode",
-              type: "choice",
-              label: "Mode",
-              options: [
-                { value: "normal", label: "Normal" },
-                { value: "primary", label: "Primary" },
-                { value: "danger", label: "Danger" },
-              ],
-            },
-          ],
+          itemFields: PHI_COLLECTION_ACTION_FIELDS,
         },
       ],
     },
@@ -539,32 +543,7 @@ export const PHI_COLLECTION_VIEW_WIDGET_DEFINITION = {
       addLabel: "Add action",
       emptyLabel: "No actions",
       defaultItem: { key: "action", display: "icon", mode: "normal" },
-      itemFields: [
-        { key: "key", type: "string", label: "Provider Action Key", required: true },
-        { key: "label", type: "string", label: "Label" },
-        { key: "description", type: "string", label: "Description" },
-        { key: "icon", type: "icon", label: "Icon" },
-        {
-          key: "display",
-          type: "choice",
-          label: "Display",
-          options: [
-            { value: "icon", label: "Icon" },
-            { value: "label", label: "Label" },
-            { value: "icon-label", label: "Icon and Label" },
-          ],
-        },
-        {
-          key: "mode",
-          type: "choice",
-          label: "Mode",
-          options: [
-            { value: "normal", label: "Normal" },
-            { value: "primary", label: "Primary" },
-            { value: "danger", label: "Danger" },
-          ],
-        },
-      ],
+      itemFields: PHI_COLLECTION_ACTION_FIELDS,
     },
     /*
      * Drag reordering through the bound Provider's action (`itemKeys`, every key in the new order); off

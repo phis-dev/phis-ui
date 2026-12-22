@@ -6,6 +6,9 @@
  */
 export const PHI_SITE_SESSION_COOKIE = "phis_session";
 
+/** The cookie Core's CSRF endpoint sets, readable by the page so it can repeat it in `x-csrf-token`. */
+export const PHI_CSRF_COOKIE_NAME = "phis_csrf";
+
 /** Whether a Cookie header names a Site session at all. The value is not read; Core verifies it. */
 export function hasPhiSiteSessionCookie(cookieHeader: string | null | undefined) {
   if (!cookieHeader) return false;

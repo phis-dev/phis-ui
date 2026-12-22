@@ -5,7 +5,7 @@ import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
-import { createPhiSignalAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
+import { createPhiSignalAddress } from "../../../../types/signals";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import {
   PHI_BILLING_DOCUMENT_RESOURCE_KEYS,
@@ -21,6 +21,12 @@ import {
   buildPhiBillingDocumentOpenActions,
   buildPhiBillingDocumentParams,
 } from "./document-table";
+import {
+  phiOpenOnActionRoute,
+  phiRecordOpenRoute,
+  phiReloadListenRoute,
+  phiTableActionRoute,
+} from "../../../../helpers/preset-signal-routes";
 
 const SYNTHETIC_REGION_ID = -585;
 
@@ -36,19 +42,6 @@ const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(PRESET, ["layoutDetail"]);
 
 /** The row action that opens an open document's detail: how to pay it. */
 const DETAIL_ACTION_KEY = "details";
-
-function tableActionRoute(routeKey: string, receiver: ReturnType<typeof createPhiSignalAddress>) {
-  return {
-    routeKey,
-    capabilityId: "actionActivate",
-    scope: "page" as const,
-    channel: "action",
-    action: "activate" as const,
-    valueType: "json" as const,
-    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-    receiver,
-  };
-}
 
 /** How many years back the Year filter offers: as long as Core keeps a document. */
 const YEARS_OFFERED = 11;
@@ -106,16 +99,7 @@ export async function buildPhiBillingAppDocumentsPageTree({
       mountPolicy: "remount",
       openActionKey: DETAIL_ACTION_KEY,
       signalRoutes: {
-        listens: [{
-          routeKey: "billing-app-document-detail-open",
-          capabilityId: "open",
-          scope: "page",
-          channel: "action",
-          action: "activate",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-          receiver: overlayAddress,
-        }],
+        listens: [phiOpenOnActionRoute("billing-app-document-detail-open", overlayAddress)],
       },
     },
   });
@@ -212,18 +196,10 @@ export async function buildPhiBillingAppDocumentsPageTree({
           signalRoutes: {
             // One announcement, two listeners: the dialog and its record decide by the action's key.
             emits: [
-              tableActionRoute("billing-app-documents-detail-record", detailAddress),
-              tableActionRoute("billing-app-documents-detail-open", overlayAddress),
+              phiTableActionRoute("billing-app-documents-detail-record", detailAddress),
+              phiTableActionRoute("billing-app-documents-detail-open", overlayAddress),
             ],
-            listens: [{
-              routeKey: "billing-app-documents-reload",
-              capabilityId: "reload",
-              scope: "page",
-              channel: "reload",
-              action: "activate",
-              valueType: "none",
-              receiver: tableAddress,
-            }],
+            listens: [phiReloadListenRoute("billing-app-documents-reload", tableAddress)],
           },
         },
       }),
@@ -261,16 +237,7 @@ export async function buildPhiBillingAppDocumentsPageTree({
             ],
           },
           signalRoutes: {
-            listens: [{
-              routeKey: "billing-app-document-detail-record-open",
-              capabilityId: "recordOpen",
-              scope: "page",
-              channel: "action",
-              action: "activate",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
-              receiver: detailAddress,
-            }],
+            listens: [phiRecordOpenRoute("billing-app-document-detail-record-open", detailAddress)],
           },
         },
       }),

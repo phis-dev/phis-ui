@@ -9,10 +9,7 @@ import {
   type PhiTableProviderQueryRequest,
   type PhiTableProviderQueryResult,
 } from "../../../../types/table-widget";
-import {
-  readPhiTableProviderResponse,
-  type ReadPhiTableProviderResponseOptions,
-} from "../../../../components/widgets/client/shared/phi-table-provider-response";
+import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 import { fetchPhiGrantLadders, readPhiGrantRefusal, readPhiGrantWordsParam, type PhiGrantWords } from "../../ladder-grants";
 import { applyPhiTeamAccessChange, projectPhiTeamAccessRows } from "../../ladder-grants-team";
 import { isPhiRecord } from "../../../../helpers/is-record";
@@ -134,12 +131,7 @@ async function mutateJoinRequests(request: PhiTableProviderMutationRequest) {
     throw new PhiTableProviderError("mutation-not-supported", "A join request is approved or declined, nothing else.");
   }
   const init = createPhiTableProviderRequestInit(request.signal);
-  await readPhiTableProviderResponse<ApiResponse>(await fetch(`${REQUESTS_PATH}?id=${id}`, {
-    ...init,
-    method: "POST",
-    headers: { ...init.headers, "content-type": "application/json" },
-    body: JSON.stringify(decision),
-  }), RESPONSE_OPTIONS);
+  await sendPhiTableProviderRequest<ApiResponse>(`${REQUESTS_PATH}?id=${id}`, init, "POST", RESPONSE_OPTIONS, decision);
   return { status: "accepted" as const, invalidation: "view" as const };
 }
 

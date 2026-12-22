@@ -11,9 +11,9 @@ import {
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
 import { flattenPhiFormLabels } from "../../../components/forms/form-labels";
 import { PHI_ASSET_FOCAL_RECT_FORM_PROVIDER_KEY } from "./form-providers";
-import { readPhiServerApiCredentials } from "../../../helpers/phis-server-credentials";
 import { phiFormLabel as label, phiFormRequired as required } from "../../../components/forms/form-descriptor-text";
 import { PHI_ASSET_INSPECTOR_FORM_LAYOUT } from "../../../components/media/asset-inspector-form-layout";
+import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 export const PHI_ASSET_METADATA_FORM_ID = createPhiFormId(PHI_SHARED_PACKAGE_NAME, "asset/metadata");
 export const PHI_ASSET_FOLDER_FORM_ID = createPhiFormId(PHI_SHARED_PACKAGE_NAME, "asset/folder-create");
@@ -103,11 +103,7 @@ async function loadAssetFormLabels(context: Parameters<NonNullable<ReturnType<ty
     import("../../../components/media/label-sets/media"),
     import("./labels"),
   ]);
-  const options = {
-    apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
-    internalToken: readPhiServerApiCredentials().internalToken,
-    locale: context.runtime.locale.current,
-  };
+  const options = buildPhiWidgetLabelTranslatorOptions(context.runtime);
   // The editor's own words are this Module's; the four flag words are the Foundation's, because Core's
   // toolbar flag filter says the same ones.
   const [{ editor }, { tool }] = await Promise.all([
