@@ -136,6 +136,7 @@ describe("a tree's Controller settings", () => {
       tree,
       ownerMountScope: "page",
       enclosingSettings: [areaAsset],
+      widgetPluginsByType,
     })).toEqual([{ type: ASSET, instanceKey: "default", config: { signalRoutes: { emits: [] } } }]);
   });
 
@@ -171,5 +172,62 @@ describe("a tree's Controller settings", () => {
       widgetPluginsByType,
       activeControllerTypes: [AUTH],
     })).toThrow(/configures its Controllers in its own scope/u);
+  });
+});
+
+describe("a Widget's required Controller", () => {
+  const areaAuth: PhiRuntimeControllerSetting = { type: AUTH, instanceKey: "default", mountScope: "area", enabled: true };
+  const pageTree = (controllerSettings: readonly PhiRuntimeControllerSetting[] = []): PhiResolvedCmsRenderableTree => ({
+    regions: [],
+    overlays: [],
+    layoutNodes: [],
+    contentWidgets: [{ id: STEP_ID, widgetType: STEP_WIDGET, config: {} } as unknown as PhiCmsContentWidgetNode],
+    controllerSettings,
+  });
+  const materializePage = (
+    enclosingSettings: readonly PhiRuntimeControllerSetting[],
+    activeControllerTypes: readonly string[] = [AUTH],
+  ) => materializePhiRuntimeControllerSettings({
+    tree: pageTree(),
+    ownerMountScope: "page",
+    widgetPluginsByType,
+    enclosingSettings,
+    activeControllerTypes,
+  });
+
+  it("is not mounted a second time when the Area runs it", () => {
+    const areaMounted = materializePhiRuntimeControllerSettings({
+      tree: { regions: [], overlays: [], layoutNodes: [], contentWidgets: [] },
+      ownerMountScope: "area",
+      widgetPluginsByType,
+      baseSettings: [areaAuth],
+      activeControllerTypes: [AUTH],
+    });
+    expect([...areaMounted, ...materializePage([areaAuth])]).toEqual([areaAuth]);
+  });
+
+  it("is mounted once by the Page when the Area does not run it", () => {
+    expect(materializePage([])).toEqual([
+      { type: AUTH, instanceKey: "default", mountScope: "page", enabled: undefined, config: { asked: true } },
+    ]);
+    // Another instance is another address.
+    expect(materializePage([{ ...areaAuth, instanceKey: "other" }])).toHaveLength(1);
+  });
+
+  it("hands the running Controller what it asked with, the tree's keys winning", () => {
+    const overlays = (tree: PhiResolvedCmsRenderableTree) => collectPhiRuntimeControllerConfigOverlays({
+      tree,
+      ownerMountScope: "page",
+      enclosingSettings: [areaAuth],
+      widgetPluginsByType,
+    });
+    expect(overlays(pageTree())).toEqual([{ type: AUTH, instanceKey: "default", config: { asked: true } }]);
+    expect(overlays(pageTree([
+      { type: AUTH, instanceKey: "default", mountScope: "page", config: { asked: false, told: 1 } },
+    ]))).toEqual([{ type: AUTH, instanceKey: "default", config: { asked: false, told: 1 } }]);
+  });
+
+  it("is still refused when no active Module owns it", () => {
+    expect(() => materializePage([areaAuth], [])).toThrow(/is not owned by an active Module/u);
   });
 });

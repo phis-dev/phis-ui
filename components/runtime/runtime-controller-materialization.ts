@@ -37,8 +37,8 @@ export type PhiRuntimeControllerMaterializationOptions = {
    */
   baseSettings?: readonly PhiRuntimeControllerSetting[] | null;
   /**
-   * What the enclosing scope already runs. A Page that configures one of these does not mount a second
-   * copy at the same address; its config reaches the running one instead
+   * What the enclosing scope already runs. A Page that configures or requires one of these does not
+   * mount a second copy at the same address; its config reaches the running one instead
    * (`collectPhiRuntimeControllerConfigOverlays`).
    */
   enclosingSettings?: readonly PhiRuntimeControllerSetting[] | null;
@@ -97,16 +97,36 @@ function readTreeControllerSettings(
  * any Page is shown, and a Page may be the one that knows what it answers into -- the Theme Page tells
  * the Theme Controller. Mounting a second one for the Page would put two listeners behind one address;
  * instead the Page's config reaches the running one while the Page is shown
- * (`PhiRuntimeControllerConfigOverlays`) and leaves with it.
+ * (`PhiRuntimeControllerConfigOverlays`) and leaves with it. That is what the Page's tree configures and
+ * what its Widgets' requirements ask with; as for a Controller the Page mounts, the tree's keys win.
  */
 export function collectPhiRuntimeControllerConfigOverlays({
   tree,
   ownerMountScope,
   enclosingSettings,
-}: Pick<PhiRuntimeControllerMaterializationOptions, "tree" | "ownerMountScope" | "enclosingSettings">) {
+  widgetPluginsByType,
+}: Pick<
+  PhiRuntimeControllerMaterializationOptions,
+  "tree" | "ownerMountScope" | "enclosingSettings" | "widgetPluginsByType"
+>) {
   const enclosingKeys = new Set((enclosingSettings ?? []).map(buildControllerKey));
-  return [...readTreeControllerSettings(tree, ownerMountScope).values()]
-    .filter((setting) => enclosingKeys.has(buildControllerKey(setting)) && setting.config != null)
+  const settingsByKey = new Map<string, PhiRuntimeControllerSetting>();
+  for (const widget of tree.contentWidgets) {
+    const plugin = widgetPluginsByType.get(widget.widgetType);
+    if (!plugin) continue;
+    for (const setting of materializePhiWidgetRuntimeControllerSettings({ widget, tree, ownerMountScope, plugin })) {
+      const key = buildControllerKey(setting);
+      // Two Widgets asking for one Controller: the first one's config, as where it is mounted.
+      if (enclosingKeys.has(key) && setting.config != null && !settingsByKey.has(key)) {
+        settingsByKey.set(key, setting);
+      }
+    }
+  }
+  for (const [key, setting] of readTreeControllerSettings(tree, ownerMountScope)) {
+    if (!enclosingKeys.has(key) || setting.config == null) continue;
+    settingsByKey.set(key, withTreeConfig(settingsByKey.get(key) ?? setting, setting));
+  }
+  return [...settingsByKey.values()]
     .map((setting) => ({ type: setting.type, instanceKey: setting.instanceKey, config: setting.config! }));
 }
 
@@ -335,7 +355,8 @@ function filterMaterializedWidgets(
 
 /**
  * The Controllers one scope runs: what its Modules mount for it, what its Widgets ask for, and what its
- * tree configures.
+ * tree configures. A Controller the enclosing scope already runs is never mounted again, whether the tree
+ * configures it or a Widget requires it.
  *
  * A tree setting configures the Controller of its type and instance -- the tree's keys win over what a
  * Widget asked with -- and mounts it when nothing else does, which is how a Page brings a `demand`
@@ -378,6 +399,7 @@ export function materializePhiRuntimeControllerSettings({
     allowedControllerTypes,
     settingsByKey,
     treeSettings,
+    enclosingKeys,
   });
 
   const deferredKeys = new Set(
@@ -433,6 +455,7 @@ export function materializePhiOverlayRuntimeControllerSettings({
     allowedControllerTypes: new Set<string>(activeControllerTypes),
     settingsByKey: new Map(),
     treeSettings: readTreeControllerSettings(tree, "area"),
+    enclosingKeys: new Set(),
   });
 }
 
@@ -444,6 +467,7 @@ function materializeWidgetSettings({
   allowedControllerTypes,
   settingsByKey,
   treeSettings,
+  enclosingKeys,
 }: {
   tree: PhiResolvedCmsRenderableTree;
   widgets: readonly PhiCmsContentWidgetNode[];
@@ -452,6 +476,7 @@ function materializeWidgetSettings({
   allowedControllerTypes: ReadonlySet<string>;
   settingsByKey: Map<string, PhiRuntimeControllerSetting>;
   treeSettings: ReadonlyMap<string, PhiRuntimeControllerSetting>;
+  enclosingKeys: ReadonlySet<string>;
 }): PhiRuntimeControllerSetting[] {
   for (const widget of widgets) {
     const plugin = widgetPluginsByType.get(widget.widgetType);
@@ -477,6 +502,11 @@ function materializeWidgetSettings({
           `(instance "${materializedSetting.instanceKey}") is not owned by an active Module in this ` +
           `${ownerMountScope} scope (Widget ${widget.id}).`,
         );
+      }
+
+      // Running around this scope already: a second mount would be a second listener at one address.
+      if (enclosingKeys.has(buildControllerKey(materializedSetting))) {
+        continue;
       }
 
       const key = buildSettingKey(materializedSetting);

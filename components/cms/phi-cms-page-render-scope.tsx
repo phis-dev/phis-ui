@@ -98,6 +98,7 @@ const resolvePhiCmsPageRenderBase = cache(async (
     tree: filteredPageTree,
     ownerMountScope: "page",
     enclosingSettings,
+    widgetPluginsByType: runtimeModuleScope.widgetDefinitionsByType,
   }).map((overlay) => {
     // A Controller type is `<pluginKey>/<key>` (buildPhiRuntimeControllerDefinitionType).
     const separator = overlay.type.lastIndexOf("/");

@@ -343,7 +343,8 @@ type PhiSignalRoute = {
   at (`allowedMountScopes`). Where the setting goes:
   - a `demand` Controller nothing else mounts is mounted in the tree's scope;
   - one the Area already runs (`area` policy, used by its shell) is not mounted a second time by a
-    Page: the Page's config
+    Page, whether the Page's tree configures it or a Widget on the Page requires it: the Page's config
+    -- what its Widgets' requirements ask with, the tree's keys winning --
     is laid over the running one for as long as the Page is shown (`PhiRuntimeControllerConfigOverlays`),
     which is how the Theme Page tells the Theme Controller about its toolbar. (The Asset Controller is
     `demand`: the Media Page's setting mounts it for the Page, with the routes to its inspector.) A key
