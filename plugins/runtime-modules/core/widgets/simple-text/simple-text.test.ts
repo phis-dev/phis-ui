@@ -80,3 +80,12 @@ describe("where a Simple Text leads", () => {
     await expect(resolvePhiSimpleTextLink({ linkRecordField: "subscribe" }, runtime, registry, null)).resolves.toBeNull();
   });
 });
+
+describe("a newly inserted Simple Text", () => {
+  it("carries words, so the Page it stands on can be saved", () => {
+    expect(PHI_SIMPLE_TEXT_WIDGET_DEFINITION.creationConfig).toMatchObject({
+      ...PHI_SIMPLE_TEXT_WIDGET_DEFINITION.defaultConfig,
+      text: expect.stringMatching(/\S/),
+    });
+  });
+});

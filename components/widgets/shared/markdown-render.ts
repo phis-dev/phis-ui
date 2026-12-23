@@ -3,6 +3,7 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 
+import { definePhiRequestMemoWith } from "../../../server-helpers/request-memo";
 import { trBulk, trBulkForLocale } from "../../../server-helpers/translate";
 import type { PhiBlockRuntime, PhiRenderableBlockRenderMode } from "../../../types";
 import type { PhiCmsResolvedContent } from "../../../types/cms";
@@ -672,52 +673,87 @@ export async function resolveMarkdownRenderData(
         ? `markdown-${config.tocKey}`
         : null;
   const sourceMode = config?.sourceMode ?? (config?.sourceUrl?.trim() ? "url" : "inline");
-  return resolveMarkdownRenderDataFromSource(
-    markdown,
-    config?.translate !== false,
-    headingIdPrefix,
-    /*
-     * The declared language counts for inline text too, not only for a fetched document.
-     *
-     * It used to be read only in `url` mode, when the only foreign text was somebody else's page. Inline
-     * Markdown now arrives from News entries, where an author writes in their own language and Core keeps
-     * that language beside the words. Stating it is what sends each paragraph the external route --
-     * translated into the Site's language once, the original kept as the answer for its own -- instead of
-     * being handed to a provider as though it were already canonical. An empty value means canonical and
-     * is what every existing Widget has.
-     */
-    config?.sourceLocale?.trim() || undefined,
-    sourceMode,
-    sourceMode === "url" && config?.sourceUrl
-      ? normalizeMarkdownSourceUrl(config.sourceUrl, runtime?.site.publicUrl)
-      : null,
-    runtime,
-    config?.extent ?? "document",
-    config?.headingOffset ?? 0,
+  const document = await readMarkdownDocument(
     {
-      ...(config?.imageAspectRatio ? { aspectRatio: config.imageAspectRatio } : {}),
-      ...(config?.imageFloat ? { float: config.imageFloat } : {}),
-      ...(config?.imageFloatWidth ? { floatWidth: config.imageFloatWidth } : {}),
+      markdown,
+      translate: config?.translate !== false,
+      headingIdPrefix,
+      /*
+       * The declared language counts for inline text too, not only for a fetched document.
+       *
+       * It used to be read only in `url` mode, when the only foreign text was somebody else's page. Inline
+       * Markdown now arrives from News entries, where an author writes in their own language and Core keeps
+       * that language beside the words. Stating it is what sends each paragraph the external route --
+       * translated into the Site's language once, the original kept as the answer for its own -- instead of
+       * being handed to a provider as though it were already canonical. An empty value means canonical and
+       * is what every existing Widget has.
+       */
+      sourceLocale: config?.sourceLocale?.trim() || undefined,
+      sourceMode,
+      sourceUrl: sourceMode === "url" && config?.sourceUrl
+        ? normalizeMarkdownSourceUrl(config.sourceUrl, runtime?.site.publicUrl)
+        : null,
+      extent: config?.extent ?? "document",
+      headingOffset: config?.headingOffset ?? 0,
+      imageDefaults: {
+        ...(config?.imageAspectRatio ? { aspectRatio: config.imageAspectRatio } : {}),
+        ...(config?.imageFloat ? { float: config.imageFloat } : {}),
+        ...(config?.imageFloatWidth ? { floatWidth: config.imageFloatWidth } : {}),
+      },
+      translationContext: config?.translationContext?.trim() || undefined,
+      locale: runtime?.locale.current,
+      area: runtime?.area,
+      siteKey: runtime?.site.key,
     },
-    options.tableEmbeds,
-    config?.translationContext?.trim() || undefined,
+    runtime,
   );
+  if (document.found.length === 0 || !options.tableEmbeds) {
+    return { blocks: document.blocks, headings: document.headings };
+  }
+  // The answers are written into the blocks, and the kept document is other readers' too.
+  const own = structuredClone(document);
+  const answers = await options.tableEmbeds(own.found.map(([block, reference]) => ({ caption: block.caption, reference })));
+  own.found.forEach(([block], index) => Object.assign(block, answers[index]));
+  return { blocks: own.blocks, headings: own.headings };
 }
 
-async function resolveMarkdownRenderDataFromSource(
-  markdown: string,
-  translate: boolean,
-  headingIdPrefix: string | null,
-  sourceLocale?: string,
-  sourceMode: "inline" | "url" = "inline",
-  sourceUrl: string | null = null,
+type MarkdownDocumentRequest = {
+  markdown: string;
+  translate: boolean;
+  headingIdPrefix: string | null;
+  sourceLocale?: string;
+  sourceMode: "inline" | "url";
+  sourceUrl: string | null;
+  extent: "document" | "first-paragraph";
+  headingOffset: number;
+  imageDefaults: MarkdownImageDefaults;
+  translationContext?: string;
+  locale?: string;
+  area?: string;
+  siteKey?: string;
+};
+
+/*
+ * Parsed and translated once per request for the same text read the same way: a table of contents reads
+ * the headings of the document its Markdown Widget draws.
+ */
+const readMarkdownDocument = definePhiRequestMemoWith(buildMarkdownDocument);
+
+async function buildMarkdownDocument(
+  {
+    markdown,
+    translate,
+    headingIdPrefix,
+    sourceLocale,
+    sourceMode,
+    sourceUrl,
+    extent,
+    headingOffset,
+    imageDefaults,
+    translationContext,
+  }: MarkdownDocumentRequest,
   runtime?: Pick<PhiBlockRuntime, "site" | "locale" | "area" | "viewer">,
-  extent: "document" | "first-paragraph" = "document",
-  headingOffset = 0,
-  imageDefaults: MarkdownImageDefaults = {},
-  tableEmbeds?: PhiMarkdownTableEmbedResolver,
-  translationContext?: string,
-): Promise<MarkdownRenderData> {
+) {
   const tree = parseMarkdown(markdown);
   if (extent === "first-paragraph") {
     // Cut by the parser's own reading, never by blank lines: a fence or a list may hold those too.
@@ -747,12 +783,8 @@ async function resolveMarkdownRenderDataFromSource(
     embeds,
     found,
   );
-  if (found.length > 0 && tableEmbeds) {
-    const answers = await tableEmbeds(found.map(([block, reference]) => ({ caption: block.caption, reference })));
-    found.forEach(([block], index) => Object.assign(block, answers[index]));
-  }
 
-  return { blocks, headings: context.headings };
+  return { blocks, headings: context.headings, found };
 }
 
 /*

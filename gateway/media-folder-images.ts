@@ -2,6 +2,7 @@ import "server-only";
 
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
 import type { PhiPublicMediaAssetReference } from "../types/media";
+import { fetchPhiCoreRead } from "./core-read";
 import { throwPhiCmsGatewayError } from "./errors";
 import { readPhiPublicMediaAssetReference } from "./internal-references";
 
@@ -29,16 +30,16 @@ export async function listPhiPublicMediaFolderImages(input: {
     sort: input.sort,
     limit: String(input.limit),
   });
-  const response = await fetch(buildApiUrl(input.apiBaseUrl, `/api/v1/site/media/folder-images?${query}`), {
-    headers: buildApiHeaders({
+  const response = await fetchPhiCoreRead(
+    buildApiUrl(input.apiBaseUrl, `/api/v1/site/media/folder-images?${query}`),
+    buildApiHeaders({
       token: input.internalToken,
       siteKey: input.siteKey,
       includeToken: true,
       includeSiteKey: true,
       gateway: true,
     }),
-    cache: "no-store",
-  });
+  );
   if (!response.ok) {
     throwPhiCmsGatewayError(`Failed to read the media folder's pictures (${response.status}).`, response.status);
   }

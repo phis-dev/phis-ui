@@ -89,7 +89,7 @@ function resolveTarget(
     // Addressed the way a save addresses it: asking a moved Module Page by path reported it published.
     const address = { area, ...resolvePhiBuilderPageDraftAddress(area, pageKey, pages) };
     return {
-      url: `/api/site/cms/page/draft?${new URLSearchParams(address).toString()}`,
+      url: `/api/site/cms/page/draft?${new URLSearchParams({ ...address, fields: "head" }).toString()}`,
       subject: area === "public" ? storagePath : `${area}${storagePath}`,
       historyContext: createPhiBuilderHistoryContext({ workspace, area, pageKey }),
     };
@@ -119,6 +119,7 @@ function resolveTarget(
       area,
       ownerModuleId: sourcePreset.ownerModuleId,
       presetKey: sourcePreset.presetKey,
+      fields: "head",
     }).toString();
     return {
       url: `/api/site/cms/area/draft?${query}`,

@@ -30,6 +30,7 @@ import { PhiCoreRuntimeApplicationAdapter } from "../runtime/core-runtime-applic
 import { getPhiSessionLabels } from "../widgets/label-sets/session";
 import {
   PHI_CORE_THEME_PRESET_PLUGINS,
+  resolvePhiThemePresetPlugin,
   type PhiThemeMode,
   type PhiThemePresetPlugin,
 } from "../../theme/phi-theme-presets";
@@ -222,7 +223,7 @@ export async function PhiRootLayout({
             fonts={themeFonts}
             themeState={themeState}
             fontFamilies={fontCatalogue.entries.map(({ family, cssVariable }) => ({ family, cssVariable }))}
-            presets={themePresets}
+            presets={[resolvePhiThemePresetPlugin(themePresets, siteTheme?.preset)]}
             rootClassName={fontCatalogue.className}
             rootStyle={headingFontFamily
               ? { ...publishedRootTheme.style, [PHI_THEME_HEADING_FONT_VARIABLE]: headingFontFamily }

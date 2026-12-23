@@ -16,7 +16,8 @@ import type { PhiBlockRuntime } from "../../../../types/widget-runtime";
 import { createPhiThemeControllerAddress } from "../../../../plugins/runtime-modules/theme/controller/address";
 import { PHI_THEME_SIGNAL_CHANNELS } from "../../../../plugins/runtime-modules/theme/controller/signals";
 import { createPhiCoreRuntimeControllerAddress } from "../../../../components/runtime/core-runtime-controller-address";
-import { usePhiConfig } from "../../../../components/root/phi-config-provider";
+import { isPhiRecord } from "../../../../helpers/is-record";
+import { readPhiCmsRefusalMessage } from "../../../../helpers/cms-refusal";
 import { usePhiThemeBlockCatalog } from "../../../../components/root/phi-theme-block-catalog-provider";
 import { resolvePhiThemeComposition } from "../../../../theme/phi-theme-composition";
 import { materializePhiThemeBrandLogo, materializePhiThemeBrandSignet, materializePhiThemeModuleBlocks } from "../materialize-images";
@@ -255,8 +256,8 @@ export function PhiThemeControllerRuntime({
 }) {
   const dispatchSignal = usePhiSignalDispatcher();
   const { showMessage } = usePhiApplicationFeedback();
-  const { presets: themePresets } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
+  const themePresets = themeBlocks.palettes;
   /*
    * Whom the history's state goes to: the Page that shows the undo and redo commands names them
    * (`controllerSettings`), and it is stated again when a Page arrives with other routes.
@@ -295,6 +296,8 @@ export function PhiThemeControllerRuntime({
    * why it could not be read, if it could not. What is on screen differing from it is `unsaved`.
    */
   const savedThemeRef = useRef<ThemePayload>(initialState.draft);
+  /* The stored revision a save builds on; Core refuses one that builds on another. */
+  const storedRevisionRef = useRef<number | null>(null);
   const readErrorRef = useRef<string | null>(null);
 
   const resolveDraftStatus = useCallback((): PhiDraftStatusSignalValue => {
@@ -414,6 +417,8 @@ export function PhiThemeControllerRuntime({
    * an edit made while the publish was on its way among it -- and clear the history behind it.
    */
   const loadedThemeKeyRef = useRef<string | null>(null);
+  /* Counted up when Revisions replaced the stored draft, which is then read again. */
+  const [storedThemeGeneration, setStoredThemeGeneration] = useState(0);
 
   useEffect(() => {
     const loadKey = `${siteKey}:${themeKey}`;
@@ -457,6 +462,7 @@ export function PhiThemeControllerRuntime({
         stateRef.current = nextState;
         siteThemeRef.current = draft;
         savedThemeRef.current = draft;
+        storedRevisionRef.current = revisionId ?? publishedRevisionId;
         readErrorRef.current = null;
         setState(nextState);
         phiThemeHistory.clear(historyScope);
@@ -491,6 +497,7 @@ export function PhiThemeControllerRuntime({
     resolveSelectionValue,
     showMessage,
     siteKey,
+    storedThemeGeneration,
     themeKey,
   ]);
 
@@ -542,13 +549,15 @@ export function PhiThemeControllerRuntime({
           key: current.key,
           theme: nextTheme,
           message: "Brand theme draft",
+          baseRevisionId: storedRevisionRef.current,
         }),
       });
       const body = (await response.json().catch(() => null)) as ThemeWriteResponse | null;
       if (!response.ok) {
-        throw new Error(body?.error ?? "Failed to save theme draft.");
+        throw new Error(readPhiCmsRefusalMessage(body, "Failed to save theme draft."));
       }
       const revisionId = typeof body?.revisionId === "number" && Number.isInteger(body.revisionId) ? body.revisionId : null;
+      storedRevisionRef.current = revisionId;
       const savedTheme = normalizeTheme(body?.theme?.theme, nextTheme);
       /*
        * A save with a Module picture to take over runs for seconds, and the panels stay open meanwhile.
@@ -621,7 +630,7 @@ export function PhiThemeControllerRuntime({
     });
     const body = (await response.json().catch(() => null)) as ThemeWriteResponse | null;
     if (!response.ok) {
-      throw new Error(body?.error ?? "Failed to publish theme.");
+      throw new Error(readPhiCmsRefusalMessage(body, "Failed to publish theme."));
     }
     const published = normalizeTheme(body?.theme?.theme, publishedDraft);
     // As with a save: an edit made while the publish was on its way stays, as an unsaved draft on top.
@@ -635,6 +644,7 @@ export function PhiThemeControllerRuntime({
       hasPublishedThemeRevision: true,
       publishedRevisionId: current.revisionId,
     };
+    storedRevisionRef.current = current.revisionId;
     stateRef.current = nextState;
     if (!editedMeanwhile) {
       siteThemeRef.current = published;
@@ -704,6 +714,23 @@ export function PhiThemeControllerRuntime({
       }
       pickerEditBeforeRef.current = null;
       publishDraft(nextTheme, { correlationId: signal.correlationId });
+      return;
+    }
+
+    // Revisions names the Theme whose stored draft a restore replaced. This Controller states its own
+    // draft status in the same words, so its own broadcast is not one.
+    if (
+      signal.sender !== createPhiThemeControllerAddress() &&
+      signal.scope === "area" &&
+      signal.channel === PHI_THEME_SIGNAL_CHANNELS.draftStatus &&
+      signal.action === "change" &&
+      signal.valueSchema === PHI_SIGNAL_VALUE_SCHEMAS.revisionsDraftStatus &&
+      signal.receiver === "broadcast" &&
+      isPhiRecord(signal.value) &&
+      (signal.value as Record<string, unknown>).themeKey === themeKey
+    ) {
+      loadedThemeKeyRef.current = null;
+      setStoredThemeGeneration((generation) => generation + 1);
       return;
     }
 

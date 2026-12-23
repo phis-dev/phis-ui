@@ -98,7 +98,7 @@ describe("the CDN files table", () => {
     expect(result.total).toBe(1);
     expect(result.rows[0]).toMatchObject({
       key: "phivoice/1.2.0/PhiVoice-1.2.0-arm64.dmg",
-      sizeLabel: "20 MiB",
+      sizeLabel: "20 MB",
       storage: "cdn",
       platform: ["macos", "arm64"],
       state: "offered",

@@ -3,6 +3,7 @@ import "server-only";
 import { PHIS_SITE_KEY_HEADER } from "../constants/http-headers";
 import type { PhiAuthWorkflow, PhiPublicAuthManifest } from "../types/auth-manifest";
 import { isPhiRecord } from "../helpers/is-record";
+import { fetchPhiCoreRead } from "./core-read";
 import { throwPhiCmsGatewayError } from "./errors";
 import { fetchPhiSiteApi } from "./site-api-request";
 import { readPhiSiteReadCache } from "./site-read-cache";
@@ -131,11 +132,10 @@ export async function fetchPhiAuthWorkflow(
     return null;
   }
 
-  const response = await fetch(`${options.apiBaseUrl}/api/v1/auth/workflow`, {
-    method: "GET",
-    headers: buildHeaders(options, "phis-ui-auth-workflow/1.0", options.cookieHeader),
-    cache: "no-store",
-  });
+  const response = await fetchPhiCoreRead(
+    `${options.apiBaseUrl}/api/v1/auth/workflow`,
+    buildHeaders(options, "phis-ui-auth-workflow/1.0", options.cookieHeader),
+  );
   // 401 is the answer for a visitor who is not mid-authentication, which is most of them.
   if (response.status === 401) {
     return null;

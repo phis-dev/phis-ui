@@ -137,7 +137,7 @@ const PHI_TAXES_CHANGES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
     confirm_text: definePhiMessageLabel("The table changes as proposed. Sales already recorded at the old row stay as recorded."),
     confirm_ok: "Confirm",
     confirmed: definePhiMessageLabel("Confirmed."),
-    recorded_since: definePhiMessageLabel("Confirmed. %1 sales were recorded at the old row since that day: correcting them is the accountant's decision."),
+    recorded_since: definePhiMessageLabel("Confirmed. Sales recorded at the old row since that day: %1. Correcting any is the accountant's decision."),
     confirm_on_title: "Confirm on another day",
     confirm_on_submit: "Confirm",
     reject_title: "Reject a change",

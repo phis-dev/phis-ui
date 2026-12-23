@@ -297,6 +297,8 @@ export type PhiTableControlTree = {
   expandedRowIdentities: readonly PhiTableRowIdentity[];
   expandRowByClick?: boolean;
   indentSize?: number;
+  expandLabel?: string;
+  collapseLabel?: string;
   onExpandedRowIdentitiesChange: (identities: readonly PhiTableRowIdentity[]) => void;
 };
 
@@ -358,6 +360,8 @@ export type PhiTableControlProps<TRow extends Record<string, unknown>> = {
   sorts: readonly PhiTableSort[];
   onSortsChange?: (sorts: readonly PhiTableSort[]) => void;
   columnReordering?: boolean;
+  moveColumnLeftLabel?: string;
+  moveColumnRightLabel?: string;
   onColumnOrderChange?: (columnOrder: readonly string[]) => void;
   rowSelection?: PhiTableControlRowSelection<TRow>;
   pagination?: PhiTableControlPagination | false;
@@ -821,6 +825,8 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   sorts,
   onSortsChange,
   columnReordering = false,
+  moveColumnLeftLabel = "Move column left",
+  moveColumnRightLabel = "Move column right",
   onColumnOrderChange,
   rowSelection,
   pagination = false,
@@ -1109,8 +1115,8 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
             size="small"
             icon={<PhiIcon name="left" size="inherit" />}
             disabled={reorderIndex === 0}
-            ariaLabel="Move column left"
-            tooltip="Move column left"
+            ariaLabel={moveColumnLeftLabel}
+            tooltip={moveColumnLeftLabel}
             onClick={() => onColumnOrderChange?.(moveColumn(columnOrder, column.key, -1))}
           />
         </span>
@@ -1120,8 +1126,8 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
             size="small"
             icon={<PhiIcon name="right" size="inherit" />}
             disabled={reorderIndex === columnOrder.length - 1}
-            ariaLabel="Move column right"
-            tooltip="Move column right"
+            ariaLabel={moveColumnRightLabel}
+            tooltip={moveColumnRightLabel}
             onClick={() => onColumnOrderChange?.(moveColumn(columnOrder, column.key, 1))}
           />
         </span>
@@ -1209,7 +1215,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
                     onAnimationEnd={animation ? () => setTreeExpandAnimation((current) =>
                       current?.identity === normalizedIdentity ? null : current) : undefined}
                   />}
-                  aria-label={expanded ? "Collapse row" : "Expand row"}
+                  aria-label={expanded ? tree.collapseLabel ?? "Collapse row" : tree.expandLabel ?? "Expand row"}
                   style={{ flex: "none", minWidth: 24, width: 24 }}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -1233,6 +1239,8 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   }), [
     columnOrder,
     columnReordering,
+    moveColumnLeftLabel,
+    moveColumnRightLabel,
     onColumnOrderChange,
     orderedColumns,
     editing,

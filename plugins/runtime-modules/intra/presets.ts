@@ -86,6 +86,7 @@ export const PHI_INTRA_RUNTIME_MODULE_ROUTES = [
     path: "/products",
     itemKey: "@phis/ui/modules/intra/nav/intra/products",
     icon: "antd:appstore",
+    overlays: true,
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-intra-products-page-tree")
         .then((module) => module.buildPhiDefaultIntraProductsPageTree({ page, runtime })),
@@ -103,6 +104,7 @@ export const PHI_INTRA_RUNTIME_MODULE_ROUTES = [
     path: "/customer-file",
     itemKey: "@phis/ui/modules/intra/nav/intra/customer-file",
     icon: "antd:idcard",
+    overlays: true,
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-intra-customer-file-page-tree")
         .then((module) => module.buildPhiDefaultIntraCustomerFilePageTree({ page, runtime })),

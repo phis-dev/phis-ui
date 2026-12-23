@@ -1,5 +1,6 @@
 "use client";
 
+import { readPhiCmsRefusalMessage } from "../../../helpers/cms-refusal";
 import { phiAreaPath } from "../../../helpers/locale";
 import { resolvePhiBuilderAreaAsCmsArea, resolvePhiBuilderAreaMask } from "../../../constants/cms-areas";
 import { PhiCmsFlags, PhiCmsStatus } from "../../../constants/phi-cms";
@@ -44,6 +45,8 @@ import {
   commitPhiDeveloperBuilderAreaConfig,
   readPhiBuilderEffectiveAreaRootRoute,
   readPhiBuilderEffectiveAreaMeta,
+  readPhiBuilderContentVersionId,
+  storePhiBuilderContentVersions,
 } from "./developer-workspace-store";
 import type { PhiDeveloperBuilderDraftAllocation } from "./developer-workspace-types";
 import {
@@ -375,6 +378,31 @@ export function serializePhiBuilderRootDraft(
   };
 }
 
+/** A tree write with each Widget stating the content version the last save left it on. */
+function stateSavedContentVersions<TPayload extends CmsPageWritePayload | CmsAreaPresetWritePayload>(
+  payload: TPayload,
+): TPayload {
+  return {
+    ...payload,
+    contentWidgets: payload.contentWidgets.map((widget) => ({
+      ...widget,
+      contentVersionId: readPhiBuilderContentVersionId(widget.id, widget.contentVersionId),
+    })),
+  };
+}
+
+/** The content version per Widget id a tree save answers. */
+function readPhiSavedContentVersions(body: unknown, source: string) {
+  const reader = createPhiResponseReader(body, source);
+  return requirePhiField(reader, "contentVersions", "an object", (key) =>
+    reader.object(key, (versions) => Object.fromEntries(
+      Object.keys(versions.record).map((widgetId) => [
+        widgetId,
+        requirePhiField(versions, widgetId, "a whole number", versions.integer),
+      ]),
+    )));
+}
+
 async function postCmsDraft(
   path: string,
   payload: CmsPageWritePayload | CmsAreaPresetWritePayload | CmsAreaModulesWritePayload,
@@ -385,12 +413,13 @@ async function postCmsDraft(
     headers: {
       "content-type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify("contentWidgets" in payload ? stateSavedContentVersions(payload) : payload),
   });
 
   const body = (await response.json().catch(() => null)) as
     | {
         error?: string;
+        code?: string;
         /** Set beside a coded `error` such as `path_nested`, which is a code rather than a sentence. */
         message?: string;
         page?: { path?: unknown; reference?: unknown; tombstoned?: unknown };
@@ -406,13 +435,18 @@ async function postCmsDraft(
       throw new PhiBuilderPageExistsError(body.page.path, body.page.reference, body.page.tombstoned === true);
     }
     const detail = body?.details?.length ? ` ${body.details.join(" ")}` : "";
-    const message = `${body?.message ?? body?.error ?? "CMS draft save failed."}${detail}`;
-    // An address the server refused is not a stale Draft, so it must not take the conflict recovery path.
-    const addressRefused = body?.error === "path_collision" || body?.error === "path_nested";
-    throw response.status === 409 && !addressRefused ? new CmsDraftConflictError(message) : new Error(message);
+    const message = `${body?.message ?? readPhiCmsRefusalMessage(body, "CMS draft save failed.")}${detail}`;
+    // A refused address or reference is not a stale Draft, so it must not take the conflict recovery path.
+    const contentRefused = body?.error === "path_collision" || body?.error === "path_nested" ||
+      body?.code === "cms_reference_missing";
+    throw response.status === 409 && !contentRefused ? new CmsDraftConflictError(message) : new Error(message);
   }
 
-  return readPhiDraftAllocation(body, "The CMS draft save", kind);
+  const allocation = readPhiDraftAllocation(body, "The CMS draft save", kind);
+  if (kind === "tree") {
+    storePhiBuilderContentVersions(readPhiSavedContentVersions(body, "The CMS draft save"));
+  }
+  return allocation;
 }
 
 /**
@@ -463,11 +497,11 @@ async function postCmsAction(path: string, payload: Record<string, unknown>) {
   });
 
   const body = (await response.json().catch(() => null)) as
-    | { error?: string; details?: string[]; revisionId?: number | null }
+    | { error?: string; code?: string; details?: string[]; revisionId?: number | null }
     | null;
   if (!response.ok) {
     const detail = body?.details?.length ? ` ${body.details.join(" ")}` : "";
-    throw new Error(`${body?.error ?? "CMS action failed."}${detail}`);
+    throw new Error(`${readPhiCmsRefusalMessage(body, "CMS action failed.")}${detail}`);
   }
 
   return {
@@ -481,6 +515,10 @@ async function getCmsDraft(path: string, payload: Record<string, unknown>, kind:
     if (typeof value === "string" && value.trim().length > 0) {
       url.searchParams.set(key, value);
     }
+  }
+  // Only what the Draft stands on is read here; a Page or shell tree can be hundreds of KB.
+  if (kind === "tree") {
+    url.searchParams.set("fields", "head");
   }
 
   const response = await fetch(url.toString(), {

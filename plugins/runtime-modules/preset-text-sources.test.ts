@@ -39,9 +39,7 @@ vi.mock("../../gateway/site-media-settings", () => ({
     defaultUserQuotaBytes: null,
     defaultGroupQuotaBytes: null,
     defaultAddonQuotaBytes: null,
-    maxUserQuotaBytes: null,
     maxGroupQuotaBytes: null,
-    maxAddonQuotaBytes: null,
     maxObjectBytes: 134217728,
     addonSpaces: [],
     storage: {
@@ -267,6 +265,30 @@ describe("phis-ui's Presets", () => {
   it("give every bare Page Form its own Surface", async () => {
     const problems = await collectProblems(checkPhiPagePresetFormSurfaces);
     expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  it("declare Overlays on every route whose tree holds one", async () => {
+    const declared = new Set<string>();
+    for (const entry of PHI_FIRST_PARTY_RUNTIME_MODULE_CATALOG.values()) {
+      for (const route of entry.routes ?? []) {
+        if (route.overlays) declared.add(`route ${route.ownerModuleId}/${route.presetKey}`);
+      }
+    }
+    const undeclared: string[] = [];
+    for (const { key, load } of collectPresetLoads()) {
+      if (!key.startsWith("route ")) continue;
+      const tree = await load();
+      if (tree.overlays.length > 0 && !declared.has(key)) undeclared.push(key);
+    }
+    expect(undeclared, undeclared.join("\n")).toEqual([]);
+  });
+
+  it("tell the conversations inbox when a conversation has been read", async () => {
+    const tree = await collectPresetLoads().find(({ key }) => key === "route @phis/ui/modules/threads/app-threads-page")!.load();
+    const widget = (typeKey: string) => tree.contentWidgets.find((node) => node.widgetType.endsWith(typeKey))!;
+    const emits = (widget("thread-conversation").config as { signalRoutes: { emits: { capabilityId: string; channel: string; receiver: string }[] } }).signalRoutes.emits;
+    expect(emits.find((route) => route.capabilityId === "read"))
+      .toMatchObject({ channel: "reload", receiver: `cms:${widget("table").id}` });
   });
 
   it("say of every Widget with text whose words it holds", async () => {

@@ -8,6 +8,7 @@ export const PHI_OBSERVABILITY_RUNTIME_MODULE_ROUTES = [
     anchor: "main",
     ownerModuleId: PHI_OBSERVABILITY_RUNTIME_MODULE_ID,
     presetKey: "admin-logs-page",
+    overlays: true,
     title: "Logs",
     path: "/logs",
     itemKey: "@phis/ui/modules/observability/nav/admin/logs",

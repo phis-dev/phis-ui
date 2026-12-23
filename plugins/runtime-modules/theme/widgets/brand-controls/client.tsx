@@ -1406,8 +1406,9 @@ export function PhiBuilderBrandThemeControlsWidgetClient({
   config?: PhiBuilderBrandWidgetConfig | null;
   colorPickerLabels?: PhiColorPickerLabels;
 }) {
-  const { presets: themePresets, token: clientToken } = usePhiConfig();
+  const { token: clientToken } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
+  const themePresets = themeBlocks.palettes;
   const sectionLabelWidth = clientToken.controlHeight * 3;
   // The Gradients section is a part a Tour can point at (`cms:<id>:gradients`, theme/tour.ts).
   const anchorAddress = usePhiSignalIdentity().receiver ?? null;
@@ -2584,9 +2585,10 @@ export function PhiBuilderBrandIdentityControlsWidgetClient({
   runtime: PhiBlockRuntime;
   config?: PhiBuilderBrandWidgetConfig | null;
 }) {
-  const { presets: themePresets, token: clientToken } = usePhiConfig();
+  const { token: clientToken } = usePhiConfig();
   const mediaPickerLabels = usePhiMediaPickerLabels();
   const themeBlocks = usePhiThemeBlockCatalog();
+  const themePresets = themeBlocks.palettes;
   const themeKey = resolveThemeKey(config);
   const { state, publishDraft } = usePhiBrandThemeDraft(runtime, themeKey);
   const mode = usePhiBrandPreviewMode(resolveThemePayloadMode(state.draft), config?.signalRoutes);
@@ -3190,8 +3192,9 @@ export function PhiBuilderBrandBackgroundControlsWidgetClient({
   runtime: PhiBlockRuntime;
   config?: PhiBuilderBrandWidgetConfig | null;
 }) {
-  const { presets: themePresets, token: clientToken } = usePhiConfig();
+  const { token: clientToken } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
+  const themePresets = themeBlocks.palettes;
   const themeKey = resolveThemeKey(config);
   const { state, publishDraft, editTransaction } = usePhiBrandThemeDraft(runtime, themeKey);
   const mode = usePhiBrandPreviewMode(resolveThemePayloadMode(state.draft), config?.signalRoutes);
@@ -3561,8 +3564,9 @@ export function PhiBuilderBrandThemePreviewWidgetClient({
 }) {
   // The sample field is typed into like a real one, so what the Theme does to a filled field shows too.
   const [previewInput, setPreviewInput] = useState("");
-  const { presets: themePresets, token: clientToken } = usePhiConfig();
+  const { token: clientToken } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
+  const themePresets = themeBlocks.palettes;
   const fallbackTheme = useMemo(() => resolveInitialTheme(runtime), [runtime]);
   const [previewTheme, setPreviewTheme] = useState<ThemePayload>(fallbackTheme);
   /*

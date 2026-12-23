@@ -6,6 +6,7 @@ import { resolvePhiCmsAreaKey, type PhiCmsAreaKey } from "../constants/cms-areas
 import { PHI_LADDER_DUTY_MASK, isPhiLadderKey, isPhiProviderId, isPhiSiteGroupKey, type PhiLadderKey } from "@phis/contracts/access";
 import { readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
 import { resolvePhiRuntimeConfig } from "../helpers/phis-runtime";
+import { fetchPhiCoreRead } from "../gateway/core-read";
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
 import { getResolvedSiteConfig } from "../gateway/site-config";
 import { getPhiCapabilitySnapshot } from "../gateway/server-capabilities";
@@ -143,8 +144,9 @@ async function getPhiCmsRuntimeInfo({
     return anonymous();
   }
 
-  const response = await fetch(buildApiUrl(resolvedRuntime.apiBaseUrl, "/api/v1/auth/me"), {
-    headers: buildApiHeaders({
+  const response = await fetchPhiCoreRead(
+    buildApiUrl(resolvedRuntime.apiBaseUrl, "/api/v1/auth/me"),
+    buildApiHeaders({
       token: resolvedRuntime.internalToken,
       includeToken: true,
       siteKey: resolvedRuntime.siteKey as string,
@@ -152,8 +154,7 @@ async function getPhiCmsRuntimeInfo({
       gateway: true,
       cookie: cookieHeader,
     }),
-    cache: "no-store",
-  });
+  );
 
   if (response.status === 401) {
     return anonymous();

@@ -11,6 +11,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_MODULE_ROUTES = [
     anchor: "main",
     ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
     presetKey: "admin-users-page",
+    overlays: true,
     title: "Users",
     // A Maintainer reads the user list and a user's login history but changes nothing, matching what
     // `phi-server` enforces (owner, 2026-11-26): GET on /api/site/admin/users -- the list and

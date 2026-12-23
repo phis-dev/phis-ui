@@ -31,6 +31,7 @@ import { PhiFlexControl } from "../controls/phi-flex-control";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
 import { PhiIcon } from "../shell/phi-icon";
 import { writePhiClipboardText } from "../controls/phi-clipboard";
+import { formatPhiBytes } from "../../helpers/format-bytes";
 
 /**
  * The Inspector label of every variant the contracts name. Typed against the contracts' names, so a variant
@@ -53,20 +54,6 @@ const PHI_ASSET_VARIANT_LABEL_KEYS = {
   (typeof PhiImageAssetVariantKeyName)[keyof typeof PhiImageAssetVariantKeyName],
   keyof PhiAssetModuleLabels["inspector"]
 >;
-
-function formatBytes(bytes: number | null | undefined, locale: string) {
-  if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0) return null;
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-  const digits = value >= 10 || unitIndex === 0 ? 0 : 1;
-  const amount = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
-  return `${amount} ${units[unitIndex]}`;
-}
 
 function resolvePreviewFrame(
   asset: PhiMediaAsset,
@@ -244,7 +231,7 @@ export function PhiAssetInspectorSection({
       })
     : null;
   const selectedVariantCoverImageStyle = variantPresentation?.simulatedCropStyle ?? null;
-  const byteLabel = formatBytes(asset.bytes, locale);
+  const byteLabel = typeof asset.bytes === "number" && asset.bytes > 0 ? formatPhiBytes(asset.bytes, locale) : null;
   /*
    * Every picture below is the original: the variant previews draw the original with a simulated crop.
    * So the one question is whether the optimiser may touch this original, which for an SVG it may not.

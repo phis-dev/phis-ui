@@ -38,7 +38,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return <PhiIntlLocaleProvider locale="en" timeZone="UTC" renderedAt={0}>{children}</PhiIntlLocaleProvider>;
 }
 
-async function mount(pagination: "offset" | "none") {
+async function mount(pagination: "offset" | "none", lazyChildren = false) {
   binding = {
     provider,
     resource: {
@@ -46,7 +46,7 @@ async function mount(pagination: "offset" | "none") {
       title: "Rows",
       rowIdentityPath: "id",
       fields: [{ key: "id", title: "ID", type: "number" }],
-      query: { pagination },
+      query: { pagination, lazyChildren },
     } as PhiTableProviderResourceDescriptor,
     bindingError: null,
   };
@@ -84,8 +84,18 @@ describe("a Table's reads", () => {
     expect(hook.result.current.loading).toBe(false);
   });
 
-  it("keeps the rows on screen while a row is opened or closed", async () => {
-    const hook = await mount("offset");
+  it.each(["offset", "none"] as const)("does not ask again to open a row where children come with the list (%s)", async (pagination) => {
+    const hook = await mount(pagination);
+
+    await act(async () => hook.result.current.setExpandedRowIdentities([1]));
+
+    expect(provider.query).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.loading).toBe(false);
+    expect(hook.result.current.resolvedQuery.expandedRowIdentities).toEqual([1]);
+  });
+
+  it("asks again, with the rows on screen, to open a row of a resource that loads children then", async () => {
+    const hook = await mount("offset", true);
     const seen: boolean[] = [];
 
     act(() => hook.result.current.setExpandedRowIdentities([1]));

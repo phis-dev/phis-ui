@@ -3,6 +3,7 @@
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PhiAuthWorkflowBody } from "./body";
+import { requestPhiLogout } from "../../../../../helpers/logout";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import {
   emitPhiSignalCapability,
@@ -105,6 +106,11 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWor
       methodKeys={workflow.methodKeys}
       next={workflow.next}
       labels={labels}
+      onStartOver={async () => {
+        await requestPhiLogout();
+        // A fresh document: nothing rendered or held for the abandoned sign-in outlives it.
+        window.location.reload();
+      }}
       onComplete={({ area, next }) => {
         setWorkflow(null);
         emitCapability("submitSuccess", { ok: true, payload: { area, next } });

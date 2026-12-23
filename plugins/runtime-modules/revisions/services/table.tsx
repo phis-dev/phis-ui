@@ -43,6 +43,8 @@ import { resolvePhiBuilderRevisionNavScopeKey } from "../../../../helpers/cms-na
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { formatPhiDateTime } from "../../../../helpers/format-date-time";
 
+const REVISIONS_PAGE_SIZE = 50;
+
 type ErrorPayload = {
   error?: string;
 };
@@ -177,7 +179,12 @@ function buildRevisionQuery(scope: PhiBuilderRevisionScope) {
   return params;
 }
 
-async function loadRevisionHistory(scope: PhiBuilderRevisionScope, signal: AbortSignal) {
+/** `page` asks for at most `limit` revisions older than the revision `before`. */
+async function loadRevisionHistory(
+  scope: PhiBuilderRevisionScope,
+  signal: AbortSignal,
+  page: { limit: number; before?: string | null },
+) {
   /*
    * Nothing is being asked about yet.
    *
@@ -199,7 +206,12 @@ async function loadRevisionHistory(scope: PhiBuilderRevisionScope, signal: Abort
       rows: [],
     } satisfies PhiBuilderRevisionHistoryResponse;
   }
-  const response = await fetch(`/api/site/cms/revisions?${buildRevisionQuery(scope).toString()}`, {
+  const query = buildRevisionQuery(scope);
+  query.set("limit", String(page.limit));
+  if (page.before) {
+    query.set("before", page.before);
+  }
+  const response = await fetch(`/api/site/cms/revisions?${query.toString()}`, {
     method: "GET",
     cache: "no-store",
     credentials: "include",
@@ -454,8 +466,11 @@ function buildRevisionReviewHref(
 function buildTableData(
   params: RevisionsTableParams,
   result: PhiBuilderRevisionHistoryResponse,
+  pageSize: number,
 ): PhiTableProviderQueryResult {
-  const rows = result.rows.map((row) => {
+  // Read with one row more than the page shows: that row is what says an older page exists.
+  const shown = result.rows.slice(0, pageSize);
+  const rows = shown.map((row) => {
     // The server lists one kind at a time and marks each row against that kind's own pointers. A row is
     // the Working Draft only when the server says so; none is guessed from its place in the list.
     const isPublished = row.isPublished;
@@ -485,7 +500,7 @@ function buildTableData(
   });
   return {
     rows,
-    total: rows.length,
+    nextCursor: result.rows.length > pageSize ? String(shown[shown.length - 1]!.revisionId) : null,
     facets: {
       scopeKey: params.scopeKey,
       publishedRevisionId: result.current.publishedRevisionId,
@@ -512,7 +527,12 @@ async function queryRevisions(request: PhiTableProviderQueryRequest) {
   }
   const params = readParams(request.params);
   if (!params) return untilAborted(request.signal);
-  return buildTableData(params, await loadRevisionHistory(params.scope, request.signal));
+  const pageSize = request.query.pageSize ?? REVISIONS_PAGE_SIZE;
+  return buildTableData(
+    params,
+    await loadRevisionHistory(params.scope, request.signal, { limit: pageSize + 1, before: request.query.cursor }),
+    pageSize,
+  );
 }
 
 function readRevisionId(value: unknown) {
@@ -554,12 +574,12 @@ async function mutateRevision(request: PhiTableProviderMutationRequest) {
       value: { key: request.actionKey, scope: params.scope },
     };
   }
-  // Only the two deletes need it: which revisions are published or the working draft.
-  const readProtectedRevisionIds = async () => new Set(
-    buildTableData(params, await loadRevisionHistory(params.scope, request.signal)).rows
-      .filter((row) => row.deleteDisabled === true)
-      .map((row) => readRevisionId(row.revisionId)),
-  );
+  // Only the two deletes need it: which revisions are published or the working draft. The pointers come
+  // with any page of the history, whichever page lists the revisions themselves.
+  const readProtectedRevisionIds = async () => {
+    const { current } = await loadRevisionHistory(params.scope, request.signal, { limit: 1 });
+    return new Set([current.publishedRevisionId, current.workingDraftRevisionId].filter((id) => id != null));
+  };
   let action: Record<string, unknown>;
 
   if (request.actionKey === "restore") {

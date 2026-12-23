@@ -263,26 +263,24 @@ export function PhiLocalizationTableProviderClient({ children }: { children: Rea
     };
     let url = apiPath;
     if (request.actionKey === "deleteSelected" && request.resourceKey === "editorTranslations") {
-      /*
-       * The Site's editor route deletes one variant per call (`msgId`, `locale`), so one after the other,
-       * each on its own: one the Core refuses does not hold back the rest.
-       */
-      const identities = request.selectedRowIdentities ?? [];
+      const identities = (request.selectedRowIdentities ?? []).map(String);
       if (identities.length === 0) {
         throw new PhiTableProviderError("selection-required", "Select at least one translation.");
       }
-      let failed = 0;
-      for (const identity of identities) {
+      // A protected external source is not this action's to delete; the rest go in one call.
+      const deletable = identities.filter((identity) =>
+        recordsRef.current.get(`editorTranslations:${identity}`)?.protected !== true);
+      let failed = identities.length - deletable.length;
+      if (deletable.length > 0) {
+        const params = new URLSearchParams();
+        for (const identity of deletable) params.append("id", identity);
         try {
-          const [msgId = "", locale = ""] = String(identity).split(":", 2);
-          if (!/^\d+$/.test(msgId) || !locale) throw new Error("invalid-row-identity");
-          if (recordsRef.current.get(`editorTranslations:${String(identity)}`)?.protected === true) {
-            throw new Error("protected-external-source");
-          }
-          await sendPhiTableProviderRequest<ApiResponse>(`${apiPath}?${new URLSearchParams({ msgId, locale }).toString()}`, init, "DELETE", RESPONSE_OPTIONS);
+          const response = await sendPhiTableProviderRequest<{ failedIds?: string[] }>(
+            `${apiPath}?${params.toString()}`, init, "DELETE", RESPONSE_OPTIONS);
+          failed += response?.failedIds?.length ?? 0;
         } catch (error) {
           if (request.signal.aborted) throw error;
-          failed += 1;
+          failed += deletable.length;
         }
       }
       if (failed === 0) {

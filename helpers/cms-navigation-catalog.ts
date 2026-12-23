@@ -52,6 +52,8 @@ export type PhiBuilderNavigationTree = {
     revisionId: number;
     nextNodeSequence: number;
   } | null;
+  /** The revision this state was read from or last saved as, `null` where nothing is stored. A save states it. */
+  baseRevisionId: number | null;
 };
 
 export type PhiBuilderNavigationPresetFamily = "header" | "sidebar" | "footer" | "quicklinks";
@@ -190,6 +192,7 @@ export function materializePhiBuilderNavigationSurface(
       `${code}: ${id}${referenceId ? ` -> ${referenceId}` : ""}`,
     ),
     draftAllocation: null,
+    baseRevisionId: null,
   };
 }
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { PHI_CANONICAL_SOURCE_LOCALE, canonicalizePhiLocaleTag } from "../helpers/locale";
 import { resolvePhiRuntimeConfig } from "../helpers/phis-runtime";
+import { fetchPhiCoreRead } from "../gateway/core-read";
 import type {
   PhiResolvedLocale,
   SiteLocaleConfig,
@@ -135,7 +136,7 @@ export async function fetchResolvedSiteLocale(
   if (options.acceptLanguage?.trim()) headers["accept-language"] = options.acceptLanguage.trim();
   if (options.cookieHeader?.trim()) headers.cookie = options.cookieHeader.trim();
 
-  const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
+  const response = await fetchPhiCoreRead(url.toString(), headers);
   if (!response.ok) throw new Error(`Site locale resolution failed (${response.status}).`);
 
   const payload = (await response.json()) as { locale?: PhiResolvedLocale };

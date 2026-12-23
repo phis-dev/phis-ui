@@ -544,6 +544,7 @@ export function PhiTableWidgetClient({
     expandedRowIdentities,
     setExpandedRowIdentities,
     reload,
+    revalidate,
     executeAction,
     commitField,
     commitRow,
@@ -780,7 +781,8 @@ export function PhiTableWidgetClient({
       const next = readPhiTableBindingParamsSignalValue(signal.value);
       if (next) updateBindingParams(next.params, signal.correlationId);
     } else if (route.capabilityId === "reload") {
-      reload();
+      // Told from outside that the data moved on: the rows stay while they are read again.
+      revalidate();
     } else if (route.capabilityId === "selectionClear") {
       updateSelection([], signal.correlationId);
     } else if (route.capabilityId === "columnsChange") {
@@ -832,7 +834,7 @@ export function PhiTableWidgetClient({
         setConditionControllerStates((current) => ({ ...current, [signal.sender!]: next.state }));
       }
     }
-  }, [activateAction, bulkActions, conditionControllerAddresses, confirm, listenRoutes, reload, resource, rowActions, rows, setQuery, signalIdentity.receiver, toolbarActions, updateBindingParams, updateColumnOrder, updateExpandedRows, updateSelection]), useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]), signalIdentity.receiver);
+  }, [activateAction, bulkActions, conditionControllerAddresses, confirm, listenRoutes, resource, revalidate, rowActions, rows, setQuery, signalIdentity.receiver, toolbarActions, updateBindingParams, updateColumnOrder, updateExpandedRows, updateSelection]), useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]), signalIdentity.receiver);
 
   useEffect(() => {
     if (conditionControllerAddresses.size > 0) {
@@ -1040,8 +1042,10 @@ export function PhiTableWidgetClient({
     expandedRowIdentities,
     expandRowByClick: structure.expandRowByClick,
     indentSize: structure.indentSize,
+    expandLabel: labels.expandRow,
+    collapseLabel: labels.collapseRow,
     onExpandedRowIdentitiesChange: updateExpandedRows,
-  } : undefined, [expandedRowIdentities, structure, updateExpandedRows]);
+  } : undefined, [expandedRowIdentities, labels, structure, updateExpandedRows]);
   // Rows are moved in their own order only; while a query narrows or sorts them, moving is off.
   const rowOrderQueryActive = Boolean(resolvedQuery.search?.trim()) ||
     (resolvedQuery.sorts?.length ?? 0) > 0 ||
@@ -1273,6 +1277,8 @@ export function PhiTableWidgetClient({
         sorts={resolvedQuery.sorts ?? []}
         onSortsChange={(sorts) => setQuery((current) => ({ ...current, page: 1, cursor: null, sorts }))}
         columnReordering={features.columnReordering?.enabled === true}
+        moveColumnLeftLabel={labels.moveColumnLeft}
+        moveColumnRightLabel={labels.moveColumnRight}
         onColumnOrderChange={updateColumnOrder}
         rowSelection={features.rowSelection?.mode && features.rowSelection.mode !== "none" ? {
           mode: features.rowSelection.mode,

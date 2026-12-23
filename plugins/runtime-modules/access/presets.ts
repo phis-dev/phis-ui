@@ -16,6 +16,7 @@ export const PHI_ACCESS_RUNTIME_MODULE_ROUTES = [
     path: "/settings/visitor-log",
     itemKey: "@phis/ui/modules/access/nav/admin/settings/visitor-log",
     icon: "antd:eye",
+    overlays: true,
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-admin-access-page-tree")
         .then((module) => module.buildPhiDefaultAdminAccessPageTree({ page, runtime })),

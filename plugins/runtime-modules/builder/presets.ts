@@ -19,10 +19,10 @@ export const PHI_BUILDER_RUNTIME_MODULE_AREA_SHELLS = [{
 }] satisfies readonly PhiCmsAreaShellPresetDescriptor[];
 
 const BUILDER_ROUTE_PRESETS = [
-  { presetKey: "builder-shells-page", title: "Shells", path: "/shells", tour: PHI_BUILDER_SHELLS_TOUR },
-  { presetKey: "builder-pages-page", title: "Pages", path: "/pages", tour: PHI_BUILDER_PAGES_TOUR },
+  { presetKey: "builder-shells-page", overlays: true, title: "Shells", path: "/shells", tour: PHI_BUILDER_SHELLS_TOUR },
+  { presetKey: "builder-pages-page", overlays: true, title: "Pages", path: "/pages", tour: PHI_BUILDER_PAGES_TOUR },
   { presetKey: "builder-navigation-page", title: "Navigation", path: "/navigation", tour: PHI_BUILDER_NAVIGATION_TOUR },
-  { presetKey: "builder-modules-page", title: "Modules", path: "/modules" },
+  { presetKey: "builder-modules-page", overlays: true, title: "Modules", path: "/modules" },
 ] as const;
 
 const BUILDER_WORKSPACE_ROUTES = BUILDER_ROUTE_PRESETS.map((route) => ({
@@ -33,6 +33,7 @@ const BUILDER_WORKSPACE_ROUTES = BUILDER_ROUTE_PRESETS.map((route) => ({
   title: route.title,
   path: route.path,
   ...("tour" in route ? { tour: route.tour } : {}),
+  ...("overlays" in route ? { overlays: route.overlays } : {}),
   loadTree: ({ page, runtime }) =>
     import("./trees/phi-default-builder-area-preset-tree")
       .then((module) => module.buildPhiDefaultBuilderPagePresetTree({

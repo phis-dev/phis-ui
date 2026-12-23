@@ -651,6 +651,15 @@ export async function buildPhiDefaultThreadsPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction,
               receiver: replyFormAddress,
+            }, {
+              // The inbox marks what is unread, and cannot notice that this conversation was just read.
+              routeKey: "app-threads-conversation-read",
+              capabilityId: "read",
+              scope: "page",
+              channel: "reload",
+              action: "activate",
+              valueType: "none",
+              receiver: inboxAddress,
             }],
             listens: [{
               routeKey: "app-threads-conversation-select",

@@ -17,6 +17,19 @@ export function getPhiBuilderNavigationDraftSnapshot(navKey: string) {
   return navigationDraftStore.getSnapshot("default")[navKey] ?? null;
 }
 
+/*
+ * An undo snapshot or a tree read before a save must not take the base revision back, or the next save
+ * would be refused against the editor's own. Revision ids only grow; a discard clears the entry first.
+ */
+function keepPhiBuilderNavigationBase(
+  previous: PhiBuilderNavigationTree | null,
+  next: PhiBuilderNavigationTree,
+) {
+  return (previous?.baseRevisionId ?? 0) > (next.baseRevisionId ?? 0)
+    ? { ...next, baseRevisionId: previous!.baseRevisionId }
+    : next;
+}
+
 export function setPhiBuilderNavigationDraft(
   navKey: string,
   draft: PhiBuilderNavigationTree,
@@ -25,10 +38,10 @@ export function setPhiBuilderNavigationDraft(
   const previousDraft = navigationDraftStore.getSnapshot("default")[navKey] ?? null;
   const previousAllocation = previousDraft?.draftAllocation ?? null;
   const requestedAllocation = draft.draftAllocation;
-  const resolvedDraft = previousAllocation &&
+  const resolvedDraft = keepPhiBuilderNavigationBase(previousDraft, previousAllocation &&
     (!requestedAllocation || requestedAllocation.nextNodeSequence < previousAllocation.nextNodeSequence)
     ? { ...draft, draftAllocation: previousAllocation }
-    : draft;
+    : draft);
   if (Object.is(previousDraft, resolvedDraft)) {
     return;
   }
@@ -65,10 +78,10 @@ export function updatePhiBuilderNavigationDraft(
     const requested = update(currentDraft);
     const currentAllocation = currentDraft?.draftAllocation ?? null;
     const requestedAllocation = requested.draftAllocation;
-    resolved = currentAllocation &&
+    resolved = keepPhiBuilderNavigationBase(currentDraft, currentAllocation &&
       (!requestedAllocation || requestedAllocation.nextNodeSequence < currentAllocation.nextNodeSequence)
       ? { ...requested, draftAllocation: currentAllocation }
-      : requested;
+      : requested);
     return { ...current, [navKey]: resolved };
   });
   if (!resolved) {

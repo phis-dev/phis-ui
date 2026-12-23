@@ -106,6 +106,25 @@ describe("the Region's root Layout", () => {
   });
 });
 
+describe("a bound Widget's content binding in a save", () => {
+  const binding = { storage: "text", sourceField: "text" } as const;
+  const metas = new Map([[tree().contentWidgets[0]!.widgetType, { contentBinding: binding } as never]]);
+
+  function save(widget: Partial<PhiCmsContentWidgetNode>) {
+    const source = tree();
+    Object.assign(source.contentWidgets[0]!, widget);
+    const drafts = buildPhiDeveloperBuilderRegionDraftsFromTree(source, AREA, PAGE, ["content"]);
+    return serializePhiBuilderRootDraft(drafts[getPhiBuilderRegionDraftKey(AREA, "content", PAGE)]!, metas)
+      .contentWidgets[0]!.contentBinding;
+  }
+
+  it("is stated with and without a value, so that Core can hand back the content's version", () => {
+    expect(save({ config: {} })).toEqual(binding);
+    expect(save({ config: { text: "  " } })).toEqual(binding);
+    expect(save({})).toEqual(binding);
+  });
+});
+
 describe("the Inspector edits the root Layout like a nested one", () => {
   const draftKey = getPhiBuilderRegionDraftKey(AREA, "content", PAGE);
 

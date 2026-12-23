@@ -2440,5 +2440,10 @@ export async function instantiatePhiCmsRoutePreset({
     pageMeta: { ...loadedTree.pageMeta, title, description },
   };
   assertPhiCmsPresetTreeContract(tree, page, catalog.formDefinitionsById);
+  if (tree.overlays.length > 0 && !descriptor.overlays) {
+    throw new Error(
+      `${descriptor.ownerModuleId}/${descriptor.presetKey}: a route preset with Overlays must declare overlays: true.`,
+    );
+  }
   return tree;
 }

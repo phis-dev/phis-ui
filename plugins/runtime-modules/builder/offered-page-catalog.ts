@@ -220,6 +220,19 @@ function removePhiBuilderUnansweredPresetPages(
 }
 
 /**
+ * A deleted Page is gone from the Builder once the deletion is published, which moves the Builder off it.
+ * An open Draft -- a restored revision -- brings it back; Revisions reads the whole catalog and keeps it.
+ */
+function removePhiBuilderDeletedPages(nodes: readonly PhiPresetPageNode[]): PhiPresetPageNode[] {
+  return nodes.flatMap((node) => {
+    if (node.children?.length) {
+      return [{ ...node, children: removePhiBuilderDeletedPages(node.children) }];
+    }
+    return node.tombstoned === true && node.hasWorkingDraft !== true ? [] : [node];
+  });
+}
+
+/**
  * Whether the Page standing at `/` is the Area's own forward rather than a landing.
  *
  * The base Module of every Area behind a sign-in stands a forward there (`buildPhiAreaRootRoutePresetDescriptor`);
@@ -266,7 +279,9 @@ export function resolvePhiBuilderOfferedPageCatalog(
     state.persistedPageCatalogByArea,
   );
   const { baseModuleId, isActive } = resolvePhiBuilderAreaModuleActivation(state, area);
-  const answered = removePhiBuilderUnansweredPresetPages(catalog, baseModuleId, isActive);
+  const answered = removePhiBuilderDeletedPages(
+    removePhiBuilderUnansweredPresetPages(catalog, baseModuleId, isActive),
+  );
   const storedRootRoute = readPhiBuilderStoredAreaRootRoute(state, area);
   const rootApplicant = storedRootRoute?.mode === "redirect"
     ? null

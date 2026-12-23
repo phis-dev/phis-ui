@@ -107,7 +107,7 @@ async function mutateChanges(request: PhiTableProviderMutationRequest): Promise<
   const recordedSince = typeof answer.recordedSince === "number" ? answer.recordedSince : 0;
   const message = recordedSince > 0
     ? formatPhiTranslation(readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.recordedSinceText,
-      "Confirmed. %1 sales were recorded at the old row since that day."), [recordedSince])
+      "Confirmed. Sales recorded at the old row since that day: %1. Correcting any is the accountant's decision."), [recordedSince])
     : readPhiTableParamText(request.params, PHI_TAXES_PARAM_KEYS.confirmedText, "Confirmed.");
   return { status: "accepted", invalidation: "view", message };
 }

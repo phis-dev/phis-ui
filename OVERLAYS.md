@@ -73,7 +73,10 @@ decides). A Drawer is not a dialog: it is built with `nodes.overlay`.
 | `validate-overlay-open-action-keys`: an Overlay states `openActionKey` and has no `open` route with the `tableAction` schema, while the dialog does open | The route is built by a helper the source check cannot read. Spell the `open` route where the dialog states `openActionKey`. |
 
 An Overlay a Page preset declares stays the Module's as long as nobody has stored it. A stored Page -- a
-Site's saved snapshot of that preset -- holds no copy of it, and four rules follow:
+Site's saved snapshot of that preset -- holds no copy of it, and four rules follow. A route preset whose
+tree holds an Overlay says so in its descriptor (`overlays: true`); one that does not say it is refused when
+it is instantiated, and only a preset that says it is instantiated beside a stored Page. A development build
+instantiates every one there, so that the missing declaration is refused instead of losing the dialogs.
 
 1. When a stored Page that answers for a route preset is shown, the Overlays of that preset are laid over
    it: the preset is instantiated beside the stored tree, and each of its Overlays comes with every Layout

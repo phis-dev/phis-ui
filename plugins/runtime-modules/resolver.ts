@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import type { PhiResolvedCmsRenderableTree } from "../../types/cms";
 import type { PhiCmsAreaKey } from "../../constants/cms-areas";
 import type { PhiCmsRenderIssue, PhiRuntimeControllerSetting } from "../../types/cms-plugins";
@@ -69,20 +71,15 @@ function loadLayoutPlugin(entry: PhiRuntimeModuleLayoutDefinition) {
   return entry.loadRuntime();
 }
 
-function loadModule(
-  catalog: PhiRuntimeModuleCatalog,
+/*
+ * Loaded and checked against its catalog definition once per request and catalog entry: the Area, the
+ * Page and each Region slot ask for the same Modules.
+ */
+const loadCheckedModule = cache(function loadCheckedModule(
+  catalogEntry: NonNullable<ReturnType<PhiRuntimeModuleCatalog["get"]>>,
   moduleId: PhiRuntimeModuleId,
 ) {
-  const catalogEntry = catalog.get(moduleId);
-  if (!catalogEntry) {
-    throw new Error(`Runtime module "${moduleId}" is not installed.`);
-  }
-  if (catalogEntry.definition.moduleId !== moduleId) {
-    throw new Error(`Runtime module catalog key "${moduleId}" does not match its definition.`);
-  }
-  const loader = catalogEntry.load;
-
-  return loader().then((runtimeModule) => {
+  return catalogEntry.load().then((runtimeModule) => {
     assertPhiRuntimeModule(runtimeModule);
     if (runtimeModule.moduleId !== moduleId) {
       throw new Error(
@@ -159,6 +156,20 @@ function loadModule(
     }
     return runtimeModule;
   });
+});
+
+function loadModule(
+  catalog: PhiRuntimeModuleCatalog,
+  moduleId: PhiRuntimeModuleId,
+) {
+  const catalogEntry = catalog.get(moduleId);
+  if (!catalogEntry) {
+    throw new Error(`Runtime module "${moduleId}" is not installed.`);
+  }
+  if (catalogEntry.definition.moduleId !== moduleId) {
+    throw new Error(`Runtime module catalog key "${moduleId}" does not match its definition.`);
+  }
+  return loadCheckedModule(catalogEntry, moduleId);
 }
 
 export async function resolvePhiRuntimeModuleSet({

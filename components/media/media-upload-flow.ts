@@ -164,6 +164,9 @@ export class PhiMediaUploadError extends Error {
 
 export type PhiMediaUploadProgressHandler = (progress: number) => void;
 
+/** Failures of a body in parts that had at least one part delivered, by this attempt or an earlier one. */
+const failuresAfterADeliveredPart = new WeakSet<object>();
+
 /**
  * One file, from chosen to settled.
  *
@@ -393,9 +396,22 @@ function reportPhiMediaUploadAbandonmentOnLeaving(reportUrl: string, plan: PhiMe
  * Only the four readings a browser can honestly distinguish are passed on; anything else is reported as
  * a Client error rather than as a guess about whose end it happened at. One rule, because both runs
  * below report against the same vocabulary and a second copy would be a second answer.
+ *
+ * A part that never reached the storage, on a body some of whose parts did, is `interrupted`: the
+ * connection dropped, and that word keeps the parts that arrived for the next attempt. Where not one part
+ * ever arrived there is nothing to keep, and a storage no browser reaches is what has to be journalled, so
+ * it stays `storage_unreachable`.
  */
-function readPhiMediaUploadFailureReason(error: unknown): PhiMediaUploadFailureReason {
+function readPhiMediaUploadFailureReason(error: unknown, plan: PhiMediaUploadPlan): PhiMediaUploadFailureReason {
   const code = error instanceof PhiMediaUploadError ? error.code : null;
+  if (
+    plan.kind === "multipart-put"
+    && failuresAfterADeliveredPart.has(error as object)
+    && code === PHI_MEDIA_UPLOAD_FAILURE_REASONS.StorageUnreachable
+    && (error as PhiMediaUploadError).status === 0
+  ) {
+    return PHI_MEDIA_UPLOAD_FAILURE_REASONS.Interrupted;
+  }
   return (Object.values(PHI_MEDIA_UPLOAD_FAILURE_REASONS) as string[]).includes(code ?? "")
     ? (code as PhiMediaUploadFailureReason)
     : PHI_MEDIA_UPLOAD_FAILURE_REASONS.ClientError;
@@ -900,7 +916,10 @@ async function uploadPhiMediaUploadParts(
   }
   // A person who stopped it is the reason, whichever part noticed first.
   throwIfPhiMediaUploadAborted(signal);
-  if (failures.length > 0) throw failures[0];
+  if (failures.length > 0) {
+    if (done.length > 0) failuresAfterADeliveredPart.add(failures[0] as object);
+    throw failures[0];
+  }
 
   return {
     status: "uploaded",
@@ -1206,7 +1225,7 @@ function createPhiMediaUploadTarget(
         // The Server cannot see this leg, so it is told rather than left to infer it from an expiry.
         abandon: (error) => reportPhiMediaUploadFailure(
           init.reportUrl,
-          readPhiMediaUploadFailureReason(error),
+          readPhiMediaUploadFailureReason(error, init.plan),
           error instanceof Error ? error.message : null,
         ),
         finish: async (completion) => {
@@ -1291,7 +1310,7 @@ export async function runPhiAddonAssetUpload<TAsset>(input: {
       watchLeaving: () => reportPhiMediaUploadAbandonmentOnLeaving(reportUrl, reservation.plan),
       abandon: (error) => reportPhiMediaUploadFailure(
         reportUrl,
-        readPhiMediaUploadFailureReason(error),
+        readPhiMediaUploadFailureReason(error, reservation.plan),
         error instanceof Error ? error.message : null,
       ),
       finish: (completion) => finalize(completion),

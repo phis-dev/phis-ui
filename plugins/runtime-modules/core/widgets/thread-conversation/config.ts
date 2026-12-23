@@ -60,6 +60,8 @@ export const PHI_THREAD_CONVERSATION_WIDGET_DEFINITION = {
        * a dialog, a Form beside it -- reads the thread from there, the way a Form opens on a Table row.
        */
       { id: "reply", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableAction },
+      // The read marker moved: a listing that shows what is unread is told to read itself again.
+      { id: "read", action: "activate", valueType: "none" },
     ],
   },
   fields: [

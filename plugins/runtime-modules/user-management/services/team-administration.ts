@@ -15,7 +15,8 @@ import { applyPhiTeamAccessChange, projectPhiTeamAccessRows } from "../../ladder
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { forgetPhiSharedReads } from "../../../../helpers/shared-pending-read";
 import { createPhiKeyedSerializer } from "../../../../helpers/keyed-serializer";
-import { readPhiGroupMembershipLevel } from "@phis/contracts/site-groups";
+import { readPhiGroupMembershipLevel, PhiSiteGroupKind } from "@phis/contracts/site-groups";
+import { readPhiSiteGroupResponse } from "../../../../helpers/site-group-read";
 
 /*
  * The grants Provider's two Groups administration resources: what a Team carries
@@ -73,10 +74,20 @@ async function readTeamGrants(groupId: number, signal: AbortSignal, words: PhiGr
   return team;
 }
 
+/** Whether Core names a kind for the group and it is not Team; unknown is left to the grants route to say. */
+async function readOtherGroupKind(groupId: number) {
+  const response = await readPhiSiteGroupResponse(groupId);
+  const payload = response.ok ? await response.json().catch(() => null) as { group?: { kind?: unknown } } | null : null;
+  const kind = payload?.group?.kind;
+  return typeof kind === "number" && kind !== PhiSiteGroupKind.Team;
+}
+
 async function loadTeamAccess({ query, params, locale, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   const groupId = readPhiPositiveInteger(query.filters?.groupId);
   if (!groupId) return { rows: [], total: 0 };
   const words = readPhiGrantWordsParam(params);
+  // Only a Team carries access; another kind of group is not asked about it.
+  if (await readOtherGroupKind(groupId)) return { rows: [], total: 0 };
   const [team, ladders] = await Promise.all([readTeamGrants(groupId, signal, words), fetchPhiGrantLadders(signal, locale)]);
   if (!team) return { rows: [], total: 0 };
   const rows = projectPhiTeamAccessRows({ team, ladders, words }).map((row) => ({ ...row, rowKey: `${groupId}|${row.key}` }));

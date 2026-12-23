@@ -741,6 +741,12 @@ export type PhiTableProviderQueryCapabilities = {
   total?: boolean;
   facets?: readonly string[];
   expansion?: boolean;
+  /**
+   * That a query of this resource answers a row's children only once the row is named in
+   * `expandedRowIdentities`. A Table reads such a resource again when a row is opened or closed; any
+   * other resource answers every row of the list at once and is not asked again.
+   */
+  lazyChildren?: boolean;
 };
 
 export type PhiTableProviderActionCapability = {

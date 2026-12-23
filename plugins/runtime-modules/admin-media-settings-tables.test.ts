@@ -11,9 +11,7 @@ vi.mock("../../gateway/site-media-settings", () => ({
     defaultUserQuotaBytes: null,
     defaultGroupQuotaBytes: null,
     defaultAddonQuotaBytes: null,
-    maxUserQuotaBytes: null,
     maxGroupQuotaBytes: null,
-    maxAddonQuotaBytes: null,
     maxObjectBytes: 134217728,
     addonSpaces: [],
     storage: {

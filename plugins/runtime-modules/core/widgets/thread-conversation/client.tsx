@@ -374,6 +374,13 @@ export function PhiThreadConversationWidgetClient({
   }, [config?.signalRoutes?.emits, emitSignal, threadId]);
 
   const newestMessageId = detail?.messages.at(-1)?.id ?? null;
+  // Kept beside the effect below, which must post once per message and not once per route set.
+  const announceRead = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    announceRead.current = () => {
+      emitPhiSignalCapability(emitSignal, config?.signalRoutes?.emits, "read", null);
+    };
+  }, [config?.signalRoutes?.emits, emitSignal]);
 
   useEffect(() => {
     // Read means shown. The marker moves to the newest message actually on screen, so a conversation
@@ -385,6 +392,8 @@ export function PhiThreadConversationWidgetClient({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ messageId: newestMessageId }),
+    }).then((response) => {
+      if (response.ok) announceRead.current();
     }).catch(() => {
       // A marker that did not move is a conversation that still looks unread. Nothing else breaks, and
       // saying so would put an error over a conversation that loaded perfectly well.

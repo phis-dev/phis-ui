@@ -255,7 +255,7 @@ describe("the Taxes Module", () => {
       .map((widget) => widget.config as { formId: string; feedback: { successText?: unknown } })
       .find((form) => form.formId === PHI_TAXES_FORM_IDS.changeConfirm)!;
     expect(confirmOn.feedback.successText).toEqual({
-      template: "Confirmed. %1 sales were recorded at the old row since that day: correcting them is the accountant's decision.",
+      template: "Confirmed. Sales recorded at the old row since that day: %1. Correcting any is the accountant's decision.",
       params: ["recordedSince"],
       otherwise: "Confirmed.",
     });

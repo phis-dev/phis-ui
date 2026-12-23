@@ -34,6 +34,7 @@ const ALLOCATION = {
   version: 1,
   nextNodeSequence: 1,
   sourcePreset: null,
+  contentVersions: {},
 };
 
 type SavedPage = { path: string; pageMeta: { title: string | null }; page: { flags: number } };

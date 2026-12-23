@@ -132,7 +132,7 @@ describe("the Builder's Revisions history Table", () => {
     });
     await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(1));
     expect(reads()).toEqual([
-      "/api/site/cms/revisions?kind=area&area=public&ownerModuleId=%40phis%2Fdev%2Fmodules%2Fsite&presetKey=public-shell",
+      "/api/site/cms/revisions?kind=area&area=public&ownerModuleId=%40phis%2Fdev%2Fmodules%2Fsite&presetKey=public-shell&limit=21",
     ]);
 
     // The catalog answers again and again while the Builder opens; each time the same scope is handed.
@@ -150,7 +150,7 @@ describe("the Builder's Revisions history Table", () => {
     });
     await waitFor(() => expect(reads()).toHaveLength(2));
     expect(reads()[1]).toBe(
-      "/api/site/cms/revisions?kind=page&area=public&ownerModuleId=%40phis%2Fui%2Fmodules%2Fpublic&presetKey=public-welcome-page",
+      "/api/site/cms/revisions?kind=page&area=public&ownerModuleId=%40phis%2Fui%2Fmodules%2Fpublic&presetKey=public-welcome-page&limit=21",
     );
     await flush();
     expect(reads()).toHaveLength(2);
@@ -200,7 +200,7 @@ describe("the Builder's Revisions history Table", () => {
     });
     await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(2));
     // No ownerModuleId/presetKey: the Module selection belongs to no preset.
-    expect(reads()).toEqual(["/api/site/cms/revisions?kind=modules&area=public"]);
+    expect(reads()).toEqual(["/api/site/cms/revisions?kind=modules&area=public&limit=21"]);
     const [newest, published] = hook.result.current.table.rows as Array<Record<string, unknown>>;
     // Without a Working Draft flag from the server, no row is taken for one: the newest is not guessed.
     expect(newest).toMatchObject({ isPublished: false, isWorkingDraft: false, deleteDisabled: false });
@@ -236,5 +236,41 @@ describe("the Builder's Revisions history Table", () => {
     await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(2));
     const rows = hook.result.current.table.rows as Array<Record<string, unknown>>;
     expect(rows.map((row) => row.isWorkingDraft)).toEqual([false, false]);
+  });
+  it("reads an older page when it is asked for, from below the last row shown", async () => {
+    const row = (revisionId: number) => ({
+      revisionId,
+      createdAt: "2026-11-24T10:00:00.000Z",
+      createdByUserId: null,
+      createdByLabel: null,
+      savedAt: null,
+      savedByLabel: null,
+      message: null,
+      sourceRevisionId: null,
+      kind: "modules",
+      sourcePreset: null,
+      isPublished: false,
+      isWorkingDraft: false,
+    });
+    const answer = (rows: unknown[]) => async () => new Response(JSON.stringify({
+      kind: "modules",
+      scope: { area: "public", path: null, navKey: null, themeKey: null },
+      current: { publishedRevisionId: null, workingDraftRevisionId: null },
+      rows,
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    fetchMock.mockImplementationOnce(answer(Array.from({ length: 21 }, (_, index) => row(100 - index))));
+    fetchMock.mockImplementationOnce(answer([row(80)]));
+    const hook = renderHook(useHistoryTable, { wrapper });
+    await flush();
+    act(() => {
+      hook.result.current.changeBindingParams({ area: "public", kind: "modules", scopeKey: "public" });
+    });
+    await waitFor(() => expect(hook.result.current.table.rows).toHaveLength(20));
+    expect(hook.result.current.table.hasMore).toBe(true);
+    expect(reads()).toHaveLength(1);
+
+    act(() => hook.result.current.table.changePage(2, 20));
+    await waitFor(() => expect(reads()).toHaveLength(2));
+    expect(reads()[1]).toBe("/api/site/cms/revisions?kind=modules&area=public&limit=21&before=81");
   });
 });

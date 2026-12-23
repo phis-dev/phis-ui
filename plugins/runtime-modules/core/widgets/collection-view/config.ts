@@ -39,6 +39,7 @@ import { PHI_BULLET_LIST_ENTRY_STATES, PHI_BULLET_LIST_LEVELS } from "../../../.
 import type { PhiCmsCollectionViewWidgetConfig } from "../../../../../types/collection-view-widget";
 import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 import type { PhiCmsConfigField } from "../../../../../types/cms-plugins";
+import { PHI_ACTION_DISPLAY_OPTIONS, PHI_ACTION_MODE_OPTIONS } from "../../../../../components/widgets/config/common-action-field";
 
 export type PhiCmsAssetPreviewGridWidgetConfig = PhiCmsWidgetConfigBase & {
   emptyDescription?: string;
@@ -94,21 +95,13 @@ const PHI_COLLECTION_ACTION_FIELDS: PhiCmsConfigField[] = [
     key: "display",
     type: "choice",
     label: "Display",
-    options: [
-      { value: "icon", label: "Icon" },
-      { value: "label", label: "Label" },
-      { value: "icon-label", label: "Icon and Label" },
-    ],
+    options: PHI_ACTION_DISPLAY_OPTIONS,
   },
   {
     key: "mode",
     type: "choice",
     label: "Mode",
-    options: [
-      { value: "normal", label: "Normal" },
-      { value: "primary", label: "Primary" },
-      { value: "danger", label: "Danger" },
-    ],
+    options: PHI_ACTION_MODE_OPTIONS,
   },
 ];
 

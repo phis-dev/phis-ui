@@ -7,7 +7,7 @@ import {
   writePhiCdnArchBits,
   writePhiCdnOsBits,
 } from "./platform";
-import { formatPhiCdnBytes } from "./bytes";
+import { formatPhiBytes } from "../../../helpers/format-bytes";
 
 describe("a CDN file's platform", () => {
   it.each([
@@ -33,8 +33,8 @@ describe("a CDN file's platform", () => {
   });
 
   it("states sizes in binary units", () => {
-    expect(formatPhiCdnBytes(512, "en")).toBe("512 B");
-    expect(formatPhiCdnBytes(17 * 1024 * 1024 + 512 * 1024, "en")).toBe("17.5 MiB");
-    expect(formatPhiCdnBytes(1536, "de")).toBe("1,5 KiB");
+    expect(formatPhiBytes(512, "en")).toBe("512 B");
+    expect(formatPhiBytes(17 * 1024 * 1024 + 512 * 1024, "en")).toBe("17.5 MB");
+    expect(formatPhiBytes(1536, "de")).toBe("1,5 KB");
   });
 });

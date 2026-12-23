@@ -64,6 +64,7 @@ export function PhiAuthWorkflowBody({
   next: fallbackNext,
   labels,
   onComplete,
+  onStartOver,
 }: {
   mode: PhiAuthWorkflowBodyMode;
   /** The second-factor methods Core offers for this step; a passkey is drawn only where the browser has one. */
@@ -72,6 +73,11 @@ export function PhiAuthWorkflowBody({
   next: string;
   labels: PhiAuthWorkflowBodyLabels;
   onComplete: (payload: { area: string | null; next: string }) => Promise<void> | void;
+  /**
+   * Gives up a sign-in that waits for this step. Only the sign-in passes it: somebody adding a factor in
+   * their settings is signed in and has nothing to abandon.
+   */
+  onStartOver?: () => Promise<void>;
 }) {
   const webAuthn = usePhiWebAuthnSupported();
   const offersTotp = methodKeys.includes("totp");
@@ -110,6 +116,17 @@ export function PhiAuthWorkflowBody({
     prepare(controller.signal);
     return () => controller.abort();
   }, [offersPasskey, prepare]);
+
+  async function startOver() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onStartOver?.();
+    } catch {
+      setError(labels.errors.signOutFailed);
+      setBusy(false);
+    }
+  }
 
   async function finish(payload: CompletedStep, title: string) {
     const area = payload.area?.trim() || null;
@@ -215,6 +232,10 @@ export function PhiAuthWorkflowBody({
     );
   }
 
+  const startOverLink = onStartOver ? (
+    <PhiButtonControl type="link" disabled={busy} onClick={() => void startOver()} label={labels.startOver} />
+  ) : null;
+
   if (mode === "enroll") {
     // Two ways to meet the Site's requirement: the choice comes first, the authenticator's setup after it.
     if (offersPasskey && enrolWith === null) {
@@ -227,6 +248,7 @@ export function PhiAuthWorkflowBody({
           {offersTotp ? (
             <PhiButtonControl disabled={busy} onClick={() => void startEnrollment()} label={labels.enroll.title} />
           ) : null}
+          {startOverLink}
         </PhiFlexControl>
       );
     }
@@ -259,6 +281,7 @@ export function PhiAuthWorkflowBody({
             />
           </>
         )}
+        {startOverLink}
       </PhiFlexControl>
     );
   }
@@ -303,6 +326,7 @@ export function PhiAuthWorkflowBody({
           ? offersTotp ? labels.challenge.useAuthenticator : labels.passkey.use
           : labels.challenge.useRecovery}
       />
+      {startOverLink}
     </PhiFlexControl>
   );
 }

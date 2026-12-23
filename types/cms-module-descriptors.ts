@@ -115,6 +115,12 @@ export type PhiCmsRoutePresetDescriptor = PhiCmsPresetIdentity & {
    * not an address it needs to do its work.
    */
   landingPage?: true;
+  /**
+   * That the tree this route builds may hold Overlays. A stored Page answering for the preset has them
+   * laid over it, and only a route that says so is built for that (OVERLAYS.md, "Page preset Overlays").
+   * A tree with an Overlay on a route that does not say it is refused.
+   */
+  overlays?: true;
   title: string;
   /**
    * The Page's description where the tree's `pageMeta` names none: what the document head and a link

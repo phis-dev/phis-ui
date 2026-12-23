@@ -1536,6 +1536,10 @@ expand-on-row activation, and semantic indentation. It does not persist Ant Desi
 property name or raw expandable props. Providers return normalized rows; the shared Table adapter builds
 the Ant Design hierarchy.
 
+A resource whose query answers a row's children only once the row is named in `expandedRowIdentities`
+states `query.lazyChildren`; opening or closing a row then reads it again, with the rows kept on screen.
+Without the flag every row of the list comes with the first answer and expansion asks nothing.
+
 The shared Control also owns the expansion affordance supplied by the Ant Design Table tree adapter.
 Feature modules must not add a parallel expand/collapse column or reproduce hierarchy indentation inside
 their data-cell renderers.

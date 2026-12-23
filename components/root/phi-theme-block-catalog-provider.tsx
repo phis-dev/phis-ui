@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 
 import type { PhiThemeBlockCatalog } from "../../theme/phi-theme-composition";
+import type { PhiThemePresetPlugin } from "../../theme/phi-theme-presets";
 
 /**
  * The Theme blocks a Site can follow, for the Widgets that choose among them.
@@ -14,6 +15,12 @@ import type { PhiThemeBlockCatalog } from "../../theme/phi-theme-composition";
  */
 const PhiThemeBlockCatalogContext = createContext<PhiThemeBlockCatalog | null>(null);
 
+/**
+ * How the catalogue's palettes reach the root, which is handed only the palette the Site follows: a live
+ * Theme draft may follow any other, and it is the root that resolves it.
+ */
+export const PhiThemePaletteOfferContext = createContext<((palettes: readonly PhiThemePresetPlugin[]) => void) | null>(null);
+
 export function PhiThemeBlockCatalogProvider({
   catalog,
   children,
@@ -21,6 +28,9 @@ export function PhiThemeBlockCatalogProvider({
   catalog: PhiThemeBlockCatalog;
   children: ReactNode;
 }) {
+  const offerPalettes = useContext(PhiThemePaletteOfferContext);
+  // A layout effect, so the root has them before any effect below can send it a draft.
+  useLayoutEffect(() => offerPalettes?.(catalog.palettes), [catalog.palettes, offerPalettes]);
   return (
     <PhiThemeBlockCatalogContext.Provider value={catalog}>
       {children}

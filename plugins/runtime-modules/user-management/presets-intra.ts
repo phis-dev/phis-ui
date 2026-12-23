@@ -15,6 +15,7 @@ export const PHI_USER_MANAGEMENT_INTRA_ROUTES = [
     anchor: "settings",
     ownerModuleId: PHI_USER_MANAGEMENT_RUNTIME_MODULE_ID,
     presetKey: PHI_USER_MANAGEMENT_STAFF_ACCESS_PAGE_PRESET_KEY,
+    overlays: true,
     title: "Access",
     path: "/settings/access",
     itemKey: "@phis/ui/modules/user-management/nav/intra/settings/access",

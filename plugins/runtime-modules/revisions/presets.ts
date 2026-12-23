@@ -14,6 +14,7 @@ export const PHI_REVISIONS_RUNTIME_MODULE_ROUTES = [
       path: "/revisions",
       itemKey: "@phis/ui/modules/revisions/nav/builder/revisions",
       icon: "antd:history",
+      overlays: true,
       loadTree: ({ page, runtime }) =>
         import("./trees/phi-default-builder-revisions-page-tree")
           .then((module) => module.buildPhiDefaultBuilderRevisionsPageTree({ page, runtime })),

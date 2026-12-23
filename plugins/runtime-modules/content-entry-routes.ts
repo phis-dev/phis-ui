@@ -125,6 +125,7 @@ export function definePhiContentEntryRoutes(spec: PhiContentEntryRoutesSpec) {
         path,
         itemKey: `${spec.ownerModuleId}/nav/editor/${spec.kind}`,
         icon: spec.icon,
+        overlays: true,
         loadTree: async ({ page, runtime }) => {
           const [{ buildPhiContentEntryEditorPageTree }, getKindLabels] = await Promise.all([
             import("../../components/regions/presets/content-entry-editor-page-tree"),

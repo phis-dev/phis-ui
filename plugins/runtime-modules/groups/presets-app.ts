@@ -9,6 +9,7 @@ export const PHI_GROUPS_APP_ROUTES = [
     anchor: "main",
     ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
     presetKey: "app-groups-page",
+    overlays: true,
     title: "Groups",
     // Anyone signed in: the page answers "which groups am I in and what may I do there", and having no
     // group is an answer rather than a reason to hide the page.

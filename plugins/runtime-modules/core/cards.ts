@@ -40,7 +40,7 @@ const PHI_CORE_DASHBOARD_CARD_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_COR
     memory_waiting: "Waiting for the first measurements, taken every five minutes",
     memory_site: "Site",
     memory_core: "Core",
-    memory_unit: "MiB",
+    memory_unit: "MB",
     runtime_core: "Core",
     runtime_ui: "@phis/ui",
     runtime_site_instance: "Site instance",
@@ -81,7 +81,7 @@ function formatUptime(totalSeconds: number) {
   return `${minutes}m`;
 }
 
-/** The moments both series state, in MiB: a line that had a gap would be a decision the card should not make. */
+/** The moments both series state, in MB: a line that had a gap would be a decision the card should not make. */
 async function resolveMemoryCard(
   cardId: PhiDashboardCardId,
   context: PhiDashboardCardContext,

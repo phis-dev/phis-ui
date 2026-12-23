@@ -38,6 +38,8 @@ const PHI_AUTH_WORKFLOW_BODY_LABEL_SET = definePhiLabelSet({
     challenge_use_recovery: "Use a recovery code",
     challenge_use_authenticator: "Use authenticator code",
     verify: "Verify and continue",
+    start_over: "Sign in as someone else",
+    error_sign_out_failed: definePhiMessageLabel("Could not sign out."),
     passkey_use: "Use a passkey",
     passkey_set_up: "Set up a passkey",
     passkey_choose_title: definePhiMessageLabel("Set up a second factor"),
@@ -67,6 +69,7 @@ export async function getPhiAuthWorkflowBodyLabels(
     errors: {
       setupFailed: labels.error_setup_failed,
       verifyFailed: labels.error_verify_failed,
+      signOutFailed: labels.error_sign_out_failed,
     },
     recovery: {
       title: labels.recovery_title,
@@ -87,6 +90,7 @@ export async function getPhiAuthWorkflowBodyLabels(
       useAuthenticator: labels.challenge_use_authenticator,
     },
     verify: labels.verify,
+    startOver: labels.start_over,
     passkey: {
       use: labels.passkey_use,
       setUp: labels.passkey_set_up,

@@ -208,13 +208,16 @@ export function usePhiBuilderDraftCommandController({
   /*
    * A save may have carried folder targets into other Navigations of the Area (phis-server REFERENCES.md, "Folder
    * addresses"). Their Drafts on the server moved; one open here takes the same targets and the new base
-   * revision, one that is not is loaded, and neither records history -- Undo stays per Navigation.
+   * revision, one that is not is loaded, and neither records history -- Undo stays per Navigation. One open
+   * from an older revision than the carry built on stays as it is, so Core refuses its next save.
    */
   async function adoptCarriedFolderTargets(carriedOver: readonly PhiBuilderNavigationFolderCarry[]) {
     if (carriedOver.length === 0) return;
     const surfaces = state.navigationSurfacesByArea[effectiveArea] ?? [];
     for (const carry of carriedOver) {
-      if (getPhiBuilderNavigationDraftSnapshot(carry.key)) {
+      const open = getPhiBuilderNavigationDraftSnapshot(carry.key);
+      if (open) {
+        if (open.baseRevisionId !== carry.baseRevisionId) continue;
         updatePhiBuilderNavigationDraft(carry.key, (current) => ({
           ...current!,
           items: applyPhiBuilderNavigationFolderTargets(current!.items, carry.folders),
@@ -222,6 +225,7 @@ export function usePhiBuilderDraftCommandController({
             revisionId: carry.revisionId,
             nextNodeSequence: Math.max(current!.draftAllocation?.nextNodeSequence ?? 1, carry.nextNodeSequence),
           },
+          baseRevisionId: carry.revisionId,
         }));
         continue;
       }
@@ -382,6 +386,7 @@ export function usePhiBuilderDraftCommandController({
           revisionId: result.revisionId,
           nextNodeSequence: result.nextNodeSequence,
         },
+        baseRevisionId: result.revisionId,
       });
       showMessage({ level: "success", content: "Saved navigation draft." });
       await adoptCarriedFolderTargets(result.carriedOver);
@@ -427,8 +432,16 @@ export function usePhiBuilderDraftCommandController({
     const savedAt = captureHistoryHead();
     if (workspaceKind === "navigation") {
       const navigationDraft = await resolveCurrentNavigationDraft();
-      const published = await publishPhiBuilderNavigationDraft(navigationDraft);
-      await adoptCarriedFolderTargets(published.carriedOver);
+      const saved = await savePhiBuilderNavigationDraft(navigationDraft);
+      // Adopted before the publish: a refused publish leaves this save as what the next one builds on.
+      setPhiBuilderNavigationDraft(effectiveNavKey, {
+        ...(await resolveCurrentNavigationDraft()),
+        draftAllocation: { revisionId: saved.revisionId, nextNodeSequence: saved.nextNodeSequence },
+        baseRevisionId: saved.revisionId,
+      });
+      // The save carried them already, whether or not the publish goes through.
+      await adoptCarriedFolderTargets(saved.carriedOver);
+      await publishPhiBuilderNavigationDraft(effectiveNavKey, saved.revisionId);
     } else {
       await publishPhiDeveloperBuilderDraft(
         state,

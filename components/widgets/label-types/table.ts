@@ -23,6 +23,10 @@ export type PhiTableWidgetLabels = {
   dragRow: string;
   moveRowUp: string;
   moveRowDown: string;
+  moveColumnLeft: string;
+  moveColumnRight: string;
+  expandRow: string;
+  collapseRow: string;
   /** The words of the `interval` renderer, from their own Label Set. */
   interval: PhiIntervalLabels;
   /** The buttons of the Dialog that shows an action's value once (`reveal`). */
@@ -48,6 +52,10 @@ export const PHI_TABLE_WIDGET_DEFAULT_LABELS: PhiTableWidgetLabels = {
   dragRow: "Drag row",
   moveRowUp: "Move row up",
   moveRowDown: "Move row down",
+  moveColumnLeft: "Move column left",
+  moveColumnRight: "Move column right",
+  expandRow: "Expand row",
+  collapseRow: "Collapse row",
   interval: PHI_INTERVAL_DEFAULT_LABELS,
   reveal: PHI_REVEAL_ONCE_DIALOG_DEFAULT_LABELS,
 };

@@ -19,6 +19,7 @@ type PhiTaxesPage = {
   path: string;
   itemKey: string;
   icon: string;
+  overlays?: true;
   loadTree: TreeLoader;
 };
 
@@ -26,6 +27,7 @@ type PhiTaxesPage = {
 const DAILY_PAGES = [
   {
     presetKey: PHI_TAXES_PAGE_PRESET_KEYS.journal,
+    overlays: true,
     title: "Journal",
     path: "/taxes/journal",
     itemKey: PHI_TAXES_NAV_ITEM_KEYS.journal,
@@ -107,11 +109,13 @@ export const PHI_TAXES_RUNTIME_MODULE_ROUTES = [
     navigation: index === 0
       ? [{ navKey: resolvePhiAreaRootRouteNavKey("accounting"), anchor: "main", item: CONTAINER }]
       : [],
+    ...("overlays" in entry ? { overlays: entry.overlays } : {}),
     loadTree: entry.loadTree,
   })),
   // `/settings/taxes` lies beneath no other route of the Area.
   settingsPage({
     presetKey: PHI_TAXES_PAGE_PRESET_KEYS.settings,
+    overlays: true,
     title: "Taxes",
     path: "/settings/taxes",
     itemKey: PHI_TAXES_NAV_ITEM_KEYS.settings,

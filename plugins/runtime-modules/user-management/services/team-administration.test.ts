@@ -65,7 +65,8 @@ describe("the grants Provider's Groups administration resources", () => {
   it("reads a group of another kind as carrying no access, and writes a Team's whole grants", async () => {
     const ladders = { ladders: [{ ladder: "@phis/shop", label: "@phis/shop", sourceLocale: "en", duties: [], grantableLevelMax: 15 }] };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.startsWith("/api/site/grants/teams?groupId=8")) return json({ error: "not_a_team" }, 409);
+      if (url.startsWith("/api/site/groups?groupId=8")) return json({ group: { kind: 3 } });
+      if (url.startsWith("/api/site/groups?groupId=")) return json({ group: { kind: 1 } });
       if (url.startsWith("/api/site/grants/teams") && init?.method === "PUT") return json({ team: JSON.parse(String(init.body)) });
       if (url.startsWith("/api/site/grants/teams")) return json({ team });
       if (url.startsWith("/api/site/grants")) return json(ladders);
@@ -75,6 +76,8 @@ describe("the grants Provider's Groups administration resources", () => {
     const params = { words };
     const company = await queryPhiTeamAdministration({ resourceKey: "teamAccess", query: { filters: { groupId: 8 } }, params, locale: "en", timeZone: "UTC", signal });
     expect(company?.rows).toEqual([]);
+    // A group of another kind is not asked about what it carries.
+    expect(fetch.mock.calls.some(([url]) => url.startsWith("/api/site/grants/teams"))).toBe(false);
     const access = await queryPhiTeamAdministration({ resourceKey: "teamAccess", query: { filters: { groupId: 7 } }, params, locale: "en", timeZone: "UTC", signal });
     const accountant = access!.rows.find((row) => (row as Record<string, unknown>).rowKey === "7|role:accountant");
     expect((accountant as Record<string, unknown> | undefined)?.value).toBe("on");

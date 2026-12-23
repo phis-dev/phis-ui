@@ -601,9 +601,13 @@ export async function resolvePhiCmsRequest({
    * they are laid over it here, from the preset instantiated beside it (OVERLAYS.md, "Page preset
    * Overlays"). The instantiated preset already has them, an exact Site Page of a dynamic route is its own
    * Page, and a lookup renders nothing.
+   *
+   * Only a route declaring `overlays: true` pays for that. A development build instantiates every one, so
+   * that a missing declaration is refused there instead of silently dropping the dialogs.
    */
-  const presetOverlayPage = purpose !== "lookup" && routePage && routeBinding && routePresetAnswered
-    && !presetOrigin.instantiated
+  const presetOverlayPage = purpose !== "lookup" && routePage && routeBinding
+    && (routeBinding.descriptor.overlays || process.env.NODE_ENV === "development")
+    && routePresetAnswered && !presetOrigin.instantiated
     ? await instantiateRoutePreset(routeBinding, { overlaysOnly: true })
     : null;
   const loadedPage = routePage && presetOverlayPage

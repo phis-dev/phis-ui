@@ -14,6 +14,7 @@ export type PhiAuthWorkflowBodyLabels = {
   errors: {
     setupFailed: string;
     verifyFailed: string;
+    signOutFailed: string;
   };
   /** Shown once a device is confirmed and the account has codes to keep. */
   recovery: {
@@ -35,6 +36,8 @@ export type PhiAuthWorkflowBodyLabels = {
     useAuthenticator: string;
   };
   verify: string;
+  /** The way out of a sign-in that waits for its second factor. */
+  startOver: string;
   /** A passkey as the second factor: asked for, or set up while a sign-in waits for one. */
   passkey: {
     use: string;

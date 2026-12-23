@@ -10,10 +10,8 @@ type PhiSiteMediaSettings = {
   defaultUserQuotaBytes: number | null;
   defaultGroupQuotaBytes: number | null;
   defaultAddonQuotaBytes: number | null;
-  /** The ceiling a Space-level override may not exceed; `null` is no ceiling. */
-  maxUserQuotaBytes: number | null;
+  /** The ceiling a group's Manager may not exceed; `null` is no ceiling. */
   maxGroupQuotaBytes: number | null;
-  maxAddonQuotaBytes: number | null;
   maxObjectBytes: number;
 };
 

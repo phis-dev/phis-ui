@@ -37,7 +37,7 @@ import {
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import { PHI_CDN_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
 import { readPhiCdnPlatformTags } from "../platform";
-import { formatPhiCdnBytes } from "../bytes";
+import { formatPhiBytes } from "../../../../helpers/format-bytes";
 import { PHI_CDN_TABLE_PARAM_KEYS } from "../table-params";
 import { writePhiClipboardText } from "../../../../components/controls/phi-clipboard";
 import { readPhiTableJsonRefusal } from "../../../../components/widgets/client/shared/phi-table-provider-response";
@@ -69,7 +69,7 @@ export function toPhiCdnFileRow(file: PhisCdnAdminFileV1, locale: string): Recor
     version: file.version,
     fileName: file.fileName,
     sizeBytes: file.sizeBytes,
-    sizeLabel: formatPhiCdnBytes(file.sizeBytes, locale),
+    sizeLabel: formatPhiBytes(file.sizeBytes, locale),
     storage: file.storage,
     // `flags` is absent from a server before 0.14, which has no private files.
     access: ((file.flags ?? 0) & PhisCdnFileFlag.Private) !== 0 ? "private" : "public",
@@ -168,7 +168,7 @@ export function toPhiCdnCheckRows(report: PhisCdnCheckReportV1, locale: string):
       id: `unrecorded:${entry.key}`,
       key: entry.key,
       finding: "unrecorded",
-      sizeLabel: formatPhiCdnBytes(entry.sizeBytes, locale),
+      sizeLabel: formatPhiBytes(entry.sizeBytes, locale),
       recordedLabel: null,
       reason: entry.reason,
       adoptable: (entry.flags & PhisCdnCheckObjectFlags.Adoptable) !== 0,
@@ -186,8 +186,8 @@ export function toPhiCdnCheckRows(report: PhisCdnCheckReportV1, locale: string):
       id: `size-mismatch:${entry.key}`,
       key: entry.key,
       finding: "size-mismatch",
-      sizeLabel: formatPhiCdnBytes(entry.stored, locale),
-      recordedLabel: formatPhiCdnBytes(entry.recorded, locale),
+      sizeLabel: formatPhiBytes(entry.stored, locale),
+      recordedLabel: formatPhiBytes(entry.recorded, locale),
       reason: null,
       adoptable: false,
     })),

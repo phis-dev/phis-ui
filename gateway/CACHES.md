@@ -40,12 +40,22 @@ This document collects the cache and invalidation touchpoints in `gateway/*`.
   - Why not `React.cache` directly: it compares arguments by identity, and every caller builds the options object fresh, so these reads were wrapped in `cache(...)` and never once answered from it. Duplicate GETs were absorbed only where Next's fetch memo happened to see the same request (AUDIT-2026-10-13, PU10). `scripts/validate-request-memo.ts` refuses `cache(...)` around a function with a destructured parameter.
   - `React.cache` stays where the parameters are positional: strings compare by value, and an object passed positionally (`cmsBridge`, `runtime`, a catalog) is the caller's own instance for the request.
 
+## Core Reads
+
+- `fetchPhiCoreRead(url, headers)`
+  - File: `gateway/core-read.ts`
+  - Every server-side GET to Core: `fetchPhiSiteApi` without a write method, `/auth/me`, `/auth/workflow`, `/site/locale` and a media folder's pictures. Bounded by `network.internalApiTimeoutMs`, headers and body together.
+  - One request to Core per server render for the same address and headers; each caller gets its own copy of the payload. It replaces React's `fetch` deduplication, which skips a request that carries a signal. Outside a render every call asks. Nothing outlives the request.
+
 ## Per-Request Rendering Work
 
 Work a render repeats for every Widget or slot, done once per request. Nothing here outlives the request, so nothing is invalidated (audit K15, R9, B37).
 
 - Active navigation surfaces: `resolveActiveNavigationSurfaces` in `components/widgets/navigation-descriptor-resolver.server.ts`, `React.cache` keyed by the request's navigation context, the Area and the viewer. Every navigation Widget of a page picks its surface from the one answer instead of resolving all of the Area's surfaces itself.
 - Page render base: `resolvePhiCmsPageRenderBase` in `components/cms/phi-cms-page-render-scope.tsx`, `React.cache` keyed by the bridge and the memoized root request. The Page and its six slots share the Module scope, the Tour, the viewer-filtered tree, the registry and the Controller config overlays; only the Controllers of the slot's Regions are resolved per slot.
+- Prepared CMS tree: `preparePhiCmsTree` in `components/cms/phi-cms-prepared-tree.ts`, `React.cache` keyed by the tree, the registry and the runtime. The viewer filter, features, record fields, link targets and Widget texts run once for all Regions and Overlays drawn from one tree; the Layout renderer keeps the node maps built from it the same way.
+- Markdown documents: `readMarkdownDocument` in `components/widgets/shared/markdown-render.ts`, a request memo keyed by the text and how it is read. A table of contents reads the headings of the document its Markdown Widget parses and translates.
+- Module load and check: `loadCheckedModule` in `plugins/runtime-modules/resolver.ts`, `React.cache` keyed by the catalog entry.
 - Builder preview nodes: `buildPreviewSnapshotNodes` in `plugins/runtime-modules/builder/render-root-node-preview.server.tsx`, a `WeakMap` keyed by the preview snapshot. Every Region preview reads every Region's nodes from one build instead of building them again.
 
 ## Translation Caching

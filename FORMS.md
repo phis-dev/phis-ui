@@ -1606,7 +1606,7 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   ```ts
   // Core answers { change, openedRateId, recordedSince: 3 }:
   feedback: { mode: "message", successText: {
-    template: labels.recorded_since,   // "Confirmed. %1 sales were recorded at the old row since that day: ..."
+    template: labels.recorded_since,   // "Confirmed. Sales recorded at the old row since that day: %1. ..."
     params: ["recordedSince"],
     otherwise: labels.confirmed,       // "Confirmed."
   } },

@@ -55,7 +55,7 @@ export const PHI_REVISIONS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         { key: "reviewHref", title: "Review URL", type: "string" },
         { key: "deleteDisabled", title: "Delete disabled", type: "boolean" },
       ],
-      query: { sorting: "none", pagination: "none" },
+      query: { sorting: "none", pagination: "cursor" },
       actions: [
         { key: "restore", title: "Restore", scope: "row", intent: "write", confirmation: "required" },
         {

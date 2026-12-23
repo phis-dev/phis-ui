@@ -151,6 +151,7 @@ export const PHI_AUTH_RUNTIME_MODULE_ROUTES = [
     presetVersion: 1,
     title: "Security",
     path: "/settings/security",
+    overlays: true,
     itemKey: "@phis/ui/modules/auth/nav/app/security",
     icon: "antd:safety-certificate",
     navigation: [{
@@ -183,6 +184,7 @@ export const PHI_AUTH_RUNTIME_MODULE_ROUTES = [
     presetKey: "admin-auth-settings-page",
     title: "Authentication",
     path: "/settings/authentication",
+    overlays: true,
     itemKey: "@phis/ui/modules/auth/nav/admin/settings",
     icon: "antd:safety-certificate",
     loadTree: ({ page, runtime }) =>

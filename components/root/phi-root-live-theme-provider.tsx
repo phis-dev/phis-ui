@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConfigProviderProps } from "antd";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { PhiSiteTheme } from "../../types/site-config";
 import type { PhiSiteThemeBrand } from "../../types/site-theme";
@@ -27,6 +27,7 @@ import { resolvePhiPublishedThemeCustomColors } from "../../theme/phi-theme-pale
 import { PhiConfigProvider, type PhiFontCatalogueFamily } from "./phi-config-provider";
 import { PhiRootBackgroundLayer } from "./phi-root-background";
 import { PhiThemeToneSourceProvider, type PhiThemeToneSource } from "./phi-theme-tone-source";
+import { PhiThemePaletteOfferContext } from "./phi-theme-block-catalog-provider";
 import { resolvePhiControlShape } from "../../theme/phi-control-shape";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
@@ -82,7 +83,7 @@ export function PhiRootLiveThemeProvider({
   fonts,
   themeState,
   fontFamilies,
-  presets,
+  presets: statedPresets,
   rootClassName,
   rootStyle,
 }: {
@@ -102,13 +103,29 @@ export function PhiRootLiveThemeProvider({
   themeState: PhiRootThemeState;
   /** The families an author may choose from: this package's plus the installed Modules'. */
   fontFamilies: readonly PhiFontCatalogueFamily[];
+  /** The palette the Site follows, and no other: the rest is authoring data only the Builder Area holds. */
   presets: readonly PhiThemePresetPlugin[];
   rootClassName: string;
   rootStyle: CSSProperties & Record<`--${string}`, string>;
 }) {
   const signalPartition = usePhiSignalRuntimePartition();
   const coreAddress = createPhiCoreRuntimeControllerAddress();
-  const [liveSiteTheme, setLiveSiteTheme] = useState(siteTheme);
+  /* Held together, so a newly stated Theme is never read against the palette of the one before. */
+  const [stated, setStated] = useState({ theme: siteTheme, presets: statedPresets });
+  const [liveDraftTheme, setLiveDraftTheme] = useState<PhiSiteTheme | null>(null);
+  const liveSiteTheme = liveDraftTheme ?? stated.theme;
+  /*
+   * Every palette, once the Builder Area has offered its catalogue. Kept after it is left, since a live
+   * draft stays on screen and may follow any of them. The ref is what a signal arriving before the next
+   * render reads.
+   */
+  const offeredPresetsRef = useRef<readonly PhiThemePresetPlugin[] | null>(null);
+  const [offeredPresets, setOfferedPresets] = useState<readonly PhiThemePresetPlugin[] | null>(null);
+  const offerPalettes = useCallback((palettes: readonly PhiThemePresetPlugin[]) => {
+    offeredPresetsRef.current = palettes;
+    setOfferedPresets(palettes);
+  }, []);
+  const presets = offeredPresets ?? stated.presets;
   const wordmarkText = resolvePhiBrandWordmarkTextFrom(liveSiteTheme.brand, siteName, siteKey);
   const [mode, setMode] = useState<PhiThemeMode>(initialMode);
   /*
@@ -163,9 +180,10 @@ export function PhiRootLiveThemeProvider({
     }
     lastStatedTheme.current = statedTheme;
     liveThemeRequest.current += 1;
-    setLiveSiteTheme(siteTheme);
+    setStated({ theme: siteTheme, presets: statedPresets });
+    setLiveDraftTheme(null);
     setLiveThemeState(null);
-  }, [siteTheme, statedTheme]);
+  }, [siteTheme, statedPresets, statedTheme]);
   const customColorsByMode = useMemo(
     () => ({
       light: resolvePhiPublishedThemeCustomColors(liveSiteTheme, "light", presets),
@@ -280,11 +298,15 @@ export function PhiRootLiveThemeProvider({
        * moment somebody in the Builder flips the mode switch.
        */
       const nextTheme = signal.value as PhiSiteTheme;
-      setLiveSiteTheme(nextTheme);
+      setLiveDraftTheme(nextTheme);
       const request = ++liveThemeRequest.current;
       void import("./phi-root-theme-resolver").then(({ resolvePhiRootThemeState }) => {
         if (request !== liveThemeRequest.current) return;
-        setLiveThemeState(resolvePhiRootThemeState({ siteTheme: nextTheme, fonts, presets }));
+        setLiveThemeState(resolvePhiRootThemeState({
+          siteTheme: nextTheme,
+          fonts,
+          presets: offeredPresetsRef.current ?? presets,
+        }));
       });
       liveModeOverride.current = true;
       setMode(nextTheme.mode === "dark" ? "dark" : "light");
@@ -329,7 +351,7 @@ export function PhiRootLiveThemeProvider({
   });
 
   return (
-    <>
+    <PhiThemePaletteOfferContext.Provider value={offerPalettes}>
       {pageDescription ? (
         <meta
           name="description"
@@ -372,7 +394,7 @@ export function PhiRootLiveThemeProvider({
           </PhiSiteBrandContext.Provider>
         </PhiThemeToneSourceProvider>
       </PhiConfigProvider>
-    </>
+    </PhiThemePaletteOfferContext.Provider>
   );
 }
 

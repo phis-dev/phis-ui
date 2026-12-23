@@ -45,8 +45,8 @@ const PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR: PhiFormDescriptor = {
      *
      * It alone cannot be emptied. An empty quota means no limit, which is a coherent thing for a Space
      * to say; a Site that accepts files of no maximum size has said nothing, and the schema refuses it.
-     * That is the second reason it stands first: of the seven figures here it is the only one that has
-     * to be answered, and the six below it may all be left open.
+     * That is the second reason it stands first: of the five figures here it is the only one that has
+     * to be answered, and the four below it may all be left open.
      */
     {
       key: "maxObjectBytes",
@@ -82,20 +82,9 @@ const PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR: PhiFormDescriptor = {
       placeholder: label("unlimited", "Unlimited"),
     },
     /*
-     * The ceilings, which the API has always carried and this form never offered.
-     *
-     * A default and a ceiling are different instruments: the default is what an unsized Space gets, the
-     * ceiling is what an override may not exceed. Delegated capacity without a ceiling is not delegated
-     * capacity -- an actor who can raise their own allowance has none -- so an administrator who can set
-     * the one and not the other is being shown half a policy.
+     * The one ceiling. A default is what an unsized Space gets; the ceiling is what a group's Manager,
+     * who sizes their own group's Space, may not exceed.
      */
-    {
-      key: "maxUserQuotaBytes",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
-      label: label("maxUserQuota", "Maximum User Space quota"),
-      description: label("maxUserQuotaHint", "The ceiling an override may not exceed. Empty means no ceiling, zero holds every Space at nothing."),
-      placeholder: label("unlimited", "Unlimited"),
-    },
     {
       key: "maxGroupQuotaBytes",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
@@ -103,19 +92,12 @@ const PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR: PhiFormDescriptor = {
       description: label("maxGroupQuotaHint", "The ceiling a group Manager may not exceed for their own group. Empty means no ceiling, zero holds every group at nothing."),
       placeholder: label("unlimited", "Unlimited"),
     },
-    {
-      key: "maxAddonQuotaBytes",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
-      label: label("maxAddonQuota", "Maximum Add-on Space quota"),
-      description: label("maxAddonQuotaHint", "The ceiling an override may not exceed. Empty means no ceiling, zero holds every Space at nothing."),
-      placeholder: label("unlimited", "Unlimited"),
-    },
   ],
   /*
    * Wide labels, narrow fields, against the house third.
    *
    * Every label here is a sentence naming a Space kind and which of the two instruments it is --
-   * "Maximum Add-on Space quota" -- and the shared third wraps all six onto two lines. What stands
+   * "Default Add-on Space quota" -- and the shared third wraps them onto two lines. What stands
    * opposite is a storage size: four or five characters, which needs a third of the width far less
    * than the label needs two thirds. Line 17 of 24 is where that lands.
    */
@@ -209,12 +191,8 @@ async function loadLabels(
     defaultGroupQuotaHint: labels.fields.defaultGroupQuotaHint,
     defaultAddonQuota: labels.fields.defaultAddonQuota,
     defaultAddonQuotaHint: labels.fields.defaultAddonQuotaHint,
-    maxUserQuota: labels.fields.maxUserQuota,
-    maxUserQuotaHint: labels.fields.maxUserQuotaHint,
     maxGroupQuota: labels.fields.maxGroupQuota,
     maxGroupQuotaHint: labels.fields.maxGroupQuotaHint,
-    maxAddonQuota: labels.fields.maxAddonQuota,
-    maxAddonQuotaHint: labels.fields.maxAddonQuotaHint,
     maxObjectSize: labels.fields.maxObjectSize,
     maxObjectSizeHint: labels.fields.maxObjectSizeHint,
     maxObjectSizeRequired: labels.fields.maxObjectSizeRequired,
@@ -284,7 +262,7 @@ export const PHI_MEDIA_SETTINGS_RUNTIME_MODULE_FORM = definePhiRuntimeModuleForm
   version: 1,
   flags: 0,
   title: "Media settings",
-  description: "Default Media Space quotas, per-Space ceilings, and the largest file the site accepts.",
+  description: "Default Media Space quotas, the Group Space quota ceiling, and the largest file the site accepts.",
   category: "forms",
   tags: ["settings", "media", "admin"],
   descriptor: PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR,

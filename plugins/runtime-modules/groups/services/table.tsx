@@ -33,6 +33,7 @@ import {
   shapePhiGroupSpaceBody,
   withPhiGroupSpaceSizes,
 } from "./group-requests";
+import { readPhiSiteGroupResponse } from "../../../../helpers/site-group-read";
 
 /*
  * The Site-session administration surface. `groups:v1` is the capability a Module speaks to; this is
@@ -156,10 +157,17 @@ async function loadMemberGroups({ query, signal }: PhiTableProviderQueryRequest)
   return { rows, total: rows.length };
 }
 
+async function readGroupAbilities(groupId: number) {
+  const result = await readPhiTableProviderResponse<{ group?: unknown }>(await readPhiSiteGroupResponse(groupId), RESPONSE_OPTIONS);
+  return readPhiSelectedGroupAbilities(isPhiRecord(result?.group) ? result.group : null);
+}
+
 /** The selected Team's invitations; a group that is no Team, or one this viewer may not invite into, has none to show. */
 async function loadInvitations({ query, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   const groupId = readPhiPositiveInteger(query.filters?.groupId);
   if (!groupId) return { rows: [], total: 0 };
+  // Not asked where Core would refuse: another kind of group, or a viewer who may not invite into it.
+  if (!(await readGroupAbilities(groupId)).canInvite) return { rows: [], total: 0 };
   const response = await fetch(`${INVITATIONS_PATH}?groupId=${groupId}`, createPhiTableProviderRequestInit(signal));
   if (response.status === 403 || response.status === 409) return { rows: [], total: 0 };
   const rows = readPhiGroupInvitationRows(await readPhiTableProviderResponse<unknown>(response, RESPONSE_OPTIONS));
@@ -167,13 +175,13 @@ async function loadInvitations({ query, signal }: PhiTableProviderQueryRequest):
 }
 
 /** One group as the Controller reads it on selection: its kind and whether this viewer may invite into it. */
-async function readGroupRecord({ resourceKey, rowIdentity, signal }: PhiTableProviderRecordRequest) {
+async function readGroupRecord({ resourceKey, rowIdentity }: PhiTableProviderRecordRequest) {
   const groupId = readPhiPositiveInteger(rowIdentity);
   if (resourceKey !== "group" || !groupId) {
     throw new PhiTableProviderError("invalid-query", "Reading a group needs the group.");
   }
   const result = await readPhiTableProviderResponse<{ group?: unknown }>(
-    await fetch(`${API_PATH}?groupId=${groupId}&page=1&pageSize=1`, createPhiTableProviderRequestInit(signal)),
+    await readPhiSiteGroupResponse(groupId),
     RESPONSE_OPTIONS,
   );
   const group = isPhiRecord(result?.group) ? result.group : null;

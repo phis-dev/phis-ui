@@ -42,3 +42,33 @@ describe("PhiTableControl paging", () => {
     expect(onSorts).not.toHaveBeenCalled();
   });
 });
+
+describe("PhiTableControl's labels", () => {
+  it("names the column moves and the tree expander in the words handed over", () => {
+    render(
+      <PhiTableControl
+        rows={[{ id: 1, name: "a", parent: null }, { id: 2, name: "b", parent: 1 }]}
+        rowIdentityPath="id"
+        columns={[{ key: "name", fieldKey: "name", fieldPath: "name", title: "Name" } as never]}
+        columnOrder={["name"]}
+        layout={{ mode: "auto", overflowX: "auto" } as never}
+        sortingMode="none"
+        sorts={[]}
+        columnReordering
+        moveColumnLeftLabel="Nach links"
+        moveColumnRightLabel="Nach rechts"
+        tree={{
+          parentRowIdentityPath: "parent",
+          expandColumnKey: "name",
+          expandedRowIdentities: [],
+          expandLabel: "Aufklappen",
+          onExpandedRowIdentitiesChange: () => undefined,
+        }}
+        pagination={false}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Nach links" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nach rechts" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aufklappen" })).toBeTruthy();
+  });
+});

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PHI_HISTORY_DEFAULT_LABELS } from "../../../../components/widgets/label-types/history";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import { PhiThemeControllerRuntime } from "./runtime";
 import { createPhiThemeControllerAddress } from "./address";
 import { PHI_THEME_SIGNAL_CHANNELS } from "./signals";
@@ -42,7 +43,7 @@ vi.mock("../materialize-images", () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const published = { mode: "light", preset: "phis", presetVersion: 1 };
-const posts: { url: string; body: { theme?: unknown; revisionId?: number } }[] = [];
+const posts: { url: string; body: { theme?: unknown; revisionId?: number; baseRevisionId?: number | null } }[] = [];
 let readStatus = 200;
 
 function mockFetch(url: string, init?: RequestInit) {
@@ -127,6 +128,52 @@ describe("Theme Controller publish", () => {
 
     expect(posts.map((post) => post.url)).toEqual(["/api/site/cms/theme", "/api/site/cms/theme/publish"]);
     expect(shownRadius()).toBe(7);
+    act(() => root.unmount());
+  });
+});
+
+describe("Theme Controller save", () => {
+  it("states the stored revision it builds on: what it read, then what it saved", async () => {
+    const root = await mount();
+    await edit(3);
+    await command("save");
+    await settle();
+    await edit(4);
+    await command("save");
+    await settle();
+
+    expect(posts.map((post) => post.body.baseRevisionId)).toEqual([1, 2]);
+    act(() => root.unmount());
+  });
+});
+
+describe("Theme Controller after a restore in Revisions", () => {
+  it("reads the Theme again and builds the next save on what it read", async () => {
+    const root = await mount();
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => init?.method === "POST"
+      ? mockFetch(url, init)
+      : Promise.resolve(Response.json({
+        published,
+        draft: { revisionId: 8, theme: { theme: published } },
+        publishedRevisionId: 1,
+      }))));
+    await act(async () => {
+      bus.listener!({
+        scope: "area",
+        channel: PHI_THEME_SIGNAL_CHANNELS.draftStatus,
+        action: "change",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.revisionsDraftStatus,
+        receiver: "broadcast",
+        sender: "revisions",
+        value: { status: "draft", revisionId: 8, themeKey: "default" },
+      });
+    });
+    await settle();
+    await edit(3);
+    await command("save");
+    await settle();
+
+    expect(posts.map((post) => post.body.baseRevisionId)).toEqual([8]);
     act(() => root.unmount());
   });
 });

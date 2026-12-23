@@ -293,3 +293,28 @@ describe("the root of an Area that stored nothing", () => {
     expect(resolvePhiBuilderOfferedPageKey(state, "app", null).pageKey).toBe(dashboard.key);
   });
 });
+
+describe("a deleted Page", () => {
+  const scopeEntry = (workingDraftRevisionId: number | null) => ({
+    id: 4,
+    reference: createPhiPageReference({ kind: "site", pageScopeId: 4 }),
+    path: "/gone",
+    tombstoned: true,
+    workingDraftRevisionId,
+  });
+  const withDeleted = (workingDraftRevisionId: number | null) => {
+    const state = workspace({ stored: null });
+    state.persistedPageCatalogByArea = { public: [scopeEntry(workingDraftRevisionId)] };
+    return state;
+  };
+
+  it("leaves the list once the deletion is published, and the Builder moves to the landing", () => {
+    const state = withDeleted(null);
+    expect(offeredPaths(state)).not.toContain("/gone");
+    expect(resolvePhiBuilderOfferedPageKey(state, "public", "gone").pageKey).toBe(HOME.key);
+  });
+
+  it("is offered again while a Draft of it is open", () => {
+    expect(offeredPaths(withDeleted(12))).toContain("/gone");
+  });
+});

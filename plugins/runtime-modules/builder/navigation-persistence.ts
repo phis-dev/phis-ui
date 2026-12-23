@@ -1,5 +1,6 @@
 "use client";
 
+import { readPhiCmsRefusalMessage } from "../../../helpers/cms-refusal";
 import {
   materializePhiBuilderNavigationSurface,
   requirePhiBuilderNavigationScopeKey,
@@ -21,6 +22,7 @@ type NavigationReadPayload = {
   nextNodeSequence?: number | null;
   overlay?: PhiCmsNavigationOverlay | null;
   error?: string;
+  code?: string;
   details?: string[];
 };
 
@@ -79,6 +81,7 @@ export async function loadPhiBuilderNavigationDraft(
             revisionId: draft.revisionId!,
             nextNodeSequence: draft.nextNodeSequence!,
           },
+          baseRevisionId: draft.revisionId,
         },
       }
     : null;
@@ -98,7 +101,10 @@ export async function loadPhiBuilderNavigationScope(
   const published = await loadPhiBuilderNavigationOverlay(navKey, "published");
   return {
     draftRevisionId: null,
-    navigation: materializePhiBuilderNavigationSurface(descriptorSurface, published?.overlay ?? null),
+    navigation: {
+      ...materializePhiBuilderNavigationSurface(descriptorSurface, published?.overlay ?? null),
+      baseRevisionId: published?.revisionId ?? null,
+    },
   };
 }
 
@@ -239,13 +245,13 @@ export async function savePhiBuilderNavigationDraft(navigation: PhiBuilderNaviga
       key: normalizedKey,
       overlay: buildPhiBuilderNavigationOverlay(navigation),
       nextNodeSequence: requestedNextNodeSequence,
-      // What this state was loaded from, so a folder target carried in since is not taken for a change.
-      baseRevisionId: navigation.draftAllocation?.revisionId ?? null,
+      // Core refuses the save when something else is stored by now.
+      baseRevisionId: navigation.baseRevisionId,
     }),
   });
   const body = (await readJson(response)) as NavigationReadPayload | null;
   if (!response.ok) {
-    throw new Error(body?.error ?? `Failed to save navigation draft (${response.status}).`);
+    throw new Error(readPhiCmsRefusalMessage(body, `Failed to save navigation draft (${response.status}).`));
   }
   const revisionId = Number.isInteger(body?.revisionId) ? (body?.revisionId as number) : null;
   if (revisionId == null || revisionId <= 0) {
@@ -262,6 +268,8 @@ export async function savePhiBuilderNavigationDraft(navigation: PhiBuilderNaviga
 
 export type PhiBuilderNavigationFolderCarry = {
   key: string;
+  /** The revision the carried one was built on: an open tree that stands elsewhere is stale. */
+  baseRevisionId: number;
   revisionId: number;
   nextNodeSequence: number;
   folders: { address: string; target: PhiCmsNavigationFolderTarget | null }[];
@@ -277,8 +285,8 @@ function readPhiBuilderNavigationCarriedOver(body: unknown): PhiBuilderNavigatio
   return entries.flatMap((entry): PhiBuilderNavigationFolderCarry[] => {
     if (!entry || typeof entry !== "object") return [];
     const record = entry as Record<string, unknown>;
-    if (typeof record.key !== "string" || !Number.isInteger(record.revisionId) ||
-      !Number.isInteger(record.nextNodeSequence) || !Array.isArray(record.folders)) return [];
+    if (typeof record.key !== "string" || !Number.isInteger(record.baseRevisionId) ||
+      !Number.isInteger(record.revisionId) || !Number.isInteger(record.nextNodeSequence) || !Array.isArray(record.folders)) return [];
     const folders = record.folders.flatMap((folder): PhiBuilderNavigationFolderCarry["folders"] => {
       if (!folder || typeof folder !== "object") return [];
       const { address, target } = folder as { address?: unknown; target?: unknown };
@@ -293,33 +301,32 @@ function readPhiBuilderNavigationCarriedOver(body: unknown): PhiBuilderNavigatio
       }
       return [];
     });
-    return [{ key: record.key, revisionId: record.revisionId as number, nextNodeSequence: record.nextNodeSequence as number, folders }];
+    return [{
+      key: record.key,
+      baseRevisionId: record.baseRevisionId as number,
+      revisionId: record.revisionId as number,
+      nextNodeSequence: record.nextNodeSequence as number,
+      folders,
+    }];
   });
 }
 
-export async function publishPhiBuilderNavigationDraft(
-  navigation: PhiBuilderNavigationTree,
-  revisionId?: number | null,
-) {
-  const normalizedKey = requirePhiBuilderNavigationScopeKey(navigation.key);
-  const saved = revisionId != null && Number.isInteger(revisionId) && revisionId > 0
-    ? null
-    : await savePhiBuilderNavigationDraft(navigation);
-  const savedRevisionId = saved?.revisionId ?? revisionId!;
+export async function publishPhiBuilderNavigationDraft(navKey: string, revisionId: number) {
+  const normalizedKey = requirePhiBuilderNavigationScopeKey(navKey);
   const response = await fetch("/api/site/cms/navigation/publish", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key: normalizedKey, revisionId: savedRevisionId }),
+    body: JSON.stringify({ key: normalizedKey, revisionId }),
   });
   const body = (await readJson(response)) as NavigationReadPayload | null;
   if (!response.ok) {
-    throw new Error(body?.error ?? `Failed to publish navigation draft (${response.status}).`);
+    throw new Error(readPhiCmsRefusalMessage(body, `Failed to publish navigation draft (${response.status}).`));
   }
   const publishedRevisionId = Number.isInteger(body?.revisionId) ? (body?.revisionId as number) : null;
   if (publishedRevisionId == null || publishedRevisionId <= 0) {
     throw new Error("Navigation publish did not return a revision.");
   }
-  return { key: normalizedKey, revisionId: publishedRevisionId, carriedOver: saved?.carriedOver ?? [] };
+  return { key: normalizedKey, revisionId: publishedRevisionId };
 }
 
 export async function deletePhiBuilderNavigationDraft(navKey: string) {

@@ -66,6 +66,7 @@ export const PHI_APP_RUNTIME_MODULE_ROUTES = [
   {
     ownerModuleId: PHI_APP_RUNTIME_MODULE_ID,
     presetKey: "app-profile-page",
+    overlays: true,
     presetVersion: 1 + PHI_BASE_PAGE_LAYOUT_VERSION,
     area: "app" as const,
     title: "Profile",

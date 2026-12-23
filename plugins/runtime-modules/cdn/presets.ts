@@ -16,6 +16,7 @@ export const PHI_CDN_RUNTIME_MODULE_ROUTES = [
     path: "/cdn",
     itemKey: "@phis/ui/modules/cdn/nav/admin/cdn",
     icon: "antd:cloud-upload",
+    overlays: true,
     loadTree: ({ page, runtime }) =>
       import("./trees/phi-default-admin-cdn-page-tree")
         .then((module) => module.buildPhiDefaultAdminCdnPageTree({ page, runtime })),

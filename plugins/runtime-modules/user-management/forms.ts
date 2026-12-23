@@ -184,6 +184,11 @@ function descriptor(
     layout: {
       gap: { compact: "sm", medium: "base" },
     },
+    // Core's refusals by their `code`, so they are said in the reader's language.
+    errors: {
+      account_shared: label("accountShared", "This account also belongs to other sites; only its roles and enabled state can be changed here."),
+      admin_exclusive: label("adminExclusive", "An Admin holds every role already; Admin cannot be combined with another Core role."),
+    },
   };
 }
 
@@ -244,6 +249,8 @@ const loadLabels = createPhiFormLabelSetLoader(
     rolesHint: labels.editor.selfRoleHint,
     authOnlyHint: labels.editor.authOnlyHint,
     createPasswordHint: labels.editor.createPasswordHint,
+    accountShared: labels.editor.accountSharedError,
+    adminExclusive: labels.editor.adminExclusiveError,
     enabled: labels.columns.enabled,
     editTitleWithNumber: labels.editor.editTitleWithNumber,
     changePassword: labels.editor.changePassword,

@@ -12,6 +12,7 @@ import { isPhiRecord } from "../../../../helpers/is-record";
 import { requestPhiJson } from "../../../../helpers/client-json-request";
 import { formatPhiDate, formatPhiDateTime } from "../../../../helpers/format-date-time";
 import { readZoneDayStart, readZoneWallTime } from "../../../../helpers/zone-wall-time";
+import { formatPhiBytes } from "../../../../helpers/format-bytes";
 import { readPhiTableStringFilter } from "../../../../components/widgets/client/shared/phi-table-provider-request";
 import { createPhiTableProviderClient } from "../../../../components/widgets/client/shared/phi-table-provider";
 import {
@@ -383,8 +384,7 @@ function formatLines(content: PhisBillingDocumentContent, locale: string) {
 
 function formatFile(file: ListedDocument["file"], locale: string) {
   if (!file) return null;
-  const kilobytes = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(file.byteSize / 1024);
-  return `${file.contentType === "application/pdf" ? "PDF" : "HTML"}, ${kilobytes} KB`;
+  return `${file.contentType === "application/pdf" ? "PDF" : "HTML"}, ${formatPhiBytes(file.byteSize, locale)}`;
 }
 
 function readMethodText(params: Record<string, unknown> | undefined, method: string) {

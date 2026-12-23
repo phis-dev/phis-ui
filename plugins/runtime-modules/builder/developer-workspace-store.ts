@@ -313,6 +313,29 @@ const builderRegionDraftStore = createPhiPluginStateStore<Record<string, PhiDeve
   () => ({}),
 );
 
+/*
+ * The content version each Widget's next save builds on, as the last save answered it. Kept beside the
+ * drafts, so an undo that brings an older node back does not bring its version back, and adopting one is
+ * neither a history step nor an unsaved change.
+ */
+const builderContentVersionStore = createPhiPluginStateStore<Record<string, number>>(
+  "@phis/ui/developer-content-versions",
+  () => ({}),
+);
+
+export function storePhiBuilderContentVersions(contentVersions: Readonly<Record<string, number>>) {
+  builderContentVersionStore.patch("default", (current) => ({ ...current, ...contentVersions }));
+}
+
+/**
+ * The version a save states for a Widget: the newer of what its draft node was read with and what a save
+ * answered since. Version ids only grow, so a draft read anew from the server is taken where it is ahead.
+ */
+export function readPhiBuilderContentVersionId(widgetId: string, draftVersionId: number | null) {
+  const saved = builderContentVersionStore.getSnapshot("default")[widgetId];
+  return saved == null || (draftVersionId != null && draftVersionId > saved) ? draftVersionId : saved;
+}
+
 const builderDraftContextGenerations = new Map<string, number>();
 
 export function getPhiBuilderDraftContextGeneration(context: string) {

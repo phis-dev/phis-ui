@@ -10,6 +10,7 @@ export const PHI_ASSET_RUNTIME_MODULE_ROUTES = [
       anchor: "main",
       ownerModuleId: PHI_ASSET_RUNTIME_MODULE_ID,
       presetKey: "builder-media-page",
+      overlays: true,
       title: "Media",
       path: "/media",
       itemKey: "@phis/ui/modules/asset/nav/builder/media",

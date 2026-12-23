@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PhiMediaUploadError,
   isPhiMediaUploadCancelled,
+  runPhiAddonAssetUpload,
   uploadPhiMediaUploadBody,
   type PhiMediaUploadPlan,
 } from "./media-upload-flow";
@@ -184,5 +185,49 @@ describe("a part that did not arrive", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a connection that drops", () => {
+  async function reportedReason(plan: PhiMediaUploadPlan, delivered = 0) {
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetched);
+    vi.useFakeTimers();
+    try {
+      const settled = runPhiAddonAssetUpload({
+        file: new File([new Uint8Array(20)], "body.bin"),
+        reservation: { token: "t-1", plan } as Parameters<typeof runPhiAddonAssetUpload>[0]["reservation"],
+        finalize: async () => null,
+      }).catch((error: unknown) => error);
+      // The first parts arrive; every other attempt fails without a status, the retry waits run out.
+      let answered = 0;
+      for (let round = 0; round < 10; round += 1) {
+        await vi.advanceTimersByTimeAsync(5_000);
+        while (answered < FakeXhr.sent.length) {
+          const xhr = FakeXhr.sent[answered]!;
+          if (answered < delivered) xhr.respond(200, `"tag-${answered + 1}"`);
+          else xhr.onerror?.();
+          answered += 1;
+        }
+      }
+      await settled;
+    } finally {
+      vi.useRealTimers();
+    }
+    return JSON.parse(String(fetched.mock.calls[0]![1].body)).reason as string;
+  }
+
+  it("is reported as interrupted for a body in parts with a part delivered, which keeps it", async () => {
+    expect(await reportedReason(multipartPlan(2), 1)).toBe("interrupted");
+  });
+
+  it("is a storage fault where not one part ever arrived", async () => {
+    expect(await reportedReason(multipartPlan(2))).toBe("storage_unreachable");
+  });
+
+  it("stays storage_unreachable for a single-request body, which leaves nothing to keep", async () => {
+    expect(await reportedReason(
+      { kind: "presigned-put", method: "PUT", url: "https://storage.invalid/object", headers: {} },
+    )).toBe("storage_unreachable");
   });
 });

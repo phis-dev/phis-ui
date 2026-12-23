@@ -67,3 +67,12 @@ describe("the Admin users forms' role options", () => {
     });
   }
 });
+
+describe("the Admin users forms' refusals", () => {
+  for (const formId of [PHI_USER_MANAGEMENT_FORM_IDS.create, PHI_USER_MANAGEMENT_FORM_IDS.edit]) {
+    it(`${formId}: says a shared account and an exclusive Admin role in translatable words`, () => {
+      const form = PHI_USER_MANAGEMENT_RUNTIME_MODULE_FORMS.find((entry) => entry.formId === formId)!;
+      expect(Object.keys(parsePhiFormDescriptor(form.descriptor).errors ?? {})).toEqual(["account_shared", "admin_exclusive"]);
+    });
+  }
+});

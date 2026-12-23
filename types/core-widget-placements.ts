@@ -361,7 +361,7 @@ export type PhiCmsFormWidgetFeedbackConfig = {
 
 /**
  * What a success says, translated by whoever placed it: a text, or a text with values of the handler's
- * answer in it -- "Confirmed. 3 sales were recorded at the old row since that day.", `3` the
+ * answer in it -- "Confirmed. Sales recorded at the old row since that day: 3.", `3` the
  * `recordedSince` Core answered.
  *
  * The refusal's template (`PhiFormErrorTemplateDescriptor`, FORMS.md "Refusal values") by the same rules,

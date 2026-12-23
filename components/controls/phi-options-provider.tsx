@@ -9,6 +9,7 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
@@ -127,7 +128,7 @@ const EMPTY_DEPENDENCY_VALUES: Record<string, unknown> = Object.freeze({});
 /** Shared for the same reason: a control that holds nothing hands every provider the same list. */
 const EMPTY_SELECTED_VALUES: readonly never[] = Object.freeze([]);
 const EMPTY_REMEMBERED_OPTIONS: ReadonlyMap<string | number, PhiControlOption<string | number>> = new Map();
-/** One pause, not one request per keystroke. */
+/** One pause, not one request per keystroke: for what is searched and for what another field holds. */
 const PHI_OPTIONS_SEARCH_DEBOUNCE_MS = 250;
 const IN_FLIGHT_PROVIDER_LOADS = new WeakMap<
   object,
@@ -464,13 +465,18 @@ export function usePhiControlOptionsProvider<TValue extends string | number = st
     return loadProviderData(registeredProvider, providerLoadKey, loadContext);
   });
 
+  const dependencyKey = JSON.stringify(dependencyValues);
+  const seenDependencyKey = useRef<string | null>(null);
   useEffect(() => {
+    // A parent field typed into changes with every keystroke; the first answer is asked for at once.
+    const dependencyChanged = seenDependencyKey.current !== null && seenDependencyKey.current !== dependencyKey;
+    seenDependencyKey.current = dependencyKey;
     if (!mayLoad || !registeredProvider?.load) {
       return undefined;
     }
 
     let cancelled = false;
-    void loadCurrentProviderData()
+    const load = () => void loadCurrentProviderData()
       .then((nextData) => {
         if (!cancelled) {
           setAsyncDataState({ key: providerLoadKey, data: nextData, error: null });
@@ -485,11 +491,15 @@ export function usePhiControlOptionsProvider<TValue extends string | number = st
           });
         }
       });
+    const timer = dependencyChanged ? setTimeout(load, PHI_OPTIONS_SEARCH_DEBOUNCE_MS) : null;
+    if (timer === null) load();
 
     return () => {
       cancelled = true;
+      if (timer !== null) clearTimeout(timer);
     };
   }, [
+    dependencyKey,
     mayLoad,
     providerLoadKey,
     registeredProvider,

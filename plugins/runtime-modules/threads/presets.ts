@@ -31,6 +31,7 @@ export const PHI_THREADS_RUNTIME_MODULE_ROUTES = PHI_THREADS_PAGE_AREAS.map((are
     presetKey: getPhiThreadsPagePresetKey(area),
     presetVersion: 1 + PHI_BASE_PAGE_LAYOUT_VERSION,
     title: "Conversations",
+    overlays: true,
     // Anyone the Area admits. Which conversations they see is the Core route's answer and not this
     // Page's: having none is an answer, and one a person can act on from here.
     path: "/conversations",

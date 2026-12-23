@@ -62,6 +62,8 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     editor_create_password_hint: definePhiMessageLabel("New users are created with a temporary password and receive a reset link."),
     editor_auth_only_hint: definePhiMessageLabel("Leave roles empty for an auth-only account. An Admin holds every role already, so Admin cannot be combined with other roles."),
     editor_self_role_hint: definePhiMessageLabel("Leave roles empty for an auth-only account. Your own role can be changed only for other users. An Admin holds every role already, so Admin cannot be combined with other roles."),
+    editor_error_account_shared: definePhiMessageLabel("This account also belongs to other sites; only its roles and enabled state can be changed here."),
+    editor_error_admin_exclusive: definePhiMessageLabel("An Admin holds every role already; Admin cannot be combined with another Core role."),
     history_title: "Login history",
     history_title_with_name: "Login history for %1",
     history_loading: "Loading login history...",
@@ -155,6 +157,8 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       createPasswordHint: labels.editor_create_password_hint,
       authOnlyHint: labels.editor_auth_only_hint,
       selfRoleHint: labels.editor_self_role_hint,
+      accountSharedError: labels.editor_error_account_shared,
+      adminExclusiveError: labels.editor_error_admin_exclusive,
     },
     history: {
       title: labels.history_title,

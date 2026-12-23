@@ -35,6 +35,7 @@ export const PHI_LOCALIZATION_RUNTIME_MODULE_ROUTES = [
       path: "/translations",
       itemKey: "@phis/ui/modules/localization/nav/editor/translations",
       icon: "antd:translation",
+      overlays: true,
       loadTree: ({ page, runtime }) =>
         import("./trees/phi-default-editor-translations-page-tree")
           .then((module) => module.buildPhiDefaultEditorTranslationsPageTree({ page, runtime })),

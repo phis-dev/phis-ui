@@ -50,6 +50,10 @@ Modules contribute blocks through their Server catalog entry (`types/cms-module-
 Loaders run only for an active Module. Theme selection reads only active Module descriptor bindings; global
 registries and registration side effects are invalid.
 
+A page carries only the palette the Site follows, with both modes resolved (`usePhiConfig().presets`). The
+whole catalogue is authoring data: the Builder Area offers it, and hands its palettes to the root for a live
+Theme draft that follows another one (`components/root/phi-theme-block-catalog-provider.tsx`).
+
 ### Selection and resolution
 
 - `theme.blocks` selects `{ set?, palette?, style?, ground?, fonts? }`, each `{ key, version? }`.

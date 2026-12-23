@@ -1,5 +1,5 @@
 import { checkDialogHeaderTabs } from "../../helpers/dialog-header-tabs";
-import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { cache, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { resolvePhiRenderFailureCode } from "../widgets/config/strict-config-reader";
 
 import { readPhiCmsRegionPageScope, resolvePhiCmsRegionPageScope } from "../../helpers/region-page-scope";
@@ -11,7 +11,6 @@ import type {
   PhiResolvedCmsRenderableTree,
 } from "../../types/cms";
 import { comparePhiCmsInstanceIds, type PhiCmsInstanceId } from "../../types/cms-instance-id";
-import { readPhiVisualAnchorOwner } from "../../types/visual-anchors";
 import type { PhiBlockRuntime, PhiSignalScope } from "../../types";
 import { hasPhiFlag } from "../../helpers/flags";
 import { PhiCmsFlags } from "../../constants/phi-cms";
@@ -54,14 +53,13 @@ import {
 import { splitPhiCmsLayoutNamespacedTypeKey } from "../../constants/cms-layout-types";
 import {
   createPhiSignalAddress,
-  readPhiSignalRouteSet,
 } from "../../types/signals";
 import {
   readPhiRuntimeTreeRenderMode,
   resolvePhiRuntimeWidgetImplementationMode,
   type PhiRuntimeWidgetImplementationMode,
 } from "../../plugins/runtime-modules/render-mode";
-import { filterPhiCmsRenderableTreeForViewer } from "../../helpers/cms-access-policy";
+import { preparePhiCmsTree, type PhiPreparedCmsTree } from "./phi-cms-prepared-tree";
 import {
   collectPhiCmsNodeFeatureNamespaces,
   readPhiCmsNodeVisibleWhen,
@@ -83,33 +81,6 @@ import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
 import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
 import type { PhiCmsOverlayZones, PhiCmsOverlayZonesRequest } from "../../types/cms-overlay-zones";
-
-/*
- * Loaded when a render happens, not when this module is imported.
- *
- * The resolver reaches the Site's server credentials and is marked `server-only` for it. Naming it at
- * the top would put that marker in the import graph of everything that so much as reads a helper out of
- * this file -- which is how a pure function being unit-tested ended up asserting that it was a Server
- * Component.
- */
-async function resolvePhiCmsTreeFeatures(
-  ...args: Parameters<
-    typeof import("../../server-helpers/cms-node-features")["resolvePhiCmsTreeFeatures"]
-  >
-) {
-  const { resolvePhiCmsTreeFeatures: resolve } = await import("../../server-helpers/cms-node-features");
-  return resolve(...args);
-}
-
-/* The fields a `record` condition reads, loaded the same way and for the same reason. */
-async function resolvePhiCmsTreeRecordConditionFields(
-  ...args: Parameters<
-    typeof import("../../server-helpers/cms-node-record")["resolvePhiCmsTreeRecordConditionFields"]
-  >
-) {
-  const { resolvePhiCmsTreeRecordConditionFields: resolve } = await import("../../server-helpers/cms-node-record");
-  return resolve(...args);
-}
 
 /**
  * What a Layout that `translatesOwnText` is handed to translate the text in its config with -- the
@@ -156,29 +127,6 @@ async function translatePhiCmsSiderLandmarkLabels(
     PHI_TR_CTX_WEB_UI_LABEL,
   );
   return Object.fromEntries(keys.map((key, index) => [key, translated[index]?.trim() || PHI_CMS_SIDER_LANDMARK_LABELS[key]]));
-}
-
-/**
- * The tree with its Widgets' words in the reader's language (`server-helpers/cms-widget-texts.ts`),
- * imported lazily as the passes beside it are.
- */
-async function translatePhiCmsTreeWidgetTexts<TTree extends PhiResolvedCmsRenderableTree>(
-  tree: TTree,
-  registry: PhiResolvedRuntimeRenderRegistry,
-  runtime: PhiBlockRuntime,
-): Promise<TTree> {
-  const { translatePhiCmsTreeWidgetTexts: translate } = await import("../../server-helpers/cms-widget-texts");
-  return translate(tree, registry, runtime);
-}
-
-/** Lazily imported for the reason above: the pass is `server-only`, the helpers beside it are not. */
-async function resolvePhiCmsTreeLinkTargets(
-  ...args: Parameters<
-    typeof import("../../server-helpers/cms-link-targets")["resolvePhiCmsTreeLinkTargets"]
-  >
-) {
-  const { resolvePhiCmsTreeLinkTargets: resolve } = await import("../../server-helpers/cms-link-targets");
-  return resolve(...args);
 }
 
 function resolvePhiRuntimeWidgetRenderer(
@@ -355,45 +303,6 @@ type PhiRenderedChildEntry = {
   element: ReactNode;
 };
 
-function resolvePhiTreeSignalParticipants(tree: PhiResolvedCmsRenderableTree) {
-  const participants = new Set<string>(tree.visualAnchorTargets ?? []);
-  // A part is found inside its Widget's frame, so the Widget is drawn live for it too.
-  for (const target of tree.visualAnchorTargets ?? []) {
-    const owner = readPhiVisualAnchorOwner(target);
-    if (owner) participants.add(owner);
-  }
-
-  for (const node of [...tree.overlays, ...tree.layoutNodes, ...tree.contentWidgets]) {
-    const routes = readPhiSignalRouteSet(node.config.signalRoutes);
-    if (!routes) {
-      continue;
-    }
-
-    participants.add(createPhiSignalAddress("cms", node.id));
-    for (const route of [...(routes.emits ?? []), ...(routes.listens ?? [])]) {
-      if (typeof route.receiver === "string") {
-        participants.add(route.receiver);
-      }
-    }
-  }
-
-  /*
-   * What the tree's Controllers are told to send, and to whom. A Widget only a Controller writes to --
-   * the warning in a dialog, filled in when the dialog is asked for -- has no route of its own, and
-   * without this it was drawn static and never heard what it was sent.
-   */
-  for (const setting of tree.controllerSettings ?? []) {
-    const routes = readPhiSignalRouteSet(setting.config?.signalRoutes);
-    for (const route of [...(routes?.emits ?? []), ...(routes?.listens ?? [])]) {
-      if (typeof route.receiver === "string") {
-        participants.add(route.receiver);
-      }
-    }
-  }
-
-  return participants;
-}
-
 /**
  * A Widget node, carrying what its Widget declares about the block where the node says nothing.
  *
@@ -503,6 +412,10 @@ function buildLayoutTree(
     });
 }
 
+/* One set of nodes per prepared tree and request: every Region and Overlay of the page reads the same. */
+const resolvePhiCmsLayoutNodes = cache(buildLayoutNodeResolver);
+const resolvePhiCmsRegionTrees = cache(buildLayoutTree);
+
 /** Everything one Overlay's zones are rendered from, computed once per tree. */
 export type PhiCmsOverlayRenderContext = {
   tree: PhiResolvedCmsRenderableTree;
@@ -515,7 +428,7 @@ export type PhiCmsOverlayRenderContext = {
   features: PhiRuntimeFeatureState | null;
   featureFailures: ReadonlyMap<string, string>;
   recordFields: Readonly<Record<string, unknown>> | null;
-  links: Awaited<ReturnType<typeof resolvePhiCmsTreeLinkTargets>>;
+  links: PhiPreparedCmsTree["links"];
 };
 
 export async function preparePhiCmsOverlayRenderContext({
@@ -529,21 +442,16 @@ export async function preparePhiCmsOverlayRenderContext({
   registry: PhiResolvedRuntimeRenderRegistry;
   signalScope: Extract<PhiSignalScope, "area" | "page">;
 }): Promise<PhiCmsOverlayRenderContext> {
-  const [featureResolution, recordFields, links, translatedTree] = await Promise.all([
-    resolvePhiCmsTreeFeatures(tree, registry, runtime),
-    resolvePhiCmsTreeRecordConditionFields(tree, registry, runtime),
-    resolvePhiCmsTreeLinkTargets(tree, runtime),
-    translatePhiCmsTreeWidgetTexts(tree, registry, runtime),
-  ]);
+  const prepared = await preparePhiCmsTree(tree, registry, runtime);
   return {
-    tree: translatedTree,
+    tree: prepared.tree,
     runtime,
     registry,
     signalScope,
-    createNode: buildLayoutNodeResolver(translatedTree, registry.widgetBlockDefaultsByType),
+    createNode: resolvePhiCmsLayoutNodes(prepared.tree, registry.widgetBlockDefaultsByType),
     // From the whole tree, not the Overlay alone: a block is a participant when anything in the tree
     // addresses it, and that is the same answer whether the zones render with the page or on demand.
-    signalParticipants: resolvePhiTreeSignalParticipants(tree),
+    signalParticipants: prepared.signalParticipants,
     signalRuntime: {
       siteKey: runtime.site.key,
       publicUrl: runtime.site.publicUrl ?? null,
@@ -551,10 +459,10 @@ export async function preparePhiCmsOverlayRenderContext({
       area: runtime.area,
       pageKey: runtime.page?.path ?? null,
     },
-    features: featureResolution.features,
-    featureFailures: featureResolution.failures,
-    recordFields,
-    links,
+    features: prepared.features,
+    featureFailures: prepared.featureFailures,
+    recordFields: prepared.recordFields,
+    links: prepared.links,
   };
 }
 
@@ -656,7 +564,7 @@ export async function PhiCmsOverlayRenderer({
   const context = overlays.some((overlay) => !defers(overlay))
     ? await preparePhiCmsOverlayRenderContext({ tree, runtime, registry, signalScope })
     : null;
-  const createNode = context?.createNode ?? buildLayoutNodeResolver(tree, registry.widgetBlockDefaultsByType);
+  const createNode = context?.createNode ?? resolvePhiCmsLayoutNodes(tree, registry.widgetBlockDefaultsByType);
 
   return overlays.map((overlay) => {
     const common = {
@@ -1250,21 +1158,17 @@ export async function PhiCmsLayoutRenderer({
   registry,
   shellRegions = null,
 }: PhiCmsLayoutRendererProps) {
-  const viewerTree = filterPhiCmsRenderableTreeForViewer({
-    tree,
-    viewer: runtime.viewer,
-    registry,
-  });
-  const [{ features, failures: featureFailures }, recordFields, links, filteredTree] = await Promise.all([
-    resolvePhiCmsTreeFeatures(viewerTree, registry, runtime),
-    resolvePhiCmsTreeRecordConditionFields(viewerTree, registry, runtime),
-    resolvePhiCmsTreeLinkTargets(viewerTree, runtime),
-    translatePhiCmsTreeWidgetTexts(viewerTree, registry, runtime),
-  ]);
-  const signalParticipants = resolvePhiTreeSignalParticipants(filteredTree);
+  const {
+    tree: filteredTree,
+    features,
+    featureFailures,
+    recordFields,
+    links,
+    signalParticipants,
+  } = await preparePhiCmsTree(tree, registry, runtime);
   const allowedRegionTypes = regionTypes ? new Set(regionTypes) : null;
   const layoutPluginsByType = registry.layoutPluginsByType;
-  const resolvedRegions = buildLayoutTree(filteredTree, registry.widgetBlockDefaultsByType).filter(({ region }) =>
+  const resolvedRegions = resolvePhiCmsRegionTrees(filteredTree, registry.widgetBlockDefaultsByType).filter(({ region }) =>
     allowedRegionTypes ? allowedRegionTypes.has(region.regionType) : true,
   );
   const renderableRegions = resolvedRegions.filter(({ root }) => root != null);

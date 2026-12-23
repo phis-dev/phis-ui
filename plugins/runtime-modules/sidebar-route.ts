@@ -73,6 +73,7 @@ export function buildPhiSidebarRoutePresetDescriptor({
   icon,
   loadTree,
   navigation = [],
+  overlays,
 }: {
   area: PhiSidebarAreaKey;
   anchor: PhiCmsNavigationAnchor;
@@ -88,6 +89,7 @@ export function buildPhiSidebarRoutePresetDescriptor({
   icon: string;
   loadTree: PhiCmsRoutePresetDescriptor["loadTree"];
   navigation?: readonly PhiCmsNavigationInjectionDescriptor[];
+  overlays?: true;
 }): PhiCmsRoutePresetDescriptor {
   const defaults: PhiSidebarAreaRouteDefaults = PHI_SIDEBAR_AREA_ROUTE_DEFAULTS[area];
   const settings = anchor === "settings";
@@ -111,5 +113,6 @@ export function buildPhiSidebarRoutePresetDescriptor({
       },
     }, ...navigation],
     loadTree,
+    ...(overlays ? { overlays } : {}),
   };
 }

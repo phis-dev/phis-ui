@@ -30,6 +30,10 @@ const PHI_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     drag_row: "Drag row",
     move_row_up: "Move row up",
     move_row_down: "Move row down",
+    move_column_left: "Move column left",
+    move_column_right: "Move column right",
+    expand_row: "Expand row",
+    collapse_row: "Collapse row",
     // The Dialog that shows an action's value once.
     reveal_copy_and_close: "Copy and close",
     reveal_close: "Close",
@@ -76,6 +80,10 @@ export async function getPhiTableWidgetLabels(
     dragRow: labels.drag_row,
     moveRowUp: labels.move_row_up,
     moveRowDown: labels.move_row_down,
+    moveColumnLeft: labels.move_column_left,
+    moveColumnRight: labels.move_column_right,
+    expandRow: labels.expand_row,
+    collapseRow: labels.collapse_row,
     interval,
     reveal: {
       copyAndClose: labels.reveal_copy_and_close,

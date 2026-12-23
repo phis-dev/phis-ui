@@ -522,7 +522,8 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
             controlSize: "small",
             footer: {
               template: `%1 ${revisionsLabels.revisionsLabel}`,
-              values: [{ key: "revisions", value: { source: "core", fieldKey: "totalRows" } }],
+              // The history is read by cursor, so there is no count of the whole: what this page shows.
+              values: [{ key: "revisions", value: { source: "core", fieldKey: "pageRows" } }],
               align: "start",
             },
           },
@@ -532,7 +533,7 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
               preserveSelectedRowIdentities: false,
               disabledWhen: { source: "row", valuePath: "deleteDisabled", operator: "truthy" },
             },
-            pagination: { enabled: false, pageSize: 100 },
+            pagination: { enabled: true, pageSize: 50 },
             sorting: { mode: "none" },
             tools: {
               mode: "self-contained",

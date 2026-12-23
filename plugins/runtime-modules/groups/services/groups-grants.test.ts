@@ -263,6 +263,22 @@ describe("the Groups Provider", () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ key: "accounting", name: "Accounting", kind: 1 });
   });
 
+  it("asks for no invitations of a group that is no Team, and joins one read of the group", async () => {
+    const fetch = vi.fn(async (url: string) => {
+      void url;
+      return json({ group: { kind: PhiSiteGroupKind.Company, can: { invite: false } } });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const [rows, record] = await Promise.all([
+      provider.query({ resourceKey: "invitations", query: { filters: { groupId: 5 } }, signal } as never),
+      provider.readRecord!({ resourceKey: "group", rowIdentity: 5, signal } as never),
+    ]);
+    expect((rows as { rows: unknown[] }).rows).toEqual([]);
+    expect(record.team).toBe(false);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/site/groups?groupId=5&page=1&pageSize=1"]);
+  });
+
   it("withdraws an invitation by its Team and id", async () => {
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
       void url;

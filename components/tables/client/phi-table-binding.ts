@@ -106,6 +106,11 @@ function createPhiTableQueryKey(query: PhiTableQuery) {
   });
 }
 
+/* The expansion is part of what is asked only where the resource loads a row's children by it. */
+function withoutPhiTableExpansion(query: PhiTableQuery, resource: PhiTableProviderResourceDescriptor): PhiTableQuery {
+  return resource.query.lazyChildren ? query : { ...query, expandedRowIdentities: undefined };
+}
+
 /*
  * What a query asks the source for. A resource that does not page answers every row at once, so the page
  * the reader is on is no part of the request.
@@ -493,9 +498,10 @@ export function usePhiTableBinding({
     }
     const previous = previousQueryInputs.current;
     previousQueryInputs.current = inputs;
-    const requestKey = createPhiTableRequestKey(resolvedQuery, paged);
+    const requestKey = createPhiTableRequestKey(withoutPhiTableExpansion(resolvedQuery, resource), paged);
     const answered = answeredRequest.current;
-    if (!paged && answered != null &&
+    // The rows already answer this request: a page turned within a list read whole, or a row opened or closed.
+    if ((!paged || !resource.query.lazyChildren) && answered != null &&
       answered.provider === provider &&
       answered.resource === resource &&
       answered.source === source &&
@@ -568,7 +574,7 @@ export function usePhiTableBinding({
           provider,
           resource,
           source,
-          requestKey: createPhiTableRequestKey(answeredQuery, paged),
+          requestKey: createPhiTableRequestKey(withoutPhiTableExpansion(answeredQuery, resource), paged),
           refreshRevision: refreshRequest.revision,
           refreshKey,
           locale,
@@ -903,6 +909,7 @@ export function usePhiTableBinding({
     expandedRowIdentities,
     setExpandedRowIdentities,
     reload,
+    revalidate,
     isFieldMutationPending,
     executeAction,
     commitField,

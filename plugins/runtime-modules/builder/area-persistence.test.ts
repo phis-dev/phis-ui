@@ -99,6 +99,8 @@ describe("previewing the Area Shell on its linked entry page", () => {
     expect(await previewPhiDeveloperBuilderDraft(previewState(navigation), "structure", { viewer }))
       .toEqual({ revisionId: 7, previewHref: "/home?revision=7" });
     expect(new URL(calls[0]!.path).pathname).toBe("/api/site/cms/area/draft");
+    // The head is all the Builder reads of a Draft.
+    expect(new URL(calls[0]!.path).searchParams.get("fields")).toBe("head");
   });
 
   it("opens the same published page if there is no draft", async () => {

@@ -559,6 +559,8 @@ and row actions, with no client Widget of its own.
    columns, sorting, paging and filters are the table's. Never a `PhiTableControl` in a Widget of yours.
    Search and filters are the table's own query tools in its header row (`features.filters`, TABLES.md,
    "Query tools"), never Controls of yours above it, and the table keeps its footer with the paging.
+   A resource that answers a row's children only once the row is opened states `query.lazyChildren`;
+   without it, opening a row reads nothing.
 2. **Create is a toolbar action of the table, edit and delete are row actions** (`actions.toolbar`,
    `actions.row`, `display: "icon"`, `execution: "signal"`). No button row of your own above the table.
    The routes answer them: the Table announces the action and its row, each dialog opens on its own
@@ -1987,6 +1989,11 @@ no route.
   compiled, whichever packages they come from ([MODULES.md](./MODULES.md#descriptor-identity-and-instantiation)).
 - `landingPage: true` on a Public route at `/` offers the Page as the Area's landing; it is an offer and
   not a claim ([MODULES.md](./MODULES.md#who-owns-an-address)).
+- `overlays: true` says the route's tree holds Overlays (a dialog included), for some viewer at least.
+  A tree with one on a route that does not say it is refused
+  ([OVERLAYS.md](./OVERLAYS.md#page-preset-overlays)). Where a Site has stored the route's Page, a
+  production build does not instantiate an undeclared preset, so the Page is shown without its dialogs and
+  nothing says so; a development build instantiates it and refuses it.
 - `title` is the Page's name in the Builder's Page tree and in link pickers, and its document title
   where the tree's `page.pageMeta` names none; it is translated through the Site-scoped path.
   `description` is the Page's description where the tree's `pageMeta` names none, translated the same

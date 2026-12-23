@@ -278,7 +278,9 @@ the authenticator app -- the server-created QR/manual setup material, the first 
 verified through Core, the factor active only after that -- and a passkey, registered through
 `account/passkeys/register/*`, which completes the sign-in. A user who already owns an acceptable factor
 receives the challenge instead, with the methods they have: "Use a passkey" (`workflow/passkey/*`), the
-authenticator's code, and a recovery code either way.
+authenticator's code, and a recovery code either way. Core challenges a person with an enabled second factor
+at sign-in also where the policy does not require one. Both steps end in "Sign in as someone else", which
+signs the waiting session out and loads the page again; the settings' own enrolment has no such link.
 After Core reaches `complete`, it issues or upgrades the Site session and resolves the preserved,
 server-validated `next` destination; an unavailable destination falls back to the resolved Area root.
 

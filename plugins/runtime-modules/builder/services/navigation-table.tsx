@@ -377,13 +377,15 @@ export function PhiBuilderNavigationTableProviderClient({ children }: { children
             if (current.draftAllocation) return;
             const persistedDraft = await loadPhiBuilderNavigationDraft(scope.navKey, scope.descriptorSurface);
             const allocation = persistedDraft?.navigation.draftAllocation ?? null;
-            const resolvedAllocation = allocation ?? await savePhiBuilderNavigationDraft(current).then((saved) => ({
-              revisionId: saved.revisionId,
-              nextNodeSequence: saved.nextNodeSequence,
-            }));
+            // A Draft saved here is the new base; one somebody else opened leaves the base, so a save is refused.
+            const saved = allocation ? null : await savePhiBuilderNavigationDraft(current);
+            const resolvedAllocation = saved
+              ? { revisionId: saved.revisionId, nextNodeSequence: saved.nextNodeSequence }
+              : allocation;
             updatePhiBuilderNavigationDraft(scope.navKey, (latest) => ({
               ...(latest ?? persistedDraft?.navigation ?? current),
               draftAllocation: resolvedAllocation,
+              ...(saved ? { baseRevisionId: saved.revisionId } : {}),
             }));
           })().finally(() => allocationInitializations.current.delete(scope.navKey));
           allocationInitializations.current.set(scope.navKey, pending);
@@ -463,6 +465,7 @@ export function PhiBuilderNavigationTableProviderClient({ children }: { children
         setPhiBuilderNavigationDraft(navKey, {
           ...navigation,
           draftAllocation: { revisionId: saved.revisionId, nextNodeSequence: saved.nextNodeSequence },
+          baseRevisionId: saved.revisionId,
         });
         return { status: "accepted", invalidation: "none", canonicalValue: navKey };
       }

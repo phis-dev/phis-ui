@@ -12,6 +12,7 @@ export const PHI_GROUPS_ADMIN_ROUTES = [
     anchor: "main",
     ownerModuleId: PHI_GROUPS_RUNTIME_MODULE_ID,
     presetKey: "admin-groups-page",
+    overlays: true,
     title: "Groups",
     // Entry is Maintainer, which the Core Admin override widens to Admin -- a group is an authorization
     // unit Pages, Navigation, and Assets refer to, so making one is Site administration. A group's own

@@ -40,6 +40,8 @@ export type PhiPresetPageNode = {
   pageScopeId?: number;
   reference?: PhiPageReference;
   tombstoned?: boolean;
+  /** A stored Page with an open Working Draft. */
+  hasWorkingDraft?: boolean;
   /**
    * The address a rename moves the Page to once it is published, or absent while there is none.
    *
@@ -539,6 +541,7 @@ function mergePhiBuilderPageCatalogWithPersistedPages(
           pageScopeId: page.id,
           reference: page.reference,
           tombstoned: page.tombstoned,
+          hasWorkingDraft: page.workingDraftRevisionId != null,
           pathLocked: true,
           pathOwnershipReason: `Path is owned by module ${page.ownerModuleId}.`,
         },
@@ -554,6 +557,7 @@ function mergePhiBuilderPageCatalogWithPersistedPages(
       pageScopeId: page.id,
       reference: page.reference,
       tombstoned: page.tombstoned,
+      hasWorkingDraft: page.workingDraftRevisionId != null,
       pendingPath: page.pendingPath ? normalizePhiBuilderCmsCatalogPath(page.pendingPath) : null,
       pathLocked: false,
     } satisfies Partial<PhiPresetPageNode>;

@@ -1,4 +1,5 @@
 import { buildApiHeaders, buildApiUrl } from "../helpers/site-api";
+import { fetchPhiCoreRead } from "./core-read";
 import { throwPhiCmsGatewayError } from "./errors";
 
 export type PhiSiteApiRequest = {
@@ -63,22 +64,25 @@ export async function fetchPhiSiteApi<T>({
     url.searchParams.set(key, value);
   }
 
-  const response = await fetch(url.toString(), {
-    ...(method ? { method } : {}),
-    headers: buildApiHeaders({
-      token: internalToken,
-      siteKey,
-      ...(locale ? { locale, includeLocale: true } : {}),
-      includeToken: true,
-      includeSiteKey: true,
-      gateway: true,
-      cookie: cookieHeader,
-      jsonBody: body !== undefined,
-      ...(userAgent ? { userAgent } : {}),
-    }),
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    cache: "no-store",
+  const headers = buildApiHeaders({
+    token: internalToken,
+    siteKey,
+    ...(locale ? { locale, includeLocale: true } : {}),
+    includeToken: true,
+    includeSiteKey: true,
+    gateway: true,
+    cookie: cookieHeader,
+    jsonBody: body !== undefined,
+    ...(userAgent ? { userAgent } : {}),
   });
+  const response = !method || method === "GET"
+    ? await fetchPhiCoreRead(url.toString(), headers)
+    : await fetch(url.toString(), {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        cache: "no-store",
+      });
 
   if (response.status === 404 && notFoundIsNull) {
     return null;

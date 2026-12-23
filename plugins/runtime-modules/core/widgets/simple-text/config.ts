@@ -201,6 +201,8 @@ export const PHI_SIMPLE_TEXT_WIDGET_DEFINITION = {
     },
   },
   parseConfig: parsePhiCmsSimpleTextWidgetConfig,
+  // A new node starts with words: the text is stored as content, and empty content cannot be saved.
+  creationConfig: { maxSize: { width: "100%" }, text: "Text" },
 } satisfies Pick<
   PhiCmsWidgetPlugin<PhiCmsSimpleTextWidgetConfig>,
   | "translatesOwnText"
@@ -216,6 +218,7 @@ export const PHI_SIMPLE_TEXT_WIDGET_DEFINITION = {
   | "contentBinding"
   | "fields"
   | "defaultConfig"
+  | "creationConfig"
   | "parseConfig"
 >;
 
