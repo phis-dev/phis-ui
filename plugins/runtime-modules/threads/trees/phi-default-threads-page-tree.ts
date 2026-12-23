@@ -385,6 +385,8 @@ export async function buildPhiDefaultThreadsPageTree({
                   [String(PhisThreadKind.Group)]: labels.kinds.group,
                   [String(PhisThreadKind.CrossGroup)]: labels.kinds.crossGroup,
                   [String(PhisThreadKind.Support)]: labels.kinds.support,
+                  [String(PhisThreadKind.File)]: labels.kinds.file,
+                  [String(PhisThreadKind.Notice)]: labels.kinds.notice,
                 },
               },
               {
@@ -410,6 +412,7 @@ export async function buildPhiDefaultThreadsPageTree({
               },
             ],
             emptyState: { title: labels.inboxEmpty, description: labels.inboxEmptyHint },
+            row: { strongWhen: { source: "row", valuePath: "state", operator: "equals", value: "unread" } },
             // How many there are and how many wait to be read, across every page of the listing.
             footer: {
               template: labels.inboxFooter,

@@ -15,7 +15,15 @@ vi.mock("./phi-config-provider", () => ({
   },
 }));
 vi.mock("./phi-root-background", () => ({ PhiRootBackgroundLayer: () => null }));
-vi.mock("../runtime/runtime-signal-bus", () => ({ usePhiSignalListener: () => undefined }));
+const signals = vi.hoisted(() => ({ listen: null as null | ((signal: unknown) => void), stored: vi.fn() }));
+vi.mock("../runtime/runtime-signal-bus", () => ({
+  usePhiSignalListener: (listener: (signal: unknown) => void) => { signals.listen = listener; },
+}));
+vi.mock("../runtime/core-runtime-controller-address", () => ({ createPhiCoreRuntimeControllerAddress: () => "core" }));
+vi.mock("../../theme/phi-theme-mode", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  storePhiThemeModePreferenceOnAccount: signals.stored,
+}));
 vi.mock("../runtime/runtime-signal-registry", () => ({ registerPhiSignalInstance: () => () => undefined }));
 vi.mock("../runtime/runtime-signal-partition", () => ({ usePhiSignalRuntimePartition: () => "site" }));
 
@@ -39,6 +47,7 @@ describe("the Theme the Server states", () => {
           locale={undefined}
           initialMode="light"
           themeModePreference="light"
+          hasSession={false}
           initialLocale="en"
           availableLocales={["en"]}
           fonts={{}}
@@ -75,6 +84,7 @@ describe("the palettes the root holds", () => {
           locale={undefined}
           initialMode="light"
           themeModePreference="light"
+          hasSession={false}
           initialLocale="en"
           availableLocales={["en"]}
           fonts={{}}
@@ -99,6 +109,44 @@ describe("the palettes the root holds", () => {
     expect(config.paletteKeys).toEqual(["phis", "other"]);
     render(false);
     expect(config.paletteKeys).toEqual(["phis", "other"]);
+    act(() => root.unmount());
+  });
+});
+
+describe("the light and dark switch", () => {
+  it.each([[false, 0], [true, 1]])("stores the choice on the account only with a session (%s)", (hasSession, calls) => {
+    signals.stored.mockClear();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <PhiRootLiveThemeProvider
+          siteKey="s"
+          siteTheme={{ shape: { controls: corners } } as never}
+          locale={undefined}
+          initialMode="light"
+          themeModePreference="light"
+          hasSession={hasSession}
+          initialLocale="en"
+          availableLocales={["en"]}
+          fonts={{}}
+          themeState={{ themes: { light: {}, dark: {} }, chromeOverlayVariables: {} } as never}
+          fontFamilies={[]}
+          presets={[{ key: "phis", version: 1, title: "PhiS", palette: {} }] as never}
+          rootClassName=""
+          rootStyle={{}}
+        >
+          <span />
+        </PhiRootLiveThemeProvider>,
+      );
+    });
+
+    act(() => signals.listen?.({
+      receiver: "core", scope: "site", channel: "themeMode", action: "change", valueType: "boolean", value: true,
+    }));
+
+    expect(document.cookie).toContain("phis_theme_mode=dark");
+    expect(signals.stored).toHaveBeenCalledTimes(calls);
     act(() => root.unmount());
   });
 });

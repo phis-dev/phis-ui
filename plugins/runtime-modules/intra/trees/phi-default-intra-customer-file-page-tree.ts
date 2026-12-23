@@ -664,6 +664,8 @@ export async function buildPhiDefaultIntraCustomerFilePageTree({
                   [String(PhisThreadKind.Group)]: labels.threads.kinds.group,
                   [String(PhisThreadKind.CrossGroup)]: labels.threads.kinds.crossGroup,
                   [String(PhisThreadKind.Support)]: labels.threads.kinds.support,
+                  [String(PhisThreadKind.File)]: labels.threads.kinds.file,
+                  [String(PhisThreadKind.Notice)]: labels.threads.kinds.notice,
                 },
               },
               {

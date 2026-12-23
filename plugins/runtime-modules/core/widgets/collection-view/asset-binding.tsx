@@ -646,6 +646,14 @@ export function PhiAssetCollectionViewBinding({
           {...(isMediaLibrary ? { onSelect: selectAsset } : {})}
           onDelete={(nextAsset) => { void deleteAsset(nextAsset); }}
           deleteLabel={labels.grid.deleteLabel}
+          // The library's delete destroys the file; another Collection's only takes a reference out.
+          {...(isMediaLibrary ? {
+            deleteConfirm: {
+              title: labels.grid.deleteConfirmTitle.replace("%1", asset.title ?? asset.originalName),
+              confirmLabel: labels.grid.deleteConfirmLabel,
+              cancelLabel: labels.grid.deleteCancelLabel,
+            },
+          } : {})}
           showTypeLabel
           showDeleteAction={resourceActions.delete && !isPhiMediaFolderIdLocked(state.folders, asset.folderId)}
           showDimensions

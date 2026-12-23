@@ -5,6 +5,7 @@ import { PhiSelectControl } from "../../../../components/controls/phi-select-con
 import { PhiTextControl } from "../../../../components/controls/phi-text-control";
 import { PhiMediaPickerBinding } from "../../../../components/media/phi-media-picker-binding";
 import { usePhiMediaPickerLabels } from "../../../../components/media/phi-media-picker-labels";
+import type { PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
 import { PHI_SEARCH_WIDGET_DEFAULT_LABELS } from "../../../../components/widgets/label-types/search";
 import { PHI_IMAGE_VARIANT_OPTIONS } from "../../../../components/widgets/config/image-variant-options";
 import { PhiInspectorFieldRow } from "../../../../components/widgets/inspector-field-row";
@@ -26,10 +27,12 @@ const PHI_IMAGE_FIELD_ORIGINAL_VARIANT = "__original__";
  */
 export function PhiInspectorImageFieldControl({
   config,
+  labels,
   disabled,
   onChange,
 }: {
   config: Record<string, unknown>;
+  labels: Pick<PhiInspectorWidgetLabels["fields"], "originalVariant" | "imageVariant" | "imageUrl" | "imageAltText">;
   disabled?: boolean;
   onChange?: (patch: Record<string, unknown>) => void;
 }) {
@@ -75,10 +78,10 @@ export function PhiInspectorImageFieldControl({
           : undefined}
       />
       {assetId != null ? (
-        <PhiInspectorFieldRow label="Variant">
+        <PhiInspectorFieldRow label={labels.imageVariant}>
           <PhiSelectControl<number | string>
             value={variantKey}
-            options={[{ value: PHI_IMAGE_FIELD_ORIGINAL_VARIANT, label: "Original", separator: "after" }, ...PHI_IMAGE_VARIANT_OPTIONS]}
+            options={[{ value: PHI_IMAGE_FIELD_ORIGINAL_VARIANT, label: labels.originalVariant, separator: "after" }, ...PHI_IMAGE_VARIANT_OPTIONS]}
             disabled={!editable}
             style={{ width: "100%" }}
             onChange={(next) => onChange?.({
@@ -87,7 +90,7 @@ export function PhiInspectorImageFieldControl({
           />
         </PhiInspectorFieldRow>
       ) : (
-        <PhiInspectorFieldRow label="URL">
+        <PhiInspectorFieldRow label={labels.imageUrl}>
           <PhiTextControl
             value={sourceUrl}
             inputType="url"
@@ -98,7 +101,7 @@ export function PhiInspectorImageFieldControl({
           />
         </PhiInspectorFieldRow>
       )}
-      <PhiInspectorFieldRow label="Alt text">
+      <PhiInspectorFieldRow label={labels.imageAltText}>
         <PhiTextControl
           value={typeof config.alt === "string" ? config.alt : ""}
           /* An Asset brings its own; this replaces it for this placement only. */

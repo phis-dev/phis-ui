@@ -84,7 +84,7 @@ export function PhiPageTitleWidgetClient({
     <div
       aria-hidden
       style={{
-        fontSize: "1.25rem",
+        fontSize: "var(--phi-font-size-xl)",
         fontWeight: 600,
         lineHeight: 1.2,
         margin: 0,

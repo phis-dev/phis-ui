@@ -30,10 +30,11 @@ async function readJson(response: Response) {
   return (await response.json().catch(() => null)) as NavigationReadPayload | null;
 }
 
-async function fetchNavigation(url: string, init?: RequestInit): Promise<NavigationReadPayload | null> {
-  const response = await fetch(url, { cache: "no-store", ...init });
+async function fetchNavigation(url: string, kind: "draft" | "published"): Promise<NavigationReadPayload | null> {
+  const response = await fetch(url, { cache: "no-store" });
   const body = (await readJson(response)) as NavigationReadPayload | null;
-  if (response.status === 404) {
+  // The published read says "nothing published" with 404; the draft read says "no draft" with `revisionId: null`.
+  if (response.status === 404 && kind === "published") {
     return null;
   }
   if (!response.ok) {
@@ -50,8 +51,15 @@ async function loadPhiBuilderNavigationOverlay(
   const suffix = kind === "draft" ? "/draft" : "";
   const payload = await fetchNavigation(
     `/api/site/cms/navigation${suffix}?key=${encodeURIComponent(normalized)}`,
+    kind,
   );
+  if (kind === "draft" && payload?.revisionId === null) {
+    return null;
+  }
   if (!payload?.overlay) {
+    if (kind === "draft") {
+      throw new Error("Navigation draft response is missing its overlay.");
+    }
     return null;
   }
   return {

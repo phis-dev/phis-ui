@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const upload = vi.hoisted(() => ({ calls: [] as Array<{ file: File; meta: unknown }>, nextId: 41 }));
 
@@ -19,6 +19,31 @@ describe("taking a Signet into the Site's record on save", () => {
   beforeEach(() => {
     upload.calls = [];
     upload.nextId = 41;
+    // The library holds nothing yet; the carried picture itself is fetched for real.
+    const read = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => input.startsWith("/api/site/media?")
+      ? new Response(JSON.stringify({ assets: [] }))
+      : read(input)));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes the Asset the library already holds for the same bytes, and uploads nothing", async () => {
+    const read = globalThis.fetch;
+    const picture = Buffer.from("iVBORw0KGgo=", "base64");
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      if (input.startsWith("/api/site/media?")) {
+        return new Response(JSON.stringify({ assets: [
+          { id: 6, originalName: "acme-ui-sets-dunes-signet.png", deliveryUrl: "/held/other" },
+          { id: 7, originalName: "acme-ui-sets-dunes-signet.png", deliveryUrl: "/held/same" },
+        ] }));
+      }
+      if (input === "/held/other") return new Response("other");
+      if (input === "/held/same") return new Response(picture);
+      return read(input);
+    }));
+    const saved = await materializePhiThemeBrandSignet({ brand: { slogan: { label: "Hi" } } }, moduleSet);
+    expect((saved.brand as { signet?: unknown }).signet).toMatchObject({ sourceKind: "asset", assetId: 7 });
+    expect(upload.calls).toHaveLength(0);
   });
 
   it("uploads a Module Set's Signet and points the record at the Asset", async () => {

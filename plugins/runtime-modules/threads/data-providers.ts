@@ -68,6 +68,7 @@ export const PHI_THREADS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             { value: String(PhisThreadKind.CrossGroup), label: "Between groups" },
             { value: String(PhisThreadKind.Support), label: "Support" },
             { value: String(PhisThreadKind.File), label: "File" },
+            { value: String(PhisThreadKind.Notice), label: "Notice" },
           ] },
           { key: "status", title: "Status", type: "enum", options: [
             { value: String(PhisThreadStatus.Open), label: "Open" },

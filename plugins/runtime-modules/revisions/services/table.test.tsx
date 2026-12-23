@@ -153,6 +153,8 @@ describe("the Builder's Revisions history Table", () => {
       "/api/site/cms/revisions?kind=page&area=public&ownerModuleId=%40phis%2Fui%2Fmodules%2Fpublic&presetKey=public-welcome-page&limit=21",
     );
     await flush();
+    // The footer's words for what the page shows, in the form the number takes.
+    expect(hook.result.current.table.summary).toEqual({ countText: "1 revision" });
     expect(reads()).toHaveLength(2);
   });
 

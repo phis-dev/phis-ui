@@ -208,19 +208,21 @@ export function usePhiBuilderDraftStatusController({
 
     void fetch(targetUrl, { method: "GET", cache: "no-store" })
       .then(async (response) => {
-        if (response.status === 404) {
-          settle({ status: "published", revisionId: null, error: null });
-          return;
-        }
         const body = (await response.json().catch(() => null)) as
-          | { revisionId?: number | null; error?: string }
+          | { revisionId?: unknown; error?: string }
           | null;
         if (!response.ok) {
           settle({ status: "error", revisionId: null, error: body?.error ?? null });
           return;
         }
-        const revisionId = Number.isInteger(body?.revisionId) ? (body?.revisionId as number) : null;
-        settle({ status: revisionId != null ? "draft" : "published", revisionId, error: null });
+        const revisionId = body?.revisionId;
+        if (revisionId === null) {
+          settle({ status: "published", revisionId: null, error: null });
+        } else if (typeof revisionId === "number" && Number.isInteger(revisionId) && revisionId > 0) {
+          settle({ status: "draft", revisionId, error: null });
+        } else {
+          settle({ status: "error", revisionId: null, error: null });
+        }
       })
       .catch((error: unknown) => {
         settle({

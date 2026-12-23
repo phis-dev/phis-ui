@@ -14,6 +14,7 @@ import { PhiMediaKindIcon } from "../media/phi-media-kind-icon";
 import { PhiMediaRestrictedIcon } from "../media/phi-media-restricted-icon";
 import { usePhiConfig } from "../root/phi-config-provider";
 import { PhiButtonControl } from "./phi-button-control";
+import { PhiConfirmControl } from "./phi-confirm-control";
 import {
   PhiCollectionLayoutControl,
   type PhiCollectionLayoutControlProps,
@@ -47,6 +48,8 @@ export type PhiMediaAssetTileControlProps<TAsset extends PhiMediaAssetTileContro
   onSelect?: (asset: TAsset) => void;
   onDelete?: (asset: TAsset) => void;
   deleteLabel?: string;
+  /** Asked before `onDelete` runs, where the delete destroys something; without it the button deletes at once. */
+  deleteConfirm?: { title: string; confirmLabel: string; cancelLabel: string };
   showTypeLabel?: boolean;
   showDeleteAction?: boolean;
   showDimensions?: boolean;
@@ -64,6 +67,7 @@ export function PhiMediaAssetTileControl<TAsset extends PhiMediaAssetTileControl
   onSelect,
   onDelete,
   deleteLabel,
+  deleteConfirm,
   showTypeLabel = true,
   showDeleteAction = false,
   showDimensions = true,
@@ -242,16 +246,39 @@ export function PhiMediaAssetTileControl<TAsset extends PhiMediaAssetTileControl
               onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
             >
-              <PhiButtonControl
-                ariaLabel={deleteLabel}
-                icon={<PhiIcon name="delete" size="inherit" />}
-                type="text"
-                size="small"
-                danger
-                loading={deleting}
-                disabled={disabled}
-                onClick={() => onDelete(asset)}
-              />
+              {deleteConfirm ? (
+                <PhiConfirmControl
+                  title={deleteConfirm.title}
+                  confirmLabel={deleteConfirm.confirmLabel}
+                  cancelLabel={deleteConfirm.cancelLabel}
+                  danger
+                  disabled={disabled || deleting}
+                  onConfirm={() => onDelete(asset)}
+                >
+                  <PhiButtonControl
+                    ariaLabel={deleteLabel}
+                    icon={<PhiIcon name="delete" size="inherit" />}
+                    type="text"
+                    size="small"
+                    danger
+                    loading={deleting}
+                    disabled={disabled}
+                    // The confirmation reacts to the press; this only keeps the button a live one.
+                    onClick={() => undefined}
+                  />
+                </PhiConfirmControl>
+              ) : (
+                <PhiButtonControl
+                  ariaLabel={deleteLabel}
+                  icon={<PhiIcon name="delete" size="inherit" />}
+                  type="text"
+                  size="small"
+                  danger
+                  loading={deleting}
+                  disabled={disabled}
+                  onClick={() => onDelete(asset)}
+                />
+              )}
             </span>
           ) : null}
         </Flex>

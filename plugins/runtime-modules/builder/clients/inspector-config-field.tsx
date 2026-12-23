@@ -1739,6 +1739,7 @@ function renderPhiInspectorConfigFieldBody({
       field,
       <PhiInspectorImageFieldControl
         config={config}
+        labels={fieldLabels}
         disabled={disabled}
         {...(onChange ? { onChange } : {})}
       />,

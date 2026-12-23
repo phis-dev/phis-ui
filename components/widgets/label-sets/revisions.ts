@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import {
   PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS,
   type PhiBuilderRevisionsWidgetLabels,
@@ -21,7 +21,7 @@ const PHI_BUILDER_REVISIONS_WIDGET_LABEL_SET = definePhiLabelSet({
     page_placeholder: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.pagePlaceholder,
     navigation_placeholder: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.navigationPlaceholder,
     theme_placeholder: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.themePlaceholder,
-    revisions_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.revisionsLabel,
+    revision_count: definePhiCountLabel(PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.revisionCount),
     selected_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.selectedLabel,
     system_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.systemLabel,
     published_label: PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS.publishedLabel,
@@ -99,7 +99,7 @@ export async function getPhiBuilderRevisionsWidgetLabels(options: PhiGlobalTrans
     pagePlaceholder: labels.page_placeholder,
     navigationPlaceholder: labels.navigation_placeholder,
     themePlaceholder: labels.theme_placeholder,
-    revisionsLabel: labels.revisions_label,
+    revisionCount: labels.revision_count,
     selectedLabel: labels.selected_label,
     systemLabel: labels.system_label,
     publishedLabel: labels.published_label,

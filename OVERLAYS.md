@@ -140,7 +140,8 @@ and `headerLayoutNodeId` are mutually exclusive. Its ordinary Flex Header and Ta
 `stackMeta` and `activeSlotIndex` signals; captions and order come from the Body's slot metadata.
 The UI-owned Overlay config carries `headerTabs: { tabsWidgetId, stackLayoutNodeId, label }`, parsed
 as null when absent. Invalid bindings, topology and routes are refused rather than repaired: the preset
-check reports them, and a stored tree that breaks them draws its header zone as invalid settings.
+check reports them; in a stored tree a binding of the wrong shape refuses the Overlay, and one that names the
+wrong nodes or routes draws its header zone as invalid settings.
 
 This canonical Header centers the actual navigation against the complete Header width, with the title
 left and close button right. Intrinsic title, navigation and close widths determine whether the tabs
@@ -236,6 +237,10 @@ Common serializable config may express:
 - Drawer-specific placement, resizing (`Resizable`), and nested push behavior (`Push`, with
   `pushDistance` stating how far);
 - persisted signal routes.
+
+The stored config is read strictly (`parsePhiCmsOverlayConfig`): an absent value (also `null` or an empty
+text) takes the default, a present and wrong one is a `PhiConfigError` naming the field. The Builder's save
+refuses such an Overlay, and a page draws a diagnostic in its place.
 
 `resolvePhiCmsOverlayBehaviour` (types/cms-overlay.ts) reads the flags into the words the Controls take:
 `closable`, `keyboard`, `centered`, `resizable`, `push`, and a `PhiOverlayMaskBehaviour`. The Controls

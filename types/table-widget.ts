@@ -561,6 +561,15 @@ export type PhiTableWidgetPresentation = PhiControlPresentationConfig & {
   emptyState?: {
     title?: string;
     description?: string;
+    /**
+     * What the empty Table says instead while one of `filterKeys` holds no value in its query: the list
+     * cannot show anything yet, such as a detail list with nothing selected above it (TABLES.md).
+     */
+    unfiltered?: {
+      filterKeys: readonly string[];
+      title: string;
+      description?: string;
+    };
   };
   /** Lines around and between the cells. */
   borders?: boolean;
@@ -594,6 +603,8 @@ export type PhiTableWidgetPresentation = PhiControlPresentationConfig & {
   row?: {
     striped?: boolean;
     mutedWhen?: PhiRuntimeConditionExpression;
+    /** A row this matches is set bold, such as an unread one. */
+    strongWhen?: PhiRuntimeConditionExpression;
   };
 };
 

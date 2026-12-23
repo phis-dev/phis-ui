@@ -521,9 +521,11 @@ export async function buildPhiDefaultBuilderRevisionsPageTree({
             ],
             controlSize: "small",
             footer: {
-              template: `%1 ${revisionsLabels.revisionsLabel}`,
-              // The history is read by cursor, so there is no count of the whole: what this page shows.
-              values: [{ key: "revisions", value: { source: "core", fieldKey: "pageRows" } }],
+              template: "%1",
+              // The history is read by cursor, so there is no count of the whole: what this page shows,
+              // worded by the Provider, which knows the number and the plural form it takes.
+              values: [{ key: "revisions", value: { source: "provider", fieldKey: "countText" } }],
+              variants: [{ when: { value: { source: "provider", fieldKey: "countText" }, operator: "falsy" }, template: "" }],
               align: "start",
             },
           },

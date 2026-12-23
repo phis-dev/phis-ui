@@ -1,3 +1,5 @@
+import type { PhiCountLabel } from "../../../helpers/translation-format";
+
 export type PhiBuilderRevisionsWidgetLabels = {
   kindLabel: string;
   scopeLabel: string;
@@ -11,7 +13,8 @@ export type PhiBuilderRevisionsWidgetLabels = {
   pagePlaceholder: string;
   navigationPlaceholder: string;
   themePlaceholder: string;
-  revisionsLabel: string;
+  /** The footer's count of the revisions the page shows. */
+  revisionCount: PhiCountLabel;
   selectedLabel: string;
   systemLabel: string;
   publishedLabel: string;
@@ -101,7 +104,7 @@ export const PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS: PhiBuilderRevisionsWid
   pagePlaceholder: "Select page",
   navigationPlaceholder: "Select navigation key",
   themePlaceholder: "Select theme",
-  revisionsLabel: "revisions",
+  revisionCount: { one: "%1 revision", other: "%1 revisions" },
   selectedLabel: "selected",
   systemLabel: "System",
   publishedLabel: "Published",

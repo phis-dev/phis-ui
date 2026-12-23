@@ -57,6 +57,8 @@ export type PhiRootLayoutProps = {
   siteKey: string;
   site?: PhiSiteConfig;
   resolvedLocale?: PhiResolvedLocale | null;
+  /** Whether the request carries a Site session cookie; a static render never does. */
+  hasSession: boolean;
   themePresets?: readonly PhiThemePresetPlugin[];
   /**
    * Style, ground, fonts and set blocks the active Modules contribute. Palettes arrive as `themePresets`,
@@ -111,6 +113,7 @@ export async function PhiRootLayout({
   themeBlocks,
   fontCatalogue = composePhiFontCatalogue(),
   themeModePreference = PHI_DEFAULT_THEME_MODE_PREFERENCE,
+  hasSession,
   browserColorScheme,
 }: PhiRootLayoutProps) {
   const site = siteSnapshot ?? await getResolvedSiteConfig({ apiBaseUrl, internalToken, siteKey });
@@ -218,6 +221,7 @@ export async function PhiRootLayout({
             locale={antdLocale}
             initialMode={resolvedThemeMode}
             themeModePreference={themeModePreference}
+            hasSession={hasSession}
             initialLocale={resolvedLocale?.locale ?? site.defaultLocale}
             availableLocales={site.availableLocales.map((option) => option.code)}
             fonts={themeFonts}

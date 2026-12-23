@@ -265,6 +265,7 @@ function listTableConditions(config: Omit<PhiTableWidgetConfig, "source" | "sign
     entries.push({ path: `presentation.columns[${index}].editor.disabledWhen`, expression: column.editor?.disabledWhen });
   });
   entries.push({ path: "presentation.row.mutedWhen", expression: config.presentation.row?.mutedWhen });
+  entries.push({ path: "presentation.row.strongWhen", expression: config.presentation.row?.strongWhen });
   for (const group of ["toolbar", "row", "bulk"] as const) {
     (config.features.actions?.[group] ?? []).forEach((action, index) => {
       entries.push({ path: `features.actions.${group}[${index}].visibleWhen`, expression: action.visibleWhen });
@@ -584,6 +585,16 @@ function readAction(reader: PhiConfigReader): PhiTableActionDefinition {
 }
 
 /** `fieldKey` plus exactly one of `equals` (one value) and `in` (a non-empty list of texts). */
+function readTableUnfilteredState(reader: PhiConfigReader) {
+  const filterKeys = reader.stringList("filterKeys")?.map((key) => key.trim()).filter(Boolean);
+  if (!filterKeys?.length) reader.fail("filterKeys", "at least one filter key");
+  return {
+    filterKeys,
+    title: requireString(reader, "title"),
+    description: reader.string("description"),
+  };
+}
+
 function readBindingDisabledWhen(reader: PhiConfigReader): NonNullable<PhiTableBindingToolDefinition["disabledWhen"]> {
   const fieldKey = requireString(reader, "fieldKey");
   const hasEquals = reader.has("equals");
@@ -715,6 +726,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       emptyState: {
         title: emptyState.string("title"),
         description: emptyState.string("description"),
+        unfiltered: emptyState.object("unfiltered", readTableUnfilteredState),
       },
       borders: presentation.boolean("borders"),
       surface: readTableSurface(presentation),
@@ -731,6 +743,7 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       row: {
         striped: row.boolean("striped"),
         mutedWhen: readCondition(row, "mutedWhen"),
+        strongWhen: readCondition(row, "strongWhen"),
       },
     },
     features: {
@@ -1128,6 +1141,8 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
     { key: "presentation.description", type: "string", label: "Description" },
     { key: "presentation.emptyState.title", type: "string", label: "Empty Title" },
     { key: "presentation.emptyState.description", type: "string", label: "Empty Description" },
+    { key: "presentation.emptyState.unfiltered.title", type: "string", label: "Unfiltered Title" },
+    { key: "presentation.emptyState.unfiltered.description", type: "string", label: "Unfiltered Description" },
     { key: "features.search.enabled", type: "boolean", heading: "Search and tools", label: "Search" },
     { key: "features.search.placeholder", type: "string", label: "Search Placeholder", visibleWhen: { field: "features.search.enabled", equals: true } },
     { key: "features.search.debounceMs", type: "number", label: "Search Debounce", min: 0, precision: 0, visibleWhen: { field: "features.search.enabled", equals: true } },
@@ -1300,6 +1315,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
       ],
     },
     buildPhiTableConditionGroupField("presentation.row.mutedWhen", "Muted Row Conditions", "any", "No muted rows"),
+    buildPhiTableConditionGroupField("presentation.row.strongWhen", "Bold Row Conditions", "any", "No bold rows"),
     {
       key: "presentation.footer.values",
       heading: "Footer and summary",

@@ -571,12 +571,19 @@
   transform: none;
 }
 
+/*
+ * A bar is wider than a narrow or empty Widget and stands above its top right corner, so the way to one of
+ * its buttons leaves the Widget's box. It therefore stays a moment after the pointer has left: without the
+ * delay it was gone before the pointer arrived, and the Layout underneath took the click. `visibility`
+ * rather than `pointer-events`, because only that one can be delayed.
+ */
 :where(
   .phi-builder-widget-scaffold[data-phi-slot-child-kind="widget"]
     > .phi-layout-scaffold-delete[data-phi-builder-node-kind="widget"]
 ) {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0s linear 300ms, visibility 0s linear 300ms;
 }
 
 .phi-builder-widget-scaffold[data-phi-slot-child-kind="widget"]:hover:not(:has(.phi-edit-scaffold-drawer:hover)):not(:has(.phi-builder-widget-scaffold:hover))::before,
@@ -594,9 +601,14 @@
 :where(
   .phi-builder-widget-scaffold[data-phi-slot-child-kind="widget"][data-phi-builder-popup-open="true"]
     > .phi-layout-scaffold-delete[data-phi-builder-node-kind="widget"]
+),
+:where(
+  .phi-builder-widget-scaffold[data-phi-slot-child-kind="widget"]
+    > .phi-layout-scaffold-delete[data-phi-builder-node-kind="widget"]:has(:focus-visible)
 ) {
   opacity: 1;
-  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 /*

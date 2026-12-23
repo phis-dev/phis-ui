@@ -45,7 +45,7 @@ beforeEach(() => {
   setPhiDeveloperBuilderPageControllerSettings(getPhiBuilderPageDraftKey("public", "page_meta", "a"), []);
   vi.stubGlobal("fetch", async (path: string, init?: { method?: string; body?: string }) => {
     const url = String(path);
-    if (init?.method !== "POST") return { ok: false, status: 404, json: async () => ({}) };
+    if (init?.method !== "POST") return { ok: true, status: 200, json: async () => ({ revisionId: null }) };
     writes.push({ ...(JSON.parse(init.body ?? "{}") as Omit<Write, "path">), path: url });
     return {
       ok: true,

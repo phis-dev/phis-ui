@@ -105,7 +105,7 @@ export const getCurrentCmsPageDraft = definePhiRequestMemo(async function getCur
   if (area?.trim()) {
     searchParams.set("area", area.trim());
   }
-  const payload = await fetchPhiSiteApi<PhiResolvedCmsPagePayload | null>({
+  const payload = await fetchPhiSiteApi<(PhiResolvedCmsPagePayload & { revisionId?: number | null }) | null>({
     context: "getCurrentCmsPageDraft",
     apiBaseUrl,
     internalToken,
@@ -115,9 +115,9 @@ export const getCurrentCmsPageDraft = definePhiRequestMemo(async function getCur
     locale,
     cookieHeader,
     failure: "Failed to fetch current CMS page draft",
-    notFoundIsNull: true,
   });
-  if (payload === null) {
+  // No open draft, which is the normal state of most Pages. A 404 is no such answer and stays a refusal.
+  if (payload?.revisionId === null) {
     return null;
   }
   if (!payload?.page?.page) {

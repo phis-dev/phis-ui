@@ -65,6 +65,10 @@ export type PhiAssetPreviewGridWidgetLabels = {
    * (`presentation.labels.grid`).
    */
   deleteLabel: string;
+  /** The question the Media library asks before it deletes a file, `%1` its name, and the two answers. */
+  deleteConfirmTitle: string;
+  deleteConfirmLabel: string;
+  deleteCancelLabel: string;
   deleteSuccessTemplate: string;
   deleteFailedText: string;
   /** Said where the resource's `add` action refused an Asset picked or uploaded, without words of its own. */
@@ -208,6 +212,9 @@ export const PHI_MEDIA_WIDGET_DEFAULT_LABELS: PhiAssetWidgetLabels = {
   grid: {
     emptyDescription: "No assets found.",
     deleteLabel: "Delete asset",
+    deleteConfirmTitle: "Delete %1?",
+    deleteConfirmLabel: "Delete",
+    deleteCancelLabel: "Cancel",
     deleteSuccessTemplate: "Asset %1 deleted.",
     deleteFailedText: "Delete failed.",
     addFailedText: "The file could not be added.",

@@ -314,7 +314,8 @@ the alternate background without changing row data.
 Table presentation may declare `presentation.row.mutedWhen` with one generic row or Controller condition
 expression. A matching expression applies the Core muted-row treatment without changing Provider data,
 editor mutability, selection, or action availability. Domain field names and meanings remain in the
-Provider and preset; the Control receives only the resolved row style.
+Provider and preset; the Control receives only the resolved row style. `presentation.row.strongWhen` is its
+counterpart for a row that stands out: a matching row is set bold (an unread conversation).
 
 A Table without rows shows `presentation.emptyState`: its `title` (Core's "No rows found." where none is set)
 and its `description` where one is set. Without a `description`, Core's generic hint ("Adjust the table
@@ -323,8 +324,13 @@ the Table's own `features.filters` holding a value -- a `defaultValue` and a boo
 since both narrow the query and the reader can change them. A key pinned by `fixedFilters` does not count,
 and neither does a filter key a Controller or another Widget sets by signal that is none of
 `features.filters` (a list narrowed to the row selected above it): there is nothing in the Table to
-adjust. A Table whose emptiness says something of its own -- "Select a key to see its devices." -- says it
-in its `title` or `description`.
+adjust.
+
+A Table that cannot list anything until a filter holds a value -- a detail list before something is selected
+above it -- says so in `emptyState.unfiltered`: `{ filterKeys, title, description? }`. While one of
+`filterKeys` holds no value in the query (a `fixedFilters` pin counts as one), these words stand in place of
+`title` and `description`; the Provider answers such a read with no rows. "Select a key to see its devices."
+is said here, and "This key has no devices." in `title`.
 
 ### Surface
 
@@ -883,8 +889,8 @@ click action. Nothing here is new; these pages already do it.
    (`tableFilters`, for example `{ keyId }`) to the Table or Tables below, which listen with a `filtersChange` route
    (channel `filters`). A `record` Widget below listens for `recordOpen` (a `tableAction` value) instead, so the
    Controller emits that for it.
-5. **With nothing selected** the Controller sends empty filters, and the detail Table shows its `emptyState` (or the
-   resource's `unselected` state), so the area below is calm rather than wrong.
+5. **With nothing selected** the Controller sends empty filters, and the detail Table shows its
+   `emptyState.unfiltered` words, so the area below is calm rather than wrong.
 
 Reference pages: `phis-licenses/src/trees/admin-page-tree.ts` (`buildPhisLicencesSupportPageTree`: keys list, its
 devices and log below; Controller in `phis-licenses/src/controller/definition.ts` and `signals.ts`; resource flag in

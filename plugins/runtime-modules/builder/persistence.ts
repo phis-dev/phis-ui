@@ -525,26 +525,16 @@ async function getCmsDraft(path: string, payload: Record<string, unknown>, kind:
     method: "GET",
   });
 
-  if (response.status === 404) {
-    return null;
-  }
-
   const body = (await response.json().catch(() => null)) as
-    | {
-        error?: string;
-        details?: string[];
-        revisionId?: number | null;
-        version?: number | null;
-        nextNodeSequence?: number | null;
-        sourcePreset?: PhiCmsPresetSource | null;
-      }
+    | { error?: string; details?: string[]; revisionId?: unknown }
     | null;
   if (!response.ok) {
     const detail = body?.details?.length ? ` ${body.details.join(" ")}` : "";
     throw new Error(`${body?.error ?? "CMS draft read failed."}${detail}`);
   }
 
-  return readPhiDraftAllocation(body, "The CMS draft read", kind);
+  // No open draft, which is the normal state of most targets.
+  return body?.revisionId === null ? null : readPhiDraftAllocation(body, "The CMS draft read", kind);
 }
 
 /**

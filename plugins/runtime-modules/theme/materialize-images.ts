@@ -1,11 +1,13 @@
 "use client";
 
 import { buildPhiMediaAssetContentDeliveryUrl, PhiMediaAssetFlags, PhiMediaAssetSource } from "../../../constants/media";
-import { runPhiMediaUploadSession } from "../../../components/media/media-upload-flow";
+import { runPhiMediaUploadSession, type PhiMediaUploadInitOptions } from "../../../components/media/media-upload-flow";
+import { buildPhiMediaRequestHeaders } from "../../../components/media/phi-media-request-headers";
 import { adoptPhiThemeModuleBlocks, isPhiCoreThemeSet } from "../../../theme/phi-theme-adoption";
 import { resolvePhiThemeEffectiveLogo, type PhiThemeComposition } from "../../../theme/phi-theme-composition";
 import type { PhiThemeSetBlock } from "../../../theme/phi-theme-blocks";
 import type { PhiSiteThemeBrand, PhiSiteThemeBrandLogo, PhiSiteThemeRoot } from "../../../types/site-theme";
+import type { PhiMediaAssetTile } from "../../../types/media";
 
 /**
  * Taking a ground a Module brought over into the Site's own record, pictures included.
@@ -88,6 +90,44 @@ async function readPhiThemeImageFile(source: string, hint: string) {
   return new File([blob], buildPhiThemeImageFileName(contentType, hint), { type: contentType });
 }
 
+async function isPhiThemeSameContent(deliveryUrl: string, bytes: Uint8Array) {
+  const response = await fetch(deliveryUrl, { credentials: "include" });
+  if (!response.ok) return false;
+  const held = new Uint8Array(await response.arrayBuffer());
+  return held.length === bytes.length && held.every((byte, index) => byte === bytes[index]);
+}
+
+/**
+ * The Asset the library already holds for this picture, or null.
+ *
+ * A Theme record that does not name the Asset yet -- the published one, or a draft taken back -- brings
+ * the same picture to every save, and the upload would only be refused as a duplicate. The name is what
+ * the list can be asked for; the bytes are what decides.
+ */
+async function findPhiThemeImageAsset(file: File): Promise<number | null> {
+  const search = new URLSearchParams({ q: file.name, page: "1", pageSize: "20" });
+  const response = await fetch(`/api/site/media?${search.toString()}`, {
+    cache: "no-store",
+    credentials: "include",
+    headers: buildPhiMediaRequestHeaders({ Accept: "application/json" }),
+  });
+  if (!response.ok) return null;
+  const listing = await response.json() as { assets?: PhiMediaAssetTile[] };
+  const candidates = (listing.assets ?? []).filter((asset) => asset.originalName === file.name);
+  if (candidates.length === 0) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  for (const asset of candidates) {
+    if (await isPhiThemeSameContent(asset.deliveryUrl, bytes)) return asset.id;
+  }
+  return null;
+}
+
+/** The Asset for a picture the Theme brings: the one already in the library, or a new upload. */
+async function storePhiThemeImageFile(file: File, options: PhiMediaUploadInitOptions) {
+  return await findPhiThemeImageAsset(file)
+    ?? (await runPhiMediaUploadSession(file, undefined, options)).asset.id;
+}
+
 async function uploadPhiThemeImage(source: string, hint: string) {
   const file = await readPhiThemeImageFile(source, hint);
   /*
@@ -98,11 +138,10 @@ async function uploadPhiThemeImage(source: string, hint: string) {
    * lists what carries the flag, so a ground that arrived without it would be invisible in the very
    * place it belongs -- and the Control has no upload of its own to put it right.
    */
-  const result = await runPhiMediaUploadSession(file, undefined, {
+  return storePhiThemeImageFile(file, {
     presentationFlags: PhiMediaAssetFlags.Background,
     meta: { source: PhiMediaAssetSource.ThemeGround },
   });
-  return result.asset.id;
 }
 
 /**
@@ -219,10 +258,9 @@ export async function materializePhiThemeBrandLogo<T extends { brand?: PhiSiteTh
     let assetId = uploadedBySource.get(source);
     if (assetId === undefined) {
       const file = await readPhiThemeImageFile(source, `${markSet.key}-logo${sharedPicture ? "" : `-${mode}`}`);
-      const result = await runPhiMediaUploadSession(file, undefined, {
+      assetId = await storePhiThemeImageFile(file, {
         meta: { source: PhiMediaAssetSource.ThemeBrandLogo },
       });
-      assetId = result.asset.id;
       uploadedBySource.set(source, assetId);
     }
     next[mode] = { sourceKind: "asset", assetId, url: buildPhiMediaAssetContentDeliveryUrl(assetId) };
@@ -258,10 +296,9 @@ export async function materializePhiThemeBrandSignet<T extends { brand?: PhiSite
   if (!isPhiThemeCarriedSource(source)) return theme;
 
   const file = await readPhiThemeImageFile(source, `${markSet.key}-signet`);
-  const result = await runPhiMediaUploadSession(file, undefined, {
+  const assetId = await storePhiThemeImageFile(file, {
     meta: { source: PhiMediaAssetSource.ThemeBrandSignet },
   });
-  const assetId = result.asset.id;
   return {
     ...theme,
     brand: {

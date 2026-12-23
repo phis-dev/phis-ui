@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { PHI_SITE_SESSION_COOKIE } from "../constants/site-cookies";
 import { PhiRootLayout } from "../components/root/phi-root-layout";
 import { PhiThemeModeBootstrapScript } from "../components/root/phi-root-live-theme-provider";
 import type { PhiModuleFontContributions } from "../module";
@@ -159,6 +160,7 @@ export function createPhiNextRootLayout(
       resolvedLocale,
       browserColorScheme,
       themeModePreference,
+      hasSession: Boolean(requestCookies.get(PHI_SITE_SESSION_COOKIE)?.value),
       children: <OverlayZonesProvider>{children}</OverlayZonesProvider>,
     });
   };
@@ -205,6 +207,8 @@ export function createPhiNextStaticRootLayout(
       site,
       resolvedLocale,
       browserColorScheme: normalizePhiColorSchemeHint(mode),
+      // The proxy sends nobody with a session here.
+      hasSession: false,
       children: <OverlayZonesProvider>{children}</OverlayZonesProvider>,
     });
   };
@@ -246,6 +250,7 @@ function createPhiNextRootDocument(
      * viewer gets, and the bootstrap script below sees the cookie for itself.
      */
     themeModePreference = PHI_DEFAULT_THEME_MODE_PREFERENCE,
+    hasSession,
     children,
   }: {
     runtimeConfig: ReturnType<typeof readPhiSiteRuntimeConfigSync>;
@@ -253,6 +258,7 @@ function createPhiNextRootDocument(
     resolvedLocale: PhiResolvedLocale;
     browserColorScheme: PhiThemeMode | null;
     themeModePreference?: PhiThemeModePreference;
+    hasSession: boolean;
     children: React.ReactNode;
   }) {
     const blocks = await loadThemeBlocks();
@@ -273,6 +279,7 @@ function createPhiNextRootDocument(
           <PhiRootLayout
             themeModePreference={themeModePreference}
             browserColorScheme={browserColorScheme}
+            hasSession={hasSession}
             apiBaseUrl={readPhiServerApiCredentials().apiBaseUrl}
             internalToken={readPhiServerApiCredentials().internalToken}
             siteKey={runtimeConfig.site.key}

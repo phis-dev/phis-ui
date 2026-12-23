@@ -48,7 +48,7 @@ import { PhiTableBindingControl } from "../../../../../components/tables/client/
 import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
-import { isTableQueryNarrowedByReader } from "./reader-query";
+import { isTableQueryNarrowedByReader, isTableRequiredFilterMissing } from "./reader-query";
 import {
   listPhiTableConditionFilterKeys,
   pickPhiTableConditionFilterValues,
@@ -590,12 +590,12 @@ export function PhiTableWidgetClient({
       .concat(resource?.fields.map((field) => field.mutableWhen) ?? [])
       .concat([features.rowSelection?.disabledWhen])
       .concat([features.editing?.disabledWhen])
-      .concat([presentation.row?.mutedWhen])
+      .concat([presentation.row?.mutedWhen, presentation.row?.strongWhen])
       .flatMap(collectPhiRuntimeValueConditions)
       .flatMap((condition) => condition.source === "controller" && condition.controllerAddress
         ? [condition.controllerAddress]
         : []),
-  ), [bulkActions, features.editing?.disabledWhen, features.rowSelection?.disabledWhen, presentation.columns, presentation.row?.mutedWhen, resource?.fields, rowActions, toolbarActions]);
+  ), [bulkActions, features.editing?.disabledWhen, features.rowSelection?.disabledWhen, presentation.columns, presentation.row?.mutedWhen, presentation.row?.strongWhen, resource?.fields, rowActions, toolbarActions]);
 
   const effectiveLoading = loading && !bindingError;
 
@@ -1081,8 +1081,15 @@ export function PhiTableWidgetClient({
   const selfContainedTools = features.tools?.mode !== "external";
   const hasQueryTools = (features.search?.enabled ?? false) || (features.filters?.length ?? 0) > 0;
   // The Page's own words always; the generic "adjust the filters" only where a filter of the reader's is set.
-  const emptyDescription = presentation.emptyState?.description ??
-    (isTableQueryNarrowedByReader(features.filters, resolvedQuery, config.fixedFilters) ? labels.emptyDescription : undefined);
+  // Where a filter the list needs holds nothing, the Table says that instead of "no rows".
+  const unfiltered = presentation.emptyState?.unfiltered &&
+    isTableRequiredFilterMissing(presentation.emptyState.unfiltered.filterKeys, resolvedQuery, config.fixedFilters)
+    ? presentation.emptyState.unfiltered
+    : undefined;
+  const emptyDescription = unfiltered
+    ? unfiltered.description
+    : presentation.emptyState?.description ??
+      (isTableQueryNarrowedByReader(features.filters, resolvedQuery, config.fixedFilters) ? labels.emptyDescription : undefined);
   const hasSelfContainedTools = selfContainedTools && (
     configuredBindingFields.length > 0 ||
     hasQueryTools ||
@@ -1343,9 +1350,14 @@ export function PhiTableWidgetClient({
         }}
         tree={treeControl}
         rowReordering={rowReorderingControl}
-        rowStyle={presentation.row?.mutedWhen ? (row) => ({
-          opacity: findMatchingCondition(row, presentation.row?.mutedWhen, conditionSources) ? 0.5 : 1,
-          transition: `opacity ${token.motionDurationMid}`,
+        rowStyle={presentation.row?.mutedWhen || presentation.row?.strongWhen ? (row) => ({
+          ...(presentation.row?.mutedWhen ? {
+            opacity: findMatchingCondition(row, presentation.row.mutedWhen, conditionSources) ? 0.5 : 1,
+            transition: `opacity ${token.motionDurationMid}`,
+          } : {}),
+          ...(findMatchingCondition(row, presentation.row?.strongWhen, conditionSources)
+            ? { fontWeight: token.fontWeightStrong }
+            : {}),
         }) : undefined}
         editing={rowEditingControl}
         onExternalRowDragOver={resource?.dropTargets?.length ? (event) => {
@@ -1410,7 +1422,7 @@ export function PhiTableWidgetClient({
         emptyText={(
           <PhiFlexControl vertical gap="small">
             {/* A refused read says why where the rows would be, instead of the empty words. */}
-            <PhiTypographyControl strong>{refusal?.message ?? presentation.emptyState?.title ?? labels.emptyTitle}</PhiTypographyControl>
+            <PhiTypographyControl strong>{refusal?.message ?? unfiltered?.title ?? presentation.emptyState?.title ?? labels.emptyTitle}</PhiTypographyControl>
             {emptyDescription && !refusal ? <PhiTypographyControl type="secondary">{emptyDescription}</PhiTypographyControl> : null}
           </PhiFlexControl>
         )}

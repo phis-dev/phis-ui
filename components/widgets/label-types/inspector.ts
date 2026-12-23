@@ -154,6 +154,12 @@ export type PhiInspectorFieldLabels = {
   recordFieldNone: string;
   /** The switch that leaves a Widget's own words as written (`NoTranslate`). */
   translateText: string;
+  /** An image field's variant choice: the picture as uploaded. */
+  originalVariant: string;
+  /** An image field's other rows: the rendition, an outside picture's address, the description. */
+  imageVariant: string;
+  imageUrl: string;
+  imageAltText: string;
   linkTarget: PhiInspectorLinkTargetLabels;
 };
 
@@ -265,6 +271,10 @@ export const PHI_INSPECTOR_WIDGET_DEFAULT_LABELS: PhiInspectorWidgetLabels = {
     selectRecordField: "Select a field of the page's record",
     recordFieldNone: "None",
     translateText: "Translate text",
+    originalVariant: "Original",
+    imageVariant: "Variant",
+    imageUrl: "URL",
+    imageAltText: "Alt text",
     linkTarget: {
       none: "None",
       page: "Page",

@@ -189,9 +189,9 @@ assert.deepEqual(readPhiOverlayCloseRequest({ source: "close-button" }), {
 assert.equal(readPhiOverlayCloseRequest({ intent: "close", source: "button" }), null);
 assert.deepEqual(parsePhiCmsOverlayConfig({ size: { width: 377 }, maxSize: { width: 600 } }, "drawer").size, { width: 377 });
 assert.deepEqual(parsePhiCmsOverlayConfig({ size: { height: 240 }, placement: "bottom" }, "drawer").size, { height: 240 });
-// One value per axis: a profile is not an Overlay's, and states nothing.
-assert.equal(parsePhiCmsOverlayConfig({ size: { width: { compact: 300, wide: 720 } } }).size, undefined);
-assert.equal(parsePhiCmsOverlayConfig({ controlSize: "wide" }).controlSize, undefined);
+// One value per axis: a profile is not an Overlay's, and is refused.
+assert.throws(() => parsePhiCmsOverlayConfig({ size: { width: { compact: 300, wide: 720 } } }), /"size.width" expects a length/);
+assert.throws(() => parsePhiCmsOverlayConfig({ controlSize: "wide" }), /"controlSize" expects/);
 assert.equal(parsePhiCmsOverlayConfig({ controlSize: "medium" }, "drawer").controlSize, undefined);
 assert.deepEqual(parsePhiCmsOverlayConfig({}).mask, { appearance: "normal" });
 assert.deepEqual(resolvePhiCmsOverlayBehaviour(parsePhiCmsOverlayConfig({})).mask, {

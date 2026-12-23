@@ -38,3 +38,16 @@ export function isTableQueryNarrowedByReader(
     ? readerKey(filter.startKey) || readerKey(filter.endKey)
     : readerKey(filter.key));
 }
+
+/**
+ * Whether one of the filters a Table cannot list anything without holds no value -- nothing is chosen in
+ * the list above it, say (`presentation.emptyState.unfiltered`). A key pinned by `fixedFilters` holds its
+ * pinned value.
+ */
+export function isTableRequiredFilterMissing(
+  filterKeys: readonly string[],
+  query: PhiTableQuery,
+  fixedFilters?: Readonly<Record<string, PhiTableQueryValue>>,
+) {
+  return filterKeys.some((key) => !holdsValue(fixedFilters?.[key] ?? query.filters?.[key]));
+}

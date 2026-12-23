@@ -104,13 +104,13 @@ describe("previewing the Area Shell on its linked entry page", () => {
   });
 
   it("opens the same published page if there is no draft", async () => {
-    answer = () => ({ status: 404, body: {} });
+    answer = () => ({ status: 200, body: { revisionId: null } });
     expect(await previewPhiDeveloperBuilderDraft(previewState(navigation), "structure", { viewer }))
       .toEqual({ revisionId: null, previewHref: "/home" });
   });
 
   it("uses the sidebar and storage path of the selected App Area", async () => {
-    answer = () => ({ status: 404, body: {} });
+    answer = () => ({ status: 200, body: { revisionId: null } });
     const state = previewState(navigation);
     state.modulePresetPagesByArea.app = [{ key: "dashboard", title: "Dashboard", storagePath: "/phis/ui/dashboard" }];
     state.navigationSurfacesByArea.app = [{
@@ -132,7 +132,7 @@ describe("previewing the Area Shell on its linked entry page", () => {
   });
 
   it("still previews the selected page in the Pages workspace", async () => {
-    answer = () => ({ status: 404, body: {} });
+    answer = () => ({ status: 200, body: { revisionId: null } });
     expect(await previewPhiDeveloperBuilderDraft(previewState(navigation), "pages", {
       viewer,
       scope: { area: "public", pageKey: "other" },
@@ -158,7 +158,7 @@ const modulesState = (draft: { revisionId: number; version: number; nextNodeSequ
 describe("saving an Area's Module selection", () => {
   it("writes the selection alone: no shell identity, no baseline", async () => {
     answer = (call) => call.method === "GET"
-      ? { status: 404, body: { error: "CMS area Module draft not found." } }
+      ? { status: 200, body: { revisionId: null } }
       : { status: 200, body: { area: "public", revisionId: 5, version: 1, nextNodeSequence: 1 } };
     const saved = await savePhiDeveloperBuilderModulesDraft(modulesState(null), { scope: { area: "public" } });
 
@@ -227,7 +227,7 @@ describe("saving a structure while the Area stores one for another shell", () =>
 
   it("is refused with the stored shell named", async () => {
     answer = (call) => call.method === "GET"
-      ? { status: 404, body: { error: "CMS area draft not found." } }
+      ? { status: 200, body: { revisionId: null } }
       : { status: 409, body: { error: "CMS snapshot preset identity does not match the requested scope." } };
     const save = savePhiDeveloperBuilderDraft(structureState(BASE), shellDrafts, "structure", { builderPlugins: [] });
 
@@ -244,7 +244,7 @@ describe("saving a structure while the Area stores one for another shell", () =>
 
   it("stays an ordinary conflict where nothing is stored for another shell", async () => {
     answer = (call) => call.method === "GET"
-      ? { status: 404, body: {} }
+      ? { status: 200, body: { revisionId: null } }
       : { status: 409, body: { error: "Draft was written past." } };
     const save = savePhiDeveloperBuilderDraft(structureState(null), shellDrafts, "structure", { builderPlugins: [] });
     await expect(save).rejects.not.toBeInstanceOf(PhiBuilderAreaStructureTakenError);

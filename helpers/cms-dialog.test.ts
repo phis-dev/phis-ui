@@ -646,11 +646,11 @@ describe("canonical dialog Header tabs", () => {
     })];
     expect(checkPhiPresetTreeContract(tree)).toEqual([]);
   });
-  it("defaults absent bindings to null, rejects malformed bindings and parses them as no tabbed Header", () => {
+  it("defaults absent bindings to null, refuses malformed bindings", () => {
     expect(parsePhiCmsOverlayConfig({}).headerTabs).toBeNull();
     for (const headerTabs of [false, {}, { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: "Sections", centered: false }, { tabsWidgetId: ids.tabs, stackLayoutNodeId: ids.body, label: " " }, { tabsWidgetId: "bad", stackLayoutNodeId: ids.body, label: "Sections" }]) {
       expect(() => readPhiDialogHeaderTabsBinding(headerTabs)).toThrow(/headerTabs/);
-      expect(parsePhiCmsOverlayConfig({ headerTabs }).headerTabs).toBeNull();
+      expect(() => parsePhiCmsOverlayConfig({ headerTabs })).toThrow(/"headerTabs" expects/);
     }
   });
   it("rejects custom Header plus canonical tabs and a non-Stack Body in types and at runtime", () => {

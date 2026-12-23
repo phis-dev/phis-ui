@@ -78,6 +78,7 @@ export function PhiRootLiveThemeProvider({
   locale,
   initialMode,
   themeModePreference,
+  hasSession,
   initialLocale,
   availableLocales,
   fonts,
@@ -96,6 +97,8 @@ export function PhiRootLiveThemeProvider({
   initialMode: PhiThemeMode;
   /** How the viewer wants to see the Site. `system` is the only value that lets the browser have a say. */
   themeModePreference: PhiThemeModePreference;
+  /** Whether the request came with a Site session: without one there is no account to store a choice on. */
+  hasSession: boolean;
   initialLocale: string;
   availableLocales: readonly string[];
   fonts: PhiRootThemeFonts;
@@ -335,7 +338,7 @@ export function PhiRootLiveThemeProvider({
        * is what every other browser reads. Not awaited, because the mode is already on screen and the
        * person is not waiting for a round trip to see what they just chose.
        */
-      void storePhiThemeModePreferenceOnAccount(next);
+      if (hasSession) void storePhiThemeModePreferenceOnAccount(next);
       return;
     }
 

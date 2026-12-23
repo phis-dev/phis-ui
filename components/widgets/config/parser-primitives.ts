@@ -29,13 +29,13 @@ export type PhiCmsWidgetConfigBase = Record<string, unknown> & PhiRenderableBloc
  * they claim to be, a border is an object of the border's fields, a shadow is one the Theme knows. What is
  * inside a gradient's stops or an overlay's pattern is still normalized as before.
  */
-function assertPhiSurfaceConfig(surface: PhiConfigReader) {
+export function assertPhiSurfaceConfig(surface: PhiConfigReader) {
   const cssSize = (value: unknown) =>
     (typeof value === "number" && Number.isFinite(value)) || typeof value === "string" ? value : undefined;
   const readBackground = (background: PhiConfigReader) => {
     background.value("base", "a background base: a CSS value or an object with a kind", (value) =>
       typeof value === "string" ||
-        (isPhiRecord(value) && ["color", "gradient", "image", "none"].includes(String(value.kind)))
+        (isPhiRecord(value) && ["color", "gradient", "image", "none", "theme"].includes(String(value.kind)))
         ? value
         : undefined);
     background.value("overlay", "a background overlay", (value) => (isPhiRecord(value) ? value : undefined));

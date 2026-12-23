@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PhiBuilderNavigationTree } from "../../../helpers/cms-navigation-catalog";
-import { publishPhiBuilderNavigationDraft, savePhiBuilderNavigationDraft } from "./navigation-persistence";
+import {
+  loadPhiBuilderNavigationDraft,
+  publishPhiBuilderNavigationDraft,
+  savePhiBuilderNavigationDraft,
+} from "./navigation-persistence";
 import {
   clearPhiBuilderNavigationDraft,
   getPhiBuilderNavigationDraftSnapshot,
@@ -62,5 +66,21 @@ describe("a Navigation's base revision", () => {
     await expect(publishPhiBuilderNavigationDraft("public:header", 12)).rejects.toThrow(
       "A picture or Page used here no longer exists. Replace or remove it, then try again. (Gone.)",
     );
+  });
+});
+
+describe("a Navigation draft read", () => {
+  const load = () => loadPhiBuilderNavigationDraft("public:header", tree(null).descriptorSurface);
+
+  it("finds no draft where the answer says revisionId null", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ revisionId: null }));
+
+    expect(await load()).toBeNull();
+  });
+
+  it("fails on a 404", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "Not found." }, { status: 404 }));
+
+    await expect(load()).rejects.toThrow("Not found.");
   });
 });

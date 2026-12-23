@@ -2,6 +2,8 @@ import type { PhiCmsInstanceId } from "./cms-instance-id";
 import { readPhiDialogHeaderTabsBinding } from "../helpers/read-dialog-header-tabs";
 import { isPhiRecord } from "../helpers/is-record";
 import type { PhiCmsContainerChromeConfig } from "./cms-container";
+import { assertPhiSurfaceConfig } from "../components/widgets/config/parser-primitives";
+import { createPhiConfigReader, type PhiConfigReader } from "../components/widgets/config/strict-config-reader";
 import { readPhiSurface } from "./surface";
 import type { PhiSignalRouteSet } from "./signals";
 import { readPhiConfigSignalRoutes } from "../components/widgets/config/signal-routes-config";
@@ -62,11 +64,6 @@ export type PhiDialogHeaderTabsBinding = {
   label: string;
 };
 
-/** An invalid binding draws no tabbed Header; the renderer's header check reports it as invalid settings. */
-function readPhiDialogHeaderTabsBindingOrNull(value: unknown): PhiDialogHeaderTabsBinding | null {
-  try { return readPhiDialogHeaderTabsBinding(value); } catch { return null; }
-}
-
 export type PhiCmsOverlayConfig = PhiOverlayChromeConfig & {
   title: string | null;
   headerTabs: PhiDialogHeaderTabsBinding | null;
@@ -112,22 +109,22 @@ export type PhiCmsOverlayConfig = PhiOverlayChromeConfig & {
   signalRoutes: PhiSignalRouteSet | null;
 };
 
-function readSize(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : typeof value === "string" && value.trim()
-      ? value.trim()
-      : undefined;
+function readLength(value: unknown) {
+  return (typeof value === "number" && Number.isFinite(value)) || typeof value === "string" ? value : undefined;
 }
 
-function readMask(value: unknown): PhiCmsOverlayMaskConfig {
-  const record = isPhiRecord(value)
-    ? value as Record<string, unknown>
-    : {};
-  const appearance = (PHI_CMS_OVERLAY_MASK_APPEARANCES as readonly unknown[]).includes(record.appearance)
-    ? record.appearance as PhiCmsOverlayMaskAppearance
-    : "normal";
-  return { appearance };
+/** `size`, `minSize` or `maxSize`: a bare length (the width) or `{ width?, height? }`, one length per axis. */
+function readSizePair(reader: PhiConfigReader, key: string): PhiRenderableBlockSize | undefined {
+  if (!isPhiRecord(reader.record[key])) {
+    return normalizePhiRenderableBlockSize(reader.value(key, "a length or { width, height }", readLength));
+  }
+  reader.object(key, (pair) => {
+    for (const axis of Object.keys(pair.record)) {
+      if (axis !== "width" && axis !== "height") pair.fail(axis, "no field besides width and height");
+      pair.value(axis, "a length", readLength);
+    }
+  });
+  return normalizePhiRenderableBlockSize(reader.record[key]);
 }
 
 /**
@@ -169,31 +166,43 @@ export function readPhiOverlayCloseRequest(value: unknown): PhiOverlayCloseReque
   };
 }
 
+/**
+ * A stored Overlay config, read strictly (`strict-config-reader.ts`): an absent value takes the default,
+ * a present and wrong one is a `PhiConfigError` naming the field.
+ */
 export function parsePhiCmsOverlayConfig(
   rawConfig: Record<string, unknown>,
   overlayType: PhiCmsOverlayType = "modal",
 ): PhiCmsOverlayConfig {
-  const placement = rawConfig.placement;
+  const reader = createPhiConfigReader(rawConfig);
+  const headerTabs = reader.value("headerTabs", "tabsWidgetId, stackLayoutNodeId and label, and nothing else", (value) => {
+    try {
+      return readPhiDialogHeaderTabsBinding(value) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const controlSize = reader.value("controlSize", '"small", "medium" or "large"', readPhiControlSize);
+  const pushDistance = reader.value("pushDistance", "a length", readLength);
+  reader.object("surface", assertPhiSurfaceConfig);
   return {
-    headerTabs: readPhiDialogHeaderTabsBindingOrNull(rawConfig.headerTabs),
-    title: typeof rawConfig.title === "string" && rawConfig.title.trim() ? rawConfig.title.trim() : null,
+    headerTabs: headerTabs ?? null,
+    title: reader.string("title")?.trim() || null,
     // The Modal's width step; a Drawer is sized by `size` alone.
-    controlSize: overlayType === "modal" ? readPhiControlSize(rawConfig.controlSize) : undefined,
+    controlSize: overlayType === "modal" ? controlSize : undefined,
     flags: readPhiFlags(rawConfig.flags),
     // An Overlay is shut far more often than it is open, so the cheap end is the right default.
     mountPolicy: readPhiCmsMountPolicy(rawConfig.mountPolicy, "remount"),
-    mask: readMask(rawConfig.mask),
-    size: normalizePhiRenderableBlockSize(rawConfig.size),
-    minSize: normalizePhiRenderableBlockSize(rawConfig.minSize),
-    maxSize: normalizePhiRenderableBlockSize(rawConfig.maxSize),
-    placement: placement === "top" || placement === "bottom" || placement === "left" || placement === "right"
-      ? placement
-      : "right",
-    pushDistance: readSize(rawConfig.pushDistance),
-    closeMode: rawConfig.closeMode === "request" ? "request" : "immediate",
-    openActionKey: typeof rawConfig.openActionKey === "string" && rawConfig.openActionKey.trim()
-      ? rawConfig.openActionKey.trim()
-      : null,
+    mask: reader.object("mask", (mask) => ({
+      appearance: mask.oneOf("appearance", PHI_CMS_OVERLAY_MASK_APPEARANCES) ?? "normal",
+    })) ?? { appearance: "normal" },
+    size: readSizePair(reader, "size"),
+    minSize: readSizePair(reader, "minSize"),
+    maxSize: readSizePair(reader, "maxSize"),
+    placement: reader.oneOf("placement", ["top", "right", "bottom", "left"] as const) ?? "right",
+    pushDistance: typeof pushDistance === "string" ? pushDistance.trim() : pushDistance,
+    closeMode: reader.oneOf("closeMode", ["immediate", "request"] as const) ?? "immediate",
+    openActionKey: reader.string("openActionKey")?.trim() || null,
     surface: readPhiSurface(rawConfig.surface),
     signalRoutes: readPhiConfigSignalRoutes(rawConfig),
   };

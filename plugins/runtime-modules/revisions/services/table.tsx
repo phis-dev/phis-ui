@@ -42,6 +42,7 @@ import {
 import { resolvePhiBuilderRevisionNavScopeKey } from "../../../../helpers/cms-navigation-scope-key";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { formatPhiDateTime } from "../../../../helpers/format-date-time";
+import { formatPhiCountLabel } from "../../../../helpers/translation-format";
 
 const REVISIONS_PAGE_SIZE = 50;
 
@@ -500,6 +501,7 @@ function buildTableData(
   });
   return {
     rows,
+    summary: { countText: formatPhiCountLabel(params.labels.revisionCount, rows.length, params.locale) },
     nextCursor: result.rows.length > pageSize ? String(shown[shown.length - 1]!.revisionId) : null,
     facets: {
       scopeKey: params.scopeKey,

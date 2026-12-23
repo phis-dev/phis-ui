@@ -57,6 +57,8 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTR
     kind_group: "Group",
     kind_cross_group: "Between groups",
     kind_support: "Support",
+    kind_file: "File",
+    kind_notice: "Notice",
     column_subject: "Subject",
     column_kind: "Kind",
     column_state: "State",
@@ -182,6 +184,8 @@ export async function getPhiIntraCustomerFilePageLabels(options: PhiGlobalTransl
         group: labels.kind_group,
         crossGroup: labels.kind_cross_group,
         support: labels.kind_support,
+        file: labels.kind_file,
+        notice: labels.kind_notice,
       },
       states: {
         unread: labels.state_unread,

@@ -51,6 +51,8 @@ const PHI_THREAD_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_THREADS_RUN
     kind_group: "Group",
     kind_cross_group: "Between groups",
     kind_support: "Support",
+    kind_file: "File",
+    kind_notice: "Notice",
     filter_unread_label: "Unread only",
     filter_status_label: "Status",
     filter_status_open: { text: "Open", ctx: "Web UI label, state" },
@@ -112,6 +114,8 @@ export async function getPhiThreadPageLabels(options: PhiGlobalTranslatorOptions
       group: labels.kind_group,
       crossGroup: labels.kind_cross_group,
       support: labels.kind_support,
+      file: labels.kind_file,
+      notice: labels.kind_notice,
     },
     filters: {
       unreadLabel: labels.filter_unread_label,

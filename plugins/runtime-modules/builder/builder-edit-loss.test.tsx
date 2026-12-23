@@ -270,7 +270,7 @@ describe("undoing Page meta", () => {
 
 describe("a save that finishes after the workspace moved on", () => {
   it("leaves the status of what is on screen alone", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ revisionId: null })));
     const status = {} as { report: ReturnType<typeof usePhiBuilderDraftStatusController>["reportSaved"] };
     function Status({ navKey }: { navKey: string }) {
       const state = usePhiDeveloperBuilderWorkspaceState();
@@ -298,5 +298,30 @@ describe("a save that finishes after the workspace moved on", () => {
     ));
 
     expect(stubs.signals.at(-1)?.value).toMatchObject({ status: "unsaved", subject: "public:footer" });
+  });
+});
+
+describe("the status of a Draft read", () => {
+  it.each([
+    [{ revisionId: null }, "published"],
+    [{ revisionId: 6 }, "draft"],
+    [{}, "error"],
+  ])("reads %j as %s", async (body, expected) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+    stubs.signals.length = 0;
+    function Status() {
+      const state = usePhiDeveloperBuilderWorkspaceState();
+      usePhiBuilderDraftStatusController({
+        commandWorkspace: "modules",
+        effectiveArea: "public",
+        effectiveNavKey: "public:header",
+        effectivePageKey: "a",
+        state: { ...state, catalogHydrated: true },
+      });
+      return null;
+    }
+    await act(async () => render(<Status />));
+
+    await vi.waitFor(() => expect(stubs.signals.at(-1)?.value).toMatchObject({ status: expected }));
   });
 });

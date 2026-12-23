@@ -2,34 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-const PHI_EFFECTS_VISIBLE_BOTTOM_OFFSET_PX = 30;
-
-function isEntryVisibleEnough(entry: IntersectionObserverEntry) {
-  if (!entry.isIntersecting) {
-    return false;
-  }
-
-  const viewportTop = 0;
-  const viewportBottom = window.innerHeight;
-  const visiblePastBottomOffset = viewportBottom - entry.boundingClientRect.top;
-  if (visiblePastBottomOffset < PHI_EFFECTS_VISIBLE_BOTTOM_OFFSET_PX) {
-    return false;
-  }
-
-  const visibleBlockSize = Math.max(
-    0,
-    Math.min(entry.boundingClientRect.bottom, viewportBottom) -
-      Math.max(entry.boundingClientRect.top, viewportTop),
-  );
-  const targetBlockSize = Math.max(0, entry.boundingClientRect.height);
-  if (targetBlockSize === 0) {
-    return false;
-  }
-
-  const requiredBlockSize = Math.min(PHI_EFFECTS_VISIBLE_BOTTOM_OFFSET_PX, targetBlockSize);
-
-  return visibleBlockSize >= requiredBlockSize;
-}
+import { observePhiVisibility } from "./phi-visibility-observation";
 
 export function PhiSlotChildEffectsVisibilityObserver({
   once,
@@ -58,35 +31,13 @@ export function PhiSlotChildEffectsVisibilityObserver({
       target.setAttribute("data-phi-effects-state", "running");
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) {
-          return;
-        }
-
-        if (isEntryVisibleEnough(entry)) {
-          startAnimation();
-          if (once) {
-            observer.disconnect();
-          }
-          return;
-        }
-
-        if (!once) {
-          target.setAttribute("data-phi-effects-state", "idle");
-        }
-      },
-      {
-        rootMargin: `0px 0px -${PHI_EFFECTS_VISIBLE_BOTTOM_OFFSET_PX}px 0px`,
-        threshold: [0, 1],
-      },
-    );
-
     target.setAttribute("data-phi-effects-state", "idle");
-    observer.observe(target);
 
-    return () => observer.disconnect();
+    return observePhiVisibility(target, {
+      once,
+      onVisible: startAnimation,
+      onHidden: () => target.setAttribute("data-phi-effects-state", "idle"),
+    });
   }, [once]);
 
   return <span ref={markerRef} hidden data-phi-effects-visibility-observer="true" />;
