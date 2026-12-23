@@ -1,12 +1,9 @@
 "use client";
 
-import { isPhiRecord } from "../../../../helpers/is-record";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhiRuntimeControllerPlugin, PhiSignalAddress, PhiSignalValue } from "../../../../types";
 import { createPhiRuntimeControllerClient } from "../../../../components/runtime/runtime-controller-client-factory";
 import { usePhiSignalDispatcher, usePhiSignalListener } from "../../../../components/runtime/runtime-signal-bus";
-import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
-import { readPhiTableQuery } from "../../../../types/table-widget";
 import { readPhiTableActionSignalValue } from "../../../../types/table-signal-values";
 import { readPhiOverlayCloseRequest } from "../../../../types/cms-overlay";
 import { dispatchPhiSignalCapability } from "../../../../components/runtime/runtime-signal-identity";
@@ -14,12 +11,6 @@ import {
   PHI_LOCALIZATION_RUNTIME_CONTROLLER_DEFINITION,
   type PhiLocalizationControllerConfig,
 } from "../controller/definition";
-
-type LocalizationFilters = {
-  locale: string;
-  context: string;
-  status: string;
-};
 
 function PhiLocalizationControllerMount({
   address,
@@ -29,7 +20,6 @@ function PhiLocalizationControllerMount({
   config: PhiLocalizationControllerConfig;
 }) {
   const dispatchSignal = usePhiSignalDispatcher();
-  const filtersRef = useRef<LocalizationFilters>({ locale: "", context: "", status: "all" });
   const [pendingEdit, setPendingEdit] = useState<{
     value: NonNullable<ReturnType<typeof readPhiTableActionSignalValue>>;
     correlationId: string;
@@ -50,41 +40,6 @@ function PhiLocalizationControllerMount({
 
   usePhiSignalListener(useCallback((signal) => {
     if (signal.receiver !== address) return;
-    if (signal.channel === "localizationWorkspace" &&
-      signal.action === "change" &&
-      signal.valueSchema === PHI_SIGNAL_VALUE_SCHEMAS.localizationWorkspace &&
-      isPhiRecord(signal.value)) {
-      const value = signal.value as Record<string, unknown>;
-      const query = isPhiRecord(value.query)
-        ? value.query as Record<string, unknown>
-        : {};
-      filtersRef.current = {
-        locale: typeof value.selectedLocale === "string" ? value.selectedLocale : filtersRef.current.locale,
-        context: typeof query.context === "string" ? query.context : filtersRef.current.context,
-        status: typeof query.status === "string" ? query.status : filtersRef.current.status,
-      };
-      if (filtersRef.current.locale) {
-        emitCapability("targetSelection", filtersRef.current.locale, signal.correlationId);
-      }
-      return;
-    }
-
-    if (signal.channel === "query" && signal.action === "change") {
-      const query = readPhiTableQuery(signal.value);
-      if (!query) return;
-      const filters = query.filters ?? {};
-      const previousContext = filtersRef.current.context;
-      filtersRef.current = {
-        locale: typeof filters.locale === "string" ? filters.locale : filtersRef.current.locale,
-        context: typeof filters.context === "string" ? filters.context : "",
-        status: typeof filters.status === "string" ? filters.status : filtersRef.current.status,
-      };
-      if (previousContext !== filtersRef.current.context) {
-        emitCapability("contextSelection", filtersRef.current.context || "all", signal.correlationId);
-      }
-      return;
-    }
-
     if (signal.channel === "action" && signal.action === "activate") {
       const action = readPhiTableActionSignalValue(signal.value);
       if (!action || action.actionKey !== "edit" || action.rowIdentity == null) return;
@@ -129,35 +84,10 @@ function PhiLocalizationControllerMount({
       submittingRef.current = false;
       deliveredEditRef.current = null;
       setPendingEdit(null);
-      return;
     }
-    const next = { ...filtersRef.current };
-    if (signal.channel === "locale" && signal.action === "change" && typeof signal.value === "string") {
-      next.locale = signal.value;
-    } else if (signal.channel === "context") {
-      next.context = signal.action === "clear" || signal.value === "all"
-        ? ""
-        : typeof signal.value === "string" ? signal.value : next.context;
-    } else if (signal.channel === "status" && signal.action === "change" && typeof signal.value === "string") {
-      next.status = signal.value;
-    } else if ((signal.channel === "query" && signal.action === "clear") ||
-      (signal.channel === "command" && signal.action === "activate" && signal.value === "reset")) {
-      next.context = "";
-      next.status = "all";
-      emitCapability("searchClear", null, signal.correlationId);
-      emitCapability("contextSelection", "all", signal.correlationId);
-      emitCapability("statusSelection", "all", signal.correlationId);
-    } else if (signal.channel === "command" && signal.action === "activate" && signal.value === "reload") {
-      emitCapability("reload", null, signal.correlationId);
-      return;
-    } else {
-      return;
-    }
-    filtersRef.current = next;
-    emitCapability("filters", next, signal.correlationId);
   }, [address, closeEditor, emitCapability]), {
     scopes: ["page", "area"],
-    channels: ["locale", "context", "status", "query", "command", "localizationWorkspace", "action", "dialog", "submitting", "submit", "state"],
+    channels: ["command", "action", "dialog", "submitting", "submit", "state"],
   },
   /* The address this listener answers for; without it the bus holds every signal sent here. */
   address);

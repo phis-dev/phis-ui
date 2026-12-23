@@ -197,6 +197,7 @@ export async function PhiCardWidget({
           pricePeriod: translatedByKey.get("pricePeriod"),
           priceYearly: plan ? config?.priceYearly : undefined,
           pricePeriodYearly: translatedByKey.get("pricePeriodYearly"),
+          priceReference: plan ? config?.priceReference : undefined,
           priceDescription: translatedByKey.get("priceDescription"),
           priceDescriptionYearly: translatedByKey.get("priceDescriptionYearly"),
         },

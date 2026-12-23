@@ -72,6 +72,7 @@ function readCardPresentation(value: unknown): PhiCmsCollectionCardPresentation 
     pricePeriod: readString(value.pricePeriod),
     priceYearly: readString(value.priceYearly),
     pricePeriodYearly: readString(value.pricePeriodYearly),
+    priceReference: readString(value.priceReference),
     priceDescription: readString(value.priceDescription),
     priceDescriptionYearly: readString(value.priceDescriptionYearly),
     features: readString(value.features),
@@ -123,6 +124,7 @@ const LEADING_CARD_TEXT_KEYS = [
   "pricePeriod",
   "priceYearly",
   "pricePeriodYearly",
+  "priceReference",
   "priceDescription",
   "priceDescriptionYearly",
 ] as const satisfies readonly (keyof PhiCmsCollectionLeadingCard)[];
@@ -434,6 +436,7 @@ export const PHI_COLLECTION_VIEW_WIDGET_DEFINITION = {
         { key: "pricePeriod", type: "string", label: "Price Period", text: "label" },
         { key: "priceYearly", type: "string", label: "Yearly Price", text: "label" },
         { key: "pricePeriodYearly", type: "string", label: "Yearly Price Period", text: "label" },
+        { key: "priceReference", type: "string", label: "Reference Price", text: "label" },
         { key: "priceDescription", type: "string", label: "Price Description" },
         { key: "priceDescriptionYearly", type: "string", label: "Yearly Price Description", text: "message" },
         {

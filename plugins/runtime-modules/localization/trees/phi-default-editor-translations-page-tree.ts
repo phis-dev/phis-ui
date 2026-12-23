@@ -144,7 +144,6 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
             { routeKey: "editor-translations-controller-form-reset", capabilityId: "formReset", scope: "page", channel: "reset", action: "activate", valueType: "none", receiver: formAddress },
             { routeKey: "editor-translations-controller-save-submitting", capabilityId: "saveSubmitting", scope: "page", channel: "submitting", action: "change", valueType: "boolean", receiver: saveAddress },
             phiReloadListenRoute("editor-translations-controller-table-reload", tableAddress),
-            { routeKey: "editor-translations-controller-table-filters", capabilityId: "filters", scope: "page", channel: "filters", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters, receiver: tableAddress },
           ],
         },
       },
@@ -304,28 +303,8 @@ export async function buildPhiDefaultEditorTranslationsPageTree({
           signalRoutes: {
             emits: [
               phiTableActionRoute("editor-translations-table-action", createPhiLocalizationControllerAddress()),
-              {
-                routeKey: "editor-translations-table-query",
-                capabilityId: "queryChange",
-                scope: "page",
-                channel: "query",
-                action: "change",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableQuery,
-                receiver: createPhiLocalizationControllerAddress(),
-              },
             ],
             listens: [
-              {
-                routeKey: "editor-translations-table-filters",
-                capabilityId: "filtersChange",
-                scope: "page",
-                channel: "filters",
-                action: "change",
-                valueType: "json",
-                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
-                receiver: createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATIONS_WIDGET_ID),
-              },
               phiReloadListenRoute("editor-translations-table-reload", createPhiSignalAddress("cms", PHI_EDITOR_TRANSLATIONS_WIDGET_ID)),
             ],
           },

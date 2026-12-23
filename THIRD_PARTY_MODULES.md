@@ -1219,6 +1219,11 @@ and `stringList` answer `undefined` for an absent value and throw a `PhiConfigEr
 the field types cannot state. Do not put a default in place of a wrong value or drop an entry you
 cannot read: that is a setting an author made which the page then silently ignores.
 
+The `signalRoutes` of a Widget's or Controller's config are read with `readPhiConfigSignalRoutes` from
+`@phis/ui/widget-config`: `signalRoutes: readPhiConfigSignalRoutes(config)`. No routes is `null`; a route nobody can
+read, or a key used twice, is a `PhiConfigError` naming it (`signalRoutes.emits[1]`).
+`readPhiSignalRouteSet` from the same entry answers `null` for that too and is not a parser's reader.
+
 What a throw does is the same for every Widget, Core's or yours, and whatever it throws:
 
 - The Site refuses to store it. A write under `/api/site/cms` runs each Widget's `parseConfig` first and

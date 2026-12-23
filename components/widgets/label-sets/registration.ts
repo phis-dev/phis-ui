@@ -24,7 +24,7 @@ const PHI_REGISTRATION_FORM_LABEL_SET = definePhiLabelSet({
     password_label: "Password",
     password_placeholder: "Choose a secure password",
     password_required: definePhiMessageLabel("Please enter a password."),
-    password_length: definePhiMessageLabel("Use at least 10 characters."),
+    password_length: definePhiMessageLabel("Use at least %1 characters."),
     confirm_password_label: "Confirm password",
     confirm_password_placeholder: "Repeat your password",
     confirm_password_required: definePhiMessageLabel("Please confirm your password."),

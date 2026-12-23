@@ -132,6 +132,7 @@ function buildCard(item: Record<string, unknown>, card: PhiCmsCollectionCardPres
     pricePeriod: readPath(item, card?.pricePeriod),
     priceYearly: readPath(item, card?.priceYearly),
     pricePeriodYearly: readPath(item, card?.pricePeriodYearly),
+    priceReference: readPath(item, card?.priceReference),
     priceDescription: readPath(item, card?.priceDescription),
     priceDescriptionYearly: readPath(item, card?.priceDescriptionYearly),
   };
@@ -220,6 +221,7 @@ function readLeadingCardPresentation(card: PhiCmsCollectionCardPresentation | un
     pricePeriod: "pricePeriod",
     priceYearly: "priceYearly",
     pricePeriodYearly: "pricePeriodYearly",
+    priceReference: "priceReference",
     priceDescription: "priceDescription",
     priceDescriptionYearly: "priceDescriptionYearly",
     features: "features",

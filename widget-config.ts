@@ -26,6 +26,7 @@ export {
   isPhiConfigError,
 } from "./components/widgets/config/strict-config-reader";
 export type { PhiConfigReader } from "./components/widgets/config/strict-config-reader";
+export { readPhiConfigSignalRoutes } from "./components/widgets/config/signal-routes-config";
 /* A block's size and lengths are read where every other reader of a block reads them (D1). */
 export {
   normalizePhiRenderableBlockResponsiveSize,

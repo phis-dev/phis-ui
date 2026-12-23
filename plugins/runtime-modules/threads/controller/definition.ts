@@ -1,6 +1,5 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
@@ -8,6 +7,7 @@ import {
   PHI_THREADS_CONTROLLER_KEY,
   PHI_THREADS_CONTROLLER_PLUGIN_KEY,
 } from "../../../../constants/threads-controller-address";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 export type PhiThreadsControllerConfig = {
   /**
@@ -200,6 +200,6 @@ export const PHI_THREADS_RUNTIME_CONTROLLER_DEFINITION = {
   },
   defaultConfig: {},
   parseConfig: (raw): PhiThreadsControllerConfig => ({
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiThreadsControllerConfig>;

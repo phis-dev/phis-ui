@@ -112,7 +112,7 @@ let editorWorkspaceInFlight: Promise<unknown> | null = null;
 
 function loadEditorWorkspace() {
   editorWorkspaceInFlight ??= (async () => {
-    const response = await fetch("/api/site/editor/translations?page=1&pageSize=1", {
+    const response = await fetch("/api/site/editor/translations?page=1&pageSize=1&contexts=1", {
       cache: "no-store",
       credentials: "include",
       headers: { accept: "application/json" },

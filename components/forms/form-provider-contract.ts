@@ -139,6 +139,7 @@ export function readPhiFormPartColumns(
 
 export const PHI_AUTH_FORM_FIELD_PROVIDER_KEYS = {
   termsConsent: createPhiSharedFormProviderKey("field", "auth-terms-consent"),
+  resetProof: createPhiSharedFormProviderKey("field", "auth-reset-proof"),
 } as const;
 
 export const PHI_FORM_VALIDATION_PROVIDER_KEYS = {
@@ -162,6 +163,7 @@ export const PHI_FORM_HANDLER_PROVIDER_KEYS = {
   authAdminPasswordMethod: createPhiSharedFormProviderKey("handler", "auth-admin-password-method"),
   authAdminFactorPolicy: createPhiSharedFormProviderKey("handler", "auth-admin-factor-policy"),
   authAdminPasskeyMethod: createPhiSharedFormProviderKey("handler", "auth-admin-passkey-method"),
+  authAdminSessionPolicy: createPhiSharedFormProviderKey("handler", "auth-admin-session-policy"),
   authLogin: createPhiSharedFormProviderKey("handler", "auth-login"),
   authRegistration: createPhiSharedFormProviderKey("handler", "auth-registration"),
   authRegistrationConfirm: createPhiSharedFormProviderKey("handler", "auth-registration-confirm"),

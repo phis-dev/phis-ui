@@ -44,6 +44,7 @@ const PHI_CARD_TEXT_PLACEHOLDERS: Record<PhiCardTextSlot, string> = {
   pricePeriod: "/ month",
   priceYearly: "Yearly price",
   pricePeriodYearly: "/ year",
+  priceReference: "Reference price",
   priceDescription: "Note under the price",
   priceDescriptionYearly: "Note under the yearly price",
 };
@@ -55,6 +56,7 @@ const PHI_CARD_BODY_TEXT_SLOTS: Partial<Record<PhiCardTextSlot, PhiCmsCardWidget
   pricePeriod: "plan",
   priceYearly: "plan",
   pricePeriodYearly: "plan",
+  priceReference: "plan",
   priceDescription: "plan",
   priceDescriptionYearly: "plan",
 };
@@ -67,7 +69,7 @@ const PHI_CARD_BODY_TEXT_SLOTS: Partial<Record<PhiCardTextSlot, PhiCmsCardWidget
  * Not the badge: it is drawn only once a style is chosen for it, and a band or ribbon that disappeared
  * whenever the pointer left the card left nothing to see of the choice just made.
  */
-const PHI_CARD_OPTIONAL_TEXT_SLOTS: ReadonlySet<PhiCardTextSlot> = new Set(["eyebrow", "meta", "priceDescription", "priceDescriptionYearly"]);
+const PHI_CARD_OPTIONAL_TEXT_SLOTS: ReadonlySet<PhiCardTextSlot> = new Set(["eyebrow", "meta", "priceReference", "priceDescription", "priceDescriptionYearly"]);
 
 /**
  * One of the card's words, edited where it stands: underlined, in the type of the text it edits.
@@ -203,6 +205,7 @@ export function PhiCardWidgetEditor({ config, onChange }: PhiCardWidgetEditorPro
           pricePeriod: config.pricePeriod,
           priceYearly: config.priceYearly,
           pricePeriodYearly: config.pricePeriodYearly,
+          priceReference: config.priceReference,
           priceDescription: config.priceDescription,
           priceDescriptionYearly: config.priceDescriptionYearly,
         }}

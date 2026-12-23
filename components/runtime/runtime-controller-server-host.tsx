@@ -7,7 +7,7 @@ import type {
   PhiRuntimeModuleId,
 } from "../../types";
 import {
-  parsePhiRuntimeControllerConfig,
+  readPhiRuntimeControllerConfig,
   resolvePhiRuntimeControllerMount,
   type PhiAnyRuntimeControllerDefinition,
 } from "../../plugins/registries/runtime-controller-core";
@@ -76,7 +76,11 @@ export async function resolvePhiRuntimeControllerPreloads({
       continue;
     }
 
-    const parsedConfig = parsePhiRuntimeControllerConfig(definition, setting.config);
+    // A config nobody can read preloads nothing; the client host leaves the Controller out.
+    const parsed = readPhiRuntimeControllerConfig(definition, setting.config);
+    if (!parsed) {
+      continue;
+    }
     const serverPreload = definition.serverPreload;
     preloads.push({
       address,
@@ -89,7 +93,7 @@ export async function resolvePhiRuntimeControllerPreloads({
         runtimeModuleCatalog,
         serverCapabilities,
         setting: resolvedSetting,
-        config: parsedConfig,
+        config: parsed.config,
       }),
     });
   }

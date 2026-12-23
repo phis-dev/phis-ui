@@ -1,12 +1,12 @@
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
-import { isPhiRecord } from "../../../../helpers/is-record";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import { PHI_USER_MANAGEMENT_CONTROLLER_KEY,
   PHI_USER_MANAGEMENT_CONTROLLER_PLUGIN_KEY } from "../controller/address";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
+import { createPhiConfigReader, requirePhiField } from "../../../../components/widgets/config/strict-config-reader";
 
 /**
  * Whom the Controller answers into: the users Table, the three dialogs, the two Forms and their save
@@ -22,12 +22,11 @@ export type PhiUserManagementControllerConfig = {
   grants: { params: Record<string, unknown>; done: string } | null;
 };
 
-function readGrantsConfig(raw: unknown): PhiUserManagementControllerConfig["grants"] {
-  if (raw == null) return null;
-  if (!isPhiRecord(raw) || !isPhiRecord(raw.params) || typeof raw.done !== "string") {
-    throw new Error("The User Management Controller's grants config needs params and a done sentence.");
-  }
-  return { params: raw.params as Record<string, unknown>, done: raw.done };
+function readGrantsConfig(config: Record<string, unknown>): PhiUserManagementControllerConfig["grants"] {
+  return createPhiConfigReader(config).object("grants", (grants) => ({
+    params: requirePhiField(grants, "params", "an object", (key) => grants.object(key, (params) => ({ ...params.record }))),
+    done: requirePhiField(grants, "done", "a text", (key) => grants.string(key)),
+  })) ?? null;
 }
 
 /*
@@ -148,7 +147,7 @@ export const PHI_USER_MANAGEMENT_RUNTIME_CONTROLLER_DEFINITION = {
   },
   defaultConfig: { signalRoutes: null, grants: null },
   parseConfig: (raw: Record<string, unknown>): PhiUserManagementControllerConfig => ({
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
-    grants: readGrantsConfig(raw.grants),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
+    grants: readGrantsConfig(raw),
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiUserManagementControllerConfig>;

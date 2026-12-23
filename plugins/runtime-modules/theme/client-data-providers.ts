@@ -15,14 +15,4 @@ export const PHI_THEME_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
       (await import("../../../plugins/runtime-modules/theme/services/options"))
         .PhiThemePresetsOptionsProviderClient,
   },
-  {
-    key: PHI_THEME_RUNTIME_DATA_PROVIDER_KEYS.themeKeys,
-    ownerModuleId: PHI_THEME_RUNTIME_MODULE_ID,
-    loadLive: async () =>
-      (await import("../../../plugins/runtime-modules/theme/services/options"))
-        .PhiThemeKeysOptionsProviderClient,
-    loadAuthoring: async () =>
-      (await import("../../../plugins/runtime-modules/theme/services/options"))
-        .PhiThemeKeysOptionsProviderClient,
-  },
 ] satisfies readonly PhiRuntimeModuleDataProviderClientDefinition[];

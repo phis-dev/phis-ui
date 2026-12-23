@@ -165,7 +165,7 @@ export const PHI_REGISTRATION_FORM_DESCRIPTOR = {
         required("fields.password.required", "Please enter a password."),
         {
           providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.minLength,
-          message: label("fields.password.minLength", "Use at least 10 characters."),
+          message: label("fields.password.minLength", "Use at least %1 characters."),
           config: { min: 10 },
         },
       ],
@@ -341,7 +341,7 @@ export const PHI_RESET_PASSWORD_CONFIRM_FORM_DESCRIPTOR = {
         required("fields.password.required", "Please enter a new password."),
         {
           providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.minLength,
-          message: label("fields.password.minLength", "Use at least 10 characters."),
+          message: label("fields.password.minLength", "Use at least %1 characters."),
           config: { min: 10 },
         },
       ],
@@ -361,7 +361,37 @@ export const PHI_RESET_PASSWORD_CONFIRM_FORM_DESCRIPTOR = {
         },
       ],
     },
+    // Drawn only where Core says the link's account needs a passkey as well.
+    {
+      key: "passkey",
+      fieldProviderKey: PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.resetProof,
+      config: {
+        hint: label("passkey.hint", "This account has a passkey. Confirm with it before you save the new password."),
+        button: label("passkey.button", "Confirm with passkey"),
+        done: label("passkey.done", "Passkey confirmed. You can now save the new password."),
+        errors: {
+          unsupported: label("passkey.errors.unsupported", "This browser cannot use passkeys."),
+          address: label("passkey.errors.address", "Passkeys can't be used on this address. Open the site at its main address and try again."),
+          cancelled: label("passkey.errors.cancelled", "The passkey prompt was closed. Try again."),
+          exists: label("passkey.errors.exists", "This device already holds a passkey for this account."),
+          unknown: label("passkey.errors.unknown", "This passkey is not registered for this account."),
+          otherAddress: label("passkey.errors.otherAddress", "This passkey was registered for another address of this site."),
+          expired: label("passkey.errors.expired", "The request expired. Try again."),
+          failed: label("passkey.errors.failed", "The passkey could not be used."),
+        },
+      },
+    },
   ],
+  errors: {
+    proof_required: label(
+      "errors.proofRequired",
+      "This account has a passkey. Confirm with it, or sign in with a linked provider first, then submit again.",
+    ),
+    proof_unavailable: label(
+      "errors.proofUnavailable",
+      "This password can't be reset here. Reset it on the site where your passkey is set up, or ask an administrator to reset your second factor.",
+    ),
+  },
   success: {
     title: label("feedback.successTitle", "Password updated"),
     text: label("feedback.successText", "You can now sign in with your new password."),
@@ -377,8 +407,9 @@ export const PHI_RESET_PASSWORD_CONFIRM_FORM_DESCRIPTOR = {
  * The repeat is asked because a password is typed blind, and `matchesField` is the same rule the reset
  * form uses -- one place decides what "the passwords do not match" means.
  *
- * The ten-character minimum is stated here as well as on the server. Not instead of: the server's is
- * the rule, this one only spares somebody a round trip to be told what could have been said at once.
+ * The minimum length is the Site's and stated here as well as on the server (`adaptForm`, which also puts
+ * it into the rule). Not instead of: the server's is the rule, this one only spares somebody a round trip to
+ * be told what could have been said at once. The `10` below is the default a new Site has.
  */
 /**
  * Leaving a Site's circulars: one hidden field and one button.
@@ -440,7 +471,7 @@ export const PHI_PROFILE_PASSWORD_FORM_DESCRIPTOR = {
         required("feedback.errorMissingNewPassword", "Please enter a new password."),
         {
           providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.minLength,
-          message: label("feedback.errorPasswordShort", "Password is too short."),
+          message: label("feedback.errorPasswordShort", "Use at least %1 characters."),
           config: { min: 10 },
         },
       ],

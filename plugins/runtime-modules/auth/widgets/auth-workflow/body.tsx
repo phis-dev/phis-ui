@@ -61,6 +61,7 @@ const PASSKEY_PATHS = {
 export function PhiAuthWorkflowBody({
   mode,
   methodKeys,
+  offersRecovery = true,
   next: fallbackNext,
   labels,
   onComplete,
@@ -69,6 +70,8 @@ export function PhiAuthWorkflowBody({
   mode: PhiAuthWorkflowBodyMode;
   /** The second-factor methods Core offers for this step; a passkey is drawn only where the browser has one. */
   methodKeys: readonly PhiAuthSecondFactorMethodKey[];
+  /** `false` where the Site has recovery codes off: the challenge offers none. */
+  offersRecovery?: boolean;
   /** Where a finished step goes when the server's answer does not name somewhere itself. */
   next: string;
   labels: PhiAuthWorkflowBodyLabels;
@@ -315,7 +318,7 @@ export function PhiAuthWorkflowBody({
           />
         </>
       ) : null}
-      <PhiButtonControl
+      {offersRecovery ? <PhiButtonControl
         type="link"
         onClick={() => {
           setRecoveryMode((current) => !current);
@@ -325,7 +328,7 @@ export function PhiAuthWorkflowBody({
         label={recoveryMode
           ? offersTotp ? labels.challenge.useAuthenticator : labels.passkey.use
           : labels.challenge.useRecovery}
-      />
+      /> : null}
       {startOverLink}
     </PhiFlexControl>
   );

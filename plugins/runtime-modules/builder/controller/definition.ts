@@ -1,6 +1,5 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type {
@@ -23,6 +22,7 @@ import { PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS } from "../../../../components
 import type { PhiCmsTreeControllerSettings } from "../../../../types/cms";
 import type { PhiWorkspaceCatalogState } from "../../../../components/workspace/catalog-state";
 import type { PhiHistoryLabels } from "../../../../components/widgets/label-types/history";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * Whom the Builder Controller answers into, from the trees that hold the receivers.
@@ -100,7 +100,7 @@ export type PhiBuilderRuntimeControllerPreload = {
 };
 
 function parsePhiBuilderRuntimeControllerConfig(raw: Record<string, unknown>): PhiBuilderRuntimeControllerConfig {
-  return { signalRoutes: readPhiSignalRouteSet(raw.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(raw) };
 }
 
 export const PHI_BUILDER_RUNTIME_CONTROLLER_DEFINITION = {
@@ -122,32 +122,9 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_DEFINITION = {
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.revisionsDraftStatus,
       },
       {
-        id: "navigation",
-        action: "reload",
-        valueType: "json",
-        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.builderNavigation,
-      },
-      {
-        id: "selection",
-        action: "change",
-        valueType: "json",
-        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.builderNodeSelection,
-      },
-      {
-        id: "page",
-        action: "change",
-        valueType: "json",
-        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.builderLayout,
-      },
-      {
         id: "builderMode",
         action: "change",
         valueType: "string",
-      },
-      {
-        id: "inspectorVisibility",
-        action: "change",
-        valueType: "boolean",
       },
       { id: "effectsSubmitting", action: "change", valueType: "boolean" },
       {

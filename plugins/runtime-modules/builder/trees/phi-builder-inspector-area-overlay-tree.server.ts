@@ -531,11 +531,7 @@ export async function buildPhiBuilderInspectorAreaOverlayTree({
         flags: PhiCmsFlags.NoTranslate,
         label: "Signal routes",
         config: {
-          /*
-           * Deliberately queried WITHOUT the provider's session key: these rows are the routes the block
-           * actually carries, read from the draft config, not a staged copy. The wiring Form writes
-           * directly, so a staging session would only be a second truth to keep in step.
-           */
+          // The rows are the routes the block carries, read from the draft config the wiring Form writes.
           source: {
             providerKey: PHI_BUILDER_RUNTIME_DATA_PROVIDER_KEYS.signalRoutesTable,
             resourceKey: "signalRoutes",

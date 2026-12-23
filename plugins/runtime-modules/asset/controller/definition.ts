@@ -1,6 +1,5 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
@@ -9,6 +8,7 @@ import {
   PHI_ASSET_CONTROLLER_PLUGIN_KEY,
 } from "../../../../components/media/asset-controller-address";
 import { PHI_ASSET_SIGNAL_CHANNELS } from "../../../../components/media/asset-controller-signals";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * Whom the Controller answers into: the inspector and folder dialogs, their Forms and the collection
@@ -20,7 +20,7 @@ export type PhiAssetRuntimeControllerConfig = {
 };
 
 function parsePhiAssetRuntimeControllerConfig(raw: Record<string, unknown>): PhiAssetRuntimeControllerConfig {
-  return { signalRoutes: readPhiSignalRouteSet(raw.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(raw) };
 }
 
 export const PHI_ASSET_RUNTIME_CONTROLLER_DEFINITION = {

@@ -79,6 +79,10 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     action_edit_label: "Edit user",
     action_history_label: "Show login history",
     action_delete_label: "Delete user",
+    action_reset_second_factor_label: "Reset second factor",
+    reset_second_factor_title: definePhiMessageLabel("Reset second factor?"),
+    reset_second_factor_text: definePhiMessageLabel("Removes this person's authenticator apps, passkeys and recovery codes on this site and signs them out. They set up a second factor again where the site requires one."),
+    reset_second_factor_ok_label: "Reset",
     feedback_load_users: definePhiMessageLabel("Failed to load users."),
     feedback_load_history: definePhiMessageLabel("Failed to load login history."),
     feedback_update_user: definePhiMessageLabel("Failed to update user."),
@@ -172,6 +176,7 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       edit: labels.action_edit_label,
       history: labels.action_history_label,
       delete: labels.action_delete_label,
+      resetSecondFactor: labels.action_reset_second_factor_label,
     },
     confirm: {
       deleteTitle: labels.delete_confirm_title,
@@ -179,6 +184,9 @@ export async function getPhiAdminUsersTableWidgetLabels(options: PhiGlobalTransl
       deleteShared: labels.delete_confirm_shared,
       deleteIrreversible: labels.delete_confirm_irreversible,
       ok: labels.delete_ok_label,
+      resetSecondFactorTitle: labels.reset_second_factor_title,
+      resetSecondFactorText: labels.reset_second_factor_text,
+      resetSecondFactorOk: labels.reset_second_factor_ok_label,
       cancel: labels.delete_cancel_label,
     },
     feedback: {

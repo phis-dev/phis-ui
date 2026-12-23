@@ -9,6 +9,9 @@ import {
   createPhiControllerSignalAddress,
   type PhiSignalScope,
 } from "../../types/signals";
+import { parsePhiRuntimeControllerConfig } from "./runtime-controller-config";
+
+export { parsePhiRuntimeControllerConfig };
 
 export type PhiAnyRuntimeControllerDefinition = PhiRuntimeControllerDefinition<unknown, unknown>;
 export type PhiAnyRuntimeControllerPlugin = PhiRuntimeControllerPlugin<unknown, unknown>;
@@ -82,14 +85,23 @@ export function resolvePhiRuntimeControllerSignalScope(
   return mountScope;
 }
 
-export function parsePhiRuntimeControllerConfig<TConfig>(
-  definition: Pick<PhiRuntimeControllerDefinition<TConfig, unknown>, "defaultConfig" | "parseConfig">,
+/**
+ * The config of a mounted Controller, or null for one it cannot read: that Controller is left out and
+ * said in the log, as a Widget is, instead of the error taking the whole page with it.
+ */
+export function readPhiRuntimeControllerConfig<TConfig>(
+  definition: Pick<PhiRuntimeControllerDefinition<TConfig, unknown>, "pluginKey" | "key" | "defaultConfig" | "parseConfig">,
   raw: Record<string, unknown> | null | undefined,
-): TConfig {
-  return definition.parseConfig({
-    ...(definition.defaultConfig as Record<string, unknown> | undefined),
-    ...(raw ?? {}),
-  });
+): { config: TConfig } | null {
+  try {
+    return { config: parsePhiRuntimeControllerConfig(definition, raw) };
+  } catch (error) {
+    console.error(
+      `Runtime controller "${definition.pluginKey}/${definition.key}" cannot read its config and is left out.`,
+      error,
+    );
+    return null;
+  }
 }
 
 export function resolvePhiRuntimeControllerMount(

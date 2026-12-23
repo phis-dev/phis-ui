@@ -31,11 +31,29 @@ export const PhiBaseLayoutSlotStateContext = createContext<PhiBaseLayoutSlotStat
  * Without the scope, `usePhiBaseLayoutOwnSlotController` answers null and a child changes nothing.
  */
 const PhiBaseLayoutSlotIndexContext = createContext<number | null>(null);
+/* False below a slot whose content is off the screen, so a child may stop following what it cannot show. */
+const PhiBaseLayoutSlotOpenContext = createContext(true);
 
-export function PhiBaseLayoutSlotScope({ slotIndex, children }: { slotIndex: number; children: ReactNode }) {
+export function PhiBaseLayoutSlotScope({
+  slotIndex,
+  open = true,
+  children,
+}: {
+  slotIndex: number;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  const parentOpen = useContext(PhiBaseLayoutSlotOpenContext);
   return (
-    <PhiBaseLayoutSlotIndexContext.Provider value={slotIndex}>{children}</PhiBaseLayoutSlotIndexContext.Provider>
+    <PhiBaseLayoutSlotIndexContext.Provider value={slotIndex}>
+      <PhiBaseLayoutSlotOpenContext.Provider value={parentOpen && open}>{children}</PhiBaseLayoutSlotOpenContext.Provider>
+    </PhiBaseLayoutSlotIndexContext.Provider>
   );
+}
+
+/** Whether every scoped slot around this component is open; true outside one. */
+export function usePhiBaseLayoutSlotOpen() {
+  return useContext(PhiBaseLayoutSlotOpenContext);
 }
 
 function resolvePhiBaseLayoutAncestorContext(

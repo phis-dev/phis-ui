@@ -26,7 +26,6 @@ import { PhiLazyAssetRuntimeControllerClient } from "../asset/client";
 import {
   createPhiRuntimeModuleUiProviderClientManifest,
 } from "../../../components/runtime/runtime-module-ui-provider-client-manifest";
-import { PHI_AUTH_RUNTIME_MODULE_ID } from "../auth/ids";
 
 export const PHI_COMMON_RUNTIME_MODULE_CALENDAR_ADAPTER_CLIENT_MANIFEST =
   createPhiRuntimeModuleCalendarAdapterClientManifest(
@@ -39,18 +38,13 @@ export const PHI_COMMON_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST =
   );
 
 /**
- * The first-party Module UI providers, loaded where a node of their Module renders.
+ * The Module UI providers every Area mounts, loaded where a node of their Module renders.
  *
- * The Auth and Asset providers carry their Modules' Form provider registries, and with them the Form
- * stack. Their Server catalogs only say that they have one (`uiProvider: true`).
+ * The Asset provider carries its Module's Form provider registry, and with it the Form stack; the Server
+ * catalog only says that it has one (`uiProvider: true`). Auth's is added by the Areas that carry Auth.
  */
 export const PHI_COMMON_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST =
   createPhiRuntimeModuleUiProviderClientManifest([
-    {
-      moduleId: PHI_AUTH_RUNTIME_MODULE_ID,
-      Provider: dynamic(() =>
-        import("../auth/form-ui-provider").then((module) => module.PhiAuthFormUiProvider)),
-    },
     {
       moduleId: PHI_ASSET_RUNTIME_MODULE_ID,
       Provider: dynamic(() =>

@@ -160,7 +160,7 @@ export const PHI_CARD_IMAGE_SIZES = "(max-width: 768px) 100vw, 50vw";
 /**
  * The words a card shows, each in its own place; what an editor can put a field in, and what a signal can
  * write. `badge` is the band at the card's end edge, any body may carry one. The prices are figures like
- * `value` and are never translated: a price that differs by country is sent by a Controller or comes
+ * `value` and are never translated (`priceReference` is the earlier price, struck beside `price`): a price that differs by country is sent by a Controller or comes
  * from a Provider's row, not from a translator. The periods (`/ month`) and the lines under the price
  * (`priceDescription`, `plus VAT`) are words and are.
  */
@@ -175,6 +175,7 @@ export const PHI_CARD_TEXT_SLOTS = [
   "pricePeriod",
   "priceYearly",
   "pricePeriodYearly",
+  "priceReference",
   "priceDescription",
   "priceDescriptionYearly",
 ] as const;

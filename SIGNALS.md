@@ -292,9 +292,13 @@ type PhiSignalRoute = {
 };
 ```
 
-- A Widget or Form config parser reads `signalRoutes` strictly: a route nobody can read, or a key used
-  twice, is a config error that names it, never a block that quietly sends and hears nothing. A Controller's
-  parser leaves unreadable routes out, because nothing contains its error.
+- A Widget, Form, Controller or Overlay config parser reads `signalRoutes` strictly (a Module package's with
+  `readPhiConfigSignalRoutes` from `@phis/ui/widget-config`): a route nobody can read, or a key
+  used twice, is a config error that names it, never a block that quietly sends and hears nothing. A Controller
+  that cannot read its config is left out and said in the log (`readPhiRuntimeControllerConfig`); the page
+  stands. The Builder's save refuses such a setting (422 `invalid-config`, naming `controllerType`). An
+  Overlay that cannot read its config is left out the same way, with the error card in its place in preview
+  and editor render modes, and the save refuses it (naming `overlayType`).
 - `routeKey` is the route's identity, unique across the instance's emit and listen routes. Route CRUD
   uses it. Presets write explicit stable keys; the Builder creates keys with `createPhiSignalRouteKey()`.
   A key survives edits, publish, and receiver remapping, and is never derived from an index, the

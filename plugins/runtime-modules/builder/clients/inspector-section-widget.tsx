@@ -9,6 +9,8 @@ import { usePhiMediaPickerLabels } from "../../../../components/media/phi-media-
 import { PHI_SEARCH_WIDGET_DEFAULT_LABELS } from "../../../../components/widgets/label-types/search";
 import { PhiMediaAssetFlags, PhiMediaKind } from "../../../../constants/media";
 
+import { usePhiBaseLayoutSlotOpen } from "../../../../components/layouts/phi-layout-slot-state";
+
 import type { PhiBuilderContainerMeta } from "../../../../types/builder";
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
@@ -156,7 +158,10 @@ type PhiBuilderInspectorSectionWidgetClientProps = {
   iconPickerLabels?: PhiIconPickerControlLabels;
 };
 
-function usePhiBuilderInspectorSectionState(signalRoutes?: PhiSignalRouteSet) {
+function usePhiBuilderInspectorSectionState(
+  view: "region" | "layout" | "widget",
+  signalRoutes?: PhiSignalRouteSet,
+) {
   const mediaPickerLabels = usePhiMediaPickerLabels();
   const dispatchSignal = usePhiSignalDispatcher();
   const area = usePhiDeveloperBuilderStateValue((state) => state.area);
@@ -202,7 +207,12 @@ function usePhiBuilderInspectorSectionState(signalRoutes?: PhiSignalRouteSet) {
    * draft map itself is still subscribed to as a whole, because the reference options below read every
    * draft of the page.
    */
-  const regionDrafts = usePhiDeveloperRegionDrafts();
+  /*
+   * A closed section, and every section of an Inspector that is not the selection's, is not rendered for
+   * each draft change. A new selection still renders it, so it can hide or show its own panel.
+   */
+  const slotOpen = usePhiBaseLayoutSlotOpen();
+  const regionDrafts = usePhiDeveloperRegionDrafts(slotOpen && nodeKind === view);
   const selectedRegionKey =
     nodeKind === "region" ? nodeKey.replace(/^region:/, "") : null;
   const currentRegionDraft = useMemo(
@@ -350,7 +360,7 @@ export function PhiBuilderRegionInspectorSectionWidgetClient({
   surfaceLabels,
   colorPickerLabels,
 }: PhiBuilderInspectorSectionWidgetClientProps) {
-  const state = usePhiBuilderInspectorSectionState(signalRoutes);
+  const state = usePhiBuilderInspectorSectionState("region", signalRoutes);
   return <PhiDeveloperBuilderRegionInspectorWidgetClient surfaceLabels={surfaceLabels} visibilityLabels={visibilityLabels} bandFrameLabels={bandFrameLabels} shellPageBandFrames={shellPageBandFrames} section={section} builderMode={state.builderMode} selectedStructureNodeKey={state.nodeKey} selectedStructureNodeKind={state.nodeKind} selectedRegionKey={state.selectedRegionKey} selectedRootRegionKey={state.selectedRootRegionKey} currentDraft={state.currentRegionDraft} onDraftChange={(patch) => state.emitInspectorControllerAction({ kind: "patchSelectedRegionDraft", patch })} geometryLabels={geometryLabels} backgroundLabels={backgroundLabels} borderLabels={borderLabels} colorPickerLabels={colorPickerLabels} paddingLabels={paddingLabels} renderMediaPicker={state.renderBackgroundMediaPicker} />;
 }
 
@@ -367,7 +377,7 @@ export function PhiBuilderLayoutInspectorSectionWidgetClient({
   colorPickerLabels,
   iconPickerLabels,
 }: PhiBuilderInspectorSectionWidgetClientProps) {
-  const state = usePhiBuilderInspectorSectionState(signalRoutes);
+  const state = usePhiBuilderInspectorSectionState("layout", signalRoutes);
   return <PhiBuilderInspectorModuleIcons sets={state.activeModuleIcons}><PhiDeveloperBuilderLayoutInspectorWidgetClient surfaceLabels={surfaceLabels} gridLabels={gridLabels} fieldLabels={fieldLabels} section={section} builderMode={state.builderMode} selectedStructureNodeKind={state.nodeKind} selectedStructureNodeTitle={state.selectedStructureNodeTitle} selectedStructurePlugin={state.selectedStructurePlugin?.kind !== "widget" ? state.selectedStructurePlugin : null} selectedStructureDefaultConfig={resolvePhiBuilderPluginDefaultConfig(state.selectedStructurePlugin) ?? null} currentDraft={state.selectedStructureDraft} signalRouteScope={state.selectedSignalRouteScope} selectedLayoutAnchor={state.selectedLayoutAnchor} onLayoutAnchorChange={(selectedLayoutAnchor) => state.emitInspectorControllerAction({ kind: "patchSelectedLayoutAnchor", selectedLayoutAnchor })} onPaddingChange={(padding) => state.emitInspectorControllerAction({ kind: "patchSelectedLayoutPadding", padding })} onSurfaceChange={(surface) => state.emitInspectorControllerAction({ kind: "patchSelectedLayoutSurface", surface })} onConfigPatch={(patch) => state.emitInspectorControllerAction({ kind: "patchSelectedLayoutConfig", patch })} onTranslateChange={(translate) => state.emitInspectorControllerAction({ kind: "setSelectedLayoutTranslate", translate })} borderLabels={borderLabels} paddingLabels={paddingLabels} backgroundLabels={backgroundLabels} signalsLabels={signalsLabels} colorPickerLabels={colorPickerLabels} iconPickerLabels={iconPickerLabels} dataProviderDescriptors={state.activeDataProviderDescriptors} calendarAdapterDescriptors={state.activeCalendarAdapterDescriptors} videoProviderDescriptors={state.activeVideoProviderDescriptors} renderMediaPicker={state.renderBackgroundMediaPicker} /></PhiBuilderInspectorModuleIcons>;
 }
 
@@ -383,6 +393,6 @@ export function PhiBuilderWidgetInspectorSectionWidgetClient({
   colorPickerLabels,
   iconPickerLabels,
 }: PhiBuilderInspectorSectionWidgetClientProps) {
-  const state = usePhiBuilderInspectorSectionState(signalRoutes);
+  const state = usePhiBuilderInspectorSectionState("widget", signalRoutes);
   return <PhiBuilderInspectorModuleIcons sets={state.activeModuleIcons}><PhiDeveloperBuilderWidgetInspectorWidgetClient surfaceLabels={surfaceLabels} fieldLabels={fieldLabels} backgroundLabels={backgroundLabels} borderLabels={borderLabels} renderMediaPicker={state.renderBackgroundMediaPicker} onSurfaceChange={(surface) => state.emitInspectorControllerAction({ kind: "patchSelectedWidgetSurface", surface })} section={section} builderMode={state.builderMode} selectedStructureNodeKey={state.nodeKey} selectedStructureNodeKind={state.nodeKind} selectedStructureNodeTitle={state.selectedStructureNodeTitle} selectedStructureWidgetMeta={state.selectedStructurePlugin?.kind === "widget" ? state.selectedStructurePlugin : null} currentDraft={state.selectedWidgetNode} widgetReferenceOptions={state.widgetReferenceOptions} signalRouteScope={state.selectedSignalRouteScope} onConfigChange={(nextConfig) => state.emitInspectorControllerAction({ kind: "patchSelectedWidgetConfig", patch: nextConfig })} geometryLabels={geometryLabels} signalsLabels={signalsLabels} colorPickerLabels={colorPickerLabels} iconPickerLabels={iconPickerLabels} dataProviderDescriptors={state.activeDataProviderDescriptors} calendarAdapterDescriptors={state.activeCalendarAdapterDescriptors} videoProviderDescriptors={state.activeVideoProviderDescriptors} pageRecordFields={state.pageRecordFields} onGeometryChange={(geometry: PhiCmsGeometryWidgetConfig) => state.emitInspectorControllerAction({ kind: "patchSelectedWidgetGeometry", geometry })} onTranslateChange={(translate) => state.emitInspectorControllerAction({ kind: "setSelectedWidgetTranslate", translate })} /></PhiBuilderInspectorModuleIcons>;
 }

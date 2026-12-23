@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { getPhiAuthWorkflowBodyLabels } from "./auth-workflow";
 import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
 const PHI_RESET_PASSWORD_WIDGET_LABEL_SET = definePhiLabelSet({
@@ -21,7 +22,7 @@ const PHI_RESET_PASSWORD_WIDGET_LABEL_SET = definePhiLabelSet({
     confirm_password_label: "New password",
     confirm_password_placeholder: "Choose a secure password",
     confirm_password_required: definePhiMessageLabel("Please enter a new password."),
-    confirm_password_length: definePhiMessageLabel("Use at least 10 characters."),
+    confirm_password_length: definePhiMessageLabel("Use at least %1 characters."),
     confirm_password_confirm_label: "Confirm new password",
     confirm_password_confirm_placeholder: "Repeat your new password",
     confirm_password_confirm_required: definePhiMessageLabel("Please confirm the new password."),
@@ -32,6 +33,11 @@ const PHI_RESET_PASSWORD_WIDGET_LABEL_SET = definePhiLabelSet({
     confirm_success_text: definePhiMessageLabel("Your password was updated successfully. You can now return to the homepage and log in with the new password."),
     confirm_error_title: "Password update failed",
     confirm_error_text: definePhiMessageLabel("The password could not be updated."),
+    confirm_passkey_hint: definePhiMessageLabel("This account has a passkey. Confirm with it before you save the new password."),
+    confirm_passkey_button: "Confirm with passkey",
+    confirm_passkey_done: definePhiMessageLabel("Passkey confirmed. You can now save the new password."),
+    confirm_proof_required: definePhiMessageLabel("This account has a passkey. Confirm with it, or sign in with a linked provider first, then submit again."),
+    confirm_proof_unavailable: definePhiMessageLabel("This password can't be reset here. Reset it on the site where your passkey is set up, or ask an administrator to reset your second factor."),
   },
 });
 
@@ -68,8 +74,22 @@ export async function getPhiResetPasswordRequestFormLabels(options: PhiGlobalTra
 }
 
 export async function getPhiResetPasswordConfirmFormLabels(options: PhiGlobalTranslatorOptions) {
-  const labels = await getPhiLabelSet(options, PHI_RESET_PASSWORD_WIDGET_LABEL_SET);
+  const [labels, workflow] = await Promise.all([
+    getPhiLabelSet(options, PHI_RESET_PASSWORD_WIDGET_LABEL_SET),
+    // The browser's passkey refusals are said in the sign-in step's sentences, translated once.
+    getPhiAuthWorkflowBodyLabels(options),
+  ]);
   return {
+    passkey: {
+      hint: labels.confirm_passkey_hint,
+      button: labels.confirm_passkey_button,
+      done: labels.confirm_passkey_done,
+      errors: workflow.passkey.errors,
+    },
+    errors: {
+      proofRequired: labels.confirm_proof_required,
+      proofUnavailable: labels.confirm_proof_unavailable,
+    },
     fields: {
       token: {
         required: labels.confirm_token_required,

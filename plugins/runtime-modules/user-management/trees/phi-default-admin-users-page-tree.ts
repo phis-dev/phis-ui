@@ -512,6 +512,21 @@ export async function buildPhiDefaultAdminUsersPageTree({
                   visibleWhen: writableCondition,
                 },
                 {
+                  key: "resetSecondFactor",
+                  label: widgetLabels.actions.resetSecondFactor,
+                  icon: "antd:unlock",
+                  display: "icon",
+                  mode: "danger",
+                  execution: "provider",
+                  visibleWhen: writableCondition,
+                  confirm: {
+                    title: widgetLabels.confirm.resetSecondFactorTitle,
+                    description: widgetLabels.confirm.resetSecondFactorText,
+                    okText: widgetLabels.confirm.resetSecondFactorOk,
+                    cancelText: widgetLabels.confirm.cancel,
+                  },
+                },
+                {
                   key: "delete",
                   label: widgetLabels.actions.delete,
                   icon: "antd:delete",

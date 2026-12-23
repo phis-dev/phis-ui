@@ -18,6 +18,14 @@ export const PHI_AUTH_FORM_FIELD_TYPE_PROVIDER_DESCRIPTORS = [
       { key: "href", type: "url", label: "Link URL", required: true },
     ],
   },
+  {
+    key: PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.resetProof,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    title: "Password reset passkey proof",
+    valueType: "string",
+    presentation: "control",
+    settingsFields: [],
+  },
 ] as const satisfies readonly PhiFormFieldTypeProviderDescriptor[];
 
 export const PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
@@ -26,6 +34,7 @@ export const PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authAdminPolicy, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Auth Admin policy", phase: "submit", handlerKey: "auth.admin.policy", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/admin/policy", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authAdminPasswordMethod, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Auth Admin password method", phase: "submit", handlerKey: "auth.admin.password-method", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/admin/password-method", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authAdminFactorPolicy, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Auth Admin second-factor policy", phase: "submit", handlerKey: "auth.admin.factor-policy", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/admin/factor-policy", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
+  { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authAdminSessionPolicy, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Auth Admin session policy", phase: "submit", handlerKey: "auth.admin.session-policy", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/admin/session-policy", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   // Core's two switches for passkeys, `{ signIn, secondFactor }`, exactly as the Form holds them.
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authAdminPasskeyMethod, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Auth Admin passkey method", phase: "submit", handlerKey: "auth.admin.passkey-method", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/admin/passkey-method", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authLogin, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Login", phase: "submit", handlerKey: "auth.login", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/password/login", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "none" },
@@ -33,9 +42,10 @@ export const PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authRegistrationConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Registration Confirm", phase: "confirm", handlerKey: "auth.registration.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/forms/register/confirm", csrfPath: null, requiresCsrf: false, credentialPolicy: "none" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Confirm", phase: "submit", handlerKey: "auth.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/forms/register/confirm", csrfPath: null, requiresCsrf: false, credentialPolicy: "none" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authConfirmPreview, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Confirm Preview", phase: "preview", handlerKey: "auth.confirm.preview", category: "auth", transport: "relay", method: "GET", endpointKey: null, upstreamPath: "/api/v1/forms/register/confirm-preview", csrfPath: null, requiresCsrf: false, credentialPolicy: "none" },
-  // Both reset steps verify the CSRF token now, like every other write under `/api/v1/auth`.
+  // Both reset steps verify the CSRF token now, like every other write under `/api/v1/auth`. The second one
+  // carries the session, which proves a passkey account where it signed in with a provider or passkey.
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authResetPassword, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Reset Password", phase: "submit", handlerKey: "auth.reset-password", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/password/reset/request", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "none" },
-  { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authResetPasswordConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Reset Password Confirm", phase: "confirm", handlerKey: "auth.reset-password.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/password/reset/confirm", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "none" },
+  { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authResetPasswordConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Reset Password Confirm", phase: "confirm", handlerKey: "auth.reset-password.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/password/reset/confirm", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authProviderLinkConfirm, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Provider Link Confirm", phase: "confirm", handlerKey: "auth.provider-link.confirm", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/providers/link/confirm", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "auth-link" },
   /*
    * The two account credentials, reached with the session and nothing else.

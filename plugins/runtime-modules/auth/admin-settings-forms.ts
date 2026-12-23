@@ -16,6 +16,7 @@ export const PHI_AUTH_ADMIN_SETTINGS_FORM_IDS = {
   passwordMethod: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-password-method"),
   passkeyMethod: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-passkey-method"),
   factorPolicy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-factor-policy"),
+  sessionPolicy: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-session-policy"),
   installationCreate: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-installation-create"),
   installationEdit: createPhiFormId(PHI_SHARED_PACKAGE_NAME, "auth/admin-installation-edit"),
 } as const;
@@ -25,6 +26,7 @@ const PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS = {
   passwordMethod: "auth.admin.password-method",
   passkeyMethod: "auth.admin.passkey-method",
   factorPolicy: "auth.admin.factor-policy",
+  sessionPolicy: "auth.admin.session-policy",
   installationCreate: "auth.admin.installation-create",
   installationUpdate: "auth.admin.installation-update",
 } as const;
@@ -93,6 +95,18 @@ const PASSWORD_METHOD_FORM_DESCRIPTOR: PhiFormDescriptor = {
       initialValue: 0,
       config: { precision: 0 },
     },
+    {
+      key: "minLength",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
+      label: label("passwordMinLength", "Minimum password length"),
+      description: label("passwordMinLengthHint", "10 to 64 characters. Applies to passwords set from now on."),
+      initialValue: 10,
+      config: { precision: 0, min: 10, max: 64 },
+      validation: [{
+        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.required,
+        message: label("passwordMinLengthRequired", "Enter a minimum password length."),
+      }],
+    },
   ],
   layout: FORM_LAYOUT,
 };
@@ -152,6 +166,34 @@ const FACTOR_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
       label: label("factorGraceUntil", "Required from"),
       description: label("factorGraceUntilHint", "Without a date, the requirement applies from the next sign-in. With a date, signing in without a second factor remains possible until that day begins (site time zone); from then on every sign-in and session needs one. Today means right away."),
+    },
+    {
+      key: "recoveryCodes",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
+      label: label("recoveryCodes", "Recovery codes"),
+      description: label("recoveryCodesHint", "One-time codes that stand in for a lost second factor. Off issues and accepts none."),
+      initialValue: true,
+    },
+  ],
+  layout: FORM_LAYOUT,
+};
+
+const SESSION_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
+  schemaVersion: 1,
+  key: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.sessionPolicy,
+  labelSetKey: LABEL_SET_KEY,
+  fields: [
+    {
+      key: "lifetimeDays",
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.number,
+      label: label("sessionLifetime", "Session lifetime in days"),
+      description: label("sessionLifetimeHint", "How long a sign-in lasts, 1 to 90 days. Applies to sign-ins from now on."),
+      initialValue: 14,
+      config: { precision: 0, min: 1, max: 90 },
+      validation: [{
+        providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.required,
+        message: label("sessionLifetimeRequired", "Enter a session lifetime."),
+      }],
     },
   ],
   layout: FORM_LAYOUT,
@@ -408,6 +450,14 @@ async function loadLabels(
     factorAudienceCustomers: labels.factor.audienceCustomers,
     factorGraceUntil: labels.factor.graceUntil,
     factorGraceUntilHint: labels.factor.graceUntilHint,
+    recoveryCodes: labels.factor.recoveryCodes,
+    recoveryCodesHint: labels.factor.recoveryCodesHint,
+    passwordMinLength: labels.method.minLength,
+    passwordMinLengthHint: labels.method.minLengthHint,
+    passwordMinLengthRequired: labels.method.minLengthRequired,
+    sessionLifetime: labels.session.lifetime,
+    sessionLifetimeHint: labels.session.lifetimeHint,
+    sessionLifetimeRequired: labels.session.lifetimeRequired,
     providerGoogle: "Google",
     providerApple: "Apple",
     providerGithub: "GitHub",
@@ -498,6 +548,13 @@ export const PHI_AUTH_ADMIN_SETTINGS_RUNTIME_MODULE_FORMS = [
     title: "Second-factor policy",
     description: "Second-factor requirement, whom it asks (staff, customers) and its transition period.",
     descriptor: FACTOR_POLICY_FORM_DESCRIPTOR,
+  }),
+  defineAuthAdminSettingsForm({
+    formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.sessionPolicy,
+    handlerKey: PHI_AUTH_ADMIN_SETTINGS_FORM_HANDLER_KEYS.sessionPolicy,
+    title: "Session policy",
+    description: "How long a sign-in lasts.",
+    descriptor: SESSION_POLICY_FORM_DESCRIPTOR,
   }),
   defineAuthAdminSettingsForm({
     formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.installationCreate,

@@ -6,7 +6,7 @@ import type {
   PhiRuntimeModuleControllerClientProps,
 } from "../../types";
 import {
-  parsePhiRuntimeControllerConfig,
+  readPhiRuntimeControllerConfig,
   resolvePhiRuntimeControllerMount,
   resolvePhiRuntimeControllerSignalScope,
   type PhiAnyRuntimeControllerPlugin,
@@ -40,19 +40,23 @@ export function PhiMountedRuntimeController({
   const { instanceKey, address } = resolvePhiRuntimeControllerMount(plugin, setting);
   // What the shown Page tells this Controller, when the Area runs it (runtime-controller-config-overlays).
   const pageConfig = usePhiRuntimeControllerConfigOverlay(address);
-  const parsedConfig = useMemo(
-    () => parsePhiRuntimeControllerConfig(plugin, mergePhiRuntimeControllerConfigOverlay(setting.config, pageConfig)),
+  const parsed = useMemo(
+    () => readPhiRuntimeControllerConfig(plugin, mergePhiRuntimeControllerConfigOverlay(setting.config, pageConfig)),
     [pageConfig, plugin, setting.config],
   );
+  const mounted = parsed != null;
   const preloadData = preloadDataByAddress?.[address] ?? null;
 
   useEffect(() => {
+    if (!mounted) return;
     return registerPhiSignalInstance(signalPartition, {
       address,
       scope: resolvePhiRuntimeControllerSignalScope(setting.mountScope),
       context: context ?? undefined,
     });
-  }, [address, context, setting.mountScope, signalPartition]);
+  }, [address, context, mounted, setting.mountScope, signalPartition]);
+
+  if (!parsed) return null;
 
   return plugin.renderController({
     key: plugin.key,
@@ -60,7 +64,7 @@ export function PhiMountedRuntimeController({
     address,
     mountScope: setting.mountScope,
     runtime,
-    config: parsedConfig,
+    config: parsed.config,
     preloadData,
   });
 }

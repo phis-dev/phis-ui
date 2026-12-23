@@ -151,7 +151,6 @@ export const PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           sorting: "single",
           pagination: "offset",
           total: true,
-          facets: ["selectedLocale", "availableLocales", "contexts"],
         },
         recordRead: true,
         actions: [

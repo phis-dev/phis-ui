@@ -93,6 +93,7 @@ function renderPlans(billingPeriod: "monthly" | "yearly", item: Record<string, u
         title: "name",
         price: "price",
         priceYearly: "priceYearly",
+        priceReference: "was",
         priceDescription: "note",
         priceDescriptionYearly: "noteYearly",
         billingPeriod,
@@ -389,5 +390,19 @@ describe("tools a Card collection does not draw", () => {
     });
     const view = render(<PhiCardCollectionViewBinding config={parsed} binding={bindingOf([{ id: "a", name: "Alpha" }])} />);
     expect(view.container.textContent).toContain("Alpha");
+  });
+});
+
+describe("plan card record path for the struck price", () => {
+  const item = { id: 1, name: "Pro", price: "9", priceYearly: "90", was: "12" };
+
+  it("strikes it beside the monthly price", () => {
+    const view = renderPlans("monthly", item);
+    expect(view.container.querySelector("del")?.textContent).toBe("12");
+  });
+
+  it("strikes nothing beside a yearly price, or where the row names none", () => {
+    expect(renderPlans("yearly", item).container.querySelector("del")).toBeNull();
+    expect(renderPlans("monthly", { ...item, was: undefined }).container.querySelector("del")).toBeNull();
   });
 });

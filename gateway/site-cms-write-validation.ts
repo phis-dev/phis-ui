@@ -4,8 +4,10 @@ import type { NextRequest } from "next/server";
 
 import { isPhiCmsAreaKey } from "../constants/cms-areas";
 import { isPhiRecord } from "../helpers/is-record";
+import { parsePhiRuntimeControllerConfig } from "../plugins/registries/runtime-controller-config";
 import { buildPhiRuntimeModuleWidgetType } from "../plugins/runtime-modules/contracts";
 import type { PhiCmsWidgetPluginDefinition, PhiRuntimeModuleCatalog } from "../types/cms-plugins";
+import { isPhiCmsOverlayType, parsePhiCmsOverlayConfig, type PhiCmsOverlayType } from "../types/cms-overlay";
 import { isPhiConfigError } from "../components/widgets/config/strict-config-reader";
 import {
   checkPhiWidgetBinding,
@@ -16,7 +18,8 @@ import { jsonResponse } from "./route-handler-helpers";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
 
 /*
- * A CMS write is refused when it would store a Widget config the Widget cannot read.
+ * A CMS write is refused when it would store a Widget config the Widget cannot read, or an Overlay config
+ * the Overlay cannot.
  *
  * Reading is strict (`components/widgets/config/strict-config-reader.ts`): a value that is present and
  * wrong throws, and a live page then leaves that Widget out. Storing such a value is where it can still
@@ -38,8 +41,7 @@ import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
  * passes. This runs on the Builder's save of a Page, an Area or an Overlay, never while a page is drawn.
  */
 
-type PhiCmsWriteConfigIssue = {
-  widgetType: string;
+type PhiCmsWriteConfigIssue = ({ widgetType: string } | { overlayType: PhiCmsOverlayType }) & {
   nodeId: unknown;
   path: string | null;
   message: string;
@@ -63,6 +65,32 @@ function buildWidgetDefinitionsByType(catalog: PhiRuntimeModuleCatalog) {
   return definitions;
 }
 
+/**
+ * The same check for what a tree tells its Controllers (`controllerSettings`): the Controller's own
+ * `parseConfig`, read off the Module that owns the type. A live page leaves out a Controller that
+ * cannot read its setting, so such a setting is not stored.
+ */
+async function findControllerConfigIssue(body: Record<string, unknown>, catalog: PhiRuntimeModuleCatalog) {
+  const settings = Array.isArray(body.controllerSettings) ? body.controllerSettings : [];
+  for (const setting of settings) {
+    if (!isPhiRecord(setting) || typeof setting.type !== "string") continue;
+    const entry = [...catalog.values()].find(({ definition }) =>
+      "controllerType" in definition && definition.controllerType === setting.type);
+    const definition = entry ? (await entry.load()).controllerDefinition : undefined;
+    if (!definition) continue;
+    try {
+      parsePhiRuntimeControllerConfig(definition, isPhiRecord(setting.config) ? setting.config : null);
+    } catch (error) {
+      return {
+        controllerType: setting.type,
+        path: isPhiConfigError(error) ? error.path : null,
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+  return null;
+}
+
 function findConfigIssue(
   body: unknown,
   definitions: ReadonlyMap<string, PhiCmsWidgetPluginDefinition<unknown>>,
@@ -77,7 +105,20 @@ function findConfigIssue(
     }
     if (!isPhiRecord(value)) continue;
     const widgetType = value.widgetType;
+    const overlayType = value.overlayType;
     const config = value.config;
+    if (isPhiCmsOverlayType(overlayType) && isPhiRecord(config)) {
+      try {
+        parsePhiCmsOverlayConfig(config, overlayType);
+      } catch (error) {
+        return {
+          overlayType,
+          nodeId: value.id ?? null,
+          path: isPhiConfigError(error) ? error.path : null,
+          message: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
     if (typeof widgetType === "string" && isPhiRecord(config)) {
       const definition = definitions.get(widgetType);
       if (definition) {
@@ -130,11 +171,22 @@ export async function validatePhiCmsStructureWrite(
     buildWidgetDefinitionsByType(bridge.runtimeModuleCatalog),
     buildDataProvidersByKey(bridge.runtimeModuleCatalog),
   );
-  if (!issue) return null;
+  if (!issue) {
+    const controllerIssue = await findControllerConfigIssue(body, bridge.runtimeModuleCatalog);
+    return controllerIssue
+      ? jsonResponse({
+        error: `${controllerIssue.controllerType}: ${controllerIssue.message}`,
+        code: "invalid-config",
+        controllerType: controllerIssue.controllerType,
+        field: controllerIssue.path,
+      }, 422)
+      : null;
+  }
+  const owner = "widgetType" in issue ? { widgetType: issue.widgetType } : { overlayType: issue.overlayType };
   return jsonResponse({
-    error: `${issue.widgetType}: ${issue.message}`,
+    error: `${"widgetType" in issue ? issue.widgetType : `overlay:${issue.overlayType}`}: ${issue.message}`,
     code: "invalid-config",
-    widgetType: issue.widgetType,
+    ...owner,
     nodeId: issue.nodeId,
     field: issue.path,
   }, 422);

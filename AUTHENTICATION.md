@@ -226,7 +226,8 @@ route rather than importing or naming the first-party Login Widget. If no active
 the route, protected access fails closed; Core or the Site shell must not resurrect a hidden login UI.
 
 The UI reads a public Auth manifest containing only enabled method/stage presentation metadata and start
-actions. It does not infer enabled methods from bundled adapters, installed Modules, existing identities,
+actions, and `passwordMinLength`: the register, reset and change-password Forms check and say that length
+(`adaptForm`, `auth/password-length.ts`). It does not infer enabled methods from bundled adapters, installed Modules, existing identities,
 or buttons present in a preset.
 
 Provider redirects use opaque server-created transaction state. `next` destinations are server-validated
@@ -338,12 +339,26 @@ change that would leave the user below current Site policy. The page is Settings
   Table's own reveal Dialog and never sent on, and these codes are shown in the same view, with the same
   "I saved the recovery codes", as after an authenticator app. Every view of recovery codes -- this one,
   the authenticator's and the sign-in step's -- numbers them in Core's order (`recovery-code-list.tsx`).
+  Where the Site has recovery codes off, the Page has no such panel, dialog or route, and the sign-in step
+  offers no recovery code (`workflow.recoveryCodes`).
 - **Linked login providers** is a Core Table over the Module's own-identities Table Provider
   (`tables/auth-identities`), read only.
 - **Sessions** is a Core Table over the own-sessions Table Provider, whose row action ends a session
   through Core's revoke route (not the one the request is made from, which only logout ends). It shows each device as "browser on OS" from Core's `browser`/`os` (the raw User-Agent only
   where Core named neither) and the sign-in method from `authMethodKeys`; its toolbar's "Sign out all other
   sessions" is a Provider action, confirmed, through `POST account/sessions/revoke-others`.
+
+The reset-password page's second stage carries one field more, `auth-reset-proof`
+(`reset-proof-control.tsx`): it asks `password/reset/passkey-options` whether this Site holds a passkey of the
+link's account, and only then draws "Confirm with passkey". The browser's answer goes into the Form as JSON
+text and the relay hands Core the object (`helpers/auth-reset-proof.ts`); the confirm handler forwards the
+session cookie, so a sign-in with a linked provider or passkey a moment ago is proof as well. A refused submit
+and an expired challenge drop the proof, so the person confirms again without reloading.
+
+A passkey on any Site of the Core asks for a proof on every Site. Where this one can take none, Core answers
+`proof_unavailable`, and the Form says to reset on the Site where the passkey is set up or to ask an
+administrator, without naming a Site. Somebody who has lost the passkey and has no linked provider needs
+"Reset second factor" by an Admin of the Site that holds it, or by the operator.
 
 External IdP assurance may satisfy a Site policy only when Core validates an explicit provider assurance
 claim under a configured trust mapping. A policy requiring a second factor enrolled on the Site (TOTP or
@@ -361,9 +376,11 @@ current Site:
 - password, passkey, TOTP/MFA, recovery, and session policy -- the Settings page has a Passkeys panel
   (`auth/admin-passkey-method`: sign in with a passkey, passkey as second factor, Core's
   `admin/passkey-method`) beside the second-factor policy (`auth/admin-factor-policy`, `admin/factor-policy`:
-  a "Require a second factor" switch, a Staff and a Customers checkbox, and an optional "Required
-  from" day, sent as `{ required, audience, graceUntil }` with the day as 00:00 in the Site's time zone,
-  so today binds every sign-in right away);
+  a "Require a second factor" switch, a Staff and a Customers checkbox, an optional "Required
+  from" day and a "Recovery codes" switch, sent as `{ required, audience, graceUntil, recoveryCodes }` with
+  the day as 00:00 in the Site's time zone, so today binds every sign-in right away). The Password panel
+  holds the minimum password length (10 to 64), the Sessions panel the session lifetime in days (1 to 90,
+  `auth/admin-session-policy`, `admin/session-policy`);
 - callback origins and provider restrictions such as hosted domains or organizations.
 
 The settings surface separates a configured provider installation from an enabled login method. Its

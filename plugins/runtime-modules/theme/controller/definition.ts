@@ -1,6 +1,5 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
@@ -10,6 +9,7 @@ import { PHI_THEME_CONTROLLER_KEY,
 import { PHI_THEME_SIGNAL_CHANNELS } from "./signals";
 import type { PhiHistoryLabels } from "../../../../components/widgets/label-types/history";
 import type { PhiThemeSelectLabels } from "../../../../components/widgets/label-types/theme-select";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * Whom the Controller states its history into: the undo and redo commands of the Page that shows them.
@@ -36,7 +36,7 @@ export type PhiThemeRuntimeControllerPreload = {
 };
 
 function parsePhiThemeRuntimeControllerConfig(raw: Record<string, unknown>): PhiThemeRuntimeControllerConfig {
-  return { signalRoutes: readPhiSignalRouteSet(raw.signalRoutes) };
+  return { signalRoutes: readPhiConfigSignalRoutes(raw) };
 }
 
 export const PHI_THEME_RUNTIME_CONTROLLER_DEFINITION = {

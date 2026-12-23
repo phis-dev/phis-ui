@@ -10,7 +10,6 @@ import {
 
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { PHI_LOCALIZATION_TABLE_PARAM_KEYS } from "../table-params";
-import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import {
   PhiTableProviderError,
   type PhiTableProviderMutationRequest,
@@ -18,12 +17,10 @@ import {
   type PhiTableProviderQueryResult,
   type PhiTableQuery,
 } from "../../../../types/table-widget";
-import { usePhiSignalEmitter } from "../../../../components/runtime/runtime-signal-identity";
 import {
   PhiTableProviderClient,
   type PhiTableProviderRegistration,
 } from "../../../../components/widgets/client/shared/phi-table-provider";
-import { createPhiLocalizationControllerAddress } from "../controller/address";
 import { PHI_LOCALIZATION_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../../../../plugins/runtime-modules/localization/data-providers";
 import { isPhiRecord } from "../../../../helpers/is-record";
 import { readPhiTableProviderResponse, type ReadPhiTableProviderResponseOptions, sendPhiTableProviderRequest } from "../../../../components/widgets/client/shared/phi-table-provider-response";
@@ -37,7 +34,6 @@ type ApiResponse = {
   platformLocales?: unknown;
   sourceLocale?: unknown;
   selectedLocale?: unknown;
-  contexts?: unknown;
   translations?: unknown;
   translation?: unknown;
   updatedAt?: unknown;
@@ -108,18 +104,12 @@ async function loadEditorTranslations({
     ...row,
     status: row.hasTranslation === true ? "translated" : "missing",
   }));
-  const site = isPhiRecord(result?.site) ? result.site : {};
   return {
     rows,
     total: typeof translations.total === "number" ? translations.total : undefined,
     resolvedQuery: selectedLocale
       ? { filters: { locale: selectedLocale } }
       : undefined,
-    facets: {
-      selectedLocale,
-      availableLocales: readPhiTableRows(site.availableLocales),
-      contexts: readPhiTableRows(result?.contexts),
-    },
   };
 }
 
@@ -139,12 +129,6 @@ async function loadSiteLocaleSettings(signal: AbortSignal) {
 }
 
 export function PhiLocalizationTableProviderClient({ children }: { children: ReactNode }) {
-  /*
-   * What a load learned about the workspace -- the locales, the selected one, the query -- told to the
-   * Localization Controller that keeps the filters. Under whatever sends from here, not under the
-   * Controller's address: a Controller does not take what arrives under its own name for a request.
-   */
-  const emitSignal = usePhiSignalEmitter();
   const recordsRef = useRef(new Map<string, Record<string, unknown>>());
 
   const query = useCallback(async (request: PhiTableProviderQueryRequest) => {
@@ -156,28 +140,10 @@ export function PhiLocalizationTableProviderClient({ children }: { children: Rea
     if (request.resourceKey === "editorTranslations") {
       const data = await loadEditorTranslations(request);
       for (const row of data.rows) recordsRef.current.set(`editorTranslations:${String(row.id)}`, row);
-        emitSignal({
-          scope: "area",
-          channel: "localizationWorkspace",
-          action: "change",
-          valueType: "json",
-          valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.localizationWorkspace,
-          value: {
-            workspaceKey: "editorTranslations",
-            ...(data.facets ?? {}),
-            query: {
-              locale: typeof data.facets?.selectedLocale === "string" ? data.facets.selectedLocale : "",
-              context: readPhiTableStringFilter(request.query, "context"),
-              status: readPhiTableStringFilter(request.query, "status") || "all",
-              search: request.query.search?.trim() ?? "",
-            },
-          },
-          receiver: createPhiLocalizationControllerAddress(),
-        });
       return data;
     }
     throw new PhiTableProviderError("resource-not-found", `Unknown Localization resource "${request.resourceKey}".`);
-  }, [emitSignal]);
+  }, []);
 
   const readRecord = useCallback(async ({
     resourceKey,

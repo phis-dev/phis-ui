@@ -104,6 +104,7 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWor
     <PhiAuthWorkflowBody
       mode={workflow.state === "factor-enrollment-required" ? "enroll" : "challenge"}
       methodKeys={workflow.methodKeys}
+      offersRecovery={workflow.recoveryCodes}
       next={workflow.next}
       labels={labels}
       onStartOver={async () => {

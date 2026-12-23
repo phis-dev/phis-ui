@@ -94,6 +94,7 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
           initialValues: {
             enabled: settings.passwordMethod.enabled,
             sortOrder: settings.passwordMethod.sortOrder,
+            minLength: settings.passwordMethod.minLength,
           },
         }],
       },
@@ -128,7 +129,21 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
             required: settings.factorPolicy.required,
             audience: settings.factorPolicy.audience,
             graceUntil: readPhiAuthGraceDay(settings.factorPolicy.graceUntil, runtime.site.timeZone),
+            recoveryCodes: settings.factorPolicy.recoveryCodes,
           },
+        }],
+      },
+      {
+        nodeKey: "panelSessions",
+        title: labels.sections.session.title,
+        description: labels.sections.session.description,
+        sections: [{
+          kind: "form",
+          nodeKey: "widgetSessionForm",
+          formId: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.sessionPolicy,
+          label: labels.sections.session.title,
+          configOverrides: { card: { presentation: "wash" } },
+          initialValues: { lifetimeDays: settings.sessionPolicy.lifetimeDays },
         }],
       },
       {

@@ -424,16 +424,13 @@ export const PHI_BUILDER_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
       ],
       query: {
         search: true,
-        filterFields: ["sessionKey", "direction"],
+        filterFields: ["direction"],
         sorting: "none",
         pagination: "offset",
         total: true,
       },
       actions: [
-        { key: "save", title: "Save", scope: "row", valueType: "json" },
-        { key: "edit", title: "Edit", scope: "row" },
         { key: "delete", title: "Delete", scope: "row" },
-        { key: "cancel", title: "Cancel", scope: "resource" },
       ],
     }],
   },

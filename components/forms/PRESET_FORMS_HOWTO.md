@@ -55,7 +55,7 @@ These similarly named objects have separate responsibilities:
 
 | Object | Responsibility | Executable? |
 | --- | --- | --- |
-| Form definition | Versioned package preset selected by `formId`; carries the descriptor, its Areas, and handler keys. | Only its Server `loadLabels` and `loadInitialValues` callbacks. |
+| Form definition | Versioned package preset selected by `formId`; carries the descriptor, its Areas, and handler keys. | Only its Server `loadLabels`, `loadInitialValues` and `adaptForm` callbacks. |
 | `PhiFormDescriptor` | Serializable fields, labels, conditions, validation, and responsive grid. | No. |
 | Field provider | Maps a `fieldProviderKey` to a controlled `Phi*Control`. | Yes, in the scoped UI registry. |
 | Validation provider | Maps a validation key to the canonical client validation rule. | Yes, in the scoped UI registry. |
@@ -243,7 +243,9 @@ export const SUPPORT_REQUEST_FORM_ID = createPhiFormId(SUPPORT_MODULE_ID, "reque
 ## Define the preset
 
 Keep the definition in a Server entry without `"use client"`. The descriptor is serializable. The
-optional `loadLabels` and `loadInitialValues` callbacks run on the Server.
+optional `loadLabels` and `loadInitialValues` callbacks run on the Server. So does `adaptForm`, which answers a
+new descriptor and labels for what only the Site knows, such as a limit it sets (the password Forms' minimum
+length).
 
 ```tsx
 import {

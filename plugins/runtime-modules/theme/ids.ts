@@ -8,5 +8,4 @@ export const PHI_THEME_RUNTIME_MODULE_ID =
 
 export const PHI_THEME_RUNTIME_DATA_PROVIDER_KEYS = {
   themePresets: createPhiSharedRuntimeDataProviderKey("options", "theme-presets"),
-  themeKeys: createPhiSharedRuntimeDataProviderKey("options", "theme-keys"),
 } as const;

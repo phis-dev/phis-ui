@@ -27,9 +27,10 @@ vi.mock("../../gateway/site-settings", () => ({
 vi.mock("../../gateway/site-auth-settings", () => ({
   getResolvedSiteAuthAdminSettings: async () => ({
     policy: { registrationMode: "automatic", existingAccountLinking: "verified-email-confirm", allowPrivilegedAutoLink: false },
-    passwordMethod: { enabled: true, sortOrder: 10 },
+    passwordMethod: { enabled: true, sortOrder: 10, minLength: 10 },
     passkeyMethod: { signIn: true, secondFactor: true },
-    factorPolicy: { required: false, audience: [], graceUntil: null },
+    factorPolicy: { required: false, audience: [], graceUntil: null, recoveryCodes: true },
+    sessionPolicy: { lifetimeDays: 14 },
   }),
 }));
 vi.mock("../../gateway/site-media-settings", () => ({

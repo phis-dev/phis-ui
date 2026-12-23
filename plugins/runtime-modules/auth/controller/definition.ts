@@ -1,6 +1,5 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
@@ -8,6 +7,7 @@ import {
   PHI_AUTH_CONTROLLER_KEY,
   PHI_AUTH_CONTROLLER_PLUGIN_KEY,
 } from "./address";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * Whom the Controller opens, closes and fills: the login Overlay and its Form. The tree that holds them
@@ -127,5 +127,5 @@ export const PHI_AUTH_CONTROLLER_DEFINITION = {
     ],
   },
   defaultConfig: { signalRoutes: null },
-  parseConfig: (raw): PhiAuthControllerConfig => ({ signalRoutes: readPhiSignalRouteSet(raw.signalRoutes) }),
+  parseConfig: (raw): PhiAuthControllerConfig => ({ signalRoutes: readPhiConfigSignalRoutes(raw) }),
 } satisfies PhiRuntimeControllerDefinition<PhiAuthControllerConfig>;

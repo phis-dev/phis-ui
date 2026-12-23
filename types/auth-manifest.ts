@@ -9,6 +9,8 @@
 export type PhiPublicAuthManifest = {
   version: 1;
   registrationMode: "disabled" | "invite-only" | "automatic";
+  /** The shortest password the Site accepts. */
+  passwordMinLength: number;
   methods: Array<{
     methodKey: string;
     stage: "primary" | "second-factor" | "step-up" | "recovery";
@@ -32,6 +34,8 @@ export type PhiAuthWorkflow = {
    * while a factor is to be enrolled, the ones the person has while one is asked for, none once complete.
    */
   methodKeys: readonly PhiAuthSecondFactorMethodKey[];
+  /** Whether a recovery code may stand in for the second factor on this Site. */
+  recoveryCodes: boolean;
   next: string;
 };
 

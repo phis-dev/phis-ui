@@ -54,3 +54,11 @@ describe("card plan price description", () => {
     expect(keys).toContain("priceDescriptionYearly:message");
   });
 });
+
+describe("plan card reference price", () => {
+  it("reads the price as it is written, and none that is no text", () => {
+    expect(parse({ priceReference: "CHF 9" }).priceReference).toBe("CHF 9");
+    expect(parse({ priceReference: 9 }).priceReference).toBeUndefined();
+    expect(parse({}).priceReference).toBeUndefined();
+  });
+});

@@ -1,11 +1,11 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
 import { PHI_REVISIONS_CONTROLLER_KEY,
   PHI_REVISIONS_CONTROLLER_PLUGIN_KEY } from "../controller/address";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
  * Whom the Controller answers into: the history Table and the delete-Area dialog. The Revisions Page
@@ -92,6 +92,6 @@ export const PHI_REVISIONS_RUNTIME_CONTROLLER_DEFINITION = {
   },
   defaultConfig: { signalRoutes: null },
   parseConfig: (raw: Record<string, unknown>): PhiRevisionsControllerConfig => ({
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(raw),
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiRevisionsControllerConfig>;

@@ -3,6 +3,7 @@
 import { createPhiRuntimeModuleControllerClientManifestFromAreaContributions } from "../area-contributions-controller-client";
 import { PHI_APP_RUNTIME_MODULE_CONTROLLER_CLIENT_AREA_CONTRIBUTIONS } from "../client-area-contributions/app";
 import { PHI_COMMON_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST, PHI_COMMON_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST } from "./common";
+import { PHI_AUTH_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION } from "./auth-ui-provider";
 import { extendPhiRuntimeModuleUiProviderClientManifest } from "../../../components/runtime/runtime-module-ui-provider-client-manifest";
 import { PHI_BILLING_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION } from "../billing/client-ui-provider";
 import { PHI_BILLING_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS } from "../billing/client-data-providers";
@@ -39,7 +40,10 @@ export { PHI_COMMON_RUNTIME_MODULE_MEDIA_SOURCE_CLIENT_MANIFEST as PHI_APP_RUNTI
 export const PHI_APP_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST =
   extendPhiRuntimeModuleUiProviderClientManifest(
     PHI_COMMON_RUNTIME_MODULE_UI_PROVIDER_CLIENT_MANIFEST,
-    [PHI_BILLING_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION],
+    [
+      PHI_AUTH_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION,
+      PHI_BILLING_RUNTIME_MODULE_UI_PROVIDER_CLIENT_DEFINITION,
+    ],
   );
 
 export const PHI_APP_RUNTIME_MODULE_CONTROLLER_CLIENT_MANIFEST =

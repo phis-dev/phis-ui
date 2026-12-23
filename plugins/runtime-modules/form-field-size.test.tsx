@@ -46,6 +46,10 @@ import {
  */
 const pickerBinding = vi.hoisted(() => ({ open: undefined as boolean | undefined }));
 
+// Whether the reset link's account is asked for a passkey comes from Core; here it is, so the field draws.
+vi.mock("./auth/reset-proof-offer", () => ({
+  usePhiAuthResetProofOffer: () => ({ needed: true, preparedRef: { current: null }, prepare: async () => true }),
+}));
 vi.mock("../../components/media/use-authoring-asset-details", () => ({
   usePhiAuthoringAssetDetails: () => null,
 }));
@@ -128,6 +132,17 @@ const FIXTURES: Readonly<Record<string, Partial<PhiFormFieldProviderProps>>> = {
   [PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.termsConsent]: {
     checked: false,
     field: { config: { href: { kind: "literal", value: "/terms" }, linkLabel: { kind: "literal", value: "terms" } } } as never,
+  },
+  [PHI_AUTH_FORM_FIELD_PROVIDER_KEYS.resetProof]: {
+    value: "",
+    field: {
+      config: {
+        hint: { kind: "literal", value: "Confirm first." },
+        button: { kind: "literal", value: "Confirm" },
+        done: { kind: "literal", value: "Confirmed" },
+        errors: {},
+      },
+    } as never,
   },
   [PHI_ASSET_MEDIA_ASSET_FORM_PROVIDER_DESCRIPTOR.key]: { value: 5 },
   [PHI_ASSET_MEDIA_ASSETS_FORM_PROVIDER_DESCRIPTOR.key]: { value: [] },

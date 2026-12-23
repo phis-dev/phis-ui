@@ -124,6 +124,7 @@ highlight                           path to a field whose truth highlights the c
 badge                               path to the words on the card's band
 price, pricePeriod                  paths to a `plan` card's monthly price and its period
 priceYearly, pricePeriodYearly      paths to its yearly price and period
+priceReference                      path to the price `price` is reduced from, struck beside it
 priceDescription                    path to the small line under the price
 priceDescriptionYearly              path to that line for the yearly price; falls back to priceDescription
 features                            path to a list of `{ text, state? }` entries (`PhiBulletListEntry`)
@@ -201,7 +202,7 @@ answers:
 ```text
 key                                   the card's own name, unique among the View's leading cards, never shown
 eyebrow, title, subtitle, description, meta, badge, actionLabel
-price, pricePeriod, priceYearly, pricePeriodYearly, priceDescription, priceDescriptionYearly
+price, pricePeriod, priceYearly, pricePeriodYearly, priceReference, priceDescription, priceDescriptionYearly
 imageUrl, icon, value                 a cover, a mark, a `stat` figure, as a row's are read
 highlight                             true highlights the card
 features                              { text, state?, level? }[] -- a plan's list; no `values`
@@ -222,7 +223,7 @@ Their words are translated by the renderer's pass with the Widget's other texts
 ([TRANSLATIONS.md](./TRANSLATIONS.md#widget-config-text)): the Inspector edits them as the collection
 `presentation.leadingCards`, whose fields are found by name (`title`, `subtitle`, `eyebrow`, `description`,
 `priceDescription`, `priceDescriptionYearly`, `actionLabel`) or state their register (`meta`, `badge`,
-`price`, `priceYearly`, `pricePeriod`, `pricePeriodYearly` as labels, each feature's `text` as a message).
+`price`, `priceYearly`, `pricePeriod`, `pricePeriodYearly`, `priceReference` as labels, each feature's `text` as a message).
 Unlike a placed Card's, a leading card's price is translated: "Free" is a word. `key`, `imageUrl`, `icon`
 and `value` are never translated. A feature's `values` are refused, since nothing here would fill `%1`.
 

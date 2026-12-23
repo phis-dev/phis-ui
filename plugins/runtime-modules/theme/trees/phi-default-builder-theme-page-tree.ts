@@ -590,7 +590,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 0,
         label: "dev brand theme controls",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandThemeControls)] },
           minSize: { width: 300 },
           maxSize: { width: 400 },
@@ -604,7 +603,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 1,
         label: "dev brand theme preview",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandThemePreview)] },
           minSize: { width: 360 },
         },
@@ -617,7 +615,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 0,
         label: "dev brand style controls",
         config: {
-          themeKey: "default",
           minSize: { width: 300 },
           maxSize: { width: 400 },
         },
@@ -630,7 +627,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 0,
         label: "dev brand background controls",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandBackgroundControls)] },
           // The three Theme panels share one slot, so they share one width. A wider Background
           // panel widened the slot itself and the column jumped whenever it was selected.
@@ -646,7 +642,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 1,
         label: "dev brand background preview",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandBackgroundPreview)] },
           minSize: { width: 360 },
         },
@@ -659,7 +654,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 1,
         label: "dev brand style preview",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandStylePreview)] },
           minSize: { width: 360 },
         },
@@ -672,7 +666,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 0,
         label: "dev brand identity controls",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandIdentityControls)] },
           minSize: { width: 300 },
           maxSize: { width: 400 },
@@ -693,7 +686,6 @@ export async function buildPhiDefaultBuilderThemePageTree({
         sortOrder: 1,
         label: "dev brand identity preview",
         config: {
-          themeKey: "default",
           signalRoutes: { listens: [brandPreviewModeListenRoute(PHI_THEME_PAGE_WIDGET_IDS.widgetBrandIdentityPreview)] },
           minSize: { width: 360 },
         },

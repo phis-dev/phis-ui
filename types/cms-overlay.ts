@@ -3,7 +3,8 @@ import { readPhiDialogHeaderTabsBinding } from "../helpers/read-dialog-header-ta
 import { isPhiRecord } from "../helpers/is-record";
 import type { PhiCmsContainerChromeConfig } from "./cms-container";
 import { readPhiSurface } from "./surface";
-import { readPhiSignalRouteSet, type PhiSignalRouteSet } from "./signals";
+import type { PhiSignalRouteSet } from "./signals";
+import { readPhiConfigSignalRoutes } from "../components/widgets/config/signal-routes-config";
 import {
   readPhiCmsMountPolicy,
   type PhiCmsMountPolicy,
@@ -194,7 +195,7 @@ export function parsePhiCmsOverlayConfig(
       ? rawConfig.openActionKey.trim()
       : null,
     surface: readPhiSurface(rawConfig.surface),
-    signalRoutes: readPhiSignalRouteSet(rawConfig.signalRoutes),
+    signalRoutes: readPhiConfigSignalRoutes(rawConfig),
   };
 }
 
@@ -205,10 +206,17 @@ export function parsePhiCmsOverlayConfig(
  * Overlay renderer decides by this which zones to leave out of the page, and the Controller
  * materialization decides by the same answer which Controllers to leave out of the Area -- the ones the
  * zones bring along when they arrive (`next/overlay-zones.tsx`).
+ *
+ * An Overlay whose config cannot be read is not drawn at all, so it counts as deferred: nothing of it is
+ * mounted with the page, and `PhiCmsOverlayRenderer` says why in its place.
  */
 export function isPhiCmsOverlayDeferredWhenClosed(overlay: {
   config: Record<string, unknown>;
   overlayType: PhiCmsOverlayType;
 }): boolean {
-  return parsePhiCmsOverlayConfig(overlay.config, overlay.overlayType).mountPolicy !== "eager";
+  try {
+    return parsePhiCmsOverlayConfig(overlay.config, overlay.overlayType).mountPolicy !== "eager";
+  } catch {
+    return true;
+  }
 }

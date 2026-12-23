@@ -113,8 +113,9 @@ export async function PhiFormWidget({
     resolvePhiFormLabels(renderContext),
     resolvedForm.definition.loadInitialValues?.(renderContext) ?? null,
   ]);
-  // What the field types say for themselves, under what the Form says for itself.
-  const labels = { ...fieldLabels, ...formLabels };
+  // What the field types say for themselves, under what the Form says for itself -- and then what the Site says.
+  const loadedForm = { descriptor: resolvedForm.definition.descriptor, labels: { ...fieldLabels, ...formLabels } };
+  const { descriptor, labels } = await resolvedForm.definition.adaptForm?.(renderContext, loadedForm) ?? loadedForm;
 
   /*
    * A link is offered only where it leads somewhere that exists: a Site with registration switched off
@@ -134,7 +135,7 @@ export async function PhiFormWidget({
    * a way to submit. Whether a button is drawn is this placement's `submit`; what it says and which
    * tracks it stands on are the descriptor's, resolved here where the form's labels already are.
    */
-  const submitDescriptor = resolvedForm.definition.descriptor.submit;
+  const submitDescriptor = descriptor.submit;
   const submit = config?.submit === "inline"
     ? {
         label: resolvePhiFormText(
@@ -169,10 +170,10 @@ export async function PhiFormWidget({
       submit,
       card: config?.card ?? null,
       // The placement's cap, or the house measure for this Form's columns (FORMS.md, "Form Widget").
-      maxFormWidth: config?.maxFormWidth ?? resolvePhiFormHouseMaxWidth(resolvedForm.definition.descriptor),
+      maxFormWidth: config?.maxFormWidth ?? resolvePhiFormHouseMaxWidth(descriptor),
       links: resolvedLinks,
       ...(actions.length > 0 ? { actions, signalRoutes: config?.signalRoutes?.emits ?? null } : {}),
-      layout: resolvedForm.definition.descriptor.layout,
+      layout: descriptor.layout,
       ...(config?.controlSize ? { size: config.controlSize } : {}),
       children: node,
     };
@@ -199,7 +200,7 @@ export async function PhiFormWidget({
    * Module its descriptor names -- an options Provider of the Shop in a field of a Core Form. The Page that
    * places the Form names only the Form, so the Form opens them for its own subtree.
    */
-  const descriptorText = JSON.stringify(resolvedForm.definition.descriptor);
+  const descriptorText = JSON.stringify(descriptor);
   const clientModuleIds = [...registry.activeModuleIds].filter((moduleId) =>
     moduleId === ownerModuleId ||
     fieldProviderModuleIds.includes(moduleId) ||
@@ -209,7 +210,7 @@ export async function PhiFormWidget({
     <PhiRuntimeModuleRenderClientHost
       type={PhiRuntimeRenderClientType.FormDescriptor}
       componentProps={{
-        descriptor: resolvedForm.definition.descriptor,
+        descriptor: descriptor,
         labels,
         loadedInitialValues,
         formId: resolvedForm.definition.formId,

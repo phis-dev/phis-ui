@@ -529,6 +529,8 @@ export type PhiCmsCollectionCardPresentation = {
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** The price `price` is reduced from, struck beside it. */
+  priceReference?: string;
   /** The small line under the price, monthly and yearly; the yearly one falls back to the monthly one. */
   priceDescription?: string;
   priceDescriptionYearly?: string;
@@ -575,6 +577,7 @@ export type PhiCmsCollectionLeadingCard = {
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  priceReference?: string;
   priceDescription?: string;
   priceDescriptionYearly?: string;
   /** What a `plan` includes; each entry's `text` translated, `values` are not taken here. */

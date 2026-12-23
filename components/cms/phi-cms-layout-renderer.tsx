@@ -1,5 +1,5 @@
 import { checkDialogHeaderTabs } from "../../helpers/dialog-header-tabs";
-import { cache, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { cache, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 import { resolvePhiRenderFailureCode } from "../widgets/config/strict-config-reader";
 
 import { readPhiCmsRegionPageScope, resolvePhiCmsRegionPageScope } from "../../helpers/region-page-scope";
@@ -79,7 +79,7 @@ import { PhiRuntimeModuleRenderClientHost } from "../runtime/runtime-module-rend
 import { PhiRuntimeModuleUiProviderHost } from "../runtime/runtime-module-ui-provider-client-manifest";
 import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
-import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
+import { isPhiCmsOverlayDeferredWhenClosed, parsePhiCmsOverlayConfig } from "../../types/cms-overlay";
 import type { PhiCmsOverlayZones, PhiCmsOverlayZonesRequest } from "../../types/cms-overlay-zones";
 
 /**
@@ -542,6 +542,9 @@ export function renderPhiCmsOverlayZones(
  *
  * A deferred Overlay is kept when its zones' root nodes exist; whether the body then draws anything is
  * answered when it is asked for, which is the one difference from rendering it here.
+ *
+ * An Overlay whose config cannot be read is left out, and only it: the Client container reads the same
+ * config, so it is never handed one that would make it throw while the page renders.
  */
 export async function PhiCmsOverlayRenderer({
   tree,
@@ -567,6 +570,21 @@ export async function PhiCmsOverlayRenderer({
   const createNode = context?.createNode ?? resolvePhiCmsLayoutNodes(tree, registry.widgetBlockDefaultsByType);
 
   return overlays.map((overlay) => {
+    try {
+      parsePhiCmsOverlayConfig(overlay.config, overlay.overlayType);
+    } catch (error) {
+      return (
+        <Fragment key={`overlay-${overlay.id}`}>
+          {renderCmsDiagnostic({
+            code: resolvePhiRenderFailureCode(error),
+            kind: "layout",
+            type: `overlay:${overlay.overlayType}`,
+            blockId: overlay.id,
+            detail: error instanceof Error ? error.message : String(error),
+          }, readPhiRuntimeTreeRenderMode(overlay.config), error)}
+        </Fragment>
+      );
+    }
     const common = {
       overlayId: overlay.id,
       overlayType: overlay.overlayType,

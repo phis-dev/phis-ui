@@ -97,6 +97,13 @@ vi.mock("../../../../components/widgets/label-sets/auth-workflow", () => ({
     },
   }),
 }));
+const recoveryCodesOn = vi.hoisted(() => ({ value: true }));
+vi.mock("../../../../gateway/site-auth-settings", () => ({
+  getResolvedSiteAuthAdminSettings: async () => ({ factorPolicy: { recoveryCodes: recoveryCodesOn.value } }),
+}));
+vi.mock("../../../../helpers/phis-server-credentials", () => ({
+  readPhiServerApiCredentials: () => ({ apiBaseUrl: "http://core.test", internalToken: "t" }),
+}));
 vi.mock("../../../../components/widgets/label-sets/profile", () => ({
   getPhiProfileEmailWidgetLabels: async () => ({ description: "e", currentLabel: "c" }),
   getPhiProfilePasswordWidgetLabels: async () => ({ description: "p" }),
@@ -137,10 +144,24 @@ const PAGE = {
 } satisfies PhiCmsPageNode;
 
 describe("the App security page", () => {
+  it("has no recovery code panel, dialog or route while the Site has them off", async () => {
+    recoveryCodesOn.value = false;
+    const tree = await buildPhiDefaultAppSecurityPageTree({
+      page: PAGE,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
+    });
+    recoveryCodesOn.value = true;
+    const text = JSON.stringify(tree);
+    expect(text).not.toContain(PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes);
+    expect(text).not.toContain("security-totp-success-recovery");
+    expect(text).not.toContain("security-recovery-regenerate");
+    expect(tree.overlays).toHaveLength(4);
+  });
+
   it("lists the sessions as a Table over the own-sessions Provider, apart from the authenticators", async () => {
     const tree = await buildPhiDefaultAppSecurityPageTree({
       page: PAGE,
-      runtime: { locale: { current: "en" }, viewer: { userEmail: null } } as never,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
     });
     const config = tree.layoutNodes.find((node) => Array.isArray(node.config?.slotTitles))?.config as {
       slotTitles: string[];
@@ -187,7 +208,7 @@ describe("the App security page", () => {
   it("adds an authenticator in two canonical dialogs: the enrolment with the confirm Form, then the recovery codes", async () => {
     const tree = await buildPhiDefaultAppSecurityPageTree({
       page: PAGE,
-      runtime: { locale: { current: "en" }, viewer: { userEmail: null } } as never,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
     });
     expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
     expect(tree.overlays.map((overlay) => (overlay.config as { title?: string }).title))
@@ -243,7 +264,7 @@ describe("the App security page", () => {
   it("adds a passkey from the Table: the enrolment hands its credential to the registration Form, the codes come only where Core answered some", async () => {
     const tree = await buildPhiDefaultAppSecurityPageTree({
       page: PAGE,
-      runtime: { locale: { current: "en" }, viewer: { userEmail: null } } as never,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
     });
     expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
     const [, , add, recovery, rename] = tree.overlays;
@@ -299,7 +320,7 @@ describe("the App security page", () => {
   it("shows the recovery codes as a Table and makes a new set through a confirming dialog, then shows it once", async () => {
     const tree = await buildPhiDefaultAppSecurityPageTree({
       page: PAGE,
-      runtime: { locale: { current: "en" }, viewer: { userEmail: null } } as never,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
     });
     expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
     const [, , , , , regenerate, regenerated] = tree.overlays;

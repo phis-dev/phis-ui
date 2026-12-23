@@ -206,7 +206,6 @@ import { PhiStatisticControl } from "../../../../../components/controls/phi-stat
 import {
   DEFAULT_THEME_KEY,
   omitThemeFields,
-  resolveThemeKey,
   normalizeTheme,
   resolveInitialTheme,
   clearThemeControlShape,
@@ -1098,12 +1097,12 @@ function emitThemeDraftRequest(
  * The Controller stays the owner. Nothing here decides anything about the theme -- it asks, it renders
  * what it is told, and it reports what the author changed.
  */
-function usePhiBrandThemeDraft(runtime: PhiBlockRuntime, themeKey: string) {
+function usePhiBrandThemeDraft(runtime: PhiBlockRuntime) {
   const dispatchSignal = usePhiSignalDispatcher();
   const fallbackTheme = useMemo(() => resolveInitialTheme(runtime), [runtime]);
   const initialState = useMemo(
-    () => createInitialBrandThemeState(themeKey, fallbackTheme),
-    [fallbackTheme, themeKey],
+    () => createInitialBrandThemeState(DEFAULT_THEME_KEY, fallbackTheme),
+    [fallbackTheme],
   );
   const draftRef = useRef<ThemePayload>(initialState.draft);
   const [state, setState] = useState<BrandThemeState>(initialState);
@@ -1417,8 +1416,7 @@ export function PhiBuilderBrandThemeControlsWidgetClient({
     PHI_BRAND_THEME_CONTROLS_ANCHOR_PARTS,
   );
   const colorControlWidth = clientToken.controlHeight * 5.5;
-  const themeKey = resolveThemeKey(config);
-  const { state, draftRef, publishDraft, pickerTransaction } = usePhiBrandThemeDraft(runtime, themeKey);
+  const { state, draftRef, publishDraft, pickerTransaction } = usePhiBrandThemeDraft(runtime);
   const previewMode = usePhiBrandPreviewMode(resolveThemePayloadMode(state.draft), config?.signalRoutes);
   const [activeColorSection, changeActiveColorSection] = usePhiBrandAccordionSection(
     BRAND_THEME_COLOR_COLLAPSE_STORAGE_KEY,
@@ -1920,7 +1918,6 @@ export function PhiBuilderBrandThemeControlsWidgetClient({
 
 export function PhiBuilderBrandStyleControlsWidgetClient({
   runtime,
-  config,
 }: {
   runtime: PhiBlockRuntime;
   config?: PhiBuilderBrandWidgetConfig | null;
@@ -1928,8 +1925,7 @@ export function PhiBuilderBrandStyleControlsWidgetClient({
   const { fonts, fontFamilies, token: clientToken } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
   const fieldLabelWidth = clientToken.controlHeight * 4;
-  const themeKey = resolveThemeKey(config);
-  const { state, publishDraft } = usePhiBrandThemeDraft(runtime, themeKey);
+  const { state, publishDraft } = usePhiBrandThemeDraft(runtime);
   const [activeStyleSection, changeActiveStyleSection] = usePhiBrandAccordionSection(
     BRAND_THEME_STYLE_COLLAPSE_STORAGE_KEY,
     BRAND_THEME_STYLE_SECTION_KEYS,
@@ -2589,8 +2585,7 @@ export function PhiBuilderBrandIdentityControlsWidgetClient({
   const mediaPickerLabels = usePhiMediaPickerLabels();
   const themeBlocks = usePhiThemeBlockCatalog();
   const themePresets = themeBlocks.palettes;
-  const themeKey = resolveThemeKey(config);
-  const { state, publishDraft } = usePhiBrandThemeDraft(runtime, themeKey);
+  const { state, publishDraft } = usePhiBrandThemeDraft(runtime);
   const mode = usePhiBrandPreviewMode(resolveThemePayloadMode(state.draft), config?.signalRoutes);
   /*
    * The ground the Logo of the mode being authored stands on: the draft's own container colour in that
@@ -3195,8 +3190,7 @@ export function PhiBuilderBrandBackgroundControlsWidgetClient({
   const { token: clientToken } = usePhiConfig();
   const themeBlocks = usePhiThemeBlockCatalog();
   const themePresets = themeBlocks.palettes;
-  const themeKey = resolveThemeKey(config);
-  const { state, publishDraft, editTransaction } = usePhiBrandThemeDraft(runtime, themeKey);
+  const { state, publishDraft, editTransaction } = usePhiBrandThemeDraft(runtime);
   const mode = usePhiBrandPreviewMode(resolveThemePayloadMode(state.draft), config?.signalRoutes);
   const composition = resolvePhiThemeComposition(state.draft, themeBlocks);
   /*

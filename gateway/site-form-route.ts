@@ -18,6 +18,10 @@ import {
   PHI_AUTH_PASSKEY_REGISTER_HANDLER_KEY,
   shapePhiAuthPasskeyRegistrationBody,
 } from "../helpers/auth-passkey-registration";
+import {
+  PHI_AUTH_RESET_CONFIRM_HANDLER_KEY,
+  shapePhiAuthResetConfirmBody,
+} from "../helpers/auth-reset-proof";
 
 /**
  * How the catalog of the Area a Form was submitted from is reached.
@@ -425,6 +429,13 @@ export function buildPhiSiteFormRouteHandlers({
           return toJsonResponse({ ok: false, error: registration.error }, 400);
         }
         upstreamBody = registration.body;
+      }
+      if (descriptor.submitHandlerKey === PHI_AUTH_RESET_CONFIRM_HANDLER_KEY) {
+        const reset = shapePhiAuthResetConfirmBody(upstreamBody);
+        if ("error" in reset) {
+          return toJsonResponse({ ok: false, error: reset.error }, 400);
+        }
+        upstreamBody = reset.body;
       }
       const upstreamResponse = await fetch(`${upstreamBaseUrl}${shaped.path}`, {
         method: descriptor.method,

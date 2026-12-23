@@ -1,12 +1,12 @@
 import {
   PHI_SIGNAL_VALUE_SCHEMAS,
-  readPhiSignalRouteSet,
   type PhiSignalRouteSet,
 } from "../../../../types/signals";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
-import { isPhiRecord } from "../../../../helpers/is-record";
 import { PHI_GROUPS_CONTROLLER_KEY,
   PHI_GROUPS_CONTROLLER_PLUGIN_KEY } from "../controller/address";
+import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
+import { createPhiConfigReader, requirePhiField } from "../../../../components/widgets/config/strict-config-reader";
 
 export type PhiGroupsControllerConfig = {
   /**
@@ -41,17 +41,25 @@ export type PhiGroupsControllerMessages = {
   errors: Readonly<Record<string, string>>;
 };
 
-function readMessages(value: unknown): PhiGroupsControllerMessages | null {
-  if (!isPhiRecord(value) || !isPhiRecord(value.errors)) return null;
-  const errors = Object.fromEntries(Object.entries(value.errors).filter(([, text]) => typeof text === "string")) as Record<string, string>;
-  if (typeof value.created !== "string" || typeof value.invitationSent !== "string" || typeof errors.failed !== "string") return null;
-  return {
-    created: value.created,
-    renamed: typeof value.renamed === "string" ? value.renamed : "",
-    invitationSent: value.invitationSent,
-    nested: typeof value.nested === "string" ? value.nested : "",
-    errors,
-  };
+function readMessages(config: Record<string, unknown>): PhiGroupsControllerMessages | null {
+  return createPhiConfigReader(config).object("messages", (messages) => {
+    const text = (key: string) => requirePhiField(messages, key, "a text", (name) => messages.string(name));
+    return {
+      created: text("created"),
+      renamed: messages.string("renamed") ?? "",
+      invitationSent: text("invitationSent"),
+      nested: messages.string("nested") ?? "",
+      errors: requirePhiField(messages, "errors", "an object", (key) => messages.object(key, (errors) => {
+        requirePhiField(errors, "failed", "a text", (name) => errors.string(name));
+        return Object.fromEntries(
+          Object.keys(errors.record).flatMap((name) => {
+            const value = errors.string(name);
+            return value === undefined ? [] : [[name, value]];
+          }),
+        );
+      })),
+    };
+  }) ?? null;
 }
 
 /**
@@ -182,8 +190,8 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
   },
   defaultConfig: {},
   parseConfig: (raw): PhiGroupsControllerConfig => ({
-    signalRoutes: readPhiSignalRouteSet(raw.signalRoutes),
-    messages: readMessages(raw.messages),
-    createResourceKey: raw.createResourceKey === "groups" || raw.createResourceKey === "myGroups" ? raw.createResourceKey : null,
+    signalRoutes: readPhiConfigSignalRoutes(raw),
+    messages: readMessages(raw),
+    createResourceKey: createPhiConfigReader(raw).oneOf("createResourceKey", ["groups", "myGroups"]) ?? null,
   }),
 } satisfies PhiRuntimeControllerDefinition<PhiGroupsControllerConfig>;

@@ -4,6 +4,8 @@ import type { PhiBlockRuntime } from "../../../../types";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import { buildPhiSettingsPageShellTree } from "../../../../components/regions/presets/phi-settings-page-shell-tree";
 import { getPhiSecurityPageLabels } from "./security-label-set";
+import { getResolvedSiteAuthAdminSettings } from "../../../../gateway/site-auth-settings";
+import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import { getPhiProfileEmailWidgetLabels, getPhiProfilePasswordWidgetLabels } from "../../../../components/widgets/label-sets/profile";
 import { getPhiAuthWorkflowBodyLabels } from "../../../../components/widgets/label-sets/auth-workflow";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -125,12 +127,19 @@ export async function buildPhiDefaultAppSecurityPageTree({
    * The panels' own prose comes from the same label sets the Forms read, because it is the same
    * sentence: what this panel is for was written once, when it was a Widget's subtitle.
    */
-  const [labels, passwordLabels, emailLabels, workflowLabels] = await Promise.all([
+  const [labels, passwordLabels, emailLabels, workflowLabels, settings] = await Promise.all([
     getPhiSecurityPageLabels(labelOptions),
     getPhiProfilePasswordWidgetLabels(labelOptions),
     getPhiProfileEmailWidgetLabels(labelOptions),
     getPhiAuthWorkflowBodyLabels(labelOptions),
+    getResolvedSiteAuthAdminSettings({
+      apiBaseUrl: readPhiServerApiCredentials().apiBaseUrl,
+      internalToken: readPhiServerApiCredentials().internalToken,
+      siteKey: runtime.site.key,
+    }),
   ]);
+  // With recovery codes off the Page has no panel, dialog or route for them.
+  const hasRecoveryCodes = settings.factorPolicy.recoveryCodes;
   const nodes = createPhiCmsPresetNodes(page);
   const securityAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetSecurity);
   const totpAddress = createPhiSignalAddress("cms", OVERLAY_IDS.dialogTotp);
@@ -147,6 +156,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
     valueType: "none",
     receiver: recoveryCodesAddress,
   } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">);
+  const whereRecoveryCodes = <T,>(entry: T): T[] => (hasRecoveryCodes ? [entry] : []);
   // The confirm Form's answer, to a Widget that reads it: Core's `{ recoveryCodes }` in the Form's result.
   const confirmedRoute = (routeKey: string, receiver: typeof setupAddress) => ({
     routeKey,
@@ -209,10 +219,10 @@ export async function buildPhiDefaultAppSecurityPageTree({
       successRoutes: [
         // The enrolment is no longer pending, so closing this dialog must not delete it: told first.
         confirmedRoute("security-totp-success-confirmed", setupAddress),
-        confirmedRoute("security-totp-success-codes", codesAddress),
-        { routeKey: "security-totp-success-recovery", channel: "dialog", action: "activate", valueType: "none", receiver: recoveryAddress },
+        ...whereRecoveryCodes(confirmedRoute("security-totp-success-codes", codesAddress)),
+        ...whereRecoveryCodes({ routeKey: "security-totp-success-recovery", channel: "dialog" as const, action: "activate" as const, valueType: "none" as const, receiver: recoveryAddress }),
         { routeKey: "security-totp-success-reload", channel: "reload", action: "activate", valueType: "none", receiver: securityAddress },
-        reloadRecoveryCodes("security-totp-success-recovery-codes"),
+        ...whereRecoveryCodes(reloadRecoveryCodes("security-totp-success-recovery-codes")),
       ],
     },
   });
@@ -298,7 +308,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
         // The enrolment hears the answer first: it opens the recovery codes where Core answered some.
         confirmedRoute("security-passkey-success-registered", passkeySetupAddress),
         reloadPasskeys,
-        reloadRecoveryCodes("security-passkey-success-recovery-codes"),
+        ...whereRecoveryCodes(reloadRecoveryCodes("security-passkey-success-recovery-codes")),
       ],
     },
   });
@@ -447,6 +457,15 @@ export async function buildPhiDefaultAppSecurityPageTree({
     closeLabel: workflowLabels.recovery.acknowledge,
   });
   const currentEmail = runtime.viewer.userEmail?.trim();
+  const dialogs = [
+    totpDialog,
+    ...whereRecoveryCodes(recoveryDialog),
+    passkeyDialog,
+    passkeyRecoveryDialog,
+    passkeyRenameDialog,
+    ...whereRecoveryCodes(regenerateDialog),
+    ...whereRecoveryCodes(regeneratedDialog),
+  ];
 
   const tree = buildPhiSettingsPageShellTree({
     page,
@@ -503,7 +522,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 action: "activate",
                 valueType: "none",
                 receiver: totpAddress,
-              }, { ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" }],
+              }, ...whereRecoveryCodes({ ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" as const })],
               listens: [phiReloadListenRoute("security-reload", securityAddress)],
             },
           },
@@ -604,14 +623,14 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 tableActionRoute("security-passkeys-open-rename", createPhiSignalAddress("cms", OVERLAY_IDS.dialogPasskeyRename)),
                 tableActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
                 // A removed passkey; the codes Table only needs to hear that something happened.
-                { ...reloadRecoveryCodes("security-passkeys-removed"), capabilityId: "mutationChange", scope: "page" },
+                ...whereRecoveryCodes({ ...reloadRecoveryCodes("security-passkeys-removed"), capabilityId: "mutationChange", scope: "page" as const }),
               ],
               listens: [phiReloadListenRoute("security-passkeys-reload", passkeysAddress)],
             },
           },
         }],
       },
-      {
+      ...whereRecoveryCodes({
         nodeKey: "panelRecoveryCodes",
         title: labels.recoveryCodes,
         description: labels.recoveryCodesDescription,
@@ -692,7 +711,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
             },
           },
         }],
-      },
+      } as const),
       {
         nodeKey: "panelProviders",
         title: labels.providers,
@@ -837,36 +856,9 @@ export async function buildPhiDefaultAppSecurityPageTree({
 
   return {
     ...tree,
-    overlays: [
-      ...tree.overlays,
-      totpDialog.overlay,
-      recoveryDialog.overlay,
-      passkeyDialog.overlay,
-      passkeyRecoveryDialog.overlay,
-      passkeyRenameDialog.overlay,
-      regenerateDialog.overlay,
-      regeneratedDialog.overlay,
-    ],
-    layoutNodes: [
-      ...tree.layoutNodes,
-      ...totpDialog.layouts,
-      ...recoveryDialog.layouts,
-      ...passkeyDialog.layouts,
-      ...passkeyRecoveryDialog.layouts,
-      ...passkeyRenameDialog.layouts,
-      ...regenerateDialog.layouts,
-      ...regeneratedDialog.layouts,
-    ],
-    contentWidgets: [
-      ...tree.contentWidgets,
-      ...totpDialog.widgets,
-      ...recoveryDialog.widgets,
-      ...passkeyDialog.widgets,
-      ...passkeyRecoveryDialog.widgets,
-      ...passkeyRenameDialog.widgets,
-      ...regenerateDialog.widgets,
-      ...regeneratedDialog.widgets,
-    ],
+    overlays: [...tree.overlays, ...dialogs.map((dialog) => dialog.overlay)],
+    layoutNodes: [...tree.layoutNodes, ...dialogs.flatMap((dialog) => dialog.layouts)],
+    contentWidgets: [...tree.contentWidgets, ...dialogs.flatMap((dialog) => dialog.widgets)],
     pageMeta: {
       title: { msgId: 0, source: "Security", value: labels.page },
       description: null,

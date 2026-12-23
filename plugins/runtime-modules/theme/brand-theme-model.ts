@@ -13,7 +13,6 @@ import {
   resolvePhiThemePresetPlugin,
   type PhiThemePresetPlugin,
 } from "../../../theme/phi-theme-presets";
-import type { PhiBuilderBrandWidgetConfig } from "./widgets/brand-controls/config";
 import { createPhiHistoryStore } from "../../../components/state/history-store";
 import type {
   PhiHistoryAction,
@@ -111,10 +110,6 @@ export function omitThemeFields(theme: ThemePayload, ...fields: ReadonlyArray<ke
   return Object.fromEntries(
     Object.entries(theme).filter(([key]) => !fields.includes(key as keyof ThemePayload)),
   ) as ThemePayload;
-}
-
-export function resolveThemeKey(config?: PhiBuilderBrandWidgetConfig | null) {
-  return config?.themeKey?.trim() || DEFAULT_THEME_KEY;
 }
 
 export function normalizeTheme(input: unknown, fallback: ThemePayload): ThemePayload {

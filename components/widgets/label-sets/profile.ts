@@ -178,7 +178,7 @@ const PHI_PROFILE_PASSWORD_WIDGET_LABEL_SET = definePhiLabelSet({
     submit_label: "Save",
     error_missing_current_password: definePhiMessageLabel("Please enter your current password."),
     error_missing_new_password: definePhiMessageLabel("Please enter a new password."),
-    error_password_short: definePhiMessageLabel("Password is too short."),
+    error_password_short: definePhiMessageLabel("Use at least %1 characters."),
     error_password_mismatch: definePhiMessageLabel("Passwords do not match."),
     success_title: "Password updated",
     success_text: definePhiMessageLabel("Your password has been changed. Everywhere else you were signed in has been signed out."),

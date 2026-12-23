@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 
 import { PhiCmsWidgetType } from "../constants/cms-widget-types";
 import type { PhiCmsSiteBridge, PhiRuntimeModuleCatalog } from "../types/cms-plugins";
+import { PhiConfigError } from "../components/widgets/config/strict-config-reader";
 import { validatePhiCmsStructureWrite } from "./site-cms-write-validation";
 
 function definitionFor(widgetType: string, fields: unknown[] = []) {
@@ -31,8 +32,18 @@ const orders = {
   actions: [{ key: "release", title: "Release", scope: "row" }],
 };
 
-const catalog = new Map([["@acme/shop/modules/shop", {
-  definition: { dataProviders: [{ key: "acme/orders", kind: "table", resources: [orders] }] },
+const controllerType = "@acme/shop/modules/shop/controller/default";
+const controllerDefinition = {
+  defaultConfig: {},
+  parseConfig: (config: Record<string, unknown>) => {
+    if (config.broken) throw new PhiConfigError("broken", "nothing", config.broken);
+    return config;
+  },
+};
+
+const catalog = new Map<string, unknown>([["@acme/shop/modules/shop", {
+  definition: { controllerType, dataProviders: [{ key: "acme/orders", kind: "table", resources: [orders] }] },
+  load: async () => ({ controllerDefinition }),
   widgets: [
     definitionFor(PhiCmsWidgetType.Table),
     definitionFor(PhiCmsWidgetType.Record),
@@ -100,5 +111,32 @@ describe("a CMS structure write", () => {
   it("leaves a Widget on a Provider the Area does not declare alone, and still refuses an unreadable config first", async () => {
     expect(await refusal([table({ source: { providerKey: "other/rows", resourceKey: "rows" } })])).toBeNull();
     expect((await refusal([table({ broken: true })]))?.body.error).toBe(`${PhiCmsWidgetType.Table}: cannot read this config`);
+  });
+
+  it("is refused for a Controller setting the Controller cannot read", async () => {
+    const send = (config: Record<string, unknown>) => validatePhiCmsStructureWrite(new Request("https://site.test/api/site/cms/page", {
+      method: "POST",
+      body: JSON.stringify({ area: "admin", contentWidgets: [], controllerSettings: [{ type: controllerType, config }] }),
+    }) as unknown as NextRequest, loadAreaBridge);
+    expect(await send({})).toBeNull();
+    const response = await send({ broken: "yes" });
+    expect(response?.status).toBe(422);
+    expect(await response?.json()).toEqual(expect.objectContaining({ code: "invalid-config", controllerType, field: "broken" }));
+  });
+
+  it("is refused for an Overlay with a signal route nobody can read", async () => {
+    const send = (signalRoutes: unknown) => validatePhiCmsStructureWrite(new Request("https://site.test/api/site/cms/page", {
+      method: "POST",
+      body: JSON.stringify({ area: "admin", overlays: [{ id: "o1", overlayType: "modal", config: { signalRoutes } }] }),
+    }) as unknown as NextRequest, loadAreaBridge);
+    expect(await send(undefined)).toBeNull();
+    const response = await send({ listens: [{ capabilityId: "open" }] });
+    expect(response?.status).toBe(422);
+    expect(await response?.json()).toEqual(expect.objectContaining({
+      code: "invalid-config",
+      overlayType: "modal",
+      nodeId: "o1",
+      field: "signalRoutes.listens[0]",
+    }));
   });
 });

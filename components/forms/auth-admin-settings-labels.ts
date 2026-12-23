@@ -17,6 +17,16 @@ const PHI_AUTH_ADMIN_SETTINGS_LABEL_SET = definePhiLabelSet({
     passkey_description: definePhiMessageLabel("Passwordless sign-in with a passkey, and passkeys as a second factor."),
     totp_title: "Two-factor authentication",
     factor_description: definePhiMessageLabel("Whether staff and customers need a second factor, and from when."),
+    session_title: "Sessions",
+    session_description: definePhiMessageLabel("How long people stay signed in."),
+    password_min_length_label: "Minimum password length",
+    password_min_length_hint: definePhiMessageLabel("10 to 64 characters. Applies to passwords set from now on."),
+    password_min_length_required: definePhiMessageLabel("Enter a minimum password length."),
+    recovery_codes_label: "Recovery codes",
+    recovery_codes_hint: definePhiMessageLabel("One-time codes that stand in for a lost second factor. Off issues and accepts none."),
+    session_lifetime_label: "Session lifetime in days",
+    session_lifetime_hint: definePhiMessageLabel("How long a sign-in lasts, 1 to 90 days. Applies to sign-ins from now on."),
+    session_lifetime_required: definePhiMessageLabel("Enter a session lifetime."),
     providers_title: "Identity providers",
     providers_description: definePhiMessageLabel("External login providers for this site. Secrets are write-only."),
     registration_mode_label: "Registration",
@@ -127,6 +137,7 @@ export async function getPhiAuthAdminSettingsLabels(options: PhiGlobalTranslator
       password: { title: labels.password_title, description: labels.password_description },
       passkey: { title: labels.passkey_title, description: labels.passkey_description },
       factor: { title: labels.totp_title, description: labels.factor_description },
+      session: { title: labels.session_title, description: labels.session_description },
       providers: { title: labels.providers_title, description: labels.providers_description },
     },
     policy: {
@@ -143,6 +154,14 @@ export async function getPhiAuthAdminSettingsLabels(options: PhiGlobalTranslator
     method: {
       enabled: labels.method_enabled_label,
       sortOrder: labels.method_sort_order_label,
+      minLength: labels.password_min_length_label,
+      minLengthHint: labels.password_min_length_hint,
+      minLengthRequired: labels.password_min_length_required,
+    },
+    session: {
+      lifetime: labels.session_lifetime_label,
+      lifetimeHint: labels.session_lifetime_hint,
+      lifetimeRequired: labels.session_lifetime_required,
     },
     passkey: {
       signIn: labels.passkey_sign_in_label,
@@ -159,6 +178,8 @@ export async function getPhiAuthAdminSettingsLabels(options: PhiGlobalTranslator
       audienceCustomers: labels.factor_audience_customers,
       graceUntil: labels.factor_grace_until_label,
       graceUntilHint: labels.factor_grace_until_hint,
+      recoveryCodes: labels.recovery_codes_label,
+      recoveryCodesHint: labels.recovery_codes_hint,
     },
     installations: {
       tableLabel: labels.installations_table_label,

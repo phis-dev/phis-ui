@@ -12,13 +12,4 @@ export const PHI_THEME_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     title: "Theme presets",
     description: "Installed theme preset metadata.",
   },
-  {
-    key: PHI_THEME_RUNTIME_DATA_PROVIDER_KEYS.themeKeys,
-    ownerModuleId: PHI_THEME_RUNTIME_MODULE_ID,
-    kind: "options",
-    executionMode: "static",
-    authoringMode: "read",
-    title: "Theme keys",
-    description: "Available runtime theme keys.",
-  },
 ] satisfies readonly PhiRuntimeModuleDataProviderDescriptor[];

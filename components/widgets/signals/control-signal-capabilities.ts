@@ -110,6 +110,7 @@ export const PHI_CARD_SIGNALS = {
     { id: "pricePeriod", channel: "pricePeriod", action: "change", valueType: "string" },
     { id: "priceYearly", channel: "priceYearly", action: "change", valueType: "string" },
     { id: "pricePeriodYearly", channel: "pricePeriodYearly", action: "change", valueType: "string" },
+    { id: "priceReference", channel: "priceReference", action: "change", valueType: "string" },
     { id: "billingPeriod", channel: "billingPeriod", action: "change", valueType: "string" },
   ],
 } satisfies PhiSignalPluginMeta;

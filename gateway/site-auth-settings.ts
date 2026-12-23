@@ -12,6 +12,8 @@ type PhiSiteAuthAdminSettings = {
   passwordMethod: {
     enabled: boolean;
     sortOrder: number;
+    /** The shortest password the Site takes, 10 to 64. */
+    minLength: number;
   };
   /** Which passkey uses the Site offers: passwordless sign-in and the second-factor challenge. */
   passkeyMethod: {
@@ -27,6 +29,12 @@ type PhiSiteAuthAdminSettings = {
     required: boolean;
     audience: Array<"staff" | "customers">;
     graceUntil: string | null;
+    /** Whether recovery codes are issued and accepted. */
+    recoveryCodes: boolean;
+  };
+  /** How many days a sign-in lasts, 1 to 90. */
+  sessionPolicy: {
+    lifetimeDays: number;
   };
 };
 

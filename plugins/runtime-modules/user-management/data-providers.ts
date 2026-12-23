@@ -88,6 +88,17 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
             intent: "destructive",
             confirmation: "required",
           },
+          {
+            key: "resetSecondFactor", title: "Reset second factor", scope: "row",
+            visibleWhen: { match: "all", conditions: [
+              { source: "controller", controllerAddress: createPhiUserManagementControllerAddress(), valuePath: "permissions.readOnly", operator: "falsy" },
+            ] },
+            disabledWhen: { match: "any", conditions: [
+              { source: "row", valuePath: "self", operator: "truthy" },
+            ] },
+            intent: "destructive",
+            confirmation: "required",
+          },
           { key: "refresh", title: "Refresh", scope: "resource" },
           { key: "create", title: "Create", scope: "resource", valueType: "json" },
           { key: "update", title: "Update", scope: "row", valueType: "json" },

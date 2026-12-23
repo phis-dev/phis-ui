@@ -7,6 +7,7 @@ import {
   readPhiResolvedPageTour,
   type PhiResolvedPageTour,
 } from "../../../../types/tours";
+import { createPhiConfigReader } from "../../../../components/widgets/config/strict-config-reader";
 
 export type PhiTourControllerConfig = {
   /** The shown Page's Tour, handed on by the Page resolution while that Page is shown; `null` for none. */
@@ -56,5 +57,11 @@ export const PHI_TOUR_RUNTIME_CONTROLLER_DEFINITION = {
     ],
   },
   defaultConfig: { pageTour: null },
-  parseConfig: (raw) => ({ pageTour: readPhiResolvedPageTour(raw[PHI_PAGE_TOUR_CONFIG_KEY]) }),
+  parseConfig: (raw) => ({
+    pageTour: createPhiConfigReader(raw).value(
+      PHI_PAGE_TOUR_CONFIG_KEY,
+      "a resolved page tour",
+      (value) => readPhiResolvedPageTour(value) ?? undefined,
+    ) ?? null,
+  }),
 } satisfies PhiRuntimeControllerDefinition<PhiTourControllerConfig>;

@@ -36,6 +36,15 @@ export type PhiFormLabelSetLoader = (
   context: PhiFormRenderContext,
 ) => Readonly<Record<string, string>> | Promise<Readonly<Record<string, string>>>;
 
+/**
+ * What a Form's rules and words take from the Site it is rendered on, where a package's descriptor cannot
+ * state it: a limit the Site sets. Answers a new descriptor and labels and changes neither argument.
+ */
+export type PhiFormSiteAdapter = (
+  context: PhiFormRenderContext,
+  form: { descriptor: PhiFormDescriptor; labels: Readonly<Record<string, string>> },
+) => Promise<{ descriptor: PhiFormDescriptor; labels: Readonly<Record<string, string>> }>;
+
 export async function resolvePhiFormLabels(context: PhiFormRenderContext) {
   const definition = context.resolvedForm?.definition;
   if (!definition?.descriptor.labelSetKey) {
@@ -70,6 +79,7 @@ export type PhiFormDefinitionLike = {
   previewUpstreamPath: string | null;
   loadLabels?: PhiFormLabelSetLoader;
   loadInitialValues?: PhiFormInitialValuesLoader;
+  adaptForm?: PhiFormSiteAdapter;
 };
 
 export type PhiFormRenderTarget = {
@@ -168,6 +178,7 @@ export function resolvePhiFormDefinition<TDefinition extends PhiFormDefinitionLi
         loadLabels: overrideDefinition.loadLabels ?? presetDefinition.loadLabels,
         loadInitialValues:
           overrideDefinition.loadInitialValues ?? presetDefinition.loadInitialValues,
+        adaptForm: overrideDefinition.adaptForm ?? presetDefinition.adaptForm,
         previewUpstreamPath:
           overrideDefinition.previewUpstreamPath ?? presetDefinition.previewUpstreamPath,
         status: overrideDefinition.status,

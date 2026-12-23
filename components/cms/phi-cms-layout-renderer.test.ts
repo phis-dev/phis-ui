@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { isValidElement, type ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 
 import { readPhiCmsInstanceId } from "../../types/cms-instance-id";
-import { applyPhiWidgetBlockDefaults, buildPhiRenderFailureIssue } from "./phi-cms-layout-renderer";
+import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
+import { applyPhiWidgetBlockDefaults, buildPhiRenderFailureIssue, PhiCmsOverlayRenderer } from "./phi-cms-layout-renderer";
 
 /*
  * The path that only runs when something has already gone wrong, which is exactly why it is tested.
@@ -90,5 +92,45 @@ describe("applyPhiWidgetBlockDefaults", () => {
     const text = { ...widget, widgetType: "@phis/ui/modules/core/widgets/simple-text" };
 
     expect(applyPhiWidgetBlockDefaults(text, blockDefaults)).toBe(text);
+  });
+});
+
+/*
+ * One Overlay with a route nobody can read: it is left out and said, and the others are drawn. The Client
+ * container reads the same config, so handing it over would take the whole page down instead.
+ */
+describe("an Overlay whose config cannot be read", () => {
+  const overlay = (id: string, signalRoutes: unknown) => ({
+    id: readPhiCmsInstanceId(id),
+    overlayType: "modal" as const,
+    sortOrder: 0,
+    headerLayoutNodeId: null,
+    bodyLayoutNodeId: readPhiCmsInstanceId("EQFllPq86opL1uN1"),
+    footerLayoutNodeId: null,
+    config: { signalRoutes },
+  });
+  const broken = overlay("EQFllPq86opL1uN2", { listens: [{ capabilityId: "open" }] });
+
+  it("mounts nothing of it with the page", () => {
+    expect(isPhiCmsOverlayDeferredWhenClosed({ ...broken, config: { ...broken.config, mountPolicy: "eager" } })).toBe(true);
+  });
+
+  it("puts the issue in its place instead of its container", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const rendered = await PhiCmsOverlayRenderer({
+      tree: { overlays: [broken], regions: [], layoutNodes: [], contentWidgets: [] },
+      runtime: {},
+      registry: { widgetBlockDefaultsByType: new Map() },
+      signalScope: "area",
+      deferredOrigin: {},
+    } as unknown as Parameters<typeof PhiCmsOverlayRenderer>[0]);
+
+    const [fragment] = rendered as unknown as ReactElement<{ children: ReactElement }>[];
+    const card = fragment.props.children;
+    expect(isValidElement(card)).toBe(true);
+    expect(card.props).toMatchObject({
+      live: true,
+      issue: { code: "invalid-config", type: "overlay:modal", blockId: broken.id },
+    });
   });
 });

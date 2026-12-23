@@ -543,7 +543,11 @@ function PhiCollapsibleLayoutBody({
                 The scope wraps the overlay rather than the child: the overlay reads the child's slot
                 sizing off the element it is handed, and a provider in between would hide it.
               */}
-              <PhiBaseLayoutSlotScope slotIndex={slotIndex}>
+              {/* A hidden panel counts as open: its child decides whether the slot comes back. */}
+              <PhiBaseLayoutSlotScope
+                slotIndex={slotIndex}
+                open={isHiddenSlot || resolvedOpenSlotKeys.includes(slotKey)}
+              >
                 <PhiLayoutAnchoredOverlay
                   anchor={resolvedSlotAnchor}
                   positionMode="flow"

@@ -7,8 +7,3 @@ export const PhiThemePresetsOptionsProviderClient = createPhiStaticControlOption
   key: PHI_THEME_RUNTIME_DATA_PROVIDER_KEYS.themePresets,
   resolve: ({ options }) => ({ options }),
 });
-
-export const PhiThemeKeysOptionsProviderClient = createPhiStaticControlOptionsProviderClient({
-  key: PHI_THEME_RUNTIME_DATA_PROVIDER_KEYS.themeKeys,
-  resolve: () => ({ options: [{ value: "default", label: "default" }], value: "default" }),
-});

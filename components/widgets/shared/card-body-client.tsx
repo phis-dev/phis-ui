@@ -85,6 +85,8 @@ export type PhiCardWidgetClientLabels = {
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** The price `price` is reduced from, struck beside it; data as the prices are. */
+  priceReference?: string;
   /** The small line under the price, in words: other currencies, `plus VAT`, `billed annually`. */
   priceDescription?: string;
   priceDescriptionYearly?: string;
@@ -546,6 +548,8 @@ export function PhiCardWidgetClient({
   const showsYearly = yearly && (renderText != null || Boolean(labels.priceYearly));
   const priceText = body === "plan" ? textOf(showsYearly ? "priceYearly" : "price") : null;
   const periodText = body === "plan" ? textOf(showsYearly ? "pricePeriodYearly" : "pricePeriod") : null;
+  /* The struck price belongs to the monthly price, so it never stands beside a yearly one. */
+  const referenceText = body === "plan" && !showsYearly ? textOf("priceReference") : null;
   /* The yearly line where it states one, the monthly one where it does not; an editor is asked for the shown period's own. */
   const descriptionText = body === "plan"
     ? showsYearly
@@ -556,6 +560,14 @@ export function PhiCardWidgetClient({
     <div style={{ display: "grid", gap, justifySelf: "stretch", justifyItems, minWidth: 0 }}>
       {priceText != null || periodText != null ? (
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: justify, columnGap: PHI_SPACE.xs, ...slotWidth }}>
+          {priceText != null && referenceText != null ? (
+            <del
+              className="phi-card__price-reference"
+              style={{ textDecoration: "line-through", fontVariantNumeric: "tabular-nums", color: PHI_COLOR.textSecondary, ...slotWidth }}
+            >
+              {referenceText}
+            </del>
+          ) : null}
           {priceText != null ? (
             <span
               className="phi-card__price"

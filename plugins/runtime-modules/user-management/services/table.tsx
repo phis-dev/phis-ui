@@ -172,6 +172,12 @@ async function mutateUser(request: PhiTableProviderMutationRequest) {
     }
     url = `${API_PATH}?userId=${encodeURIComponent(String(request.rowIdentity))}`;
     init.method = "DELETE";
+  } else if (request.actionKey === "resetSecondFactor") {
+    if (request.rowIdentity == null) {
+      throw new PhiTableProviderError("invalid-action-value", "Resetting a second factor requires a user row.");
+    }
+    url = `${API_PATH}/second-factor?userId=${encodeURIComponent(String(request.rowIdentity))}`;
+    init.method = "DELETE";
   } else if (request.actionKey !== "refresh") {
     throw new PhiTableProviderError("action-not-supported", `Unsupported User Management action "${request.actionKey}".`);
   }

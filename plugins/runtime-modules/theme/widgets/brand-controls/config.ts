@@ -2,14 +2,11 @@ import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { PHI_MEDIA_LIBRARY_DATA_PROVIDER_KEYS } from "../../../../../constants/media-library-provider-keys";
 import { PHI_THEME_SIGNAL_CHANNELS } from "../../../../../plugins/runtime-modules/theme/controller/signals";
 import { createPhiCmsWidgetDefinition } from "../../../../../components/widgets/config/helpers";
-import { readString } from "../../../../../components/widgets/config/parser-primitives";
 import type { PhiControlSignalConfig } from "../../../../../components/widgets/config/control-signal-config";
 import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/config/signal-routes-config";
 
 /** Routes only: a panel listens and never emits, so it has no signal identity of its own. */
-export type PhiBuilderBrandWidgetConfig = Pick<PhiControlSignalConfig, "signalRoutes"> & {
-  themeKey?: string;
-};
+export type PhiBuilderBrandWidgetConfig = Pick<PhiControlSignalConfig, "signalRoutes">;
 
 function parseBuilderBrandWidgetConfig(config: Record<string, unknown>): PhiBuilderBrandWidgetConfig {
   return {
@@ -19,7 +16,6 @@ function parseBuilderBrandWidgetConfig(config: Record<string, unknown>): PhiBuil
      * the panels listened to a hard-coded broadcast, which left the declared input decoration.
      */
     signalRoutes: readPhiConfigSignalRoutes(config),
-    themeKey: readString(config.themeKey),
   };
 }
 
@@ -60,9 +56,6 @@ export const PHI_BUILDER_BRAND_THEME_CONTROLS_WIDGET_DEFINITION: PhiBuilderBrand
   iconFamily: "theme",
   slotSizePolicy: "fill-inline",
   runtimeSignals: PHI_BUILDER_BRAND_PREVIEW_MODE_SIGNALS,
-  fields: [
-    { key: "themeKey", type: "string", label: "Theme Key" },
-  ],
   parseConfig: parseBuilderBrandWidgetConfig,
 });
 
@@ -81,9 +74,6 @@ export const PHI_BUILDER_BRAND_IDENTITY_CONTROLS_WIDGET_DEFINITION: PhiBuilderBr
    */
   requiredDataProviders: [PHI_MEDIA_LIBRARY_DATA_PROVIDER_KEYS.collection],
   runtimeSignals: PHI_BUILDER_BRAND_PREVIEW_MODE_SIGNALS,
-  fields: [
-    { key: "themeKey", type: "string", label: "Theme Key" },
-  ],
   parseConfig: parseBuilderBrandWidgetConfig,
 });
 
@@ -94,9 +84,6 @@ export const PHI_BUILDER_BRAND_STYLE_CONTROLS_WIDGET_DEFINITION: PhiBuilderBrand
   category: "configuration",
   iconFamily: "theme",
   slotSizePolicy: "fill-inline",
-  fields: [
-    { key: "themeKey", type: "string", label: "Theme Key" },
-  ],
   parseConfig: parseBuilderBrandWidgetConfig,
 });
 
@@ -117,9 +104,6 @@ export const PHI_BUILDER_BRAND_BACKGROUND_CONTROLS_WIDGET_DEFINITION: PhiBuilder
    */
   requiredDataProviders: [PHI_MEDIA_LIBRARY_DATA_PROVIDER_KEYS.collection],
   runtimeSignals: PHI_BUILDER_BRAND_PREVIEW_MODE_SIGNALS,
-  fields: [
-    { key: "themeKey", type: "string", label: "Theme Key" },
-  ],
   parseConfig: parseBuilderBrandWidgetConfig,
 });
 
@@ -131,8 +115,5 @@ export const PHI_BUILDER_BRAND_THEME_PREVIEW_WIDGET_DEFINITION: PhiBuilderBrandW
   iconFamily: "theme",
   slotSizePolicy: "fill-inline",
   runtimeSignals: PHI_BUILDER_BRAND_PREVIEW_MODE_SIGNALS,
-  fields: [
-    { key: "themeKey", type: "string", label: "Theme Key" },
-  ],
   parseConfig: parseBuilderBrandWidgetConfig,
 });

@@ -16,6 +16,7 @@ import {
 import { PHI_SHARED_FORM_IDS } from "../../../components/forms/shared-form-ids";
 import { createPhiFormLabelSetLoader, loadPhiFormLocale } from "../../../components/forms/shared-form-loaders";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
+import type { PhiFormSiteAdapter } from "../../../components/forms/form-resolution";
 import { PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM } from "./team-invitation";
 import { PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM } from "./totp-confirm-form";
 import { PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS } from "./passkey-forms";
@@ -23,6 +24,10 @@ import { PHI_AUTH_RECOVERY_CODES_REGENERATE_RUNTIME_MODULE_FORM } from "./recove
 
 const loadProviderLinkLabels = createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/account")
   .then((module) => module.getPhiProviderLinkConfirmationFormLabels));
+
+// Loaded as the Label Sets are: it reads from Core, and this file stays free of server-only imports.
+const adaptPasswordLengthForm: PhiFormSiteAdapter = async (context, form) =>
+  (await import("./password-length")).adaptPhiPasswordLengthForm(context, form);
 
 /** The Forms the Auth Module registers: signing in, registering, confirming, the account credentials. */
 export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinition[] = [
@@ -57,6 +62,7 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
     loadLabels: createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/registration")
       .then((module) => module.getPhiRegistrationFormLabels)),
     loadInitialValues: loadPhiFormLocale,
+    adaptForm: adaptPasswordLengthForm,
   }),
   definePhiRuntimeModuleForm({
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
@@ -106,6 +112,7 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
     confirmHandlerKey: "auth.reset-password.confirm",
     loadLabels: createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/reset-password")
       .then((module) => module.getPhiResetPasswordConfirmFormLabels)),
+    adaptForm: adaptPasswordLengthForm,
   }),
   definePhiRuntimeModuleForm({
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
@@ -143,6 +150,7 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
     submitHandlerKey: "auth.profile.password",
     loadLabels: createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/profile")
       .then((module) => module.getPhiProfilePasswordFormLabels)),
+    adaptForm: adaptPasswordLengthForm,
   }),
   definePhiRuntimeModuleForm({
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,

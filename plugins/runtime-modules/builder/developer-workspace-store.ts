@@ -799,8 +799,24 @@ export function mergePhiDeveloperDeletedPageDrafts(
   });
 }
 
-export function usePhiDeveloperRegionDrafts() {
-  return builderRegionDraftStore.useStore("default");
+function subscribeToNothing() {
+  return () => {};
+}
+
+function subscribeToRegionDrafts(listener: () => void) {
+  return builderRegionDraftStore.subscribe("default", listener);
+}
+
+/**
+ * Every region draft. With `follow` off the caller is not rendered for a draft that changes; a render
+ * it gets for another reason still reads the drafts as they are then.
+ */
+export function usePhiDeveloperRegionDrafts(follow = true) {
+  return useSyncExternalStore(
+    follow ? subscribeToRegionDrafts : subscribeToNothing,
+    () => builderRegionDraftStore.getSnapshot("default"),
+    () => builderRegionDraftStore.getHydrationSnapshot("default"),
+  );
 }
 
 export function usePhiDeveloperRegionDraft(draftKey: string) {

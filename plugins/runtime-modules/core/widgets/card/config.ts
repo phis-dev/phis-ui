@@ -84,6 +84,8 @@ export type PhiCmsCardWidgetConfig = PhiCmsWidgetConfigBase & PhiCardImageSource
   pricePeriod?: string;
   priceYearly?: string;
   pricePeriodYearly?: string;
+  /** The price `price` is reduced from, struck beside it; never translated. */
+  priceReference?: string;
   /** A small line under a `plan`'s price, a sentence and so translated; the yearly one falls back to it. */
   priceDescription?: string;
   priceDescriptionYearly?: string;
@@ -175,6 +177,7 @@ function parsePhiCmsCardWidgetConfig(config: Record<string, unknown>): PhiCmsCar
     pricePeriod: readString(config.pricePeriod),
     priceYearly: readString(config.priceYearly),
     pricePeriodYearly: readString(config.pricePeriodYearly),
+    priceReference: readString(config.priceReference),
     priceDescription: readString(config.priceDescription),
     priceDescriptionYearly: readString(config.priceDescriptionYearly),
     billingPeriod: readPhiCardBillingPeriod(config.billingPeriod),

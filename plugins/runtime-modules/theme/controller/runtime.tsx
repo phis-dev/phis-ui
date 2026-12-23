@@ -43,7 +43,6 @@ import {
   phiThemeHistory,
   resolvePhiThemeHistoryAction,
   DEFAULT_THEME_KEY,
-  resolveThemeKey,
   normalizeTheme,
   resolveInitialTheme,
   resolveThemePayloadPreset,
@@ -272,7 +271,7 @@ export function PhiThemeControllerRuntime({
       value,
     );
   }, [dispatchSignal, emitRoutes]);
-  const themeKey = resolveThemeKey(null);
+  const themeKey = DEFAULT_THEME_KEY;
   const siteKey = runtime.site.key;
   const historyScope = `theme:${siteKey}:${themeKey}`;
   const reviewArea =
