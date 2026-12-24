@@ -110,7 +110,7 @@ export type PhiFormControlProps = {
    * Whether Enter in a single-line field submits this form. The placement's answer, never assumed:
    * a page with a search beside a form, or two forms, has more than one thing Enter could mean.
    */
-  submitOnEnter: boolean;
+  submitOnEnter: boolean | null;
   disabled?: boolean;
   readOnly?: boolean;
   /**
@@ -251,6 +251,9 @@ function PhiFormFieldItem({
     </Form.Item>
   );
 }
+
+/** The input types Enter presses or opens; on every other input its only default is the form's implicit submission. */
+const PHI_FORM_ENTER_PRESSED_INPUT_TYPES: ReadonlySet<string> = new Set(["button", "color", "file", "image", "reset", "submit"]);
 
 /** Every element in a field's cell that can take focus, in the order the cell draws them. */
 const PHI_FORM_FOCUSABLE_SELECTOR = [
@@ -1123,7 +1126,23 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
       onBlurCapture={onBlurCapture}
       onKeyDown={(event) => {
         const target = event.target as HTMLElement | null;
-        if (!submitOnEnter || !target || !shouldPhiFormSubmitOnKeyDown({
+        if (!submitOnEnter) {
+          /*
+           * `false` is somebody's answer and `null` is nobody's: then the Form only does not submit
+           * itself. For a stated `false` that is not enough, because the browser submits a form with a
+           * single one-line input on Enter by itself (implicit submission), and cancelling the key is
+           * what stops it. Whatever the control does with Enter has happened by now, because its own handler
+           * runs before this one. A textarea and a button are not inputs, or are inputs Enter presses,
+           * and keep the key.
+           */
+          if (submitOnEnter === false && event.key === "Enter" && !event.nativeEvent.isComposing &&
+            target instanceof HTMLInputElement &&
+            target.form === event.currentTarget && !PHI_FORM_ENTER_PRESSED_INPUT_TYPES.has(target.type)) {
+            event.preventDefault();
+          }
+          return;
+        }
+        if (!target || !shouldPhiFormSubmitOnKeyDown({
           key: event.key,
           defaultPrevented: event.defaultPrevented,
           isComposing: event.nativeEvent.isComposing,

@@ -1426,10 +1426,10 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
 | --- | --- |
 | `formId` | The Form to render. |
 | `submit` | `inline` or `external` (default). `inline` draws the button the descriptor's `submit` describes; `external` draws none, and the Form is submitted through its `submit` input or by Enter. |
-| `submitOnEnter` | Whether Enter in a single-line field submits. Unstated, it is on in a dialog's body (a Modal Overlay) and off anywhere else: a dialog asks one question, while a second Form or a search on a page or in a Drawer gives Enter more than one meaning. A placement that states it wins either way. |
+| `submitOnEnter` | Whether Enter in a single-line field submits. Unstated, it is on in a dialog's body (a Modal Overlay) and off anywhere else: a dialog asks one question, while a second Form or a search on a page or in a Drawer gives Enter more than one meaning. A placement that states it wins either way. Stated `false`, Enter in no field submits: the Form cancels the key on an input, so the browser does not submit a form of one input by itself either. |
 | `controlSize` | `small` or `medium` (default). How large the Form draws its fields, their labels and its submit ([Size](#size)). |
 | `card` | `{ presentation, title, padding }` or absent. The box the Widget draws around the Form, its submit and its links: `card` on a Page of its own, `panel` for the smaller inset of chrome, `wash` for a ground without a frame. Required for a Form Widget in a bare Page Layout. |
-| `feedback` | `{ mode, successText? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing -- a text, or a text with values of the answer in it (below). Set, it moves the answer out of the Form rather than adding one. |
+| `feedback` | `{ mode, successText?, error? }` or absent. Absent answers in place. `mode` is `message` (a transient message) or `notification`; `successText` is what a success says where the descriptor's `success` says nothing -- a text, or a text with values of the answer in it (below). Set, it moves the answer out of the Form rather than adding one. `error: "in-place"` leaves a refused submit in the Form and moves only the success out; any other value of `error` is a config error. |
 | `links` | `[{ key, href, requiresFeature? }]`, drawn below the submit. The text is `actions.<key>Label` of the Form's label set; a link whose `requiresFeature` is not published by an active Module is left out. |
 | `actions` | `[{ key, label?, action?, icon?, variant? }]`, extra buttons in the submit's row, drawn only where `submit` is `inline`. A press sends the Form's `command` output (`activate`, `string`) with the button's `key` as its text through the routes wired for `command`, and does nothing to the Form: it cannot submit, reset or close. `label` is translated like the Widget's other texts (a Preset states `textSource: "preset"`); without it the `action`'s label (a common action of the Command Toolbar) stands. Keys are unique and a button needs a label or an action; a wrong entry is an error, not a button left out. Position: in the label column left of the submit when the form has one (aligned as its labels are); where the labels stand above their fields, directly left of the submit; in the narrowest step (under 377) under the submit. Same size as the submit. Routes cannot filter on a value, so a receiver of several buttons reads the key. |
 | `formConfig` | Placement config: `initialValues`, `initialValuesFromQuery`, values read by `config` text, and values an `optionsProvider` reads (see [Fields](#fields)). |
@@ -1585,6 +1585,14 @@ the only way a Form is placed. There are no domain Form Widgets. Its config:
   read as two things having happened. A success says the descriptor's own wording where it has some,
   otherwise the placement's `successText`; a failure says what the answer said, which is the only
   wording that exists for it. Field validation is unaffected -- it answers a field, not a submit.
+- **A refusal may stay in the Form while the success goes out.** A dialog that closes on success has nowhere
+  in place to say it, and a refusal of two sentences is gone from a message before it is read. With
+  `feedback: { mode, error: "in-place" }` a refused submit is the alert above the fields and is not also sent
+  as a message or notification; the success is said as `mode` and `successText` say. `submitError`,
+  `submitSuccess`, the correlation id and the record reload are as without it. The alert stands until the
+  next submit that passes validation, a reset (the `reset` or `close` input) or a record read (a row opened,
+  a `reload`); typing in a field and a validation that refuses leave it. A record read that fails after the
+  Form was drawn is not a refusal and is not shown.
 - **A success may name values of the answer**, as a refusal does ([Refusal values](#refusal-values)) and
   by the same rules: `successText` is then `{ template, params, otherwise }`, each a text the placement has
   translated already, as every text of this config is. `%1` to `%n` stand for `params` in order, each a
@@ -1809,6 +1817,11 @@ PhiFormWidget
   `button` field is that button's own press: a signal button sends its word, a submit button submits with
   its answer), or inside a scope that handles the key itself (grid, tree, open select or picker dropdown,
   or an element marked `data-phi-form-keyboard-scope`).
+- With `submitOnEnter: false` stated, Enter in no field submits. The Form cancels the key on its own inputs, which
+  stops the browser's implicit submission of a form with a single one-line input; a control has used the key
+  by then (an option chosen, a typed date committed), a textarea keeps its new line, and a button, the
+  Form's submit included, is pressed by Enter and Space as anywhere. Unstated outside a dialog, the Form
+  does not submit on Enter itself and leaves the browser's implicit submission of a one-input form alone.
 - In a dialog (a Modal) the same Enter also presses the footer's primary button (OVERLAYS.md). The two never
   both act: the Form prevents the event when it submits, and the Modal skips a `defaultPrevented` event, so
   a dialog with a Form saves once. A Form that does not submit on Enter (`submitOnEnter: false`) is

@@ -188,6 +188,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
   const maxFormWidth = readPhiFormWidgetMaxFormWidth(rawConfig.maxFormWidth);
   const feedback = readRecord(rawConfig.feedback);
   const feedbackSuccessText = readPhiFormWidgetSuccessText(feedback.successText);
+  const feedbackError = createPhiConfigReader(feedback, "feedback").oneOf("error", ["in-place"]);
 
   return {
     ...renderableBlockConfig,
@@ -210,6 +211,7 @@ export function parsePhiFormWidgetConfig(rawConfig: Record<string, unknown>): Ph
     feedback: rawConfig.feedback == null ? null : {
       mode: feedback.mode === "notification" ? "notification" : "message",
       ...(feedbackSuccessText ? { successText: feedbackSuccessText } : {}),
+      ...(feedbackError ? { error: feedbackError } : {}),
     },
     links: Array.isArray(rawConfig.links)
       ? rawConfig.links.flatMap((entry) => {

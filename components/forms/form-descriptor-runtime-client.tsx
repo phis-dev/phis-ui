@@ -155,7 +155,8 @@ export function PhiFormDescriptorRuntimeClient({
     }
     return { ...authored, ...queryInitialValues, ...loadedInitialValues };
   }, [initialValuesInput, loadedInitialValues, queryInitialValues]);
-  const [error, setError] = useState<string | null>(null);
+  // What the alert above the fields says, and whether a submit was refused with it or a record read failed.
+  const [error, setError] = useState<{ text: string; ofSubmit: boolean } | null>(null);
   const [succeeded, setSucceeded] = useState(false);
   /*
    * What a source read brought back, and nothing until one has. The placement's own values are not
@@ -361,7 +362,7 @@ export function PhiFormDescriptorRuntimeClient({
       announceRecordTitle(values, correlationId);
     } catch (readError) {
       if (!signal.aborted) {
-        setError(readError instanceof Error ? readError.message : "Form record loading failed.");
+        setError({ text: readError instanceof Error ? readError.message : "Form record loading failed.", ofSubmit: false });
         setRowUnread(!inPlace && !recordReadRef.current);
       }
     } finally {
@@ -383,7 +384,7 @@ export function PhiFormDescriptorRuntimeClient({
       announceRecordTitleRef.current(values);
     }).catch((readError: unknown) => {
       if (!abortController.signal.aborted) {
-        setError(readError instanceof Error ? readError.message : "Form record loading failed.");
+        setError({ text: readError instanceof Error ? readError.message : "Form record loading failed.", ofSubmit: false });
         // Never read: the placement's defaults must not be there to save.
         setRowUnread(!recordReadRef.current);
       }
@@ -598,7 +599,7 @@ export function PhiFormDescriptorRuntimeClient({
    * says everything it needs to say in place, while a Settings panel is one of several and a switch
    * that saves on change shows nothing at all. What a success says is the descriptor's own words where
    * it has them, and otherwise the placement's; a failure says what went wrong, which only the answer
-   * knows.
+   * knows. A placement that states `error: "in-place"` keeps the failure in the Form instead.
    */
   const feedback = widgetConfig?.feedback ?? null;
   const { showMessage, showNotification } = usePhiApplicationFeedback();
@@ -607,7 +608,7 @@ export function PhiFormDescriptorRuntimeClient({
     content: string,
     correlationId: string | null,
   ) => {
-    if (!feedback || !content) {
+    if (!feedback || !content || (level === "error" && feedback.error === "in-place")) {
       return;
     }
     const options = correlationId ? { correlationId } : undefined;
@@ -645,9 +646,12 @@ export function PhiFormDescriptorRuntimeClient({
    * Where the answer belongs is the placement's decision, and naming a place is choosing it: a Form
    * with a `feedback` config says it there and not also in place, because two answers to one submit
    * read as two things having happened. Field validation is untouched -- that is not an answer to a
-   * submit, it is a question about a field, and it belongs next to the field either way.
+   * submit, it is a question about a field, and it belongs next to the field either way. With
+   * `error: "in-place"` a refusal has its one place in the Form and a success its one place outside.
    */
   const answersInPlace = feedback == null;
+  const errorShown = error != null &&
+    (answersInPlace || rowUnread || (error.ofSubmit && feedback?.error === "in-place"));
   /*
    * A form that has done its one job shows only what happened. Its fields go, and so does the Widget's
    * submit: the registration is withdrawn, which is what takes the button out of the frame.
@@ -665,7 +669,7 @@ export function PhiFormDescriptorRuntimeClient({
   }, [completed, requestSubmit, submitSlot]);
   const content = loading ? <PhiSkeletonControl lines={4} withTitle /> : (
     <>
-      {(answersInPlace || rowUnread) && error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
+      {errorShown ? <PhiAlertControl level="error" showIcon title={error.text} /> : null}
       {answersInPlace && succeeded && success ? (
         <PhiAlertControl
           level="success"
@@ -682,7 +686,7 @@ export function PhiFormDescriptorRuntimeClient({
         labels={labels}
         formConfig={widgetConfig?.formConfig}
         initialValues={startValues}
-        submitOnEnter={widgetConfig?.submitOnEnter ?? inDialogBody}
+        submitOnEnter={widgetConfig?.submitOnEnter ?? (inDialogBody ? true : null)}
         size={widgetConfig?.controlSize}
         onFormReady={(activeForm) => {
           formRef.current = activeForm;
@@ -740,7 +744,7 @@ export function PhiFormDescriptorRuntimeClient({
           }
           if (!formId) {
             const message = "Form submit handler is not configured.";
-            setError(message);
+            setError({ text: message, ofSubmit: true });
             report("error", message, correlationId);
             emitCapability("submitError", { message }, correlationId);
             return;
@@ -780,7 +784,7 @@ export function PhiFormDescriptorRuntimeClient({
             }
           } catch (submitError) {
             const message = submitError instanceof Error ? submitError.message : "Form submission failed.";
-            setError(message);
+            setError({ text: message, ofSubmit: true });
             report("error", message, correlationId);
             emitCapability("submitError", { message }, correlationId);
           }

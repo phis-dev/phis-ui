@@ -352,11 +352,13 @@ export type PhiCmsFormWidgetActionConfig = {
  *
  * So the placement decides, the way it decides whether there is a submit button: a Form on a Page of
  * its own stays quiet, a Form in a Settings panel reports. `successText` is what a success says where
- * the descriptor says nothing, already translated by whoever placed it.
+ * the descriptor says nothing, already translated by whoever placed it. `error: "in-place"` keeps a
+ * refused submit in the Form, as the in-place error, while a success is still reported by `mode`.
  */
 export type PhiCmsFormWidgetFeedbackConfig = {
   mode: "message" | "notification";
   successText?: PhiCmsFormWidgetSuccessText;
+  error?: "in-place";
 };
 
 /**
