@@ -1,0 +1,123 @@
+import "server-only";
+
+import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
+import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { PHI_EDITOR_RUNTIME_MODULE_IDENTITY } from "../ids";
+
+/** What the Pages workspace in the Editor says. The publish question is the release Label Set's. */
+const PHI_EDITOR_PAGES_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_EDITOR_RUNTIME_MODULE_IDENTITY, {
+  key: "preset:editor-pages-page",
+  ctx: PHI_TR_CTX_WEB_UI_LABEL,
+  labels: {
+    area: "Area",
+    page: "Page",
+    area_public: "Public",
+    area_app: "App",
+    area_accounting: "Accounting",
+    area_admin: "Admin",
+    area_editor: "Editor",
+    area_intra: "Intra",
+    shell: "Header and footer",
+    not_published_option: "%1 (not published yet)",
+    not_published: definePhiMessageLabel("This Page is not published yet. Its texts show once it is."),
+    hint: definePhiMessageLabel(
+      "You edit the source language. A changed text is new to the translations until somebody writes them.",
+    ),
+    translations: "Translations",
+    save: "Save",
+    submit: "Submit",
+    publish: "Publish",
+    saved: definePhiMessageLabel("Saved."),
+    nothing_to_save: definePhiMessageLabel("Nothing has changed."),
+    submitted: definePhiMessageLabel("Submitted."),
+    nothing_to_submit: definePhiMessageLabel("Nothing to submit."),
+    published: definePhiMessageLabel("Published."),
+    nothing_to_publish: definePhiMessageLabel("Nothing to publish."),
+    conflicts: definePhiMessageLabel("Some texts changed in the meantime. Choose for each, then save again."),
+    changed_by: "Changed by %1 at %2",
+    unknown_writer: "Unknown writer",
+    use_theirs: "Use theirs",
+    keep_mine: "Keep mine",
+    select_image: "Choose image",
+    no_image: "No image",
+    withdrawn: "Withdrawn",
+    other_texts: "Texts not shown above",
+    no_texts: definePhiMessageLabel("There are no texts to edit here."),
+    shipped_option: "%1 (as shipped)",
+    shipped_page: definePhiMessageLabel(
+      "This Page is shown as its Module ships it. A text you change is yours from then on; the others keep following the Module.",
+    ),
+    shipped_shell: definePhiMessageLabel(
+      "This header and footer is shown as its Module ships it. A text you change is yours from then on; the others keep following the Module.",
+    ),
+    shipped_language: definePhiMessageLabel("The shipped texts are in %1. Write yours in %2."),
+    same_start: definePhiMessageLabel(
+      "This text could not be saved: it starts with the same words as another text of the Site.",
+    ),
+    same_start_hint: definePhiMessageLabel("Change something near its beginning, or ask an administrator."),
+    placeholder: "Not shown here",
+    page_not_found: definePhiMessageLabel("This Page was not found in this Area."),
+    leave_title: "Leave without saving?",
+    leave_description: definePhiMessageLabel("The texts you changed are not saved."),
+    leave_ok: "Leave",
+    leave_cancel: "Stay",
+    dirty_one: "1 unsaved text",
+    dirty_many: "%1 unsaved texts",
+  },
+});
+
+export async function getPhiEditorPagesLabels(options: PhiGlobalTranslatorOptions) {
+  const labels = await getPhiLabelSet(options, PHI_EDITOR_PAGES_LABEL_SET);
+  return {
+    area: labels.area,
+    page: labels.page,
+    areas: {
+      public: labels.area_public,
+      app: labels.area_app,
+      accounting: labels.area_accounting,
+      admin: labels.area_admin,
+      editor: labels.area_editor,
+      intra: labels.area_intra,
+    } as Record<string, string>,
+    shell: labels.shell,
+    notPublishedOption: labels.not_published_option,
+    notPublished: labels.not_published,
+    hint: labels.hint,
+    translations: labels.translations,
+    save: labels.save,
+    submit: labels.submit,
+    publish: labels.publish,
+    saved: labels.saved,
+    nothingToSave: labels.nothing_to_save,
+    submitted: labels.submitted,
+    nothingToSubmit: labels.nothing_to_submit,
+    published: labels.published,
+    nothingToPublish: labels.nothing_to_publish,
+    conflicts: labels.conflicts,
+    changedBy: labels.changed_by,
+    unknownWriter: labels.unknown_writer,
+    useTheirs: labels.use_theirs,
+    keepMine: labels.keep_mine,
+    selectImage: labels.select_image,
+    noImage: labels.no_image,
+    withdrawn: labels.withdrawn,
+    otherTexts: labels.other_texts,
+    noTexts: labels.no_texts,
+    shippedOption: labels.shipped_option,
+    shippedPage: labels.shipped_page,
+    shippedShell: labels.shipped_shell,
+    shippedLanguage: labels.shipped_language,
+    sameStart: labels.same_start,
+    sameStartHint: labels.same_start_hint,
+    placeholder: labels.placeholder,
+    pageNotFound: labels.page_not_found,
+    leaveTitle: labels.leave_title,
+    leaveDescription: labels.leave_description,
+    leaveOk: labels.leave_ok,
+    leaveCancel: labels.leave_cancel,
+    dirtyOne: labels.dirty_one,
+    dirtyMany: labels.dirty_many,
+  };
+}
+
+export type PhiEditorPagesLabels = Awaited<ReturnType<typeof getPhiEditorPagesLabels>>;

@@ -10,10 +10,22 @@ import { PhiAuthPasskeyEnrolmentWidgetClient } from "./passkey-enrolment/client"
 
 const fixture = vi.hoisted(() => ({
   request: vi.fn(), emit: vi.fn(), emitter: vi.fn(),
-  options: vi.fn(), credential: vi.fn(),
+  credential: vi.fn(),
+  press: null as null | (() => void),
+  proofIntro: null as null | string,
   listener: null as null | ((signal: Record<string, unknown>) => void),
 }));
-vi.mock("../../../../helpers/client-json-request", () => ({ requestPhiJson: fixture.request, readPhiJsonError: () => "Setup failed" }));
+vi.mock("../../../../helpers/client-json-request", () => ({ requestPhiJson: fixture.request }));
+// The enrolment start goes through the proof request; its answers are Core's `{ ok, payload }` here too.
+vi.mock("../proof/request", () => ({
+  postPhiAuthWithProof: async (path: string) => fixture.request(path, { method: "POST" }),
+}));
+vi.mock("../proof/step", () => ({
+  PhiAuthProofStep: ({ labels }: { labels: { intro?: string } }) => {
+    fixture.proofIntro = labels.intro ?? null;
+    return null;
+  },
+}));
 vi.mock("../../../../components/runtime/runtime-signal-bus", () => ({
   createPhiSignalCorrelationId: () => "fixture-correlation",
   usePhiSignalListener: (listener: typeof fixture.listener) => { fixture.listener = listener; },
@@ -26,15 +38,21 @@ vi.mock("../../../../components/runtime/runtime-signal-identity", () => ({
 vi.mock("../webauthn-support", () => ({ isPhiWebAuthnSupported: () => true }));
 vi.mock("../passkey-ceremony", () => ({
   readFreshPhiPasskeyOptions: () => null,
-  requestPhiPasskeyOptions: fixture.options,
+  readPhiPasskeyRefusal: () => "Failed",
   createPhiPasskeyCredential: fixture.credential,
 }));
 // Only the lifecycle and its side effects are under test; the Controls do not need rendering.
 vi.mock("../../../../components/controls/phi-alert-control", () => ({ PhiAlertControl: () => null }));
-vi.mock("../../../../components/controls/phi-button-control", () => ({ PhiButtonControl: () => null }));
+vi.mock("../../../../components/controls/phi-button-control", () => ({
+  PhiButtonControl: ({ onClick }: { onClick: () => void }) => {
+    fixture.press = onClick;
+    return null;
+  },
+}));
 vi.mock("../../../../components/controls/phi-flex-control", () => ({ PhiFlexControl: ({ children }: { children: ReactNode }) => children }));
 vi.mock("../../../../components/controls/phi-qr-code-control", () => ({ PhiQrCodeControl: () => null }));
 vi.mock("../../../../components/controls/phi-skeleton-control", () => ({ PhiSkeletonControl: () => null }));
+vi.mock("../../../../components/controls/phi-otp-control", () => ({ PhiOtpControl: () => null }));
 vi.mock("../../../../components/controls/phi-typography-control", () => ({ PhiTypographyControl: () => null }));
 vi.mock("../recovery-code-list", () => ({ PhiAuthRecoveryCodeList: () => null }));
 
@@ -50,7 +68,7 @@ const totpConfig: PhiAuthTotpEnrolmentWidgetConfig = {
   view: "setup",
   signalRoutes: { emits: [], listens: [{ routeKey: "fixture-confirmed", capabilityId: "confirmed", receiver: "broadcast", scope: "page", channel: "submit", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult }] },
 };
-const totpLabels = { intro: "Scan", recoveryDescription: "Save", setupFailed: "Setup failed" };
+const totpLabels = { intro: "Scan", recoveryDescription: "Save", recoveryReplaced: "Earlier codes no longer work", setupFailed: "Setup failed", regenerate: "New codes", secondFactorRequired: "Factor first", proof: {} as never };
 const roots = new Set<Root>();
 async function mount(node: ReactNode, strict = false) {
   const root = createRoot(document.createElement("div"));
@@ -64,13 +82,14 @@ async function mount(node: ReactNode, strict = false) {
 const mountTotp = (strict = false) => mount(createElement(PhiAuthTotpEnrolmentWidgetClient, { config: totpConfig, labels: totpLabels }), strict);
 const deletes = () => fixture.request.mock.calls.filter(([, options]) => options?.method === "DELETE");
 const posts = () => fixture.request.mock.calls.filter(([, options]) => options?.method === "POST");
+/** The outputs a Widget sent, in order; `ready` is what wakes the dialog's submit. */
+const published = () => fixture.emit.mock.calls.map(([, , capability]) => capability);
 const flushTimers = () => act(async () => { await vi.runAllTimersAsync(); });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   fixture.request.mockReset();
   fixture.emit.mockReset();
-  fixture.options.mockReset();
   fixture.credential.mockReset();
   fixture.listener = null;
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -88,6 +107,18 @@ function holdEnrollment() {
   return pending;
 }
 
+describe("new recovery codes", () => {
+  it("asks for the proof in the words of renewing, not of setting something up", async () => {
+    fixture.request.mockResolvedValue({ ok: false, step: { kind: "proof", methods: ["password"], problem: null } });
+    await mount(createElement(PhiAuthTotpEnrolmentWidgetClient, {
+      config: { ...totpConfig, view: "regenerate" },
+      labels: { ...totpLabels, proof: { intro: "Before setup", renewIntro: "Before new codes" } as never },
+    }));
+    await act(async () => fixture.press!());
+    expect(fixture.proofIntro).toBe("Before new codes");
+  });
+});
+
 describe("TOTP enrolment cleanup", () => {
   it("deletes a pending factor that arrives after the dialog closed and cleanup ran", async () => {
     const pending = holdEnrollment();
@@ -104,7 +135,7 @@ describe("TOTP enrolment cleanup", () => {
     const pending = holdEnrollment();
     const close = await mountTotp();
     await act(async () => pending.resolve(reply));
-    expect(fixture.emit).toHaveBeenCalledTimes(1);
+    expect(published()).toEqual(["enrolment", "ready"]);
     expect(deletes()).toHaveLength(0);
     await close();
     await flushTimers();
@@ -129,7 +160,7 @@ describe("TOTP enrolment cleanup", () => {
     await flushTimers();
     expect(posts()).toHaveLength(1);
     expect(deletes()).toHaveLength(0);
-    expect(fixture.emit).toHaveBeenCalledTimes(1);
+    expect(published()).toEqual(["enrolment", "ready"]);
     await close();
     await flushTimers();
     expect(deletes()).toHaveLength(1);
@@ -147,7 +178,7 @@ describe("TOTP enrolment cleanup", () => {
     expect(deletes()).toHaveLength(1);
     expect(fixture.emit).not.toHaveBeenCalled();
     await act(async () => second.resolve({ ...reply, payload: { ...enrollment, factorId: "fixture-new" } }));
-    expect(fixture.emit).toHaveBeenCalledTimes(1);
+    expect(published()).toEqual(["enrolment", "ready"]);
     await closeSecond();
     await flushTimers();
     expect(deletes()).toHaveLength(2);
@@ -182,12 +213,13 @@ describe("TOTP enrolment cleanup", () => {
   });
 });
 
-const passkeyLabels = { waiting: "Waiting", created: "Created", retry: "Retry", errors: { unsupported: "Unsupported", address: "Address", cancelled: "Cancelled", exists: "Exists", unknown: "Unknown", otherAddress: "Other address", expired: "Expired", failed: "Failed" } };
+const passkeyLabels = { proof: {} as never, waiting: "Waiting", created: "Created", retry: "Retry", errors: { unsupported: "Unsupported", address: "Address", cancelled: "Cancelled", exists: "Exists", unknown: "Unknown", otherAddress: "Other address", expired: "Expired", failed: "Failed" } };
+const passkeyOptions = (answer: Promise<unknown>) => fixture.request.mockImplementation(async () => ({ ok: true, payload: { options: await answer } }));
 const mountPasskey = (strict = false) => mount(createElement(PhiAuthPasskeyEnrolmentWidgetClient, { config: { signalRoutes: { emits: [], listens: [] } }, labels: passkeyLabels }), strict);
 describe("passkey enrolment lifecycle", () => {
   it("does not start a browser ceremony if its options arrive after close", async () => {
     const pending = deferred<unknown>();
-    fixture.options.mockReturnValue(pending.promise);
+    passkeyOptions(pending.promise);
     const close = await mountPasskey();
     await close();
     await act(async () => pending.resolve({ challenge: "fixture" }));
@@ -197,7 +229,7 @@ describe("passkey enrolment lifecycle", () => {
 
   it("does not publish a browser credential that arrives after close", async () => {
     const pending = deferred<unknown>();
-    fixture.options.mockResolvedValue({ challenge: "fixture" });
+    passkeyOptions(Promise.resolve({ challenge: "fixture" }));
     fixture.credential.mockReturnValue(pending.promise);
     const close = await mountPasskey();
     expect(fixture.credential).toHaveBeenCalledTimes(1);
@@ -208,13 +240,13 @@ describe("passkey enrolment lifecycle", () => {
 
   it("starts one ceremony in StrictMode and publishes while active", async () => {
     const pending = deferred<unknown>();
-    fixture.options.mockReturnValue(pending.promise);
+    passkeyOptions(pending.promise);
     fixture.credential.mockResolvedValue({ id: "fixture-credential" });
     const close = await mountPasskey(true);
     await act(async () => pending.resolve({ challenge: "fixture" }));
-    expect(fixture.options).toHaveBeenCalledTimes(1);
+    expect(posts()).toHaveLength(1);
     expect(fixture.credential).toHaveBeenCalledTimes(1);
-    expect(fixture.emit).toHaveBeenCalledTimes(1);
+    expect(published()).toEqual(["credential", "ready"]);
     await close();
   });
 });

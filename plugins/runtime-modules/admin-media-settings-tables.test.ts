@@ -4,8 +4,18 @@ vi.mock("server-only", () => ({}));
 vi.mock("../../helpers/phis-server-credentials", () => ({
   readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
 }));
+const siteUsage = vi.hoisted(() => ({ quotaBytes: null as number | null, usedBytes: 0, reservedBytes: 0 }));
 vi.mock("../../gateway/site-media-settings", () => ({
   getResolvedSiteMediaSettings: async () => ({
+    siteUsage: {
+      ...siteUsage,
+      spaces: {
+        site: { usedBytes: 1048576, reservedBytes: 0 },
+        user: { usedBytes: 0, reservedBytes: 0 },
+        group: { usedBytes: 0, reservedBytes: 0 },
+        addon: { usedBytes: 0, reservedBytes: 0 },
+      },
+    },
     userSpacesEnabled: true,
     groupSpacesEnabled: true,
     defaultUserQuotaBytes: null,
@@ -74,5 +84,25 @@ describe("the Admin media settings page", () => {
       expect(profile?.editor?.options).toEqual([{ value: "2", label: "s3" }]);
       expect(profile?.valueMap?.["1"]).toBe("local");
     }
+  });
+
+  it.each([
+    ["without a limit", null, 1048576, 0, ["Limit: %1", "Used: %1"], false],
+    ["within the limit", 4194304, 1048576, 0, ["Limit: %1, set by the operator", "Used: %1 (%2)"], false],
+    ["over the limit", 524288, 1048576, 0, ["Limit: %1, set by the operator", "Used: %1 (%2)"], true],
+    ["filled by running uploads", 2097152, 1048576, 1048576, ["Limit: %1, set by the operator", "Used: %1 (%2)"], true],
+  ])("states the Site's storage %s", async (_name, quotaBytes, usedBytes, reservedBytes, head, full) => {
+    Object.assign(siteUsage, { quotaBytes, usedBytes, reservedBytes });
+    const tree = await buildPhiDefaultAdminMediaSettingsPageTree({
+      page: PAGE,
+      runtime: { locale: { current: "en" }, site: { key: "site" } } as never,
+    });
+    const widget = tree.contentWidgets.find((entry) =>
+      (entry.config as { asideItems?: { text: string }[] }).asideItems?.[0]?.text.startsWith("Limit"));
+    const items = (widget!.config as { asideItems: { text: string; values?: string[] }[] }).asideItems;
+    expect(items.slice(0, 2).map((item) => item.text)).toEqual(head);
+    expect(items.map((item) => item.text)).toContain("Site Space, with CDN files: %1");
+    expect(items.some((item) => item.text === "The limit is reached. New uploads are refused.")).toBe(full);
+    if (quotaBytes === 4194304) expect(items[1]!.values).toEqual(["1 MB", "25 %"]);
   });
 });

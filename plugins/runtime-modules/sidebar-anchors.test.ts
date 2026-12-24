@@ -73,6 +73,7 @@ describe("the first-party sidebars", () => {
       "  General",
       "  Visitor log",
       "  Credentials",
+      "  Well-known files",
       "  Media",
       "  Authentication",
       "  Customer data",
@@ -138,7 +139,7 @@ describe("the first-party sidebars", () => {
      * Blog stands first. A Site that wants a different order says so in the navigation overlay.
      */
     expect(sidebarOf("editor"))
-      .toEqual(["Dashboard", "Blog", "Releases", "Translations", "News", "Conversations"]);
+      .toEqual(["Dashboard", "Blog", "Pages", "Releases", "Texts", "Translations", "News", "Conversations"]);
   });
 
   it("are reached by anchor alone", () => {

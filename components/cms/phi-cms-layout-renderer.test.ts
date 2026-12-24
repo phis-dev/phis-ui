@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { readPhiCmsInstanceId } from "../../types/cms-instance-id";
-import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
+import { isStoredPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay-stored-config";
 import { applyPhiWidgetBlockDefaults, buildPhiRenderFailureIssue, PhiCmsOverlayRenderer } from "./phi-cms-layout-renderer";
 
 /*
@@ -112,7 +112,7 @@ describe("an Overlay whose config cannot be read", () => {
   const broken = overlay("EQFllPq86opL1uN2", { listens: [{ capabilityId: "open" }] });
 
   it("mounts nothing of it with the page", () => {
-    expect(isPhiCmsOverlayDeferredWhenClosed({ ...broken, config: { ...broken.config, mountPolicy: "eager" } })).toBe(true);
+    expect(isStoredPhiCmsOverlayDeferredWhenClosed({ ...broken, config: { ...broken.config, mountPolicy: "eager" } })).toBe(true);
   });
 
   it("puts the issue in its place instead of its container", async () => {

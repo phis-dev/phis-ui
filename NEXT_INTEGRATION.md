@@ -1,7 +1,7 @@
 # Next.js Site Integration Contract
 
 This document defines the ownership boundary between `@phis/ui` and a generated or deployed Next.js
-Site Skeleton (`phis init`, `phis-site-skeleton`). Areas, the CMS tree, and node identity are
+Site Skeleton (`phis-site init`, `phis-site-skeleton`). Areas, the CMS tree, and node identity are
 [CMS.md](./CMS.md).
 
 For the complete package and Site-composition walkthrough for an installed third-party Module, start
@@ -72,7 +72,7 @@ Encoding is each hop's own, and a proxy door passes none of it on.
   nginx|apache|caddy` prints do not pass the browser's `accept-encoding` on, so the Site answers
   uncompressed and the web server picks the encoding -- Brotli where it has it, which Next does not
   offer. `/_next/static/` does not reach the Site at all: the web server sends it from the release on
-  disk, where `phis update` wrote a `.br` and a `.gz` beside every file worth one. A Site run without a
+  disk, where `phis-site update` wrote a `.br` and a `.gz` beside every file worth one. A Site run without a
   web server in front falls back to Next's own gzip.
 - Every method takes this one way (`net/phi-next-proxy.ts`): a body is streamed to `fetch`, never read
   into memory first, and the answer streams back -- Assets and ranges (`206`, `content-range`), `304`
@@ -147,7 +147,7 @@ index that statically reaches every manifest would merge Admin/Builder implement
 Public Client graph under App Router and Turbopack.
 
 Third-party Modules contribute all optional code through their own physically separated package exports.
-`phis module` records installed packages and generates the projection files under `src/generated/`, which
+`phis-site module` records installed packages and generates the projection files under `src/generated/`, which
 the Skeleton's `src/runtime-modules/` files hand to the package factories. The generic Module host places
 each installed Module into its eligible Area Server catalogs, Client manifests, and the Builder authoring
 union.
@@ -399,9 +399,9 @@ the `"use server"` Action around `loadPhiCmsOverlayZones` (`@phis/ui/next/overla
 "mountPolicy"). `src/runtime-modules/overlay-zones-client.tsx` is the only file that imports it, a Client
 file building the provider with `createPhiOverlayZonesLoaderProvider` (`@phis/ui/next/overlay-zones-client`).
 That second file is not ceremony: imported by a root layout, the Action brings every Area's bridge into
-that layout's server graph, and with it every Area's Widget clients onto every page. `phis module` writes
+that layout's server graph, and with it every Area's Widget clients onto every page. `phis-site module` writes
 it with the rest of the projection, from the `exports` of the packages installed in the Site. A package installed from a tarball rather than a workspace link has to be listed in
-`transpilePackages`, because the font loader runs only over modules Next compiles; `phis module` writes
+`transpilePackages`, because the font loader runs only over modules Next compiles; `phis-site module` writes
 the installed package names to `src/generated/site-module-packages.json`, and the scaffold's
 `next.config.ts` spreads them there.
 
@@ -458,7 +458,7 @@ export const PhiAdminRuntimeModuleClientBoundary =
   createPhiAdminRuntimeModuleClientBoundary(PHI_SITE_MODULES_CLIENT);
 ```
 
-Each Area's Client boundary takes its own generated file. `phis module` writes one per Area, importing
+Each Area's Client boundary takes its own generated file. `phis-site module` writes one per Area, importing
 only the Client doors of packages with a Module for that Area, so one Area's bundle never carries
 another's Module code.
 
@@ -516,10 +516,10 @@ is shadowed by it.
 
 The Site's readiness is one of those paths as well: `GET /api/site/ready` (`gateway/ready-route.ts`) answers
 `200 { "ready": true, "instance": <n> | null, "release": "<release id>" | null }`, or `503` with
-`"ready": false` while the process is drained -- `phis site drain` left the file `drain` in its unit's
+`"ready": false` while the process is drained -- `phis-site drain` left the file `drain` in its unit's
 `RuntimeDirectory` (`$RUNTIME_DIRECTORY`), which systemd removes when the process stops -- or cannot read
 its transport key. `instance` is `PHIS_SITE_INSTANCE` from the template unit, `release` the `releaseId` of
-the `release.json` beside the server (`phis update`). No token and no call to Core: an unreachable Core
+the `release.json` beside the server (`phis-site update`). No token and no call to Core: an unreachable Core
 must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
 checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (PhiS docs/CLI.md, "Several instances of a Site on one host").
 
@@ -545,7 +545,7 @@ What Next 16.5 does by itself:
   document load. Nothing to do.
 - **A Server Action the answering build does not know.** The server answers `x-nextjs-action-not-found`,
   and the client throws `UnrecognizedActionError` (`server-action-reducer.js`). Every release of a Site is
-  built with one Server Actions key (`phis update`), so an Action that did not change keeps its id across
+  built with one Server Actions key (`phis-site update`), so an Action that did not change keeps its id across
   releases and is found; one that changed or went is not.
 - **A Server Action the answering build does know.** Next compares the build here too, but drops only the
   route payload of a redirect or revalidation (`response.t`); the Action's result (`response.a`) reaches
@@ -556,14 +556,14 @@ What Next 16.5 does by itself:
   every Action and navigation, `x-nextjs-deployment-id` on navigation answers -- is for a host that routes
   each request to the deployment it names. Next's own server reads none of it, compares nothing for an
   Action, and `deploymentId` replaces the `BUILD_ID` Next writes with a constant (`build/index.js`), which
-  `phis update` and the search index read as the build's identity. A Site sets none of it.
+  `phis-site update` and the search index read as the build's identity. A Site sets none of it.
 
 So the Actions that render carry the page's build themselves: an Overlay's deferred zones
 (`loadPhiCmsOverlayZones`, `PhiCmsOverlayZonesRequest.build`) and the root error page
 (`renderPhiCmsRootErrorPage`, `PhiCmsRootErrorPageRequest.build`). The build is Next's `BUILD_ID`
 (`server-helpers/site-build-id.ts`), read once per process -- the same id in a page rendered while
 `next build` ran (Next writes the file before it renders any) and in the process serving that build.
-`release.json` is no source for it: `phis update` writes it after the build, and only for Sites it built.
+`release.json` is no source for it: `phis-site update` writes it after the build, and only for Sites it built.
 A production build without the file fails rather than name a build of its own; outside one (`next dev`,
 tests) each process names its own, so a tab left open across a restart of the development server is
 loaded again once and never after.

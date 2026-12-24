@@ -68,7 +68,7 @@ export function shapePhiGroupSpaceBody(
   return null;
 }
 
-/** `POST /api/site/groups/invitations` (`PhiTeamInvitationInput`): the selected Team, an address, a level up to Editor. */
+/** `POST /api/site/groups/invitations` (`PhiGroupInvitationInput`): the selected group, an address, a level up to Editor. */
 export function shapePhiGroupInvitationBody(
   values: unknown,
   groupId: unknown,
@@ -113,19 +113,21 @@ export function readPhiGroupInvitationRows(payload: unknown) {
 
 /**
  * What the selected group lets this viewer do, from `GET /api/site/groups?groupId=` (`group.kind`,
- * `group.can`): whether it is a Team, whether they may invite into it, and whether they may nest other
- * groups into it. Read as the Controller's condition state, so the invitation and member-group controls
- * are there only where Core would take them.
+ * `group.can`): whether it is a Team (only a Team carries access), and whether they may invite into it,
+ * add a person to it directly and nest other groups into it. Read as the Controller's condition state,
+ * so those controls are there only where Core would take them.
  *
- * `canNest` is Core's `can.nest` as it stands (owner, 2026-12-13): Maintainer or Admin, a Core group, in
- * service, not a Team. The kind rule is Core's, so it is not repeated here -- a second copy is how the
- * interface comes to offer a `+` the write then refuses.
+ * `canInvite`, `canAdd` and `canNest` are Core's `can.invite`, `can.add` and `can.nest` as they stand.
+ * The kind rules are Core's, so none is repeated here -- a second copy is how the interface comes to
+ * offer a `+` the write then refuses.
  */
-export function readPhiSelectedGroupAbilities(group: unknown): { team: boolean; canInvite: boolean; canNest: boolean } {
-  if (!isPhiRecord(group)) return { team: false, canInvite: false, canNest: false };
+export function readPhiSelectedGroupAbilities(group: unknown): {
+  team: boolean; canInvite: boolean; canAdd: boolean; canNest: boolean;
+} {
+  if (!isPhiRecord(group)) return { team: false, canInvite: false, canAdd: false, canNest: false };
   const team = readPhiSiteGroupKind(group.kind) === PhiSiteGroupKind.Team;
   const can = isPhiRecord(group.can) ? group.can : {};
-  return { team, canInvite: team && can.invite === true, canNest: can.nest === true };
+  return { team, canInvite: can.invite === true, canAdd: can.add === true, canNest: can.nest === true };
 }
 
 /*

@@ -18,10 +18,12 @@ import {
 import type { PhiAuthWorkflow } from "../../../../../types/auth-manifest";
 import type { PhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-types/auth-workflow";
 import { PHI_AUTH_MACHINE_STATEMENTS } from "../../machine";
+import type { PhiAuthProofLabels } from "../../proof/labels";
 
 export type PhiAuthWorkflowWidgetClientProps = {
   signalRoutes?: PhiSignalRouteSet | null;
   labels: PhiAuthWorkflowBodyLabels;
+  proofLabels: PhiAuthProofLabels;
 };
 
 /**
@@ -40,7 +42,7 @@ function readWorkflow(value: unknown): PhiAuthWorkflow | null {
     : null;
 }
 
-export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWorkflowWidgetClientProps) {
+export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels }: PhiAuthWorkflowWidgetClientProps) {
   const identity = usePhiSignalIdentity();
   const emitSignal = usePhiSignalEmitter(identity.sender);
   const emitRoutes = useMemo(() => signalRoutes?.emits ?? [], [signalRoutes?.emits]);
@@ -107,6 +109,7 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels }: PhiAuthWor
       offersRecovery={workflow.recoveryCodes}
       next={workflow.next}
       labels={labels}
+      proofLabels={proofLabels}
       onStartOver={async () => {
         await requestPhiLogout();
         // A fresh document: nothing rendered or held for the abandoned sign-in outlives it.

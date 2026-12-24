@@ -264,5 +264,11 @@ describe("the Team invitation page", () => {
       formId: PHI_TEAM_INVITATION_FORM_ID,
       tokenParam: "token",
     });
+    // The card says what happens next, so it stands only while there is a next: not beside a refusal.
+    const cards = widgets.filter((widget) => "asideItems" in widget.config);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.config).toMatchObject({ visibleWhen: form.config.visibleWhen });
+    const preview = widgets.find((widget) => widget.widgetType.endsWith("/form-preview"))!;
+    expect((preview.config.signalRoutes as { emits: { receiver: string }[] }).emits).toHaveLength(2);
   });
 });

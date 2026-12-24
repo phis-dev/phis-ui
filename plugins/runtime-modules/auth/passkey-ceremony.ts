@@ -28,7 +28,7 @@ export class PhiPasskeyCeremonyError extends Error {
 }
 
 /** Core's refusal `code`s (`passkeyErrorResponse`) in the reader's words; any other is `failed`. */
-function readPhiPasskeyRefusal(messages: PhiAuthPasskeyMessages, payload: unknown): string {
+export function readPhiPasskeyRefusal(messages: PhiAuthPasskeyMessages, payload: unknown): string {
   const code = payload && typeof payload === "object" ? (payload as { code?: unknown }).code : null;
   switch (code) {
     case "credential_unknown":

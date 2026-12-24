@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { NextRequest } from "next/server";
+import { PHIS_RELAY_TOKEN_HEADER } from "@phis/contracts/http";
 
 import {
   getPhiInternalApiTimeoutMs,
@@ -12,6 +13,7 @@ import { readPhiServerApiCredentials } from "../helpers/phis-server-credentials"
 import { readHeaderList, readPhiSiteClientIp, resolvePhiSiteTrustedProxyHops } from "./proxy-client-ip";
 
 export { readPhiSiteClientIp } from "./proxy-client-ip";
+export { readPhiMemberTokenRelay } from "./member-token-relay";
 
 const HOP_BY_HOP_HEADERS = new Set(["connection", "content-length", "host"]);
 
@@ -64,7 +66,9 @@ export function readPhiSiteForwardedProto(request: NextRequest) {
  * `internalToken: false` is for a door that faces outward. The internal token says "this came from
  * inside" and travels on every other proxy because every other proxy carries the Site's own work; a
  * request that arrived from the open internet must not pick it up on the way through, or Core loses the
- * one distinction it has between the two.
+ * one distinction it has between the two. Such a door states the key as `x-phis-relay-token` instead,
+ * which says who relays and nothing about who asks: Core's transport host, the way in for a Site on
+ * another machine, lets an Add-on hook through for the Site's key and nobody else.
  */
 export function buildPhiNextProxyHeaders(
   request: NextRequest,
@@ -103,8 +107,13 @@ export function buildPhiNextProxyHeaders(
 
   // A hook door faces outward and forwards no token: a request from the open internet must not pick up
   // the claim "this came from inside" on the way through.
-  if (readPhiServerApiCredentials().internalToken && options?.internalToken !== false) {
-    headers.set("authorization", `Bearer ${readPhiServerApiCredentials().internalToken}`);
+  const { internalToken } = readPhiServerApiCredentials();
+  if (internalToken) {
+    if (options?.internalToken === false) {
+      headers.set(PHIS_RELAY_TOKEN_HEADER, internalToken);
+    } else {
+      headers.set("authorization", `Bearer ${internalToken}`);
+    }
   }
 
   headers.set("x-forwarded-host", request.headers.get("host") ?? "localhost");

@@ -4,6 +4,7 @@ export type PhiDraftStatusWidgetLabels = {
   draft: string;
   draftWithRevision: string;
   published: string;
+  submitted: string;
   unavailable: string;
   readFailed: string;
 };
@@ -14,6 +15,7 @@ export const PHI_DRAFT_STATUS_WIDGET_DEFAULT_LABELS: PhiDraftStatusWidgetLabels 
   draft: "Draft",
   draftWithRevision: "Draft #{revisionId}",
   published: "Published",
+  submitted: "Submitted",
   unavailable: "Unavailable",
   readFailed: "Failed to read draft status.",
 };

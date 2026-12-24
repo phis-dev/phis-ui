@@ -11,14 +11,16 @@ import { phiFormLabel as label, phiFormRequired as required } from "../../../com
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 
 /*
- * Accepting an invitation into a Team (0.12, phis-server `/api/v1/auth/team-invitation`). The link in the
- * mail leads to the Public Page `/team-invitation?token=` through the catch-all; the token is the whole of
- * the credential, as a password reset's is, so the Form carries it and nothing else. What the link is
- * about -- the Team -- is read first by the preview phase, and the Form appears only while it is open.
+ * Accepting an invitation into a group -- a Team, a Company or a Project (phis-server
+ * `/api/v1/auth/team-invitation`; the names keep the address's). The link in the mail leads to the Public
+ * Page `/team-invitation?token=` through the catch-all; the token is the whole of the credential, as a
+ * password reset's is, so the Form carries it and nothing else. What the link is about -- the group -- is
+ * read first by the preview phase, and the Form appears only while it is open.
  *
- * Core answers `{ outcome: "joined" }` (a new address became a Staff account in the Team -- it is sent the
- * mail that sets its password -- or an existing Staff account joined) or `{ outcome: "requested" }` (an
- * existing account that is no Staff: the Site's Maintainer or Admin decides). The success says both.
+ * Core answers `PhiGroupInvitationAcceptAnswer`: `{ outcome: "joined", groupId }`, or for a Team
+ * `{ outcome: "requested" }` (an existing account that is no Staff: the Site's Maintainer or Admin
+ * decides). A Company or a Project takes only an account that has the address: without one the preview
+ * and the accept answer `account_required` and the invitation stays open.
  */
 export const PHI_TEAM_INVITATION_FORM_ID = createPhiFormId(PHI_SHARED_PACKAGE_NAME, "team-invitation");
 
@@ -42,16 +44,24 @@ const PHI_TEAM_INVITATION_FORM_DESCRIPTOR: PhiFormDescriptor = {
   errors: {
     invalid_token: label("errors.invalidToken", "This invitation link is invalid."),
     invitation_unknown: label("errors.invalidToken", "This invitation link is invalid."),
-    invitation_expired: label("errors.expired", "This invitation has expired. Ask the Team for a new one."),
+    invitation_expired: label("errors.expired", "This invitation has expired. Ask the group for a new one."),
     invitation_used: label("errors.used", "This invitation has been used already."),
-    group_retired: label("errors.retired", "This Team is no longer in service."),
+    invitation_revoked: label("errors.revoked", "This invitation has been withdrawn."),
+    group_retired: label("errors.retired", "This group is no longer in service."),
+    account_required: label(
+      "errors.accountRequired",
+      "Register with the address this invitation was sent to, or add it to your account. "
+        + "Then open the link in the email again.",
+    ),
   },
   success: {
     title: label("feedback.successTitle", "Invitation accepted"),
     text: label(
       "feedback.successText",
-      "If you are in the Team now, sign in to start. A new account receives an email to set its password. "
-        + "Where an account first needs to be made staff, the Site's administrators decide and you will hear from them.",
+      "The account with the address this invitation was sent to has joined. "
+        + "If you are signed in with it, you can start; otherwise sign in with it. "
+        + "A new account for a Team receives an email to set its password. Where an account first needs to be "
+        + "made staff, the Site's administrators decide and you will hear from them.",
     ),
     complete: true,
   },
@@ -63,10 +73,10 @@ export const PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM = definePhiRuntimeModuleFor
   formId: PHI_TEAM_INVITATION_FORM_ID,
   version: 1,
   flags: 0,
-  title: "Team invitation",
-  description: "Accept an invitation into a Team from the link in its mail.",
+  title: "Group invitation",
+  description: "Accept an invitation into a group from the link in its mail.",
   category: "preset",
-  tags: ["auth", "teams", "invitation"],
+  tags: ["auth", "groups", "invitation"],
   descriptor: PHI_TEAM_INVITATION_FORM_DESCRIPTOR,
   submitHandlerKey: HANDLER_KEYS.accept,
   previewHandlerKey: HANDLER_KEYS.preview,
@@ -80,7 +90,7 @@ export const PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
   {
     key: createPhiSharedFormProviderKey("handler", "auth-team-invitation-accept"),
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
-    title: "Team invitation accept",
+    title: "Group invitation accept",
     phase: "submit",
     handlerKey: HANDLER_KEYS.accept,
     category: "auth",
@@ -95,7 +105,7 @@ export const PHI_TEAM_INVITATION_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
   {
     key: createPhiSharedFormProviderKey("handler", "auth-team-invitation-preview"),
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
-    title: "Team invitation preview",
+    title: "Group invitation preview",
     phase: "preview",
     handlerKey: HANDLER_KEYS.preview,
     category: "auth",

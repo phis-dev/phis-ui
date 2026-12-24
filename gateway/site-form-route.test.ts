@@ -248,3 +248,17 @@ describe("site form relay: Area", () => {
     ]);
   });
 });
+
+describe("site form relay: a member token's period", () => {
+  it.each([
+    ["90", 90],
+    ["x", "x"],
+  ])("sends the select's %j to Core as %j", async (days, sent) => {
+    scope.provider = provider({ handlerKey: "auth.member-token.create", upstreamPath: "/api/v1/auth/account/tokens" });
+    await post(
+      { formId: FORM_ID, phase: "submit", area: "app", values: { label: "ci", days } },
+      { cookie: `phis_csrf=${BROWSER_TOKEN}`, "x-csrf-token": BROWSER_TOKEN },
+    );
+    expect(calls[0]?.body).toEqual({ label: "ci", days: sent });
+  });
+});

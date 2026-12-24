@@ -160,10 +160,12 @@ export function PhiAccountWidgetClient({
     PHI_AVATAR_REVISION.getServerSnapshot,
   );
   const [viewerAvatarSrc, setViewerAvatarSrc] = useState<string | null>(null);
+  // An account that must change its password is refused everything else, the avatar included.
+  const mustChangePassword = runtime?.viewer.mustChangePassword === true;
   useEffect(() => {
     // A guest has no avatar to read, and nothing to clear either: the state is derived below, so the
     // effect only ever fills it in.
-    if (state.kind !== "authenticated") {
+    if (state.kind !== "authenticated" || mustChangePassword) {
       return;
     }
     const controller = new AbortController();
@@ -178,7 +180,7 @@ export function PhiAccountWidgetClient({
         console.error("[phi-account-widget] The viewer's avatar could not be read.", error);
       });
     return () => controller.abort();
-  }, [avatarRevision, state.kind]);
+  }, [avatarRevision, state.kind, mustChangePassword]);
   // An explicitly configured source still wins: a Site that wants a fixed image says so. A guest never
   // shows one, which is why the fetched value is read through the state rather than stored for them.
   const resolvedAvatarSrc = state.kind === "authenticated"

@@ -186,7 +186,7 @@ for (const area of LIVE_AREA_KEYS) {
 
 // --- the projection a generated file calls -----------------------------------------------------
 
-// `phis-cli` writes imports, the placements it read from each package.json#phis, and one call. The
+// `phis-site` writes imports, the placements it read from each package.json#phis, and one call. The
 // placement completes the definitions here; nothing loads a Module to work this out.
 const storefront = "@acme/shop/modules/storefront";
 const orders = "@acme/shop/modules/orders";

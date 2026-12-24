@@ -23,6 +23,7 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS = {
   identities: createPhiSharedRuntimeDataProviderKey("tables", "auth-identities"),
   passkeys: createPhiSharedRuntimeDataProviderKey("tables", "auth-passkeys"),
   recoveryCodes: createPhiSharedRuntimeDataProviderKey("tables", "auth-recovery-codes"),
+  memberTokens: createPhiSharedRuntimeDataProviderKey("tables", "auth-member-tokens"),
 } as const;
 
 /**

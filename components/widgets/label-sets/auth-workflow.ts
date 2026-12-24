@@ -25,6 +25,7 @@ const PHI_AUTH_WORKFLOW_BODY_LABEL_SET = definePhiLabelSet({
     recovery_description: definePhiMessageLabel(
       "Save these recovery codes now. They are shown only once.",
     ),
+    recovery_replaced: definePhiMessageLabel("Any earlier recovery codes no longer work."),
     recovery_acknowledge: "I saved the recovery codes",
     enroll_title: definePhiMessageLabel("Set up an authenticator app"),
     enroll_intro: definePhiMessageLabel(
@@ -74,6 +75,7 @@ export async function getPhiAuthWorkflowBodyLabels(
     recovery: {
       title: labels.recovery_title,
       description: labels.recovery_description,
+      replaced: labels.recovery_replaced,
       acknowledge: labels.recovery_acknowledge,
     },
     enroll: {

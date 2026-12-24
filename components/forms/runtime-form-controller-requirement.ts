@@ -27,7 +27,7 @@ export function readPhiRuntimeFormControllerWidgetId(instanceKey: string | numbe
     : null;
 }
 
-function createPhiRuntimeFormControllerRequirement(
+export function createPhiRuntimeFormControllerRequirement(
   instanceKey: string | number,
 ): PhiRuntimeControllerRequirement {
   return {

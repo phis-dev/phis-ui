@@ -337,6 +337,19 @@ export async function publishPhiBuilderNavigationDraft(navKey: string, revisionI
   return { key: normalizedKey, revisionId: publishedRevisionId };
 }
 
+/** Puts a saved Navigation draft forward for release. */
+export async function submitPhiBuilderNavigationDraft(navKey: string, revisionId: number) {
+  const response = await fetch("/api/site/cms/navigation/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: requirePhiBuilderNavigationScopeKey(navKey), revisionId }),
+  });
+  const body = (await readJson(response)) as NavigationReadPayload | null;
+  if (!response.ok) {
+    throw new Error(readPhiCmsRefusalMessage(body, `Failed to submit navigation draft (${response.status}).`));
+  }
+}
+
 export async function deletePhiBuilderNavigationDraft(navKey: string) {
   const normalized = requirePhiBuilderNavigationScopeKey(navKey);
   const response = await fetch(`/api/site/cms/navigation?key=${encodeURIComponent(normalized)}`, {

@@ -107,6 +107,15 @@ export const PHI_USER_MANAGEMENT_RUNTIME_CONTROLLER_DEFINITION = {
         valueType: "json",
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
       },
+      // The members' access tokens (Admin), and one member's linked sign-in providers.
+      { id: "tokensDialogOpen", action: "activate", valueType: "none" },
+      { id: "identitiesDialogOpen", action: "activate", valueType: "none" },
+      {
+        id: "identitiesFilters",
+        action: "change",
+        valueType: "json",
+        valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+      },
       // The Staff access page: a grant made from the Form's values reloads both Tables and closes its dialog.
       { id: "holdersReload", action: "activate", valueType: "none" },
       { id: "accessReload", action: "activate", valueType: "none" },

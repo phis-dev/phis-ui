@@ -25,10 +25,18 @@ export type PhiNextProxyConfig = {
   /**
    * A request that may take longer than `timeoutMs` because its body is large, answered `null`: it is
    * bounded by the browser alone -- aborted when the browser goes away (`request.signal`) -- and not
-   * by the clock. Every request this does not name keeps `timeoutMs`. A door names only what it must:
-   * a part of a CDN upload is 16 MiB on whatever link the person has, and eight seconds cut it.
+   * by the clock. Every request neither this nor `untimedRequest` names keeps `timeoutMs`. A door names
+   * only what it must: a part of a CDN upload is 16 MiB on whatever link the person has, and eight
+   * seconds cut it.
    */
   unboundedRequest?: (request: NextRequest, path: PhiProxyPath) => boolean;
+  /**
+   * A request whose answer may take longer than `timeoutMs` because of the work behind it (an import), or
+   * whose caller waits with a clock of its own (a program): no header timeout, and otherwise the rule of
+   * its method -- a write is not tied to the caller, which may leave while Core carries on, and only
+   * Core's answer tells the read cache.
+   */
+  untimedRequest?: (request: NextRequest, path: PhiProxyPath) => boolean;
 };
 
 export type PhiNextProxyHandler = (
@@ -153,7 +161,7 @@ async function proxyRequest(
     const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
     const unbounded = config.unboundedRequest?.(request, path) ?? false;
     const isWrite = !["GET", "HEAD", "OPTIONS"].includes(request.method);
-    if (!unbounded) {
+    if (!unbounded && !config.untimedRequest?.(request, path)) {
       headerTimer = setTimeout(
         () => headerTimeout.abort(new DOMException("Upstream sent no response in time.", "TimeoutError")),
         config.timeoutMs,

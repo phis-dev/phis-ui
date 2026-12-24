@@ -116,8 +116,8 @@ export const PhiMyGroupOptionsProviderClient = createPhiControlOptionsProviderCl
   resolve: (context: PhiControlOptionsProviderContext) => ({
     options: readRows(context.asyncData).flatMap((row) => {
       const value = readOptionValue(row, "id");
-      // Only the groups this actor manages: naming another one would only earn a refusal.
-      if (!value || row.manages !== true) return [];
+      // Only the groups this actor may add to directly (`adds`): a Company's or a Project's Manager invites.
+      if (!value || row.adds !== true) return [];
       const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : `#${value}`;
       return [{ value, label: name }];
     }),

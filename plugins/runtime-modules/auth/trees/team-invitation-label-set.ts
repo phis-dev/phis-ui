@@ -12,19 +12,28 @@ const PHI_TEAM_INVITATION_LABEL_SET = definePhiRuntimeModuleLabelSet({ moduleId:
     token_required: definePhiMessageLabel("The invitation link is incomplete."),
     success_title: "Invitation accepted",
     success_text: definePhiMessageLabel(
-      "If you are in the Team now, sign in to start. A new account receives an email to set its password. "
-        + "Where an account first needs to be made staff, the Site's administrators decide and you will hear from them.",
+      "The account with the address this invitation was sent to has joined. "
+        + "If you are signed in with it, you can start; otherwise sign in with it. "
+        + "A new account for a Team receives an email to set its password. Where an account first needs to be "
+        + "made staff, the Site's administrators decide and you will hear from them.",
     ),
     details_title: "Invitation",
     team_label: "Team",
+    company_label: "Company",
+    project_label: "Project",
     invalid_title: "Invalid link",
     invalid_text: definePhiMessageLabel("This invitation link is invalid."),
     expired_title: "Expired invitation",
-    expired_text: definePhiMessageLabel("This invitation has expired. Ask the Team for a new one."),
+    expired_text: definePhiMessageLabel("This invitation has expired. Ask the group for a new one."),
     closed_title: "Invitation closed",
-    closed_text: definePhiMessageLabel("This invitation has been used, withdrawn, or its Team is no longer in service."),
+    closed_text: definePhiMessageLabel("This invitation has been used, withdrawn, or its group is no longer in service."),
     used_text: definePhiMessageLabel("This invitation has been used already."),
-    retired_text: definePhiMessageLabel("This Team is no longer in service."),
+    revoked_text: definePhiMessageLabel("This invitation has been withdrawn."),
+    retired_text: definePhiMessageLabel("This group is no longer in service."),
+    account_required_title: "Account needed",
+    account_required_text: definePhiMessageLabel(
+      "Register with the address this invitation was sent to, or add it to your account. Then open the link in the email again.",
+    ),
     error_title: "Invitation not accepted",
     error_text: definePhiMessageLabel("The invitation could not be accepted."),
   },
@@ -43,7 +52,9 @@ export async function getPhiTeamInvitationFormLabels(options: PhiGlobalTranslato
       invalidToken: labels.invalid_text,
       expired: labels.expired_text,
       used: labels.used_text,
+      revoked: labels.revoked_text,
       retired: labels.retired_text,
+      accountRequired: labels.account_required_text,
     },
     feedback: {
       successTitle: labels.success_title,
@@ -53,10 +64,11 @@ export async function getPhiTeamInvitationFormLabels(options: PhiGlobalTranslato
     },
     preview: {
       title: labels.details_title,
-      fields: { team: labels.team_label },
+      fields: { team: labels.team_label, company: labels.company_label, project: labels.project_label },
       status: {
         expired: { title: labels.expired_title, text: labels.expired_text },
         closed: { title: labels.closed_title, text: labels.closed_text },
+        account_required: { title: labels.account_required_title, text: labels.account_required_text },
         invalid_token: { title: labels.invalid_title, text: labels.invalid_text },
         invitation_unknown: { title: labels.invalid_title, text: labels.invalid_text },
         error: { title: labels.error_title, text: labels.error_text },

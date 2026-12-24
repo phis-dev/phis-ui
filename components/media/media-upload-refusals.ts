@@ -17,6 +17,8 @@ export function readPhiMediaUploadRefusalMessage(code: unknown, labels: PhiMedia
     case "media_asset_too_large": return labels.errorTooLarge;
     case "content_type_not_allowed": return labels.errorTypeNotAllowed;
     case "media_quota_exceeded": return labels.errorQuotaExceeded;
+    // The operator's limit on the Site's whole library, not the Space's own quota.
+    case "site_media_quota_exceeded": return labels.errorSiteQuotaExceeded;
     case "space_kind_unavailable":
     case "space_forbidden":
     case "space_not_found": return labels.errorSpaceUnavailable;

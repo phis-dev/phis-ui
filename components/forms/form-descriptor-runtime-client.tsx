@@ -256,6 +256,7 @@ export function PhiFormDescriptorRuntimeClient({
 
   const requestReset = useCallback((correlationId = createPhiSignalCorrelationId()) => {
     formRef.current?.resetFields();
+    rejectedRef.current = false;
     setTextOverrides({});
     setSucceeded(false);
     // The error of a row that could not be read is all there is to show for it.
@@ -354,6 +355,7 @@ export function PhiFormDescriptorRuntimeClient({
       }
       recordIdentityRef.current = rowIdentity;
       recordReadRef.current = true;
+      rejectedRef.current = false;
       setRecord(values);
       setRecordKey(rowIdentity == null ? "singleton" : String(rowIdentity));
       announceRecordTitle(values, correlationId);
@@ -452,6 +454,8 @@ export function PhiFormDescriptorRuntimeClient({
     } else if (route.capabilityId === "valuesSet") {
       const payload = readPhiRuntimeFormValuesSignalValue(signal.value);
       if (!payload) return;
+      // A value moved, though nobody typed it (`onValuesChange` does not fire): a refused submit may be asked again.
+      rejectedRef.current = false;
       if (formRef.current) {
         formRef.current.setFieldsValue(payload.values);
       } else {

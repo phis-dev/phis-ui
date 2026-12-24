@@ -507,6 +507,8 @@ export type PhiCmsWidgetContentBinding = {
   skipWhenConfigFieldValue?: {
     field: string;
     value: string | number | boolean | null;
+    /** Where named, the binding is skipped only while this field holds something as well. */
+    andConfigField?: string;
   };
   /**
    * The config field (a `record-field` field) that names a field of the page record in the content's
@@ -1505,6 +1507,11 @@ export type PhiRuntimeModuleCatalog = ReadonlyMap<
 > & {
   readonly areaDefinitions: readonly PhiCmsAreaDefinition[];
   readonly platformModuleId: PhiRuntimeModuleId | null;
+  /**
+   * Another Area's catalog, for a server read about that Area's Pages. Only the Editor's Area host sets
+   * it; nothing loaded through it may be rendered into the browser.
+   */
+  readonly loadTargetAreaCatalog?: (area: PhiCmsAreaKey) => Promise<PhiRuntimeModuleCatalog>;
 };
 
 export type PhiResolvedRuntimeModuleSet = {

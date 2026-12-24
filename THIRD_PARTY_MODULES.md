@@ -200,7 +200,7 @@ the config a type of your own with `satisfies`.
 | `form` | A Preset Form a Module contributes ([FORMS.md](./FORMS.md)). | - | typed |
 | `form-preview` | What the token in the address is about, beside the form that spends it. | - | unchecked |
 | `slot-upload` | Puts a file into a declared slot on a row of an Add-on's table: a drop area, and the slot's files with preview and remove ([below](#slot-upload-files-on-a-row)). | - | unchecked |
-| `draft-status` | Whether a Controller's draft is unsaved, saved or published. | - | typed |
+| `draft-status` | Whether a Controller's draft is unsaved, saved, submitted or published. | - | typed |
 | `entry-list` | A content kind's published entries ([CONTENT_ENTRIES.md](./CONTENT_ENTRIES.md)). | - | unchecked |
 | `entry-header` | The opening of one entry: category, title, subtitle, author, date. | - | unchecked |
 | `entry-detail` | The text of one published entry. | - | unchecked |
@@ -741,9 +741,9 @@ The Module half never imports the Add-on half, and the Add-on half never imports
   (`PHI_RUNTIME_MODULE_CATEGORIES` in `@phis/contracts/catalog`: `foundation`, `workspace`, `content`,
   `media`, `commerce`, `identity`, `communication`, `events`, `analytics`, `integration`, `operations`,
   `other`), the Areas it may serve (`eligibleAreas`), and the language of the Modules' titles. A
-  catalogue reads it without running the package; `phis module check` reports a missing or malformed
+  catalogue reads it without running the package; `phis-site module check` reports a missing or malformed
   declaration.
-- `eligibleAreas` is stated here and nowhere else -- not in the Module's definition. `phis module` writes
+- `eligibleAreas` is stated here and nowhere else -- not in the Module's definition. `phis-site module` writes
   one Client projection per Area and writes a package's Client door only into the Areas its Modules
   serve; it has to know them without loading the package, and this file is the one it may read. The
   generated projection completes the definition with them, so the catalog and the Builder read
@@ -791,7 +791,7 @@ Add-on writes into links. Those values are the package's own contract, and they 
   and meet only on the wire, so a value both copies carry is a promise between two separately installed
   artifacts.
 - **Changing a value is a breaking change between the halves.** The two halves are installed by
-  different commands (`phis addon upgrade`, `phis module`) and may run at different versions for a
+  different commands (`phis addon upgrade`, `phis-site module`) and may run at different versions for a
   while. Change a contract value only by rolling both halves out together, or answer the old value
   beside the new one until no installed half speaks it.
 - **A header of the package's own never starts with `x-phis-`.** The Site's door drops every request
@@ -1360,7 +1360,7 @@ What a server half does instead:
 - **Authoring stays authoring.** The editor of a Widget is built from Controls in `@phis/ui/controls`, in
   the `./authoring-client` door, which only the Builder loads.
 
-`phis module check` refuses it (`client_in_server_graph`): it walks the package's `./server` door --
+`phis-site module check` refuses it (`client_in_server_graph`): it walks the package's `./server` door --
 dynamic imports included, because the Widget loaders are -- and names the file that takes a Client
 component, whether a name `@phis/ui` states in `package.json#phis.clientExports` or a file of the package's
 own that begins with `"use client"`. `PhiRuntimeModuleRenderClientHost` is the one Client component a
@@ -1910,7 +1910,7 @@ blocks; every other page receives the one Theme the root resolved on the server.
 the ground stores its key and nothing else, and the Module delivers the look.
 When a Site saves a Theme that follows a Module's block, the Site adopts it: the values and pictures become the Site's own and later Module updates no longer reach it ([THEME.md](./THEME.md#adoption-on-save)).
 A Theme is site-wide, so palettes and blocks are read from the
-installed union -- what `phis module add` projected -- rather than from the Areas the Module is
+installed union -- what `phis-site module add` projected -- rather than from the Areas the Module is
 enabled in. `@phis/example` in this workspace ships a complete palette, ground and Set.
 
 **Installing your Module does not apply your Theme.** Unlike a Public address, which your Module takes on
@@ -2308,7 +2308,7 @@ node by node with `buildPhiCmsLayoutNode` and `buildPhiCmsWidgetNode`.
 2. **Build** the package (`tsc` to `dist`, [section 8b](#8b-how-the-package-is-built)). A Site reads the
    package's `exports`, which point into `dist`: a source change it has not been rebuilt for does not reach
    the Site.
-3. **Install** it into the Site: `phis module add --site <site key> --package <@scope/name> [--spec
+3. **Install** it into the Site: `phis-site module add --site <site key> --package <@scope/name> [--spec
    <version or workspace:*>] [--path <site root>]`, then rebuild the Site ([section 9](#9-install-without-patching-the-skeleton)).
 4. **Activate** the Module for the Area in the Builder and publish that module change. Installing enables
    nothing, and a third-party Module is in no Area's default selection
@@ -2414,8 +2414,8 @@ the id the Site holds:
 }
 ```
 
-`phis module media sync` writes what is missing into the Site's library, and `phis update` runs it for every
-installed package (phis-server `docs/CLI.md`, "module media"). A `key` is the package's own name for the
+`phis-site module media sync` writes what is missing into the Site's library, and `phis-site update` runs it for every
+installed package (`@phis/site-cli` `docs/CLI.md`, "Modules"). A `key` is the package's own name for the
 thing and never changes once published; an operator may bind a name to another Asset by hand, and the
 Module follows.
 
@@ -2603,7 +2603,7 @@ of it only when the Site is built. `packageJson` is the package's parsed `packag
 is what its `./server` door exports as `phiModuleServerContributions`. It runs the Site build's own code,
 nothing written for it:
 
-- `package.json#phis` is read as `phis module` reads it: a `phis` key, every Module with a `moduleId`, a
+- `package.json#phis` is read as `phis-site module` reads it: a `phis` key, every Module with a `moduleId`, a
   `category` and `eligibleAreas` of known, unique Areas;
 - the contributions are placed as the generated projection places them: every declared Module has a
   contribution and every contribution is declared, and no route, shell, Overlay, Form or navigation entry
@@ -2626,7 +2626,7 @@ the Builder's; empty when it was refused before any catalog). A catalog stops at
 one and run again. An empty list is what a Site accepts of the package beside phis-ui's own Modules; an
 address or a key another installed package contests is seen only by the Site. It does not check the
 preset trees (the [page checks](#checking-a-page-preset) do), the Client and Authoring doors, or that a
-`moduleId` belongs to the package's name (`phis module check` does).
+`moduleId` belongs to the package's name (`phis-site module check` does).
 
 ```ts
 import { readFileSync } from "node:fs";
@@ -2720,7 +2720,7 @@ export const phiModuleServerContributions = definePhiModuleServerContributions([
   its definition. Whether every Area-addressed descriptor (route, shell, overlay, navigation injection)
   addresses an Area the Module serves is checked where the Areas are known: when the generated projection
   completes the definition, at the Site's build.
-- A contribution never names an Area. `phis module` reads the package's `phis` block and generates a
+- A contribution never names an Area. `phis-site module` reads the package's `phis` block and generates a
   projection that hands each Module's Areas to `collectPhiSiteModuleServerAreaContributions`
   (`@phis/ui/module/projection`), which completes the definition and places the Module into them; each
   Area catalog keeps the descriptors addressed to it. A package installed but not declared is refused
@@ -2902,7 +2902,7 @@ export const phiModuleClientContributions = definePhiModuleClientContributions({
   definition, keyed `<owner>/<name>`. Like the adapters they come with the door, which opens with every
   scope of an Area for a package that declares one: the picker offers the ones whose Module is active in
   the Area it is open in.
-- The door is not imported by the Site. `phis module` writes it into the generated Client file of each
+- The door is not imported by the Site. `phis-site module` writes it into the generated Client file of each
   Area the package's Modules serve as `{ moduleIds, Door: dynamic(() => import("<pkg>/client").then(openPhiSiteModuleClientDoor)) }`,
   and the Site opens it where a rendered tree uses one of those Modules: the Area's Overlays for every
   Page, its Header, Footer and Siders for every Page they are drawn on (not the landing page, which draws
@@ -3041,8 +3041,8 @@ runs on Node and says so: `@types/node` in its `devDependencies` and `"types": [
 `tsconfig.json`. `@phis/ui` does not hand Node's globals to a package whose
 client code has no use for them.
 
-`phis module check` inspects the installed package without loading it
-(`phis-server/src/cli/module-package.mts`):
+`phis-site module check` inspects the installed package without loading it
+(`phis-site-cli/src/module-package.mts`):
 
 - `.`, `./server`, `./client`, and `./authoring-client` are exported and point at existing files;
 - `./client` and `./authoring-client` begin with `"use client"`; `.` and `./server` do not;
@@ -3161,33 +3161,34 @@ export const STATUS_MODULE_ICONS = definePhiModuleIcons([
 
 ## 9. Install without patching the Skeleton
 
-Installing a Module never adds or rewrites Skeleton source. `phis module` records the installation and
+Installing a Module never adds or rewrites Skeleton source. `phis-site module` records the installation and
 generates a projection, which the Skeleton hands to the generic hosts from the files under
 `src/runtime-modules/` -- each Area host, each Area's Client boundary, and the root. Those files do not
 change when a Module is installed or removed; placement by the declared `eligibleAreas`, collision
 checks, and the Builder's union across Areas stay in `@phis/ui`.
 
 ```text
-phis module list  [--site <site key>]
-phis module add   --site <site key> --package <@scope/name> [--spec <version or workspace:*>] [--path <site root>]
-phis module del   --site <site key> --package <@scope/name> [--force] [--path <site root>]
-phis module sync  --site <site key> [--path <site root>]
-phis module check --site <site key> [--package <@scope/name>] [--path <site root>]
+phis-site module list  [--site <site key>]
+phis-site module add   --site <site key> --package <@scope/name> [--spec <version or workspace:*>] [--path <site root>]
+phis-site module del   --site <site key> --package <@scope/name> [--force] [--path <site root>]
+phis-site module sync  --site <site key> [--path <site root>]
+phis-site module check --site <site key> [--package <@scope/name>] [--path <site root>]
 ```
 
-(`phis-server/src/cli/phis.mts`)
+(`phis-site-cli/src/commands/module.mts`)
 
-- `--path` names the Site root when it is not the Site's configured source path.
+- These commands run on the Site's host. `--site` may be left out inside the Site's directory, and `--path`
+  names the Site's directory instead of the host file's source path.
 - `add` records the package in `config/phis-modules.json`, rewrites the projection, and runs the package
   check. With `--spec` it writes the package into the Site's dependencies; without one the package must
   already resolve. Nothing is fetched.
-- `del` refuses while the package still draws blocks on published pages of the Site and lists them;
-  `--force` removes it anyway. The blocks stay in their pages and stop being drawn. It also removes the
+- `del` refuses while the package still draws blocks on published pages of the Site and lists them, or
+  while Core cannot be asked; `--force` removes it anyway. The blocks stay in their pages and stop being drawn. It also removes the
   dependency and rewrites the projection.
 - `sync` regenerates the projection from the recorded state.
 - `check` runs the package check from [section 8b](#8b-how-the-package-is-built).
 
-A recorded entry is exactly `{ packageName, origin, spec? }` (`phis-server/src/cli/modules.mts`).
+A recorded entry is exactly `{ packageName, origin, spec? }` (`phis-site-cli/src/modules.mts`).
 `origin` is `resolved` when `add` was given a `--spec` and `local` otherwise; the type also admits
 `source`.
 
@@ -3199,7 +3200,7 @@ carry its Client door (a `next/dynamic` call the Site opens where a Page uses th
 are handed to the projection as placements, and its `exports` decide whether
 the fonts file imports `./fonts` -- that boundary calls `next/font/local` and throws outside a Next build.
 A package the install has not brought in yet has neither answer: it stays in the Server file, the Site's
-build refuses it by name, and `add` says to run `phis module sync` after installing what `--spec`
+build refuses it by name, and `add` says to run `phis-site module sync` after installing what `--spec`
 recorded. All files are preserved when the Skeleton is reconciled, so regenerating a Site does not
 uninstall its Modules.
 
@@ -3410,8 +3411,8 @@ A package may add its own script; `@phis/example` has `pnpm verify`, which check
 contributions resolve. Then, against a Site:
 
 ```bash
-phis module add --site <site key> --package @acme/status --spec workspace:* --path <site root>
-phis module check --site <site key> --package @acme/status --path <site root>
+phis-site module add --site <site key> --package @acme/status --spec workspace:* --path <site root>
+phis-site module check --site <site key> --package @acme/status --path <site root>
 ```
 
 Rebuild the Site and test at least:

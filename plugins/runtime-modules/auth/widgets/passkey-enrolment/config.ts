@@ -10,7 +10,8 @@ import { readPhiConfigSignalRoutes } from "../../../../../components/widgets/con
  * browser create the passkey, then hands what the browser made to the registration Form beside it
  * (`credential`, the Form's values: `{ response }` as JSON text). Until then it says what the browser is
  * waiting for; a prompt that was closed is offered again. The name and the save are the Form's
- * (`auth/passkey-register`), so this Widget draws no input and no save button.
+ * (`auth/passkey-register`), so this Widget draws no input and no save button. It says when there is something
+ * to save (`ready`), which the dialog's footer waits for.
  *
  * It also hears the Form's answer (`registered`): with the account's first passkey Core answers recovery
  * codes, and only then does this send them on (`recoveryCodes`) and open the dialog that shows them
@@ -40,6 +41,8 @@ export const PHI_AUTH_PASSKEY_ENROLMENT_WIDGET_DEFINITION = {
     emits: [
       // What the browser made, as the values of the registration Form (`{ values: { response } }`).
       { id: "credential", action: "change", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues },
+      // There is a passkey to save: the dialog's submit is greyed out until this.
+      { id: "ready", action: "change", valueType: "boolean" },
       // The registration's answer passed on where it carries recovery codes, to the Widget that shows them.
       { id: "recoveryCodes", action: "activate", valueType: "json", valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formResult },
       // ...and the dialog they stand in opened.

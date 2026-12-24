@@ -11,7 +11,9 @@ import {
   type PhiHistoryLabels,
 } from "../../../../components/widgets/label-types/history";
 import { usePhiApplicationFeedback } from "../../../../components/runtime/use-phi-application-feedback";
-import type { PhiBuilderSavedHistoryHead } from "./draft-status-controller";
+import type { PhiBuilderSavedHistoryHead, PhiBuilderStandingSubmission } from "./draft-status-controller";
+import { usePhiBuilderTextsByOthersDialog } from "./texts-by-others-dialog";
+import { formatPhiPublishedMessage, type PhiReleaseLabels } from "../../../../components/widgets/label-types/release";
 import { createPhiDefaultAreaRuntimeModuleIds } from "../../area-module-defaults";
 import { getPhiBuilderPageDraftKey } from "../region-keys";
 import {
@@ -31,13 +33,17 @@ import { PHI_BUILDER_PREVIEW_SEARCH_PARAM } from "../preview-transport";
 import { buildPhiBuilderLiveHref,
   clearPhiDeveloperBuilderDraftAllocation,
   createPhiDeveloperBuilderInitialPageDrafts,
-  getPhiDeveloperBuilderModulesDraftAllocation,
+  getPhiDeveloperBuilderModulesServerDrafts,
   savePhiDeveloperBuilderModulesDraft,
   publishPhiDeveloperBuilderModulesDraft,
   publishPhiDeveloperBuilderModulesServerDraft,
   previewPhiDeveloperBuilderDraft,
   resolvePhiBuilderPageDraftAddress,
   publishPhiDeveloperBuilderDraft,
+  submitPhiDeveloperBuilderDraft,
+  submitPhiDeveloperBuilderModulesDraft,
+  submitPhiDeveloperBuilderModulesServerDraft,
+  withdrawPhiBuilderSubmission,
   savePhiDeveloperBuilderDraft,
   PhiBuilderAreaStructureTakenError,
 } from "../persistence";
@@ -53,6 +59,7 @@ import {
   loadPhiBuilderNavigationDraft,
   loadPhiBuilderNavigationScope,
   publishPhiBuilderNavigationDraft,
+  submitPhiBuilderNavigationDraft,
   savePhiBuilderNavigationDraft,
   type PhiBuilderNavigationFolderCarry,
 } from "../navigation-persistence";
@@ -98,6 +105,8 @@ export type PhiDeveloperBuilderToolbarCommand =
   | "save"
   | "preview"
   | "publish"
+  | "submit"
+  | "withdraw"
   | "undo"
   | "redo"
   | "reset";
@@ -109,6 +118,9 @@ export function usePhiBuilderDraftCommandController({
   pathname,
   captureHistoryHead,
   reportSaved,
+  reread,
+  submissions,
+  releaseLabels,
   hasUnsavedChanges,
   state,
   viewer,
@@ -126,6 +138,11 @@ export function usePhiBuilderDraftCommandController({
     revisionId: number | null,
     savedAt: PhiBuilderSavedHistoryHead,
   ) => void;
+  /** Reads the draft status again after a submit (with the head it was taken at) or a withdrawal. */
+  reread: (savedAt?: PhiBuilderSavedHistoryHead) => void;
+  /** What stands submitted on the workspace on screen. */
+  submissions: readonly PhiBuilderStandingSubmission[];
+  releaseLabels: PhiReleaseLabels;
   /** Whether the workspace on screen holds edits no stored revision has. */
   hasUnsavedChanges: boolean;
   state: PhiDeveloperBuilderWorkspaceState;
@@ -140,6 +157,7 @@ export function usePhiBuilderDraftCommandController({
    * only the Builder asks.
    */
   const { confirm, confirmDialog } = usePhiConfirmDialog();
+  const { ask: askTextsByOthers, textsDialog } = usePhiBuilderTextsByOthersDialog(releaseLabels);
   const router = useRouter();
   const { showMessage } = usePhiApplicationFeedback();
   const builderModuleMetas = usePhiBuilderModuleMetas(effectiveArea);
@@ -319,17 +337,13 @@ export function usePhiBuilderDraftCommandController({
    * a draft saved earlier, from another Area's page or in another session, is part of the selection
    * (owner, 2026-12-14). They are published as the server holds them -- saving them from this client
    * would put the selection it loaded over the one saved since. Every Area the Builder edits is asked,
-   * side by side, and a failed read is the command's failure: taking it for "no draft" told the author
+   * in one read, and a failed read is the command's failure: taking it for "no draft" told the author
    * there was nothing to publish while a draft stood.
    */
-  async function resolveModulesServerDrafts(edited: readonly PhiDeveloperBuilderArea[]) {
-    const asked = await Promise.all(
-      (PHI_BUILDER_AREA_KEYS as readonly PhiDeveloperBuilderArea[])
-        .filter((area) => !edited.includes(area))
-        .map((area) => getPhiDeveloperBuilderModulesDraftAllocation({ area })
-          .then((draft) => draft ? { area, revisionId: draft.revisionId } : null)),
+  function resolveModulesServerDrafts(edited: readonly PhiDeveloperBuilderArea[]) {
+    return getPhiDeveloperBuilderModulesServerDrafts(
+      (PHI_BUILDER_AREA_KEYS as readonly PhiDeveloperBuilderArea[]).filter((area) => !edited.includes(area)),
     );
-    return asked.filter((draft) => draft !== null);
   }
 
   async function runSaveCommand(
@@ -442,8 +456,77 @@ export function usePhiBuilderDraftCommandController({
       // The save carried them already, whether or not the publish goes through.
       await adoptCarriedFolderTargets(saved.carriedOver);
       await publishPhiBuilderNavigationDraft(effectiveNavKey, saved.revisionId);
+      reportSaved("published", null, savedAt);
+      showMessage({ level: "success", content: "Published CMS draft." });
+      return;
+    }
+
+    const result = await publishPhiDeveloperBuilderDraft(
+      state,
+      getPhiDeveloperRegionDraftsSnapshot(),
+      workspaceKind,
+      {
+        builderPlugins: builderModuleMetas.plugins,
+        pathname,
+        askTextsByOthers,
+        scope: {
+          area: effectiveArea,
+          pageKey: effectivePageKey,
+        },
+      },
+    );
+    if (!result.published) {
+      // The save stands, and a submission of an earlier revision with it.
+      reportSaved("draft", result.revisionId, savedAt);
+      showMessage({ level: "info", content: releaseLabels.nothingPublished });
+      return;
+    }
+
+    reportSaved("published", null, savedAt);
+    showMessage({
+      level: "success",
+      content: formatPhiPublishedMessage(
+        releaseLabels,
+        workspaceKind === "structure" ? "shell" : "page",
+        result.published.contents,
+        result.published.withdrawn,
+      ),
+    });
+    if (workspaceKind === "pages") {
+      await adoptPublishedPageCatalog();
+    }
+  }
+
+  /** Saves what is on screen and puts it forward for release, for somebody who may not publish. */
+  async function runSubmitCommand(
+    workspaceKind: Exclude<PhiDeveloperBuilderCommandWorkspace, "theme" | null>,
+  ) {
+    const savedAt = captureHistoryHead();
+    if (workspaceKind === "modules") {
+      const edited = resolveModulesCommandAreas();
+      const serverDrafts = await resolveModulesServerDrafts(edited);
+      if (edited.length + serverDrafts.length === 0) {
+        showMessage({ level: "info", content: releaseLabels.nothingToSubmit });
+        return;
+      }
+      for (const area of edited) {
+        await submitPhiDeveloperBuilderModulesDraft(state, { scope: { area } });
+      }
+      for (const draft of serverDrafts) {
+        await submitPhiDeveloperBuilderModulesServerDraft(draft.area, draft.revisionId);
+      }
+    } else if (workspaceKind === "navigation") {
+      const navigationDraft = await resolveCurrentNavigationDraft();
+      const saved = await savePhiBuilderNavigationDraft(navigationDraft);
+      setPhiBuilderNavigationDraft(effectiveNavKey, {
+        ...(await resolveCurrentNavigationDraft()),
+        draftAllocation: { revisionId: saved.revisionId, nextNodeSequence: saved.nextNodeSequence },
+        baseRevisionId: saved.revisionId,
+      });
+      await adoptCarriedFolderTargets(saved.carriedOver);
+      await submitPhiBuilderNavigationDraft(effectiveNavKey, saved.revisionId);
     } else {
-      await publishPhiDeveloperBuilderDraft(
+      await submitPhiDeveloperBuilderDraft(
         state,
         getPhiDeveloperRegionDraftsSnapshot(),
         workspaceKind,
@@ -458,10 +541,23 @@ export function usePhiBuilderDraftCommandController({
       );
     }
 
-    reportSaved("published", null, savedAt);
-    showMessage({ level: "success", content: "Published CMS draft." });
-    if (workspaceKind === "pages") {
-      await adoptPublishedPageCatalog();
+    reread(savedAt);
+    showMessage({ level: "success", content: releaseLabels.submitted });
+  }
+
+  async function runWithdrawCommand() {
+    if (submissions.length === 0) {
+      showMessage({ level: "info", content: releaseLabels.nothingSubmitted });
+      return;
+    }
+    try {
+      for (const submission of submissions) {
+        await withdrawPhiBuilderSubmission(submission.withdrawUrl);
+      }
+      showMessage({ level: "success", content: releaseLabels.withdrawn });
+    } finally {
+      // Refused or not, what stands submitted is read again.
+      reread();
     }
   }
 
@@ -539,6 +635,11 @@ export function usePhiBuilderDraftCommandController({
     window.open(result.previewHref, "_blank", "noopener,noreferrer");
   }
 
+  /** Discarding a Draft withdraws what stands submitted on its scope, which the question says. */
+  function withSubmissionNote(content: string) {
+    return submissions.length > 0 ? `${content} ${releaseLabels.discardWithdraws}` : content;
+  }
+
   /**
    * Throws away the open draft of the Area's shell or of a Page, and shows what is published again.
    *
@@ -554,8 +655,9 @@ export function usePhiBuilderDraftCommandController({
   function confirmDiscardDraft(workspaceKind: "structure" | "pages") {
     confirm({
       title: "Discard the draft?",
-      content:
+      content: withSubmissionNote(
         "This deletes the open draft. The editor shows what is published again, and nothing live changes.",
+      ),
       confirmLabel: "Discard draft",
       danger: true,
       cancelLabel: "Cancel",
@@ -700,7 +802,7 @@ export function usePhiBuilderDraftCommandController({
   function confirmResetNavigation() {
     confirm({
       title: "Delete navigation draft?",
-      content: "This removes the current navigation draft and restores the published navigation tree.",
+      content: withSubmissionNote("This removes the current navigation draft and restores the published navigation tree."),
       confirmLabel: "Delete and reset",
       danger: true,
       cancelLabel: "Cancel",
@@ -742,7 +844,7 @@ export function usePhiBuilderDraftCommandController({
    */
   function confirmClearStoredStructure(
     error: PhiBuilderAreaStructureTakenError,
-    command: "save" | "publish",
+    command: "save" | "publish" | "submit",
     workspaceKind: Exclude<PhiDeveloperBuilderCommandWorkspace, "theme" | null>,
   ) {
     confirm({
@@ -770,7 +872,7 @@ export function usePhiBuilderDraftCommandController({
             pageKey: effectivePageKey,
             workspaceKind: "structure",
           });
-          await (command === "save" ? runSaveCommand(workspaceKind) : runPublishCommand(workspaceKind));
+          await runDraftCommand(command, workspaceKind);
         } catch (retryError) {
           showMessage({
             level: "error",
@@ -782,6 +884,17 @@ export function usePhiBuilderDraftCommandController({
         }
       },
     });
+  }
+
+  function runDraftCommand(
+    command: "save" | "publish" | "submit",
+    workspaceKind: Exclude<PhiDeveloperBuilderCommandWorkspace, "theme" | null>,
+  ) {
+    return command === "save"
+      ? runSaveCommand(workspaceKind)
+      : command === "publish"
+        ? runPublishCommand(workspaceKind)
+        : runSubmitCommand(workspaceKind);
   }
 
   function runResetCommand(
@@ -876,15 +989,18 @@ export function usePhiBuilderDraftCommandController({
 
     setActiveDraftAction(command);
     const action =
-      command === "save"
-        ? runSaveCommand(workspaceKind)
-        : command === "publish"
-          ? runPublishCommand(workspaceKind)
-          : runPreviewCommand(workspaceKind);
+      command === "preview"
+        ? runPreviewCommand(workspaceKind)
+        : command === "withdraw"
+          ? runWithdrawCommand()
+          : runDraftCommand(command, workspaceKind);
 
     action
       .catch((error) => {
-        if (error instanceof PhiBuilderAreaStructureTakenError && (command === "save" || command === "publish")) {
+        if (
+          error instanceof PhiBuilderAreaStructureTakenError &&
+          (command === "save" || command === "publish" || command === "submit")
+        ) {
           confirmClearStoredStructure(error, command, workspaceKind);
           return;
         }
@@ -893,7 +1009,11 @@ export function usePhiBuilderDraftCommandController({
             ? "CMS draft save failed."
             : command === "publish"
               ? "CMS publish failed."
-              : "Draft preview failed.";
+              : command === "submit"
+                ? releaseLabels.submitFailed
+                : command === "withdraw"
+                  ? releaseLabels.withdrawFailed
+                  : "Draft preview failed.";
         showMessage({ level: "error", content: error instanceof Error ? error.message : fallback });
       })
       .finally(() => {
@@ -901,5 +1021,5 @@ export function usePhiBuilderDraftCommandController({
       });
   }
 
-  return { confirmResetPage, runBuilderCommand, confirmDialog };
+  return { confirmResetPage, runBuilderCommand, confirmDialog: <>{confirmDialog}{textsDialog}</> };
 }

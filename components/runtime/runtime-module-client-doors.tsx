@@ -8,7 +8,7 @@ import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
  * A package's Client door, opened where a rendered tree uses one of its Modules.
  *
  * `Door` is the package's `./client` behind a literal `next/dynamic(() => import(...))` written by
- * `phis module` into the Area's generated Client file, so the server render preloads its chunk on a Page
+ * `phis-site module` into the Area's generated Client file, so the server render preloads its chunk on a Page
  * that renders it and nothing of it reaches a Page that does not. Rendered, it extends the Area's Client
  * manifests with what the package contributes for `moduleIds` (`openPhiSiteModuleClientDoor`).
  */

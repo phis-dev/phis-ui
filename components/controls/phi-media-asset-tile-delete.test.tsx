@@ -17,7 +17,7 @@ const button = (name: string) => [...document.querySelectorAll("button")]
 describe("a tile's delete with a confirmation", () => {
   it("asks first and deletes on the answer", async () => {
     const onDelete = vi.fn();
-    render(
+    const { unmount } = render(
       <PhiMediaAssetTileControl
         asset={asset}
         minColumnWidth={120}
@@ -37,5 +37,8 @@ describe("a tile's delete with a confirmation", () => {
     await waitFor(() => expect(button("Delete")?.disabled).toBe(false));
     fireEvent.click(button("Delete")!);
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(asset));
+    // The confirmation closes with an animation; left mounted, React still has work when the test's
+    // window is gone, and under a loaded run that surfaced as an unhandled "window is not defined".
+    unmount();
   });
 });

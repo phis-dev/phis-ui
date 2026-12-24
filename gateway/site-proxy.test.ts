@@ -1,15 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 
-const upstream = vi.hoisted(() => ({ status: 200 }));
+const upstream = vi.hoisted(() => ({
+  status: 200,
+  headers: null as Headers | null,
+  buildHeaders: null as ((request: unknown, path: undefined) => Headers) | null,
+  untimedRequest: null as ((request: unknown, path: string[] | undefined) => boolean) | null,
+}));
 // What the CMS write check answers; `null` lets the write through.
 const writeCheck = vi.hoisted(() => ({ refusal: null as Response | null }));
 
 // Core is not reachable in a unit test; every proxied request answers with `upstream.status`.
 vi.mock("../net/phi-next-proxy", () => {
-  const handle = async () => new Response("upstream", { status: upstream.status });
+  const handle = async (request: unknown) => {
+    upstream.headers = (request as { headers?: Headers }).headers ? upstream.buildHeaders!(request, undefined) : null;
+    return new Response("upstream", { status: upstream.status });
+  };
   return {
-    PhiNextProxy: () => ({
+    PhiNextProxy: (config: {
+      buildHeaders: typeof upstream.buildHeaders;
+      untimedRequest: typeof upstream.untimedRequest;
+    }) => (upstream.buildHeaders = config.buildHeaders, upstream.untimedRequest = config.untimedRequest, {
       GET: handle,
       HEAD: handle,
       POST: handle,
@@ -64,8 +75,15 @@ vi.mock("./ready-route", () => ({
  * reader's and the Table validator's to pin. Here only the door matters: a refusal stops the write before
  * Core, and a write let through goes on as it did.
  */
+vi.mock("server-only", () => ({}));
+vi.mock("../net/log", () => ({ logRuntimeEvent: () => undefined }));
+vi.mock("../helpers/phis-server-credentials", () => ({
+  readPhiServerApiCredentials: () => ({ apiBaseUrl: "http://phis.test", internalToken: "site-key" }),
+}));
 vi.mock("./site-cms-write-validation", () => ({
+  isPhiCmsImportPath: (path: string[]) => path.join("/") === "cms/import",
   validatePhiCmsStructureWrite: async () => writeCheck.refusal,
+  validatePhiCmsImport: async () => new Response("import refused", { status: 422 }),
 }));
 
 import { buildPhiSiteProxyHandlers, isPhiUnboundedSiteRequest } from "./site-proxy";
@@ -74,10 +92,13 @@ import { clearPhiSiteReadCache, readPhiSiteReadCache } from "./site-read-cache";
 const handlers = buildPhiSiteProxyHandlers({
   upstreamBaseUrl: "http://phis.test",
   timeoutMs: 1000,
-  buildHeaders: () => new Headers(),
+  buildHeaders: () => new Headers({ cookie: "phis_session=abc" }),
   loadAreaBridge: async () => null,
 });
-const request = {} as NextRequest;
+const request = { headers: new Headers() } as NextRequest;
+const tokenRequest = (peer: string) => ({
+  headers: new Headers({ "x-phis-member-token": "phismt_t", "x-phis-token": "site-key", "x-forwarded-for": peer }),
+}) as unknown as NextRequest;
 const context = { params: Promise.resolve({ path: ["cms", "theme", "draft"] }) };
 const at = (...path: string[]) => ({ params: Promise.resolve({ path }) });
 
@@ -173,6 +194,21 @@ describe("buildPhiSiteProxyHandlers", () => {
   });
 });
 
+describe("the CMS imports", () => {
+  it("waits for Core without the header timeout on the two routes that write trees", () => {
+    const browser = (method: string) => ({ method, headers: new Headers() });
+    const untimed = (method: string, ...path: string[]) => upstream.untimedRequest!(browser(method), path);
+
+    expect(untimed("POST", "cms", "import")).toBe(true);
+    expect(untimed("POST", "cms", "import", "publish")).toBe(true);
+    expect(untimed("POST", "cms", "import", "settings")).toBe(false);
+    expect(untimed("GET", "cms", "import")).toBe(false);
+    expect(untimed("POST", "cms", "page", "publish")).toBe(false);
+    expect(upstream.untimedRequest!(browser("POST"), undefined)).toBe(false);
+    expect(isPhiUnboundedSiteRequest({ method: "POST" }, ["cms", "import"])).toBe(false);
+  });
+});
+
 describe("isPhiUnboundedSiteRequest", () => {
   it("names a CDN upload part and no other route of the CDN", () => {
     const part = ["admin", "cdn", "uploads", "tok", "parts", "2"];
@@ -189,5 +225,108 @@ describe("isPhiUnboundedSiteRequest", () => {
     expect(isPhiUnboundedSiteRequest({ method: "PUT" }, ["media", "uploads", "init"])).toBe(false);
     expect(isPhiUnboundedSiteRequest({ method: "PUT" }, ["media", "uploads", "f4bf", "finalize"])).toBe(false);
     expect(isPhiUnboundedSiteRequest({ method: "PUT" }, ["media", "f4bf"])).toBe(false);
+  });
+});
+
+describe("a member's token at the Site's door", () => {
+  it("goes to Core without the cookie", async () => {
+    await handlers.GET(tokenRequest("127.0.0.1"), at("cms", "export"));
+
+    expect(upstream.headers?.get("x-phis-member-token")).toBe("phismt_t");
+    expect(upstream.headers?.get("cookie")).toBeNull();
+  });
+
+  it("leaves the cookie where no token is carried", async () => {
+    await handlers.GET(request, at("cms", "export"));
+
+    expect(upstream.headers?.get("cookie")).toBe("phis_session=abc");
+    expect(upstream.headers?.get("x-phis-member-token")).toBeNull();
+  });
+
+  it("never reaches Core from anywhere else", async () => {
+    upstream.headers = null;
+    const response = await handlers.POST(tokenRequest("203.0.113.7"), at("cms", "import"));
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe("member_token_not_local");
+    expect(upstream.headers).toBeNull();
+  });
+
+  it.each(["forms", "module-diagnostics", "dashboard-cards", "page-references", "link-targets", "navigation-target", "signet", "ready"])(
+    "does not open %s, which the Site answers itself",
+    async (path) => {
+      const response = await handlers.GET(tokenRequest("127.0.0.1"), at(path));
+
+      expect(response.status).toBe(403);
+      expect((await response.json()).code).toBe("member_token_route");
+    },
+  );
+
+  it("has an import checked before it goes on", async () => {
+    const response = await handlers.POST(tokenRequest("127.0.0.1"), at("cms", "import"));
+
+    expect(response.status).toBe(422);
+  });
+});
+
+/* The door with the real proxy behind it, so that its clock runs. Core answers after ten times `timeoutMs`. */
+describe("the header timeout at the Site's door", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function answerOf(method: "GET" | "POST", path: string[], headers: Record<string, string>, leaves = false) {
+    vi.doUnmock("../net/phi-next-proxy");
+    vi.resetModules();
+    const door = (await import("./site-proxy")).buildPhiSiteProxyHandlers({
+      upstreamBaseUrl: "http://phis.test",
+      timeoutMs: 1000,
+      buildHeaders: () => new Headers(),
+      loadAreaBridge: async () => null,
+    });
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal("fetch", (_url: unknown, init: RequestInit) => new Promise<Response>((resolve, reject) => {
+      signals.push(init.signal!);
+      init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+      setTimeout(() => resolve(new Response("ok")), 10_000);
+    }));
+    vi.useFakeTimers();
+    const caller = new AbortController();
+    const answer = door[method](
+      new NextRequest(`http://site.test/api/site/${path.join("/")}`, { method, headers, signal: caller.signal }),
+      at(...path),
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    if (leaves) caller.abort();
+    await vi.advanceTimersByTimeAsync(10_000);
+    return { status: (await answer).status, signals };
+  }
+
+  const token = (peer: string) => ({ "x-phis-member-token": "phismt_t", "x-phis-token": "site-key", "x-forwarded-for": peer });
+  const command = ["addons", "shop", "stock", "commands", "rebuild"];
+
+  it.each([["POST", command], ["GET", ["editor", "translations"]]] as const)(
+    "does not cut a long %s with a member token, and does cut a browser's",
+    async (method, path) => {
+      expect((await answerOf(method, [...path], token("127.0.0.1"))).status).toBe(200);
+      expect((await answerOf(method, [...path], {})).status).toBe(504);
+    },
+  );
+
+  it("lets a token write go on when its caller leaves, and cancels a token read", async () => {
+    const write = await answerOf("POST", command, token("127.0.0.1"), true);
+    expect(write.status).toBe(200);
+    expect(write.signals[0]!.aborted).toBe(false);
+
+    const read = await answerOf("GET", ["editor", "translations"], token("127.0.0.1"), true);
+    expect(read.status).toBe(504);
+    expect(read.signals[0]!.aborted).toBe(true);
+  });
+
+  it("refuses a token from elsewhere before Core, as before", async () => {
+    const refused = await answerOf("POST", command, token("203.0.113.7"));
+    expect(refused.status).toBe(403);
+    expect(refused.signals).toHaveLength(0);
   });
 });

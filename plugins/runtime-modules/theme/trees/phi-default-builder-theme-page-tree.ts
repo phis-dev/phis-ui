@@ -1,3 +1,4 @@
+import { canPhiViewerAccess, PHI_VIEWER_ACCESS_PUBLISHING } from "../../../../types/access";
 import { PHI_TEXT_SOURCE_PRESET } from "../../../../helpers/text-source";
 import {
   PHI_CMS_DEFAULT_SLOT_INDEX,
@@ -68,7 +69,11 @@ const PHI_THEME_STACK_SIGNAL_KEY = "theme-stack";
  * the Theme Controller, which keeps the Theme's own draft and history; undo and redo listen for the
  * availability it states on their subcontrol addresses.
  */
-function buildThemeCommandToolbarConfig(toolbarId: PhiCmsInstanceId): PhiCommandToolbarWidgetPlacement {
+function buildThemeCommandToolbarConfig(
+  toolbarId: PhiCmsInstanceId,
+  /** Publisher or Maintainer: offered Publish. Everybody else is offered Submit for release. */
+  canPublish: boolean,
+): PhiCommandToolbarWidgetPlacement {
   return {
     key: "theme-command-toolbar",
     signalRoutes: {
@@ -83,7 +88,15 @@ function buildThemeCommandToolbarConfig(toolbarId: PhiCmsInstanceId): PhiCommand
           receiver: createPhiThemeControllerAddress(),
         },
       ],
-      listens: (["undo", "redo"] as const).flatMap((controlKey) => [
+      listens: [{
+        routeKey: "theme-toolbar-withdraw-visible",
+        capabilityId: "visibility",
+        scope: "area" as const,
+        channel: "visibility",
+        action: "change" as const,
+        valueType: "boolean" as const,
+        receiver: createPhiSignalSubcontrolAddress("cms", toolbarId, "withdraw"),
+      }, ...(["undo", "redo"] as const).flatMap((controlKey) => [
         {
           routeKey: `theme-toolbar-${controlKey}-enabled`,
           capabilityId: "enabled",
@@ -102,7 +115,7 @@ function buildThemeCommandToolbarConfig(toolbarId: PhiCmsInstanceId): PhiCommand
           valueType: "string",
           receiver: createPhiSignalSubcontrolAddress("cms", toolbarId, controlKey),
         },
-      ] satisfies PhiSignalRoute[]),
+      ] satisfies PhiSignalRoute[])],
     },
     compact: true,
     showLabels: false,
@@ -117,11 +130,11 @@ function buildThemeCommandToolbarConfig(toolbarId: PhiCmsInstanceId): PhiCommand
         emits: [{ capabilityId: "command", value: "preview" }],
         action: "livePreview",
       },
-      {
-        key: "publish",
-        emits: [{ capabilityId: "command", value: "publish" }],
-        action: "publish",
-      },
+      canPublish
+        ? { key: "publish", emits: [{ capabilityId: "command", value: "publish" }], action: "publish" as const }
+        : { key: "submit", emits: [{ capabilityId: "command", value: "submit" }], action: "submit" as const },
+      // Shown by the Theme Controller while the Theme is submitted.
+      { key: "withdraw", emits: [{ capabilityId: "command", value: "withdraw" }], action: "withdraw", hidden: true },
       { key: "undo", emits: [{ capabilityId: "command", value: "undo" }], action: "undo" },
       { key: "redo", emits: [{ capabilityId: "command", value: "redo" }], action: "redo" },
       { key: "reset", emits: [{ capabilityId: "command", value: "reset" }], action: "reset" },
@@ -140,7 +153,15 @@ function buildThemeControllerSettings(toolbarId: PhiCmsInstanceId): PhiCmsTreeCo
     mountScope: "page",
     config: {
       signalRoutes: {
-        emits: (["undo", "redo"] as const).flatMap((controlKey) => [
+        emits: [{
+          routeKey: "theme-controller-withdraw-visible",
+          capabilityId: "withdrawVisible",
+          scope: "area" as const,
+          channel: "visibility",
+          action: "change" as const,
+          valueType: "boolean" as const,
+          receiver: createPhiSignalSubcontrolAddress("cms", toolbarId, "withdraw"),
+        }, ...(["undo", "redo"] as const).flatMap((controlKey) => [
           {
             routeKey: `theme-controller-${controlKey}-enabled`,
             capabilityId: `${controlKey}Enabled`,
@@ -159,7 +180,7 @@ function buildThemeControllerSettings(toolbarId: PhiCmsInstanceId): PhiCmsTreeCo
             valueType: "string",
             receiver: createPhiSignalSubcontrolAddress("cms", toolbarId, controlKey),
           },
-        ] satisfies PhiSignalRoute[]),
+        ] satisfies PhiSignalRoute[])],
       },
     },
   }];
@@ -384,7 +405,10 @@ export async function buildPhiDefaultBuilderThemePageTree({
         slotIndex: PHI_CMS_THREE_COLUMN_LAYOUT_SLOT_INDEX.Middle,
         sortOrder: 0,
         label: "dev brand toolbar",
-        config: buildThemeCommandToolbarConfig(themeToolbarId),
+        config: buildThemeCommandToolbarConfig(
+          themeToolbarId,
+          canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_PUBLISHING),
+        ),
       }),
       nodes.widget({
         typeKey: "select-box",

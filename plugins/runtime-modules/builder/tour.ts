@@ -242,7 +242,7 @@ export const PHI_BUILDER_SHELLS_TOUR = {
       key: "commands",
       target: `cms:${SHELLS_IDS.widgetToolbar}`,
       title: "Saving and publishing",
-      description: "Save keeps your changes as a draft, and Live preview opens the Area with it. Publish puts the Shell live on every Page; publishing takes the Publisher role. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
+      description: "Save keeps your changes as a draft, and Live preview opens the Area with it. Publish puts the Shell and its changed texts live on every Page; without the Publisher role the button reads Submit for release, and Withdraw takes a submission back. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
       placement: "bottom",
     },
     {
@@ -312,7 +312,7 @@ export const PHI_BUILDER_PAGES_TOUR = {
       key: "commands",
       target: `cms:${PAGES_IDS.widgetToolbar}`,
       title: "Saving and publishing",
-      description: "Save keeps your changes as a draft, and Live preview opens the Page with it. Publish puts it live, and a new Page exists for visitors only from then on; publishing takes the Publisher role. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
+      description: "Save keeps your changes as a draft, and Live preview opens the Page with it. Publish puts it live with its changed texts, and a new Page exists for visitors only from then on; without the Publisher role the button reads Submit for release, and Withdraw takes a submission back. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
       placement: "bottom",
     },
     {
@@ -378,7 +378,7 @@ export const PHI_BUILDER_NAVIGATION_TOUR = {
       key: "commands",
       target: `cms:${NAVIGATION_IDS.widgetToolbar}`,
       title: "Saving and publishing",
-      description: "Save keeps your changes as a draft, and Live preview shows the Site with it. Publish puts the navigation live; publishing takes the Publisher role. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
+      description: "Save keeps your changes as a draft, and Live preview shows the Site with it. Publish puts the navigation live; without the Publisher role the button reads Submit for release, and Withdraw takes a submission back. Undo and Redo step through your changes, and Reset discards the draft without touching what is live.",
       placement: "bottom",
     },
     {

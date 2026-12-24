@@ -4,7 +4,7 @@ import type { PhiRuntimeModuleServerAreaContribution } from "./area-contribution
 /**
  * What the Site's own installed Modules contribute, and nothing else.
  *
- * This is the shape of the file `phis-cli` generates into a Site's build state, and the value the Area
+ * This is the shape of the file `phis-site` generates into a Site's build state, and the value the Area
  * hosts take as an argument.
  *
  * It is passed in rather than imported from here, because a Site build cannot redirect an import that

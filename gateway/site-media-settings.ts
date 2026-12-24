@@ -24,7 +24,19 @@ type PhiSiteAddonMediaSpace = {
   quotaBytes: number | null;
 };
 
+const PHI_SITE_MEDIA_SPACE_KINDS = ["site", "user", "group", "addon"] as const;
+
+/** What the Site's whole media library holds against the operator's limit; `null` is no limit. */
+export type PhiSiteMediaUsage = {
+  quotaBytes: number | null;
+  usedBytes: number;
+  /** Held for running uploads. */
+  reservedBytes: number;
+  spaces: Record<(typeof PHI_SITE_MEDIA_SPACE_KINDS)[number], { usedBytes: number; reservedBytes: number }>;
+};
+
 type PhiSiteMediaSettingsResult = PhiSiteMediaSettings & {
+  siteUsage: PhiSiteMediaUsage;
   addonSpaces: readonly PhiSiteAddonMediaSpace[];
   storage: PhiSiteMediaStorageSettings;
 };
@@ -36,6 +48,24 @@ type GetResolvedSiteMediaSettingsOptions = {
   siteKey: string;
 };
 
+function isByteCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function readSiteMediaUsage(value: unknown): PhiSiteMediaUsage {
+  const usage = value as Partial<PhiSiteMediaUsage> | null | undefined;
+  const isHeld = (entry: { usedBytes?: unknown; reservedBytes?: unknown } | null | undefined) =>
+    isByteCount(entry?.usedBytes) && isByteCount(entry?.reservedBytes);
+  if (
+    !isHeld(usage)
+    || !(usage?.quotaBytes === null || isByteCount(usage?.quotaBytes))
+    || !PHI_SITE_MEDIA_SPACE_KINDS.every((kind) => isHeld(usage.spaces?.[kind]))
+  ) {
+    throw new Error("Missing site media usage payload.");
+  }
+  return usage as PhiSiteMediaUsage;
+}
+
 export const getResolvedSiteMediaSettings = definePhiRequestMemo(async function getResolvedSiteMediaSettings({
   apiBaseUrl,
   internalToken,
@@ -45,6 +75,7 @@ export const getResolvedSiteMediaSettings = definePhiRequestMemo(async function 
     media?: PhiSiteMediaSettings;
     addonSpaces?: readonly PhiSiteAddonMediaSpace[];
     storage?: unknown;
+    siteUsage?: unknown;
   }>({
     context: "getResolvedSiteMediaSettings",
     apiBaseUrl,
@@ -61,6 +92,7 @@ export const getResolvedSiteMediaSettings = definePhiRequestMemo(async function 
   return {
     ...payload.media,
     addonSpaces: payload.addonSpaces ?? [],
+    siteUsage: readSiteMediaUsage(payload.siteUsage),
     storage: readPhiSiteMediaStorageSettings(payload.storage, "The site media storage settings"),
   };
 });

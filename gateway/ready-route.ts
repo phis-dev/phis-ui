@@ -14,7 +14,7 @@ import { readPhiSiteInstanceNumber } from "./site-instance";
  *
  * `200 { ready: true, instance, release }`, or `503` with `ready: false` while
  *
- * - the instance is drained: `phis site drain` left the file `drain` in the runtime directory its unit
+ * - the instance is drained: `phis-site drain` left the file `drain` in the runtime directory its unit
  *   gives it (`RuntimeDirectory=`, `$RUNTIME_DIRECTORY`). systemd removes that directory when the process
  *   stops, so a restart is ready by itself; or
  * - it cannot read its transport key, without which it reaches Core for nothing.
@@ -23,8 +23,8 @@ import { readPhiSiteInstanceNumber } from "./site-instance";
  * would otherwise take every instance out at once, where each could still serve what it holds.
  *
  * `instance` is the number its unit runs it under (`PHIS_SITE_INSTANCE`, the template unit's `%i`), `null`
- * for a single unit; `release` is the release id from the `release.json` `phis update` put beside the
- * server it runs (`null` for a Site the phis CLI did not build, a development server among them).
+ * for a single unit; `release` is the release id from the `release.json` `phis-site update` put beside the
+ * server it runs (`null` for a Site `phis-site` did not build, a development server among them).
  */
 export type PhiSiteReadiness = {
   ready: boolean;
@@ -59,7 +59,7 @@ function readRelease(directory: string): PhiSiteRelease | null {
   return { releaseId: record.releaseId, uiVersion: typeof record.uiVersion === "string" && record.uiVersion ? record.uiVersion : null };
 }
 
-/** The release this process runs, read once: a release does not change under a running process. `null` for a Site the phis CLI did not build, a development server among them. */
+/** The release this process runs, read once: a release does not change under a running process. `null` for a Site `phis-site` did not build, a development server among them. */
 export function readPhiSiteRelease(): PhiSiteRelease | null {
   const holder = globalThis as typeof globalThis & { [RELEASE_KEY]?: PhiSiteRelease | null };
   if (holder[RELEASE_KEY] === undefined) holder[RELEASE_KEY] = readRelease(process.cwd());

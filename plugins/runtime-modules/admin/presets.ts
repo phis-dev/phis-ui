@@ -14,7 +14,9 @@ import {
   PHI_ADMIN_CREDENTIALS_PAGE_PRESET_KEY,
   PHI_ADMIN_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_ADMIN_RUNTIME_MODULE_ID,
+  PHI_ADMIN_WELL_KNOWN_PAGE_PRESET_KEY,
 } from "./ids";
+import { PHI_VIEWER_ACCESS_SITE_MAINTENANCE } from "../../../types/access";
 
 export const PHI_ADMIN_RUNTIME_MODULE_AREA_SHELLS = [{
   ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
@@ -59,6 +61,8 @@ const ADMIN_OWNED_ROUTES = [
     presetVersion: 1 + PHI_BASE_PAGE_LAYOUT_VERSION,
     title: "General",
     path: "/settings/general",
+    // The request dialog of the `Add-ons` panel.
+    overlays: true as const,
     loadTree: ({ page, runtime }: PhiCmsDescriptorBuildContext) =>
       import("./trees/phi-default-admin-settings-page-tree")
         .then((module) => module.buildPhiDefaultAdminSettingsPageTree({ page, runtime })),
@@ -69,6 +73,24 @@ const ADMIN_OWNED_ROUTES = [
   area: "admin" as const,
 }));
 
+/*
+ * The `.well-known` files belong to the Site (owner, 2026-12-23): a Settings page of the Site's Admin and
+ * Maintainer, as Core's routes are, so its entry states its own audience instead of the Settings default.
+ */
+const WELL_KNOWN_ROUTE = buildPhiSidebarRoutePresetDescriptor({
+  area: "admin",
+  anchor: "settings",
+  ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
+  presetKey: PHI_ADMIN_WELL_KNOWN_PAGE_PRESET_KEY,
+  title: "Well-known files",
+  path: "/settings/well-known",
+  itemKey: "@phis/ui/modules/admin/nav/admin/settings-well-known",
+  icon: "antd:file-text",
+  loadTree: ({ page, runtime }) =>
+    import("./trees/phi-default-admin-well-known-page-tree")
+      .then((module) => module.buildPhiDefaultAdminWellKnownPageTree({ page, runtime })),
+});
+
 export const PHI_ADMIN_RUNTIME_MODULE_ROUTES = [
   buildPhiAreaRootRoutePresetDescriptor({
     ownerModuleId: PHI_ADMIN_RUNTIME_MODULE_ID,
@@ -76,6 +98,13 @@ export const PHI_ADMIN_RUNTIME_MODULE_ROUTES = [
     title: "Admin",
   }),
   ...ADMIN_OWNED_ROUTES,
+  {
+    ...WELL_KNOWN_ROUTE,
+    navigation: WELL_KNOWN_ROUTE.navigation?.map((injection) => ({
+      ...injection,
+      item: { ...injection.item, accessPolicy: PHI_VIEWER_ACCESS_SITE_MAINTENANCE },
+    })),
+  },
   // Next to the other Settings pages (Authentication ...): Site administrators' entry, Core enforces each write.
   buildPhiSidebarRoutePresetDescriptor({
     area: "admin",

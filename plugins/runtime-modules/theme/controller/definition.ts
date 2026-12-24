@@ -8,6 +8,7 @@ import { PHI_THEME_CONTROLLER_KEY,
   PHI_THEME_CONTROLLER_PLUGIN_KEY } from "./address";
 import { PHI_THEME_SIGNAL_CHANNELS } from "./signals";
 import type { PhiHistoryLabels } from "../../../../components/widgets/label-types/history";
+import type { PhiReleaseLabels } from "../../../../components/widgets/label-types/release";
 import type { PhiThemeSelectLabels } from "../../../../components/widgets/label-types/theme-select";
 import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
@@ -33,6 +34,8 @@ export type PhiThemeRuntimeControllerPreload = {
   selectLabels: PhiThemeSelectLabels;
   /** What the Theme history says about its steps, in the author's language. */
   historyLabels: PhiHistoryLabels;
+  /** What submitting for release and withdrawing say. */
+  releaseLabels: PhiReleaseLabels;
 };
 
 function parsePhiThemeRuntimeControllerConfig(raw: Record<string, unknown>): PhiThemeRuntimeControllerConfig {
@@ -72,6 +75,8 @@ export const PHI_THEME_RUNTIME_CONTROLLER_DEFINITION = {
         valueType: "json",
         valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.controlOptions,
       },
+      // Whether the toolbar offers Withdraw: the Theme is submitted.
+      { id: "withdrawVisible", action: "change", valueType: "boolean" },
       { id: "undoEnabled", action: "change", valueType: "boolean" },
       { id: "redoEnabled", action: "change", valueType: "boolean" },
       // What the next undo and redo would move, as the buttons' tooltips name it.

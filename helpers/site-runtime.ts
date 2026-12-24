@@ -58,7 +58,7 @@ let siteRuntimeConfig: { configPath: string; value: PhiSiteRuntimeConfig } | nul
 /**
  * The Site's deployment configuration, read once per process.
  *
- * The phis CLI writes `config/site-runtime.json` when it scaffolds a Site and preserves it on reconcile;
+ * `phis-site` writes `config/site-runtime.json` when it scaffolds a Site and preserves it on reconcile;
  * nothing changes it while a Site runs. It used to be read again on every call -- the proxy alone does so
  * on every request -- for a file that does not move. A change takes effect when the Site process restarts,
  * and whatever rewrites the file restarts the Site's services.

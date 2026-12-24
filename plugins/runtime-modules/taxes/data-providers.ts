@@ -1,3 +1,5 @@
+import type { PhisTaxTransaction } from "@phis/contracts/taxes";
+
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import type { PhiTableProviderFieldDefinition } from "../../../types/table-widget";
 import {
@@ -15,6 +17,10 @@ export const PHI_TAXES_REGISTRATION_KINDS = ["domestic", "oss-union", "oss-non-u
 const PHI_TAXES_CHANGE_KINDS = ["open", "replace", "close"] as const;
 const PHI_TAXES_CHANGE_STATES = ["proposed", "confirmed", "rejected", "superseded"] as const;
 const PHI_TAXES_RECORDING_STATES = ["failed", "pending", "done"] as const;
+/** Every kind a transaction has; a kind Core adds does not compile here until it is named. */
+const PHI_TAXES_TRANSACTION_KINDS = Object.keys(
+  { sale: true, reversal: true, reinstatement: true } satisfies Record<PhisTaxTransaction["kind"], true>,
+);
 
 const NO_QUERY = { search: false, filterFields: [], sorting: "none", pagination: "none" } as const;
 
@@ -243,7 +249,7 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     executionMode: "live",
     authoringMode: "none",
     title: "Tax journal",
-    description: "Every recorded sale and reversal of the Site's tax.",
+    description: "Every recorded sale, reversal and reinstatement of the Site's tax.",
     resources: [
       {
         resourceKey: RESOURCES.transactions,
@@ -252,7 +258,7 @@ export const PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         recordRead: true,
         fields: [
           { key: "id", title: "ID", type: "string", required: true },
-          { key: "kind", title: "Kind", type: "enum", options: options(["sale", "reversal"]) },
+          { key: "kind", title: "Kind", type: "enum", options: options(PHI_TAXES_TRANSACTION_KINDS) },
           { key: "mode", title: "Mode", type: "enum", options: options(["live", "test"]) },
           { key: "profile", title: "Profile", type: "string" },
           { key: "providerKey", title: "Engine", type: "string" },

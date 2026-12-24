@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadPhiTaxesProfiles } from "./shared";
-import { toPhiTaxesTransactionRecord } from "./transactions-table";
+import { PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS } from "../data-providers";
+import { toPhiTaxesTransactionRecord, toPhiTaxesTransactionRow } from "./transactions-table";
 
 import { PhisTaxRateFlag, PhisTaxRateSourceFeatureFlag } from "@phis/contracts/taxes";
 
@@ -15,6 +16,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const signal = new AbortController().signal;
+const WORDS = { reversal: "Reversal", reinstatement: "Reinstatement" };
 const calls = (fetch: ReturnType<typeof vi.fn>) =>
   fetch.mock.calls.map((call) => {
     const [url, init] = call as [unknown, RequestInit | undefined];
@@ -189,7 +191,10 @@ describe("the Taxes Providers", () => {
       payment: { paymentId: "p1", refundId: null }, flags: 0, createdAt: "2026-12-06T10:00:01Z",
     };
     const fetch = vi.fn(async (url: string) => String(url).includes("/transactions/t1")
-      ? json({ transaction, reversals: [{ ...transaction, id: "t2", kind: "reversal", reference: "CN-1", tax: { currency: "CHF", minor: "810" } }] })
+      ? json({ transaction, reversals: [
+        { ...transaction, id: "t2", kind: "reversal", reference: "CN-1", reversesId: "t1", tax: { currency: "CHF", minor: "810" } },
+        { ...transaction, id: "t3", kind: "reinstatement", reference: "CN-1-BACK", reversesId: "t2", tax: { currency: "CHF", minor: "810" } },
+      ] })
       : json({ transactions: [transaction], cursor: null }));
     vi.stubGlobal("fetch", fetch);
     const listed = await PHI_TAXES_TRANSACTIONS_TABLE_PROVIDER_REGISTRATION.query({
@@ -198,9 +203,13 @@ describe("the Taxes Providers", () => {
     expect(listed.rows[0]).toMatchObject({ profile: "ch-rates", country: "CH", jurisdictions: ["CH"], paymentId: "p1" });
     const record = await PHI_TAXES_TRANSACTIONS_TABLE_PROVIDER_REGISTRATION.readRecord({
       resourceKey: "transactions", rowIdentity: "t1", locale: "en", timeZone: "UTC", signal,
+      params: { reversalText: "Storno", reinstatementText: "Wiedereinsetzung" },
     });
     expect(record.lines).toContain("8.1 %");
-    expect(record.reversals).toContain("CN-1");
+    expect(String(record.reversals).split("\n")).toEqual([
+      expect.stringContaining("Storno · CN-1 · "),
+      expect.stringContaining("Wiedereinsetzung · CN-1-BACK · "),
+    ]);
     expect(record.seller).toBe("CH · CHE-123");
     expect(String(calls(fetch)[0]![0])).toBe("/api/site/accounting/taxes/transactions?limit=50&from=2026-12-01&to=2026-12-31&addon=%40phis%2Fshop");
   });
@@ -259,7 +268,18 @@ describe("the Taxes reads of one Page", () => {
   });
 
   it("date a reversal by the day in the Site's time zone", () => {
-    const record = toPhiTaxesTransactionRecord({}, [{ postedAt: "2026-12-31T23:30:00.000Z", reference: "CN-1" }], "en", "Europe/Zurich");
+    const record = toPhiTaxesTransactionRecord({}, [{ kind: "reversal", postedAt: "2026-12-31T23:30:00.000Z", reference: "CN-1" }], "en", "Europe/Zurich", WORDS);
     expect(record.reversals).toContain("2027-01-01");
+  });
+
+  it("read a reinstatement's row and record, and offer its kind to the Table", () => {
+    expect(toPhiTaxesTransactionRow({ id: "t3", kind: "reinstatement", reversesId: "t2" }))
+      .toMatchObject({ kind: "reinstatement", reversesId: "t2" });
+    expect(JSON.stringify(PHI_TAXES_RUNTIME_DATA_PROVIDER_DESCRIPTORS))
+      .toContain('"options":[{"value":"sale","label":"sale"},{"value":"reversal","label":"reversal"},{"value":"reinstatement","label":"reinstatement"}]');
+  });
+
+  it("refuse a related transaction of no kind that answers one", () => {
+    expect(() => toPhiTaxesTransactionRecord({}, [{ kind: "sale" }], "en", "UTC", WORDS)).toThrow();
   });
 });

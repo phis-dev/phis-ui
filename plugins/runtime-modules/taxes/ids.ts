@@ -67,6 +67,9 @@ export const PHI_TAXES_PARAM_KEYS = {
   /** "Asked every %1 days" and "Last asked %1", the sources' footer. */
   everyDaysText: "everyDaysText",
   neverAskedText: "neverAskedText",
+  /** The kind of a related transaction in the journal's record. */
+  reversalText: "reversalText",
+  reinstatementText: "reinstatementText",
 } as const;
 
 /** The Pages the Module brings, by the keys their nodes' preset ids are derived from. */

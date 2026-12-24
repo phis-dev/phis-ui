@@ -10,7 +10,7 @@ import { buildPhiSidebarRoutePresetDescriptor } from "../sidebar-route";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
 
 /**
- * The four Pages a visitor signs in through, the one a Team invitation is accepted on, and the one they
+ * The four Pages a visitor signs in through, the one a group invitation is accepted on, and the one they
  * leave through.
  *
  * They share a shape -- a Form on a Public address, reachable by anybody -- so they are stated once
@@ -56,12 +56,12 @@ const FORM_ROUTE_TEMPLATES = [
         .then((module) => module.buildPhiDefaultPubResetPasswordPageTree({ page, presetKey })),
   },
   /*
-   * Accepting an invitation into a Team (0.12): the address in Core's `team_invitation` mail,
+   * Accepting an invitation into a group: the address in Core's `team_invitation` and `group_invitation` mails,
    * `/{locale}/team-invitation?token=`, reached through the catch-all like the other links in mails.
    */
   {
     key: "team-invitation",
-    title: "Team invitation",
+    title: "Group invitation",
     path: "/team-invitation",
     loadTree: (presetKey: string, { page }: PhiCmsDescriptorBuildContext) =>
       import("./trees/phi-default-pub-team-invitation-page-tree")

@@ -48,7 +48,11 @@ import { PhiTableBindingControl } from "../../../../../components/tables/client/
 import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
-import { isTableQueryNarrowedByReader, isTableRequiredFilterMissing } from "./reader-query";
+import {
+  isTableQueryNarrowedByReader,
+  isTableQueryNarrowedSinceOpened,
+  isTableRequiredFilterMissing,
+} from "./reader-query";
 import {
   listPhiTableConditionFilterKeys,
   pickPhiTableConditionFilterValues,
@@ -458,6 +462,7 @@ export function PhiTableWidgetClient({
     ...(initialQuery.filters ?? {}),
   };
   const [searchDraft, setSearchDraft] = useState(initialQuery.search ?? "");
+  const [openedFilters] = useState(initialFilters);
   // A value an action answered to be shown once (`reveal`), held only while its Dialog is open.
   const [revealed, setRevealed] = useState<{ title: string; description?: string; value: string } | null>(null);
   const [conditionControllerStates, setConditionControllerStates] = useState<
@@ -1086,9 +1091,13 @@ export function PhiTableWidgetClient({
     isTableRequiredFilterMissing(presentation.emptyState.unfiltered.filterKeys, resolvedQuery, config.fixedFilters)
     ? presentation.emptyState.unfiltered
     : undefined;
+  // Rows the reader searched or filtered away are not an empty list: the Page's words would say it is one.
+  const nothingMatches = !unfiltered &&
+    isTableQueryNarrowedSinceOpened(features.filters, resolvedQuery, openedFilters, config.fixedFilters);
+  const emptyState = nothingMatches ? undefined : presentation.emptyState;
   const emptyDescription = unfiltered
     ? unfiltered.description
-    : presentation.emptyState?.description ??
+    : emptyState?.description ??
       (isTableQueryNarrowedByReader(features.filters, resolvedQuery, config.fixedFilters) ? labels.emptyDescription : undefined);
   const hasSelfContainedTools = selfContainedTools && (
     configuredBindingFields.length > 0 ||
@@ -1422,7 +1431,7 @@ export function PhiTableWidgetClient({
         emptyText={(
           <PhiFlexControl vertical gap="small">
             {/* A refused read says why where the rows would be, instead of the empty words. */}
-            <PhiTypographyControl strong>{refusal?.message ?? unfiltered?.title ?? presentation.emptyState?.title ?? labels.emptyTitle}</PhiTypographyControl>
+            <PhiTypographyControl strong>{refusal?.message ?? unfiltered?.title ?? emptyState?.title ?? labels.emptyTitle}</PhiTypographyControl>
             {emptyDescription && !refusal ? <PhiTypographyControl type="secondary">{emptyDescription}</PhiTypographyControl> : null}
           </PhiFlexControl>
         )}

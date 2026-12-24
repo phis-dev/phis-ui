@@ -42,8 +42,12 @@ export function PhiShellSiderDrawer() {
     setShell(node?.closest<HTMLElement>("[data-phi-shell-layout]") ?? null);
   }, []);
 
-  const sider = shell?.querySelector<HTMLElement>('[data-phi-sider-mobile="drawer"]') ?? null;
-  const header = shell?.querySelector<HTMLElement>('[data-phi-region-key="header_main"]') ?? null;
+  /*
+   * This Shell's own Regions are its children. A Shell drawn inside its content (the Editor's Pages
+   * workspace) brings a `header_main` of its own, which is not this drawer's.
+   */
+  const sider = shell?.querySelector<HTMLElement>(':scope > [data-phi-sider-mobile="drawer"]') ?? null;
+  const header = shell?.querySelector<HTMLElement>(':scope > [data-phi-region-key="header_main"]') ?? null;
 
   useLayoutEffect(() => {
     if (!shell) return;

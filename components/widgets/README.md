@@ -93,11 +93,13 @@ and loading are [MODULES.md](../../MODULES.md); signal capabilities, routes, and
   declare binary interaction participation only. None of the three is inferred from another.
 - `contentBinding` declares the config field that is the Widget's content: `storage` is `text`, `html`,
   `markdown`, or `asset`, with `sourceField` and optional `skipWhenConfigField` or
-  `skipWhenConfigFieldValue`. `phis` keeps that field apart from the tree, bound by the Widget's instance
+  `skipWhenConfigFieldValue` (whose `andConfigField` skips only while that field holds something too, as an
+  Image's `sourceKind: "url"` does with `sourceUrl`). `phis` keeps that field apart from the tree, bound by the Widget's instance
   id, and drafts and publishes it apart from structure (phis-server `CONTENT.md`). The Builder forwards
   the binding in the write payload with the version it read (`contentVersionId`); `phis` persists
   against it and never branches on a Widget type. On the live Site a bound Widget whose content was
-  never published renders nothing -- except where it names a field of the page record in the content's
+  never published renders nothing, and neither does an `asset` one whose published content says no image
+  (`value: null`; the config's Asset is not fallen back to) -- except where it names a field of the page record in the content's
   place (`recordField`, the key of its `record-field` field) on a Page about a record: it shows that
   field there and keeps no content of its own.
 - `requiredRuntimeControllers` and `requiredDataProviders` declare dependencies; they never change

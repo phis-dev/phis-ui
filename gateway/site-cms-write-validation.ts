@@ -1,13 +1,22 @@
 import "server-only";
 
 import type { NextRequest } from "next/server";
+import {
+  formatPhisSiteTransferPageScope,
+  PHIS_SITE_IMPORT_PUBLISH_ROUTE,
+  PHIS_SITE_IMPORT_ROUTE,
+  readPhisSiteTransferFile,
+  type PhisSiteTransferContent,
+  type PhisSiteTransferFile,
+} from "@phis/contracts/site-transfer";
 
 import { isPhiCmsAreaKey } from "../constants/cms-areas";
 import { isPhiRecord } from "../helpers/is-record";
 import { parsePhiRuntimeControllerConfig } from "../plugins/registries/runtime-controller-config";
 import { buildPhiRuntimeModuleWidgetType } from "../plugins/runtime-modules/contracts";
 import type { PhiCmsWidgetPluginDefinition, PhiRuntimeModuleCatalog } from "../types/cms-plugins";
-import { isPhiCmsOverlayType, parsePhiCmsOverlayConfig, type PhiCmsOverlayType } from "../types/cms-overlay";
+import { isPhiCmsOverlayType, type PhiCmsOverlayType } from "../types/cms-overlay";
+import { parseStoredPhiCmsOverlayConfig } from "../types/cms-overlay-stored-config";
 import { isPhiConfigError } from "../components/widgets/config/strict-config-reader";
 import {
   checkPhiWidgetBinding,
@@ -109,7 +118,7 @@ function findConfigIssue(
     const config = value.config;
     if (isPhiCmsOverlayType(overlayType) && isPhiRecord(config)) {
       try {
-        parsePhiCmsOverlayConfig(config, overlayType);
+        parseStoredPhiCmsOverlayConfig(config, overlayType);
       } catch (error) {
         return {
           overlayType,
@@ -151,6 +160,38 @@ function findConfigIssue(
   return null;
 }
 
+/** The 422 for the first config in `body` that the Area's catalog cannot read, or `null`. */
+async function refuseUnreadableConfig(
+  body: Record<string, unknown>,
+  catalog: PhiRuntimeModuleCatalog,
+  scope?: string,
+): Promise<Response | null> {
+  const place = scope ? `${scope} ` : "";
+  const named = scope ? { scope } : {};
+  const issue = findConfigIssue(body, buildWidgetDefinitionsByType(catalog), buildDataProvidersByKey(catalog));
+  if (!issue) {
+    const controllerIssue = await findControllerConfigIssue(body, catalog);
+    return controllerIssue
+      ? jsonResponse({
+        error: `${place}${controllerIssue.controllerType}: ${controllerIssue.message}`,
+        code: "invalid-config",
+        ...named,
+        controllerType: controllerIssue.controllerType,
+        field: controllerIssue.path,
+      }, 422)
+      : null;
+  }
+  const owner = "widgetType" in issue ? { widgetType: issue.widgetType } : { overlayType: issue.overlayType };
+  return jsonResponse({
+    error: `${place}${"widgetType" in issue ? issue.widgetType : `overlay:${issue.overlayType}`}: ${issue.message}`,
+    code: "invalid-config",
+    ...named,
+    ...owner,
+    nodeId: issue.nodeId,
+    field: issue.path,
+  }, 422);
+}
+
 /**
  * The 422 for a write that carries an unreadable Widget config, or `null` to let it through.
  *
@@ -165,29 +206,133 @@ export async function validatePhiCmsStructureWrite(
   const area = typeof body.area === "string" ? body.area.trim().toLowerCase() : "";
   if (!isPhiCmsAreaKey(area)) return null;
   const bridge = await loadAreaBridge(area);
-  if (!bridge) return null;
-  const issue = findConfigIssue(
-    body,
-    buildWidgetDefinitionsByType(bridge.runtimeModuleCatalog),
-    buildDataProvidersByKey(bridge.runtimeModuleCatalog),
-  );
-  if (!issue) {
-    const controllerIssue = await findControllerConfigIssue(body, bridge.runtimeModuleCatalog);
-    return controllerIssue
-      ? jsonResponse({
-        error: `${controllerIssue.controllerType}: ${controllerIssue.message}`,
-        code: "invalid-config",
-        controllerType: controllerIssue.controllerType,
-        field: controllerIssue.path,
-      }, 422)
-      : null;
+  return bridge ? refuseUnreadableConfig(body, bridge.runtimeModuleCatalog) : null;
+}
+
+/** The two import routes that write trees; translations and settings carry no config. */
+export function isPhiCmsImportPath(path: readonly string[]) {
+  const route = `/api/site/${path.join("/")}`;
+  return route === PHIS_SITE_IMPORT_ROUTE || route === PHIS_SITE_IMPORT_PUBLISH_ROUTE;
+}
+
+/**
+ * A transfer file keeps bound content beside its tree; a Widget reads it in its config, where the import
+ * puts it before the save.
+ */
+function inlineTransferContent(tree: Record<string, unknown>, content: PhisSiteTransferContent) {
+  if (!Array.isArray(tree.contentWidgets)) return tree;
+  return {
+    ...tree,
+    contentWidgets: tree.contentWidgets.map((widget: unknown) => {
+      if (!isPhiRecord(widget) || typeof widget.id !== "string") return widget;
+      const binding = widget.contentBinding;
+      const entry = content[widget.id];
+      if (!entry || !isPhiRecord(binding) || typeof binding.sourceField !== "string") return widget;
+      const config = isPhiRecord(widget.config) ? widget.config : {};
+      return { ...widget, config: { ...config, [binding.sourceField]: entry.value } };
+    }),
+  };
+}
+
+/** What an import would write, each with the Area whose catalog reads it, named as Core's plan names it. */
+function listImportTrees(file: PhisSiteTransferFile, wanted: (part: string) => boolean) {
+  const trees: Array<{ scope: string; area: string; body: Record<string, unknown> }> = [];
+  const { modules, structure, pages } = file.parts;
+  if (modules && wanted("modules")) {
+    for (const [area, entry] of Object.entries(modules.areas)) {
+      trees.push({ scope: `modules:${area}`, area, body: { area, config: entry.config } });
+    }
   }
-  const owner = "widgetType" in issue ? { widgetType: issue.widgetType } : { overlayType: issue.overlayType };
-  return jsonResponse({
-    error: `${"widgetType" in issue ? issue.widgetType : `overlay:${issue.overlayType}`}: ${issue.message}`,
-    code: "invalid-config",
-    ...owner,
-    nodeId: issue.nodeId,
-    field: issue.path,
-  }, 422);
+  if (structure && wanted("structure")) {
+    for (const [area, entry] of Object.entries(structure.areas)) {
+      trees.push({ scope: `structure:${area}`, area, body: inlineTransferContent(entry.tree, entry.content) });
+    }
+  }
+  if (pages && wanted("pages")) {
+    for (const page of pages.pages) {
+      trees.push({
+        scope: formatPhisSiteTransferPageScope(page),
+        area: page.area,
+        body: inlineTransferContent(page.tree, page.content),
+      });
+    }
+  }
+  return trees;
+}
+
+/** What Core reads of an import; the Site holds the body to it before anybody is authenticated. */
+const IMPORT_BODY_MAX_BYTES = 32 * 1024 * 1024;
+
+/**
+ * The import's body from a clone, at most `IMPORT_BODY_MAX_BYTES`: refused by `content-length` before
+ * anything is read, and counted while reading where that is absent or says less than what comes.
+ * `value` is `undefined` for a body that cannot be read as JSON.
+ */
+async function readImportBody(request: NextRequest): Promise<{ tooLarge: true } | { tooLarge: false; value: unknown }> {
+  if (Number(request.headers.get("content-length") ?? "0") > IMPORT_BODY_MAX_BYTES) return { tooLarge: true };
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    const reader = request.clone().body?.getReader();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > IMPORT_BODY_MAX_BYTES) {
+        // Not awaited: one branch of a tee finishes cancelling only when the other one does.
+        void reader.cancel().catch(() => undefined);
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+    return { tooLarge: false, value: JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown };
+  } catch {
+    return { tooLarge: false, value: undefined };
+  }
+}
+
+/**
+ * The same refusal for an import (`PhisSiteImportInput`): Area by Area over the Modules, structure and
+ * Pages of the file, those `parts` names where it is given, each against its Area's catalog. The answer
+ * names the place (`scope`). A dry run is checked too, so it says what the import would be refused for.
+ *
+ * The file is read with the reader Core reads it with: what this Site cannot read it cannot check, and is
+ * refused -- a body past 32 MiB (413) or one that is no JSON object (400) included, so that nothing goes
+ * to Core unchecked. An Area this Site does not host is refused for the same reason.
+ *
+ * The content a file carries on no stored tree (`contents` of the `pages` and `structure` parts) passes: it is a
+ * value on a preset Widget's id with no Widget config beside it, so there is nothing for a `parseConfig` to
+ * read. Whether the storage fits that Widget's binding is not checked either, which would take building every
+ * preset; whether the Module is built on the target is Core's plan.
+ */
+export async function validatePhiCmsImport(
+  request: NextRequest,
+  loadAreaBridge: PhiSiteAreaBridgeLoader,
+): Promise<Response | null> {
+  // Only a POST writes; anything else is Core's to answer.
+  if (request.method !== "POST") return null;
+  const read = await readImportBody(request);
+  if (read.tooLarge) return jsonResponse({ error: "Request body too large.", code: "too_large" }, 413);
+  const body = read.value;
+  if (!isPhiRecord(body)) return jsonResponse({ error: "The body must be a JSON object." }, 400);
+  let file: PhisSiteTransferFile;
+  try {
+    file = readPhisSiteTransferFile(body.file);
+  } catch (error) {
+    return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400);
+  }
+  const parts = Array.isArray(body.parts) ? body.parts : null;
+  for (const tree of listImportTrees(file, (part) => parts === null || parts.includes(part))) {
+    const bridge = isPhiCmsAreaKey(tree.area) ? await loadAreaBridge(tree.area) : null;
+    if (!bridge) {
+      return jsonResponse({
+        error: `${tree.scope}: this Site does not host the Area "${tree.area}", so its configs cannot be checked.`,
+        code: "invalid-config",
+        scope: tree.scope,
+      }, 422);
+    }
+    const refusal = await refuseUnreadableConfig(tree.body, bridge.runtimeModuleCatalog, tree.scope);
+    if (refusal) return refusal;
+  }
+  return null;
 }

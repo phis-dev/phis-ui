@@ -1083,6 +1083,18 @@ The builder must support a clear change lifecycle.
 - `Publish` promotes the saved state to the active runtime state.
 - Publish is a separate action from save.
 - Publish should be available only when the current selection or workspace supports it.
+- Publishing a Page or an Area shell publishes its structure and its texts (phis-server CONTENT.md,
+  Publishing with texts). Where others changed texts, Core lists them and the Builder asks: publish all,
+  publish without them (their changes stay drafts), or cancel. A withdrawn text stays offline, which the
+  result message says.
+
+### Submit for release
+
+- The command toolbar of a Page, Shell, Modules, Navigation or Theme workspace offers `Publish` to a
+  Publisher or Maintainer and `Submit for release` to everybody else (phis-server CONTENT.md, Submission).
+- While something is submitted the toolbar offers `Withdraw`. The draft status reads `Submitted` until a
+  save moves the Draft past the submitted revision.
+- Discarding a Draft withdraws its submission, and the confirmation says so.
 
 ### Undo / Redo
 

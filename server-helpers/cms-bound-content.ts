@@ -10,7 +10,7 @@ import type { PhiCmsWidgetContentBinding, PhiRuntimeModuleCatalog } from "../typ
 const bindingsByCatalog = new WeakMap<PhiRuntimeModuleCatalog, ReadonlyMap<string, PhiCmsWidgetContentBinding>>();
 
 /** Which Widget types bind content, and how, across every Module the catalog knows. */
-function readPhiCmsContentBindingsByWidgetType(catalog: PhiRuntimeModuleCatalog) {
+export function readPhiCmsContentBindingsByWidgetType(catalog: PhiRuntimeModuleCatalog) {
   const known = bindingsByCatalog.get(catalog);
   if (known) return known;
   const bindings = new Map<string, PhiCmsWidgetContentBinding>();
@@ -109,9 +109,13 @@ export async function applyPhiPresetTreesCurrentContent<TTree extends { contentW
       const entry = byInstance.get(widget.id);
       const binding = bound.get(widget.id);
       if (!entry || !binding) return widget;
+      // A content that has a version and no asset says "no image", which takes the preset's picture away.
+      const cleared = binding.storage === "asset" && entry.value == null && entry.currentVersionId != null;
       return {
         ...widget,
-        config: entry.value == null ? widget.config : { ...widget.config, [binding.sourceField]: entry.value },
+        config: entry.value == null && !cleared
+          ? widget.config
+          : { ...widget.config, [binding.sourceField]: entry.value },
         // Carried by a save outside a Canvas, so that the value put in above goes back as content.
         contentBinding: binding,
         contentVersionId: entry.currentVersionId,

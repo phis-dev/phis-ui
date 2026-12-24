@@ -55,7 +55,7 @@ export async function getPhiModuleMediaMapping(options: {
 }): Promise<PhiModuleMediaMapping> {
   /*
    * Kept in the read cache outside development, with the capability snapshot's reasoning and lifetime
-   * (60 s): the mapping is the same for every viewer and changes only on `phis module media sync` or a
+   * (60 s): the mapping is the same for every viewer and changes only on `phis-site module media sync` or a
    * rebind, which no read marker sees, so the TTL is what lets a hand binding reach a running Site.
    */
   try {

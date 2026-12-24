@@ -1,5 +1,6 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import {
+  PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS,
   PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS,
   PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS,
   PHI_USER_MANAGEMENT_USERS_ACCESS_RESOURCE_KEYS,
@@ -118,6 +119,51 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
           { key: "userAgent", title: "User agent", type: "string" },
         ],
         query: { filterFields: ["userId"], sorting: "none", pagination: "none" },
+      },
+      {
+        // Every live token of the Site's members (`/api/site/admin/member-tokens`, Site Admin only).
+        resourceKey: PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens,
+        title: "Member access tokens",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "name", title: "Person", type: "string" },
+          { key: "email", title: "Email", type: "string" },
+          { key: "label", title: "Label", type: "string" },
+          {
+            key: "scopes",
+            title: "Scopes",
+            type: "enum[]",
+            options: ["read", "content", "structure", "publish", "members", "settings", "commands", "media"]
+              .map((value) => ({ value, label: value })),
+          },
+          { key: "createdAt", title: "Created", type: "datetime" },
+          { key: "expiresAt", title: "Expires", type: "datetime" },
+          { key: "lastUsedAt", title: "Last used", type: "datetime" },
+          { key: "operatorIssued", title: "Issued by operator", type: "boolean" },
+        ],
+        query: { search: false, filterFields: [], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          { key: "revoke", title: "Revoke", scope: "row", intent: "destructive", confirmation: "required" },
+        ],
+      },
+      {
+        // One member's linked sign-in providers (`/api/site/admin/users/identities`, Admin and Maintainer).
+        resourceKey: PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.identities,
+        title: "Linked sign-in providers",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "ID", type: "string", required: true },
+          { key: "providerKey", title: "Provider", type: "string" },
+          { key: "createdAt", title: "Linked", type: "datetime" },
+          { key: "lastUsedAt", title: "Last used", type: "datetime" },
+        ],
+        query: { search: false, filterFields: ["userId"], sorting: "none", pagination: "none" },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          { key: "unlink", title: "Unlink", scope: "row", intent: "destructive", confirmation: "required" },
+        ],
       },
     ],
   },

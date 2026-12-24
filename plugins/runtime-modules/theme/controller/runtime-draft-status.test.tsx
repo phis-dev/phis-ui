@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PHI_HISTORY_DEFAULT_LABELS } from "../../../../components/widgets/label-types/history";
+import { PHI_RELEASE_DEFAULT_LABELS } from "../../../../components/widgets/label-types/release";
 import { PhiSignalRuntimePartitionProvider } from "../../../../components/runtime/runtime-signal-partition";
 import { PhiThemeControllerRuntime } from "./runtime";
 
@@ -36,7 +37,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("Theme Controller and its own draft status", () => {
   it("reads the stored Theme once", async () => {
-    const fetchMock = vi.fn(async () => Response.json({ published, draft: null, publishedRevisionId: 1 }));
+    const fetchMock = vi.fn(async () =>
+      Response.json({ published, draft: null, publishedRevisionId: 1, submission: null }));
     vi.stubGlobal("fetch", fetchMock);
     const root = createRoot(document.createElement("div"));
 
@@ -49,6 +51,7 @@ describe("Theme Controller and its own draft status", () => {
             setOptions={[]}
             selectLabels={{ published: "Published", draft: "Draft" } as never}
             historyLabels={PHI_HISTORY_DEFAULT_LABELS}
+            releaseLabels={PHI_RELEASE_DEFAULT_LABELS}
           />
         </PhiSignalRuntimePartitionProvider>,
       );
@@ -57,6 +60,7 @@ describe("Theme Controller and its own draft status", () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     }
 
+    // One read says the Theme and what stands submitted.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     act(() => root.unmount());
   });

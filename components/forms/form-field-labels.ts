@@ -74,6 +74,7 @@ async function readUploadFieldLabels(options: PhiGlobalTranslatorOptions): Promi
     [keys.errorDuplicate]: refusals.errorDuplicate,
     [keys.errorTypeNotAllowed]: refusals.errorTypeNotAllowed,
     [keys.errorQuotaExceeded]: refusals.errorQuotaExceeded,
+    [keys.errorSiteQuotaExceeded]: refusals.errorSiteQuotaExceeded,
     [keys.errorSpaceUnavailable]: refusals.errorSpaceUnavailable,
     [keys.errorStorageUnreachable]: refusals.errorStorageUnreachable,
     [keys.errorFolderLocked]: refusals.errorFolderLocked,

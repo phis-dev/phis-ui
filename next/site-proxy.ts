@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isPhiAssetOrBackendPath } from "./static-asset-path";
+import { answerPhiWellKnownRequest, isPhiWellKnownPath } from "./well-known";
 import { PHI_SIGNET_ALIAS_PARAM, PHI_SIGNET_ALIAS_PATHS, PHI_SIGNET_PATH } from "../helpers/phi-signet-paths";
 import { PHI_SITE_SESSION_COOKIE } from "../constants/site-cookies";
 
@@ -185,6 +186,10 @@ function redirectPhiAccess(access: PhiAccessRequestRecord | null, url: URL) {
 
 export async function proxyPhiNextSiteRequest(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // Before anything about locales: these addresses are the domain's, not a page's (`well-known.ts`).
+  if (isPhiWellKnownPath(pathname)) {
+    return answerPhiWellKnownRequest(request, readSiteRuntime().site.key);
+  }
   /*
    * The static tree is reached through the rewrite below and never by its own address. A marker in a URL
    * anybody can type would let them fill every process's cache with renders nobody else will ask for.

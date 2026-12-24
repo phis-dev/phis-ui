@@ -40,6 +40,22 @@ export function isTableQueryNarrowedByReader(
 }
 
 /**
+ * Whether the reader has narrowed the rows themselves: a search text, or a filter holding another value
+ * than the one the Table opened with (`initialFilters`). Then "nothing matches" is said by the Table's own
+ * words, and the Page's words for an empty list, which would claim there is nothing at all, stand back.
+ */
+export function isTableQueryNarrowedSinceOpened(
+  filters: readonly PhiTableFilterDefinition[] | undefined,
+  query: PhiTableQuery,
+  initialFilters: PhiTableQuery["filters"],
+  fixedFilters?: Readonly<Record<string, PhiTableQueryValue>>,
+) {
+  const changed = Object.fromEntries(Object.entries(query.filters ?? {}).filter(([key, value]) =>
+    JSON.stringify(value) !== JSON.stringify(initialFilters?.[key])));
+  return isTableQueryNarrowedByReader(filters, { search: query.search, filters: changed }, fixedFilters);
+}
+
+/**
  * Whether one of the filters a Table cannot list anything without holds no value -- nothing is chosen in
  * the list above it, say (`presentation.emptyState.unfiltered`). A key pinned by `fixedFilters` holds its
  * pinned value.

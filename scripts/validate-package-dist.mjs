@@ -65,8 +65,8 @@ for (const [name, range] of Object.entries(distManifest.dependencies ?? {})) {
   }
 }
 
-// `phis init` pins a new Site to these, read from the registry; a tarball without them leaves every new
-// Site on the Server's build-time set. That the source states what is installed is checked by
+// `phis-site init` pins a new Site to these, read from the registry; with a tarball without them it
+// creates no Site. That the source states what is installed is checked by
 // scripts/validate-tested-with.mjs, which `pnpm verify` runs in every profile.
 if (
   JSON.stringify(distManifest.phis?.testedWith ?? null) !== JSON.stringify(sourceManifest.phis?.testedWith ?? null) ||

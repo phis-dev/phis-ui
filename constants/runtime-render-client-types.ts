@@ -7,6 +7,8 @@ export const PhiRuntimeRenderClientType = {
   AuthPasskeyEnrolment: "@phis/ui/modules/auth/controller/default#passkey-enrolment",
   AuthSecurity: "@phis/ui/modules/auth/controller/default#security",
   AuthTotpEnrolment: "@phis/ui/modules/auth/controller/default#totp-enrolment",
+  AuthPasskeyProof: "@phis/ui/modules/auth/controller/default#passkey-proof",
+  AuthMemberTokenView: "@phis/ui/modules/auth/controller/default#member-token-view",
   AuthWorkflow: "@phis/ui/modules/auth/controller/default#workflow",
   AccountPreview: `${PhiCmsWidgetType.Account}#preview`,
   BuilderModeSwitch: `${PhiCmsWidgetType.Switch}#builder-mode`,

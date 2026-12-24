@@ -74,7 +74,7 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
   pluginKey: PHI_GROUPS_CONTROLLER_PLUGIN_KEY,
   key: PHI_GROUPS_CONTROLLER_KEY,
   title: "Groups Controller",
-  description: "Carries the selected group to the tables beside it, and creates groups, adds member groups and sends Team invitations.",
+  description: "Carries the selected group to the tables beside it, and creates groups, adds member groups and sends invitations.",
   iconFamily: "groups",
   allowedMountScopes: ["page"],
   runtimeSignals: {
@@ -144,7 +144,7 @@ export const PHI_GROUPS_RUNTIME_CONTROLLER_DEFINITION = {
       },
       /*
        * The values of the Forms whose body Core reads as numbers: creating a group (its kind) and
-       * inviting into a Team (the Team and the level). The Controller hands them to the Provider.
+       * inviting into a group (the group and the level). The Controller hands them to the Provider.
        */
       {
         id: "createValues",

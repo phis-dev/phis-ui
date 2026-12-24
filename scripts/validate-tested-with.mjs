@@ -6,13 +6,13 @@ import { repositoryRoot } from "./lib/repo-root.mjs";
 
 // The exact versions of the framework this package is built and tested with, as the Site needs them.
 //
-// `phis init` writes a Site's `package.json` with exact pins, and those pins used to be a list kept by
+// `phis-site init` writes a Site's `package.json` with exact pins, and those pins used to be a list kept by
 // hand in phis-server: on 2026-11-25 a clean install pinned `next` 16.4.2, which Next refuses to build
 // (`SecurityFatalError`), and `@phis/ui` 0.4.0 -- months behind. Which `next`, `react` or `antd` a Site
 // runs is this package's concern, not the Server's: it is what this package was compiled, linted and
-// tested against. So the answer travels with the package, in `package.json#phis.testedWith`, and the
-// Server reads it from the registry metadata of the `@phis/ui` it chooses (phis-server's
-// src/lib/site-versions.mts).
+// tested against. So the answer travels with the package, in `package.json#phis.testedWith`, and
+// `phis-site` reads it from the registry metadata of the `@phis/ui` it chooses (`@phis/site-cli`'s
+// src/site-versions.mts).
 //
 // The names are the peer dependencies, which a Site must install itself, and the toolchain the Site's
 // `typecheck` and `build` run with. The versions are never typed: `--write` reads them from what is

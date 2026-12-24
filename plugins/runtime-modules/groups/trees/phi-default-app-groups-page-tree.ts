@@ -83,7 +83,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
   const nodes = createPhiCmsPresetNodes(page);
   /*
    * What only somebody who manages a group is offered here: a Project of their own -- Core takes it from
-   * a Manager of a Team or a Project and makes them its Manager -- and invitations into a Team they manage.
+   * a Manager of a Team or a Project and makes them its Manager -- and invitations into a group they manage.
    * Whether they manage some group is read off the viewer's group claims; which kind it is the claims do
    * not say, so a Manager of Companies alone is offered the Project and told Core's refusal. Inviting
    * stands per selected group, on Core's own answer (`group.can.invite`, the Controller's condition).
@@ -210,6 +210,16 @@ export async function buildPhiDefaultAppGroupsPageTree({
                 valueType: "json" as const,
                 valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
                 receiver: editFormAddress,
+              },
+              {
+                routeKey: "app-groups-controller-membership-condition",
+                capabilityId: "conditionStateChange",
+                scope: "page" as const,
+                channel: "condition",
+                action: "change" as const,
+                valueType: "json" as const,
+                valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+                receiver: createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm),
               },
               ...([createOverlayAddress, inviteOverlayAddress, editOverlayAddress] as const).map((receiver, index) => ({
                 routeKey: `app-groups-controller-dialog-close-${index}`,
@@ -402,7 +412,11 @@ export async function buildPhiDefaultAppGroupsPageTree({
           },
         },
       }),
-      // Its group list holds the groups the viewer manages, so without one there is nothing to fill in.
+      /*
+       * Adding somebody directly: a Team's Manager, never a Company's or a Project's (they invite), so the
+       * Form stands only while the selected group takes a direct add (`can.add`); its group list holds the
+       * groups that do (`adds`).
+       */
       ...(managesSomeGroup ? [nodes.widget({
         id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,
@@ -421,7 +435,23 @@ export async function buildPhiDefaultAppGroupsPageTree({
           card: { presentation: "wash" },
           formConfig: {},
           execution: { mode: "handler" },
+          visibleWhen: {
+            source: "controller" as const,
+            controllerAddress,
+            valuePath: "selectedGroupCanAdd",
+            operator: "truthy" as const,
+          },
           signalRoutes: {
+            listens: [{
+              routeKey: "app-groups-membership-condition-state",
+              capabilityId: "conditionStateChange",
+              scope: "page",
+              channel: "condition",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+              receiver: createPhiSignalAddress("cms", PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetMembershipForm),
+            }],
             emits: [{
               routeKey: "app-groups-membership-success",
               capabilityId: "submitSuccess",
@@ -435,7 +465,7 @@ export async function buildPhiDefaultAppGroupsPageTree({
           },
         },
       })] : []),
-      // The invitations into the selected Team, for whoever may invite into it.
+      // The invitations into the selected group, for whoever may invite into it.
       ...(managesSomeGroup ? [nodes.widget({
         id: PHI_APP_GROUPS_PAGE_WIDGET_IDS.widgetInvitationsTable,
         parentLayoutNodeId: PHI_BASE_PAGE_LAYOUT_NODE_ID,

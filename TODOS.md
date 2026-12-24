@@ -18,8 +18,7 @@ and `scripts/validate-todos-wants.ts` refuses the entry once the catalog has one
   2.17.7 pin; this package and `@phis/server` pin 2.18.2 since package update round 1 (2026-11-25).
 - **`phis.testedWith` reaches Sites with this release.** The peer range of `next` is `^16.5.0` now, and
   `package.json#phis.testedWith` ships in the manifest; 0.8.1 has neither, so until a release carries the
-  field `phis init` pins a new Site to the set phis-server recorded when its CLI was built. A Server
-  release builds its fallback set from the newest `@phis/ui` of its line on the registry, so this package
+  field `phis-site init` stops: it takes a new Site's versions from the registry only. This package
   is released before the next Server (contracts, then `@phis/ui`, then Core).
 
 Steps an installation takes with a release stand under [Operations](#operations).
@@ -240,15 +239,15 @@ file (THREADS.md section 10) leave open:
 
 - **Groups administration package.** The Groups Runtime Module ships in this package as
   `@phis/ui/modules/groups` (`plugins/runtime-modules/groups/`), with Admin and App pages. Decide whether it
-  moves to a separate `phis-cli`-installable package. Either way it binds only to Core
+  moves to a separate package installed with `phis-site module add`. Either way it binds only to Core
   `@phis/server/groups:v1`, never branches on a Directory provider, and leaves provider setup and sync to
   the Add-on half.
-- **Module distribution.** Local and resolved install via `phis module add|del|sync` exists. Still
+- **Module distribution.** Local and resolved install via `phis-site module add|del|sync` exists. Still
   missing: acquisition from a source (a list with version, digest, minimum `phisVersion`), two-half
   packages, provenance (resolved version, lockfile integrity, stated digest) and update checks. Designed
   in [design/MODULE_DISTRIBUTION.md](./design/MODULE_DISTRIBUTION.md) and phis-server design/DISTRIBUTION.md.
 - **Say what a Site loses before it switches a Module off.** The Module's own blocks are reported
-  (module-usage, in the Builder and in `phis module del`; a failed read refuses). Still missing: its
+  (module-usage, in the Builder and in `phis-site module del`; a failed read refuses). Still missing: its
   item renderers named by Collection Views, signal routes to its receivers, data-provider bindings to
   its resources, and the same check again on publish. Not a fallback: the block still refuses to draw
   something other than what was chosen.

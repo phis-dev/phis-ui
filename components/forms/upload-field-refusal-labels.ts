@@ -19,6 +19,7 @@ export function readPhiFormUploadRefusalLabels(labels: Readonly<Record<string, s
     errorDuplicate: read("errorDuplicate"),
     errorTypeNotAllowed: read("errorTypeNotAllowed"),
     errorQuotaExceeded: read("errorQuotaExceeded"),
+    errorSiteQuotaExceeded: read("errorSiteQuotaExceeded"),
     errorSpaceUnavailable: read("errorSpaceUnavailable"),
     errorStorageUnreachable: read("errorStorageUnreachable"),
     errorFolderLocked: read("errorFolderLocked"),

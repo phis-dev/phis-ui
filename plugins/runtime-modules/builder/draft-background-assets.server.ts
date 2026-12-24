@@ -8,9 +8,12 @@ import {
   resolvePhiBackgroundAssetProjection,
 } from "../../../components/widgets/helpers/background-reference-resolver.server";
 import { buildPhiDeveloperBuilderRegionDraftsFromTree } from "./region-hydration";
+import { applyPhiBuilderDraftImageContent } from "./draft-image-content.server";
 
 /**
  * The single entry point that turns a resolved tree into Builder Region drafts.
+ *
+ * Images are read against their bound content here (`applyPhiBuilderDraftImageContent`).
  *
  * It exists so the Background Asset projection cannot be forgotten at one of the call sites that used
  * to reach `buildPhiDeveloperBuilderRegionDraftsFromTree` directly. A draft without the delivery
@@ -28,10 +31,13 @@ export async function buildPhiProjectedBuilderRegionDrafts<T extends PhiResolved
   pageKey: string | null,
   regionKeys: readonly string[],
 ): Promise<Record<string, PhiDeveloperBuilderRegionDraft>> {
-  const assets = await resolvePhiBackgroundAssetProjection({ runtime, trees: [tree] });
+  const [assets, withContent] = await Promise.all([
+    resolvePhiBackgroundAssetProjection({ runtime, trees: [tree] }),
+    applyPhiBuilderDraftImageContent(runtime, tree),
+  ]);
 
   return buildPhiDeveloperBuilderRegionDraftsFromTree(
-    applyPhiBackgroundAssetProjection(tree, assets),
+    applyPhiBackgroundAssetProjection(withContent, assets),
     area,
     pageKey,
     regionKeys as never,

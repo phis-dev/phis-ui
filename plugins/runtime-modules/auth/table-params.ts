@@ -14,6 +14,10 @@ export const PHI_AUTH_TABLE_PARAM_KEYS = {
   lastSignInMethodText: "lastSignInMethodText",
   /** Passkeys: any other refusal of a removal. */
   removeFailedText: "removeFailedText",
+  /** Login providers: Core's `409 last_sign_in_method` on unlinking. */
+  unlinkLastSignInMethodText: "unlinkLastSignInMethodText",
+  /** Login providers: any other refusal of unlinking. */
+  unlinkFailedText: "unlinkFailedText",
   /** Recovery codes: "Code %1", the code's position in its set. */
   codeTemplate: "codeTemplate",
 } as const;

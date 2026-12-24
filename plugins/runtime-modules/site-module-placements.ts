@@ -2,7 +2,7 @@ import { isPhiCmsAreaKey, type PhiCmsAreaKey } from "../../constants/cms-areas";
 import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 
 /**
- * Which Areas an installed Module may serve, as `phis module` writes it into the generated projection.
+ * Which Areas an installed Module may serve, as `phis-site module` writes it into the generated projection.
  *
  * The answer comes from the package's own `package.json#phis.modules[].eligibleAreas`, and only from
  * there: a generator that loads no Module can read that file, and it has to know the Areas before any
@@ -56,7 +56,7 @@ export function requirePhiSiteModulePlacement(
   if (!eligibleAreas) {
     throw new Error(
       `Module "${moduleId}" is installed but not placed. Its package.json#phis does not declare it, ` +
-      "or the projection predates the package: run `phis module sync` once the package is installed.",
+      "or the projection predates the package: run `phis-site module sync` once the package is installed.",
     );
   }
   return eligibleAreas;

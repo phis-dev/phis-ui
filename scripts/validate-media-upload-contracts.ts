@@ -79,6 +79,7 @@ const file = (type: string, size = 10) =>
     ["media_asset_too_large", labels.errorTooLarge],
     ["content_type_not_allowed", labels.errorTypeNotAllowed],
     ["media_quota_exceeded", labels.errorQuotaExceeded],
+    ["site_media_quota_exceeded", labels.errorSiteQuotaExceeded],
     ["space_kind_unavailable", labels.errorSpaceUnavailable],
     ["space_forbidden", labels.errorSpaceUnavailable],
     ["storage_unreachable", labels.errorStorageUnreachable],

@@ -29,7 +29,7 @@ It does not own:
 
 ## Requirements
 
-- A Next.js 16 App Router Site. Start from `phis init` (the `phis-site-skeleton`).
+- A Next.js 16 App Router Site. Start from `phis-site init` (`@phis/site-cli`; the `phis-site-skeleton`).
 - A running `@phis/server` (`phis`) that serves the Site.
 - Peer dependencies:
 
@@ -41,7 +41,7 @@ It does not own:
 | `@ant-design/icons` | `^6.3.2` |
 
 The ranges say what the package accepts. The exact versions it is built and tested with stand in
-`package.json#phis.testedWith`, which ships with the package; `phis init` pins a new Site to them. The
+`package.json#phis.testedWith`, which ships with the package; `phis-site init` pins a new Site to them. The
 field is read from node_modules, never typed: locally `pnpm tested-with:write` writes it and `pnpm verify`
 fails while it says anything else. The release workflow writes it again from what its own install
 resolved, right before verify, build and publish, so a patch released upstream since the last commit is
@@ -49,16 +49,19 @@ recorded as the version the published package was actually built and verified wi
 
 ## For Site operators
 
-- Create a Site with `phis init <site key>`. The generated Site is the Skeleton: route files, deployment
-  config, and a generated Module projection.
+- Create a Site with `phis site add` on the Core host, then, on the Site's host, with `phis-site` (package
+  `@phis/site-cli`): `phis-site credential generate <site key>`, `phis site credential add --site <site key>
+  --sha256 <digest>` on the Core host, and `phis-site init <site key> --api-base-url <url>`. The generated
+  Site is the Skeleton: route files, deployment config, and a generated Module projection.
 - The Site's `next.config` sets `transpilePackages: ["@phis/ui"]`.
 - Route files are thin wrappers over `@phis/ui/next/*` factories (`createPhiNextStaticAreaBoundary`,
   `createPhiNextStaticAreaLayout`, and the Area bridges in `@phis/ui/next/areas/<area>`). They hold no CMS,
   locale, or access logic. Behavior fixes arrive by updating the package, not by editing the Site.
-- Install Module packages with `phis module add --site <site key> --package <name>`, rebuild, and enable
-  the Module per Area in the Builder. `--spec <version or workspace:*>` also writes the package into the
-  Site's dependencies (without it the package must already resolve; nothing is fetched), and `--path
-  <site root>` names the Site when it is not the Site's configured source path. A package resolves through
+- Install Module packages with `phis-site module add --site <site key> --package <name>` on the Site's host,
+  build and switch with `phis-site update <site key> --use`, and enable the Module per Area in the Builder.
+  `--spec <version or workspace:*>` also writes the package into the Site's dependencies (without it the
+  package must already resolve; nothing is fetched). `--site` may be left out inside the Site, and `--path
+  <site directory>` names the Site's directory instead of the host file's source path. A package resolves through
   its `exports`, which point into `dist`, so a local or workspace package must be built (`pnpm build`)
   before it is added, and rebuilt after every change for the Site to see it.
 - The Site boundary, the route graph, fonts, and metadata are [NEXT_INTEGRATION.md](./NEXT_INTEGRATION.md).

@@ -212,7 +212,7 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
   generic Core Widgets, Provider bindings, Form ids, and signal routes; domain wrappers that only inject a
   Provider, Form, labels, or routes are forbidden.
 - Installing a Module never patches the Site Skeleton; optional Site code stays in Module packages and
-  `phis module` writes only the generated projection.
+  `phis-site module` writes only the generated projection.
 - Cross-Widget, Inspector, and shell coordination uses the signal bus ([SIGNALS.md](./SIGNALS.md)), not
   preset-local or Widget-name-specific logic. Replies pass `signal.correlationId`; listeners name the
   addresses they read; `condition/reload` is answered with `usePhiRuntimeConditionStateResponder`.
@@ -269,7 +269,7 @@ already existed and is public: `dialog` on `createPhiCmsPresetNodes`
   development path.
 - `package.json#phis.testedWith` states the exact versions of those peers and of the Site toolchain
   (`typescript`, `@types/node`, `@types/react`, `@types/react-dom`) that this package is built and tested
-  with; it ships in the published manifest, and `phis init` pins a new Site to it. It is never typed:
+  with; it ships in the published manifest, and `phis-site init` pins a new Site to it. It is never typed:
   `pnpm tested-with:write` reads it from node_modules, and `pnpm verify` fails in every profile while it
   says anything else. The release workflow is the one place it is written unasked: its install has no
   lockfile, so it rewrites the field from what it installed right before `pnpm verify all`, the build and

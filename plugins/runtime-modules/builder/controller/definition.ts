@@ -22,6 +22,7 @@ import { PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS } from "../../../../components
 import type { PhiCmsTreeControllerSettings } from "../../../../types/cms";
 import type { PhiWorkspaceCatalogState } from "../../../../components/workspace/catalog-state";
 import type { PhiHistoryLabels } from "../../../../components/widgets/label-types/history";
+import type { PhiReleaseLabels } from "../../../../components/widgets/label-types/release";
 import { readPhiConfigSignalRoutes } from "../../../../components/widgets/config/signal-routes-config";
 
 /**
@@ -97,6 +98,7 @@ export type PhiBuilderRuntimeControllerPreload = {
   >;
   pageMetaLabels: PhiBuilderPageMetaPresentationLabels;
   historyLabels: PhiHistoryLabels;
+  releaseLabels: PhiReleaseLabels;
 };
 
 function parsePhiBuilderRuntimeControllerConfig(raw: Record<string, unknown>): PhiBuilderRuntimeControllerConfig {
@@ -133,6 +135,8 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_DEFINITION = {
         valueType: "boolean",
       },
       // Whether the toolbar's undo and redo can act, from the history the Controller keeps.
+      // Whether the toolbar offers Withdraw: something of the workspace on screen is submitted.
+      { id: "withdrawVisible", action: "change", valueType: "boolean" },
       { id: "undoEnabled", action: "change", valueType: "boolean" },
       { id: "redoEnabled", action: "change", valueType: "boolean" },
       // What the next undo and redo would move, as the buttons' tooltips name it.

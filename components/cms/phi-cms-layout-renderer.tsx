@@ -79,7 +79,10 @@ import { PhiRuntimeModuleRenderClientHost } from "../runtime/runtime-module-rend
 import { PhiRuntimeModuleUiProviderHost } from "../runtime/runtime-module-ui-provider-client-manifest";
 import type { PhiRuntimeModuleId } from "../../types/cms-module-descriptors";
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
-import { isPhiCmsOverlayDeferredWhenClosed, parsePhiCmsOverlayConfig } from "../../types/cms-overlay";
+import {
+  isStoredPhiCmsOverlayDeferredWhenClosed,
+  parseStoredPhiCmsOverlayConfig,
+} from "../../types/cms-overlay-stored-config";
 import type { PhiCmsOverlayZones, PhiCmsOverlayZonesRequest } from "../../types/cms-overlay-zones";
 
 /**
@@ -544,7 +547,8 @@ export function renderPhiCmsOverlayZones(
  * answered when it is asked for, which is the one difference from rendering it here.
  *
  * An Overlay whose config cannot be read is left out, and only it: the Client container reads the same
- * config, so it is never handed one that would make it throw while the page renders.
+ * config, so it is never handed one that would make it throw while the page renders. The check of what is
+ * inside `surface` happens here and on save only; the container does not repeat it.
  */
 export async function PhiCmsOverlayRenderer({
   tree,
@@ -563,7 +567,7 @@ export async function PhiCmsOverlayRenderer({
     .slice()
     .sort((left, right) => left.sortOrder - right.sortOrder || comparePhiCmsInstanceIds(left.id, right.id));
   const defers = (overlay: PhiCmsOverlayNode) => deferredOrigin != null &&
-    isPhiCmsOverlayDeferredWhenClosed(overlay);
+    isStoredPhiCmsOverlayDeferredWhenClosed(overlay);
   const context = overlays.some((overlay) => !defers(overlay))
     ? await preparePhiCmsOverlayRenderContext({ tree, runtime, registry, signalScope })
     : null;
@@ -571,7 +575,7 @@ export async function PhiCmsOverlayRenderer({
 
   return overlays.map((overlay) => {
     try {
-      parsePhiCmsOverlayConfig(overlay.config, overlay.overlayType);
+      parseStoredPhiCmsOverlayConfig(overlay.config, overlay.overlayType);
     } catch (error) {
       return (
         <Fragment key={`overlay-${overlay.id}`}>

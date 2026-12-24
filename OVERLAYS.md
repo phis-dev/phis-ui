@@ -241,6 +241,9 @@ Common serializable config may express:
 The stored config is read strictly (`parsePhiCmsOverlayConfig`): an absent value (also `null` or an empty
 text) takes the default, a present and wrong one is a `PhiConfigError` naming the field. The Builder's save
 refuses such an Overlay, and a page draws a diagnostic in its place.
+What is inside `surface` is checked on the server only, on save and at render (`parseStoredPhiCmsOverlayConfig`,
+types/cms-overlay-stored-config.ts); `parsePhiCmsOverlayConfig`, which the Client container uses, asks no more of
+`surface` than that it is an object.
 
 `resolvePhiCmsOverlayBehaviour` (types/cms-overlay.ts) reads the flags into the words the Controls take:
 `closable`, `keyboard`, `centered`, `resizable`, `push`, and a `PhiOverlayMaskBehaviour`. The Controls

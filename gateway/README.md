@@ -25,6 +25,15 @@ This directory is the internal adapter layer between `@phis/ui` and `@phis/serve
 - upstream target selection for the Site's proxy route handlers, so a Site repository only mounts them,
   and the dispatch that keeps a path under `/api/site` in the Site (`site-proxy.ts`, `site-area-bridges.ts`,
   `module-diagnostics-route.ts`, `navigation-target-route.ts`, `link-targets-route.ts`, `signet-route.ts`)
+- the member token relay at the `/api/site` door (`next/member-token-relay.ts`): a token is taken only with
+  the Site's own key and from a loopback peer. The key is the proof. The loopback line holds only behind a
+  web server that sets or appends `X-Forwarded-For`, with the Site listening on loopback: whoever reaches
+  the Site's port directly writes that header itself
+- the CMS write check (`site-cms-write-validation.ts`): an import's body is bounded at 32 MiB here (413),
+  and `cms/import` and `cms/import/publish` wait for Core without the header timeout
+- the header timeout and a member token: a request whose token the relay accepts has no timeout at this door,
+  whatever its route. It still ends at Node's 300 s limit for response headers and at whatever a web server
+  in front allows. A write goes on when its caller leaves; a read is cancelled with it
 - encoding at the proxy doors: the browser's `accept-encoding` is not forwarded to Core and Core's
   `content-encoding` (with the `content-length` of the encoded bytes) is not passed back, because the Site's `fetch` negotiates and decodes
   its own hop and compression towards the browser is the runtime's or nginx's

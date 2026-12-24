@@ -38,6 +38,13 @@ export const PHI_AUTH_APP_RUNTIME_DATA_PROVIDER_CLIENT_DEFINITIONS = [
         .PhiAuthPasskeysTableProviderClient,
   },
   {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.memberTokens,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    loadLive: async () =>
+      (await import("./services/member-tokens-table"))
+        .PhiAuthMemberTokensTableProviderClient,
+  },
+  {
     key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes,
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
     loadLive: async () =>

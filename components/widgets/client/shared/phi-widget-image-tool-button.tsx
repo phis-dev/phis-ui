@@ -33,6 +33,8 @@ export type PhiWidgetImageToolButtonPatch = PhiWidgetImageToolButtonCommonPatch 
   | {
       sourceKind: "url";
       sourceUrl?: string;
+      /** `null` takes the picture away, bound content included. */
+      assetId?: null;
     }
 );
 
@@ -43,10 +45,13 @@ export type PhiWidgetImageToolButtonPatch = PhiWidgetImageToolButtonCommonPatch 
  */
 export function PhiInternalAssetReferencePickerButton({
   ariaLabel,
+  value,
   onSelect,
   onClear,
 }: {
   ariaLabel?: string;
+  /** The Asset chosen now: the library marks it, and offers clearing only where there is one. */
+  value?: number | null;
   onSelect: (asset: PhiMediaAssetTile) => void;
   onClear?: () => void;
 }) {
@@ -67,6 +72,7 @@ export function PhiInternalAssetReferencePickerButton({
       }}
       getPopupContainer={popup.getPopupContainer}
       popupRootClassName={popup.rootClassName}
+      value={value}
       onPopupOpenChange={popup.setOpen}
       trigger={
         <span style={{ display: "inline-flex" }}>
@@ -87,8 +93,10 @@ export function PhiInternalAssetReferencePickerButton({
 }
 
 export function PhiWidgetImageToolButton({
+  value,
   onChange,
 }: {
+  value?: number | null;
   onChange: (patch: PhiWidgetImageToolButtonPatch) => void;
 }) {
   const selectAsset = (asset: PhiMediaAssetTile) => {
@@ -104,10 +112,12 @@ export function PhiWidgetImageToolButton({
 
   return (
     <PhiInternalAssetReferencePickerButton
+      value={value}
       onSelect={selectAsset}
       onClear={() => {
         onChange({
           sourceKind: "url",
+          assetId: null,
           sourceUrl: undefined,
           imageSize: undefined,
         });

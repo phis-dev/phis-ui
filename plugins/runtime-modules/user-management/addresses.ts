@@ -9,12 +9,12 @@ const USER_MANAGEMENT_PAGE_PRESET = {
 
 export const PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(
   USER_MANAGEMENT_PAGE_PRESET,
-  ["layoutCreate", "layoutCreateFooter", "layoutEdit", "layoutEditFooter", "layoutHistory", "layoutAccess"],
+  ["layoutCreate", "layoutCreateFooter", "layoutEdit", "layoutEditFooter", "layoutHistory", "layoutAccess", "layoutTokens", "layoutIdentities"],
 );
 
 export const PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(
   USER_MANAGEMENT_PAGE_PRESET,
-  ["overlayCreate", "overlayEdit", "overlayHistory", "overlayAccess"],
+  ["overlayCreate", "overlayEdit", "overlayHistory", "overlayAccess", "overlayTokens", "overlayIdentities"],
 );
 
 export const PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdMap(
@@ -27,6 +27,8 @@ export const PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS = createPhiPresetCmsInstanceIdM
     "widgetEditCommands",
     "widgetHistoryTable",
     "widgetAccessTable",
+    "widgetTokensTable",
+    "widgetIdentitiesTable",
   ],
 );
 

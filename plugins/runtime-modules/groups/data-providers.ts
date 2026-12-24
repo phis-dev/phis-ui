@@ -102,7 +102,7 @@ export const PHI_GROUPS_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
     executionMode: "live",
     authoringMode: "none",
     title: "My groups",
-    description: "The groups the actor manages, for a form that writes inside one of them.",
+    description: "The groups the actor may add a member to directly, for the form that does.",
   },
   {
     key: PHI_GROUPS_RUNTIME_DATA_PROVIDER_KEYS.memberCandidates,

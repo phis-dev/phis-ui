@@ -41,6 +41,12 @@ export const PHI_ADMIN_RUNTIME_MODULE_RENDER_CLIENT_MANIFEST =
         ),
       ],
       [
+        PhiCmsWidgetType.WellKnownActions,
+        definePhiRuntimeModuleRenderClient(
+          dynamic(() => import("../admin/widgets/well-known-actions/client").then((module) => module.PhiWellKnownActionsWidgetClient)),
+        ),
+      ],
+      [
         PhiCmsWidgetType.CdnUpload,
         definePhiRuntimeModuleRenderClient(
           dynamic(() => import("../cdn/widgets/upload/client").then((module) => module.PhiCdnUploadWidgetClient)),

@@ -33,6 +33,7 @@ import { resolvePhiRuntimeModuleIdsForArea } from "../../../../plugins/runtime-m
 import { localizePhiRuntimeModuleDefinitions } from "../../module-labels.server";
 import { getPhiBuilderChromeWidgetLabels } from "../../../../components/widgets/label-sets/builder-chrome";
 import { getPhiHistoryLabels } from "../../../../components/widgets/label-sets/history";
+import { getPhiReleaseLabels } from "../../../../components/widgets/label-sets/release";
 import { resolvePhiRuntimeModuleServerBinding } from "../../server-capabilities";
 import type { PhiWorkspaceCatalogState } from "../../../../components/workspace/catalog-state";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
@@ -50,6 +51,7 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_SERVER_DEFINITION = {
       areaControllerSettingsByArea,
       builderLabels,
       historyLabels,
+      releaseLabels,
       livePublicModuleIds,
       areaPresetSourcesByArea,
       areaShellsByArea,
@@ -69,6 +71,7 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_SERVER_DEFINITION = {
       buildPhiBuilderAreaControllerSettingsByArea(runtime, runtimeModuleCatalog),
       getPhiBuilderChromeWidgetLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
       getPhiHistoryLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
+      getPhiReleaseLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
       buildPhiBuilderPublishedRuntimeModuleIdsForArea(runtime, "public", runtimeModuleCatalog),
       buildPhiBuilderAreaPresetSourcesByArea(runtime, runtimeModuleCatalog),
       buildPhiBuilderAreaShellsByArea(runtime, runtimeModuleCatalog),
@@ -141,6 +144,7 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_SERVER_DEFINITION = {
         updateAction: builderLabels.toolbar.save,
       },
       historyLabels,
+      releaseLabels,
     };
   },
 } satisfies PhiRuntimeControllerDefinition<

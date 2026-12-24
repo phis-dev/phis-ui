@@ -14,7 +14,7 @@ export const PHI_EDITOR_RELEASES_TOUR = {
       key: "queue",
       target: `cms:${PHI_EDITOR_RELEASES_WIDGET_ID}:header`,
       title: "Everything waiting for release",
-      description: "What Authors submit anywhere in the Site lands here: texts on Pages, entries, Pages and Area changes. Kind says what it is, Where where it will appear, By who submitted it.",
+      description: "What Authors and Builders submit anywhere in the Site lands here: texts on Pages, entries, Pages and Area changes. Kind says what it is, Where where it will appear, By who submitted it.",
       placement: "bottom",
     },
     {

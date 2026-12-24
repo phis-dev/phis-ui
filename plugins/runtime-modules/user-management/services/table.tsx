@@ -1,7 +1,9 @@
 "use client";
 
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS, PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { readPhiAccountRefusalText, readPhiMemberIdentityRows, readPhiSiteMemberTokenRows } from "./account-rows";
+import { readPhiJsonPayload } from "../../../../helpers/client-json-request";
 import {
   createPhiTableProviderRequestInit,
   readPhiPositiveInteger,
@@ -25,6 +27,8 @@ import {
 } from "../../../../components/widgets/client/shared/phi-table-provider-response";
 
 const API_PATH = "/api/site/admin/users";
+const IDENTITIES_PATH = `${API_PATH}/identities`;
+const MEMBER_TOKENS_PATH = "/api/site/admin/member-tokens";
 
 type ApiResponse = {
   rows?: unknown;
@@ -122,9 +126,74 @@ async function readUserRecord({ rowIdentity, signal }: PhiTableProviderRecordReq
   };
 }
 
+async function loadMemberTokens({ signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const rows = readPhiSiteMemberTokenRows(await readPhiTableProviderResponse<unknown>(
+    await fetch(MEMBER_TOKENS_PATH, createPhiTableProviderRequestInit(signal)),
+    RESPONSE_OPTIONS,
+  ));
+  if (!rows) throw new PhiTableProviderError("invalid-response", "Member token list is invalid.");
+  return { rows, total: rows.length };
+}
+
+async function loadMemberIdentities({ query, params, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
+  const userId = readPhiPositiveInteger(query.filters?.userId);
+  if (!userId) return { rows: [], total: 0 };
+  const response = await fetch(`${IDENTITIES_PATH}?userId=${userId}`, createPhiTableProviderRequestInit(signal));
+  if (!response.ok) {
+    // An account that belongs to another Site too is refused already here (`account_shared`).
+    const refused = readPhiAccountRefusalText(await readPhiJsonPayload(response.clone()), params);
+    if (refused) throw new PhiTableProviderError("request-failed", refused);
+  }
+  const rows = readPhiMemberIdentityRows(await readPhiTableProviderResponse<unknown>(response, RESPONSE_OPTIONS));
+  if (!rows) throw new PhiTableProviderError("invalid-response", "Sign-in provider list is invalid.");
+  return { rows, total: rows.length };
+}
+
+/** Revoking a token and unlinking a provider: one DELETE each, a named refusal told in the Page's words. */
+async function mutateMemberAccount(request: PhiTableProviderMutationRequest) {
+  const { resourceKey } = request;
+  if (request.kind !== "action") {
+    throw new PhiTableProviderError("mutation-not-supported", "This Table takes actions only.");
+  }
+  if (request.actionKey === "refresh") return { status: "accepted" as const, invalidation: "view" as const };
+  let url: string;
+  if (resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens && request.actionKey === "revoke") {
+    url = `${MEMBER_TOKENS_PATH}?id=${encodeURIComponent(String(request.rowIdentity ?? ""))}`;
+  } else if (resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.identities && request.actionKey === "unlink") {
+    const userId = readPhiPositiveInteger(request.query.filters?.userId);
+    const identityId = readPhiPositiveInteger(request.rowIdentity);
+    if (!userId || !identityId) {
+      throw new PhiTableProviderError("invalid-query", "Unlinking needs the person and the sign-in provider.");
+    }
+    url = `${IDENTITIES_PATH}?userId=${userId}&identityId=${identityId}`;
+  } else {
+    throw new PhiTableProviderError("action-not-supported", `Unsupported action "${request.actionKey}".`);
+  }
+  const response = await fetch(url, { ...createPhiTableProviderRequestInit(request.signal), method: "DELETE" });
+  if (!response.ok) {
+    const payload = await readPhiJsonPayload<{ code?: unknown }>(response.clone());
+    // The token route answers its 404 without a code.
+    const code = typeof payload?.code === "string"
+      ? payload.code
+      : resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens && response.status === 404
+        ? "token_not_found"
+        : null;
+    const refused = readPhiAccountRefusalText({ code }, request.params);
+    // Gone already: accepted with the sentence, because only an accepted result reads the list again.
+    if (refused && (code === "token_not_found" || code === "identity_not_found")) {
+      return { status: "accepted" as const, invalidation: "view" as const, message: refused };
+    }
+    if (refused) return { status: "rejected" as const, invalidation: "none" as const, errorCode: code!, message: refused };
+  }
+  await readPhiTableProviderResponse<unknown>(response, RESPONSE_OPTIONS);
+  return { status: "accepted" as const, invalidation: "view" as const };
+}
+
 async function queryUserManagementTable(request: PhiTableProviderQueryRequest) {
   if (request.resourceKey === "users") return loadUsers(request);
   if (request.resourceKey === "userSessions") return loadUserSessions(request);
+  if (request.resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens) return loadMemberTokens(request);
+  if (request.resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.identities) return loadMemberIdentities(request);
   throw new PhiTableProviderError(
     "resource-not-found",
     `Unknown User Management resource "${request.resourceKey}".`,
@@ -132,6 +201,10 @@ async function queryUserManagementTable(request: PhiTableProviderQueryRequest) {
 }
 
 async function mutateUser(request: PhiTableProviderMutationRequest) {
+  if (request.resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens
+    || request.resourceKey === PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.identities) {
+    return mutateMemberAccount(request);
+  }
   if (request.resourceKey !== "users") {
     throw new PhiTableProviderError("invalid-resource", "Invalid User Management resource action.");
   }

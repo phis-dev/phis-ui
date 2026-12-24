@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { parsePhiCmsOverlayConfig } from "./cms-overlay";
+import {
+  isStoredPhiCmsOverlayDeferredWhenClosed,
+  parseStoredPhiCmsOverlayConfig,
+} from "./cms-overlay-stored-config";
 
 describe("parsePhiCmsOverlayConfig", () => {
   it("takes the defaults where nothing is stated", () => {
@@ -39,11 +43,20 @@ describe("parsePhiCmsOverlayConfig", () => {
     [{ surface: { tone: "night" } }, "surface.tone"],
     [{ headerTabs: {} }, "headerTabs"],
   ])("refuses %j naming %s", (stored, path) => {
-    expect(() => parsePhiCmsOverlayConfig(stored)).toThrowError(expect.objectContaining({ name: "PhiConfigError", path }));
+    expect(() => parseStoredPhiCmsOverlayConfig(stored)).toThrowError(expect.objectContaining({ name: "PhiConfigError", path }));
   });
 
   it("checks a Drawer's control size although it does not use one", () => {
     expect(() => parsePhiCmsOverlayConfig({ controlSize: "wide" }, "drawer")).toThrow(/controlSize/);
     expect(parsePhiCmsOverlayConfig({ controlSize: "small" }, "drawer").controlSize).toBeUndefined();
+  });
+
+  it("leaves what is inside a Surface to the server's reading", () => {
+    const stored = { surface: { tone: "night" }, mountPolicy: "eager" };
+    expect(parsePhiCmsOverlayConfig(stored).surface).toBeNull();
+    expect(() => parsePhiCmsOverlayConfig({ surface: "dark" })).toThrow(/surface/);
+    // The server draws nothing of such an Overlay, so it is not mounted with the page either.
+    expect(isStoredPhiCmsOverlayDeferredWhenClosed({ config: stored, overlayType: "modal" })).toBe(true);
+    expect(isStoredPhiCmsOverlayDeferredWhenClosed({ config: { mountPolicy: "eager" }, overlayType: "modal" })).toBe(false);
   });
 });

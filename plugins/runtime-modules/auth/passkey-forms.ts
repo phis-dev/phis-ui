@@ -50,7 +50,8 @@ export const PHI_AUTH_PASSKEY_REGISTER_FORM_DESCRIPTOR: PhiFormDescriptor = {
       // Nothing to submit until the browser made the passkey.
       validation: [{ providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.required }],
     },
-    NAME_FIELD,
+    // Asked once there is a passkey to name: before that, the step is the proof above.
+    { ...NAME_FIELD, visibleWhen: { source: "form", valuePath: "response", operator: "truthy" } },
   ],
   layout: { gap: { compact: "sm", medium: "base" } },
 };

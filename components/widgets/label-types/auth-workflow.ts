@@ -20,6 +20,8 @@ export type PhiAuthWorkflowBodyLabels = {
   recovery: {
     title: string;
     description: string;
+    /** Said after an authenticator app, whose codes replace every earlier set. */
+    replaced: string;
     acknowledge: string;
   };
   enroll: {

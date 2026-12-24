@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PHI_HISTORY_DEFAULT_LABELS } from "../../../../components/widgets/label-types/history";
+import { PHI_RELEASE_DEFAULT_LABELS } from "../../../../components/widgets/label-types/release";
 import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import { PhiThemeControllerRuntime } from "./runtime";
 import { createPhiThemeControllerAddress } from "./address";
@@ -49,7 +50,9 @@ let readStatus = 200;
 function mockFetch(url: string, init?: RequestInit) {
   if (init?.method !== "POST") {
     return Promise.resolve(Response.json(
-      readStatus === 200 ? { published, draft: null, publishedRevisionId: 1 } : { error: "Read broke." },
+      readStatus === 200
+        ? { published, draft: null, publishedRevisionId: 1, submission: null }
+        : { error: "Read broke." },
       { status: readStatus },
     ));
   }
@@ -71,6 +74,7 @@ async function mount() {
         setOptions={[]}
         selectLabels={{ published: "Published", draft: "Draft" } as never}
         historyLabels={PHI_HISTORY_DEFAULT_LABELS}
+        releaseLabels={PHI_RELEASE_DEFAULT_LABELS}
       />,
     );
   });
@@ -156,6 +160,7 @@ describe("Theme Controller after a restore in Revisions", () => {
         published,
         draft: { revisionId: 8, theme: { theme: published } },
         publishedRevisionId: 1,
+        submission: null,
       }))));
     await act(async () => {
       bus.listener!({
@@ -189,6 +194,18 @@ describe("Theme Controller after a failed read", () => {
 
     expect(posts).toEqual([]);
     expect(bus.messages.filter((message) => message.content === "Read broke.")).toHaveLength(3);
+    act(() => root.unmount());
+  });
+});
+
+describe("Theme Controller submit", () => {
+  it("says that there is nothing to submit where nothing was changed", async () => {
+    const root = await mount();
+    await command("submit");
+    await settle();
+
+    expect(posts).toEqual([]);
+    expect(bus.messages).toEqual([{ level: "info", content: "Nothing to submit." }]);
     act(() => root.unmount());
   });
 });

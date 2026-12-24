@@ -37,6 +37,12 @@ export const PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS = {
   grantCandidates: createPhiSharedRuntimeDataProviderKey("options", "user-management-grant-candidates"),
 } as const;
 
+/** The Users page's resources about a member's account, on the Module's `table` Provider. */
+export const PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS = {
+  memberTokens: "member-tokens",
+  identities: "identities",
+} as const;
+
 /** The resources of the grants Provider. */
 export const PHI_USER_MANAGEMENT_GRANTS_RESOURCE_KEYS = PHI_GRANTS_RESOURCE_KEYS;
 

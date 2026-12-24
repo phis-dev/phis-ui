@@ -16,7 +16,7 @@ import type { PhiSiteModuleClientDoor } from "../../components/runtime/runtime-m
 export type { PhiSiteModuleClientDoor, PhiSiteModuleClientDoorProps } from "../../components/runtime/runtime-module-client-doors";
 
 /**
- * The Client counterpart to `site-modules.ts`, and the shape of the Client file `phis-cli` generates per
+ * The Client counterpart to `site-modules.ts`, and the shape of the Client file `phis-site` generates per
  * Area: one door per package with a Module for that Area.
  *
  * A door is not opened by importing the file. Until 2026-12-06 the generated file imported every

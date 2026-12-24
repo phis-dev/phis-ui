@@ -189,3 +189,40 @@ describe("a record form without rows", () => {
     expect(window.sessionStorage.getItem("phi.form.draft:draft")).toBe('{"email":"a@example.com"}');
   });
 });
+
+describe("a submit refused before its values were there", () => {
+  afterEach(cleanup);
+
+  it("is asked again once a Widget has set them", async () => {
+    render(
+      <PhiFormDescriptorRuntimeClient
+        descriptor={{ key: "test", fields: [] } as never}
+        formId="test"
+        formControllerAddress={"controller:form" as never}
+        widgetConfig={{
+          source: null,
+          formConfig: {},
+          execution: { mode: "signal" },
+          signalRoutes: { listens: [
+            { capabilityId: "submit", scope: "page", channel: "submit", action: "activate", valueType: "none" },
+            { capabilityId: "valuesSet", scope: "page", channel: "values", action: "change", valueType: "json", valueSchema: "values" },
+          ] },
+        } as never}
+      />,
+    );
+    const form = { submit: vi.fn(), setFieldsValue: vi.fn() };
+    const signal = (channel: string, more: Record<string, unknown>) => act(async () => {
+      bus.listener!({ receiver: "widget:form", sender: "widget:body", channel, ...more });
+    });
+    const press = () => signal("submit", { action: "activate", valueType: "none" });
+    await act(async () => bus.control!.onFormReady!(form as never));
+    await act(async () => bus.control!.onValidationFailed!({ valid: false, errors: {} } as never));
+
+    await press();
+    expect(form.submit).not.toHaveBeenCalled();
+
+    await signal("values", { action: "change", valueType: "json", valueSchema: "values", value: { values: { response: "made" } } });
+    await press();
+    expect(form.submit).toHaveBeenCalledTimes(1);
+  });
+});

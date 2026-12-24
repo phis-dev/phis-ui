@@ -10,7 +10,10 @@ import { resolvePhiPublishedThemeCustomColors } from "../../../../theme/phi-them
 import type { PhiCmsConfigField } from "../../../../types/cms-plugins";
 import { renderPhiInspectorConfigField } from "./inspector-config-field";
 
-vi.mock("../../../../components/media/phi-media-picker-binding", () => ({ PhiMediaPickerBinding: () => null }));
+vi.mock("../../../../components/media/phi-media-picker-binding", () => ({
+  PhiMediaPickerBinding: ({ onAssetClear }: { onAssetClear?: () => void }) =>
+    <button type="button" onClick={onAssetClear}>clear</button>,
+}));
 vi.mock("../../../../components/media/use-authoring-asset-details", () => ({ usePhiAuthoringAssetDetails: () => null }));
 
 /* The words of an image field's rows come from the Inspector's label set, not from the control. */
@@ -30,7 +33,7 @@ const themeState = resolvePhiRootThemeState({
   presets: PHI_CORE_THEME_PRESET_PLUGINS,
 });
 
-const renderField = (config: Record<string, unknown>) =>
+const renderField = (config: Record<string, unknown>, onChange?: (patch: Record<string, unknown>) => void) =>
   render(
     <PhiConfigProvider
       locale={undefined}
@@ -44,7 +47,7 @@ const renderField = (config: Record<string, unknown>) =>
       rootStyle={{}}
       controlShape="rounded"
     >
-      {renderPhiInspectorConfigField({ field, value: undefined, defaultValue: undefined, config, disabled: false, fieldLabels })}
+      {renderPhiInspectorConfigField({ field, value: undefined, defaultValue: undefined, config, disabled: false, fieldLabels, ...(onChange ? { onChange } : {}) })}
     </PhiConfigProvider>,
   );
 
@@ -55,6 +58,13 @@ describe("an image field in the Inspector", () => {
     renderField({});
     expect(screen.getByText("Adresse")).toBeTruthy();
     expect(screen.getByText("Alternativtext")).toBeTruthy();
+  });
+
+  it("says that the picture was removed, so bound content is cleared too", () => {
+    const onChange = vi.fn();
+    renderField({ sourceKind: "asset", assetId: 1 }, onChange);
+    screen.getByText("clear").click();
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sourceKind: "url", assetId: null }));
   });
 
   it("names the rendition row by the labels once a picture is chosen", () => {

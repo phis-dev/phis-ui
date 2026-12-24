@@ -1,6 +1,6 @@
 # Module distribution design
 
-This is a design direction, not a contract. What `phis module` does today is described in
+This is a design direction, not a contract. What `phis-site module` does today is described in
 [THIRD_PARTY_MODULES.md](../THIRD_PARTY_MODULES.md#9-install-without-patching-the-skeleton): it installs
 a package the package manager can already resolve and fetches nothing itself.
 
@@ -31,13 +31,13 @@ maps containing `sourcesContent` when the original source is intended to remain 
 must preserve `"use client"` in executable Client entrypoints and retain the physical Server, Live
 Client, and Authoring Client export boundaries described above.
 
-The unchanged Skeleton remains the local Site build target. `phis-cli` installs compiled Module packages
+The unchanged Skeleton remains the local Site build target. `phis-site` installs compiled Module packages
 in external build state and runs the Site build against the generated immutable manifest; it does not add
 imports or composition files to the Skeleton. A Module installation or version change therefore requires
 a new Site build, but the deployed runtime may contain only the resulting standalone build or container
 image; neither the Skeleton sources nor the Module sources must remain on the production host.
 
-This also permits commercial Modules. `phis-cli` acquires such a package from a configured source:
+This also permits commercial Modules. `phis-site` acquires such a package from a configured source:
 the source's list states the version, the package digest, and the minimum `phisVersion` the Module
 half requires, and the digest stated by the list -- not one derived from the received bytes -- is what
 makes the delivery checkable. Entitlement is the source's business and not Core's. Acquisition is

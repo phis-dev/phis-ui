@@ -66,7 +66,7 @@ export async function buildPhiDefaultPubConfirmPageTree({
 /**
  * A Public Page that spends a link from a mail: what the link is about, read first by the Form's preview
  * phase, and the Form, shown only while the preview reports `openStatus`. The registration confirmation
- * and the Team invitation (0.12) are both this Page with their own Form and words.
+ * and the group invitation are both this Page with their own Form and words.
  */
 export async function buildPhiPubTokenFormPageTree({
   page,
@@ -78,6 +78,7 @@ export async function buildPhiPubTokenFormPageTree({
   label,
   routeKeyPrefix,
   text,
+  asideOnlyWhileOpen = false,
 }: {
   page: PhiCmsPageNode;
   presetKey: string;
@@ -89,6 +90,8 @@ export async function buildPhiPubTokenFormPageTree({
   label: string;
   routeKeyPrefix: string;
   text: PhiPubTokenFormPageText;
+  /** The "what happens next" card stands only while the preview reports `openStatus`, not beside a refusal. */
+  asideOnlyWhileOpen?: boolean;
 }): Promise<PhiResolvedCmsPageTree> {
   const SYNTHETIC_CONFIRM_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap({
     domain: "page",
@@ -104,6 +107,8 @@ export async function buildPhiPubTokenFormPageTree({
     "widgetConfirmPreview",
     "widgetConfirm",
     "widgetConfirmMissingToken",
+    "widgetAside",
+    "widgetFooter",
   ]);
   const previewAddress = createPhiSignalAddress(
     "cms",
@@ -132,6 +137,21 @@ export async function buildPhiPubTokenFormPageTree({
     valuePath: "query.token",
     operator: "truthy",
   } as const;
+  const previewStateRoute = (routeKey: string, receiver: typeof previewAddress) => ({
+    routeKey,
+    capabilityId: "conditionStateChange",
+    scope: "page" as const,
+    channel: "condition",
+    action: "change" as const,
+    valueType: "json" as const,
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+    receiver,
+  });
+  const aside = {
+    asideTitle: text.asideTitle,
+    asideItems: text.asideItems.map((item) => ({ text: item })),
+    asideList: { itemSurface: PHI_SURFACE_CARD },
+  };
   const nodes = createPhiCmsPresetNodes(page);
   const scaffold = buildPhiBasePageContentScaffold({ page, regionId: regionId });
   return {
@@ -186,12 +206,32 @@ export async function buildPhiPubTokenFormPageTree({
           eyebrow: text.eyebrow,
           title: text.title,
           description: text.description,
-          asideTitle: text.asideTitle,
-          asideItems: text.asideItems.map((item) => ({ text: item })),
-          asideList: { itemSurface: PHI_SURFACE_CARD },
-          footer: text.footer,
+          ...(asideOnlyWhileOpen ? {} : { ...aside, footer: text.footer }),
         },
       }),
+      // A card that stands only for an open link is a Widget of its own, and the footer follows it.
+      ...(asideOnlyWhileOpen
+        ? [
+            nodes.widget({
+              typeKey: "description",
+              id: SYNTHETIC_CONFIRM_WIDGET_IDS.widgetAside,
+              parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutAside,
+              slotIndex: 1,
+              sortOrder: 1,
+              label: `${label} next steps`,
+              config: { textSource: PHI_TEXT_SOURCE_PRESET, ...aside, visibleWhen: previewIsPending },
+            }),
+            nodes.widget({
+              typeKey: "description",
+              id: SYNTHETIC_CONFIRM_WIDGET_IDS.widgetFooter,
+              parentLayoutNodeId: SYNTHETIC_CONFIRM_LAYOUT_IDS.layoutAside,
+              slotIndex: 2,
+              sortOrder: 2,
+              label: `${label} footer`,
+              config: { textSource: PHI_TEXT_SOURCE_PRESET, footer: text.footer },
+            }),
+          ]
+        : []),
       /*
        * What the link is about, read before anything is confirmed. It reports what it found, and the
        * form beside it appears or stays away on that word.
@@ -208,16 +248,12 @@ export async function buildPhiPubTokenFormPageTree({
           // Without a token there is nothing to preview, and the request already says whether there is one.
           visibleWhen: withToken,
           signalRoutes: {
-            emits: [{
-              routeKey: `${routeKeyPrefix}-preview-state`,
-              capabilityId: "conditionStateChange",
-              scope: "page",
-              channel: "condition",
-              action: "change",
-              valueType: "json",
-              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
-              receiver: createPhiSignalAddress("cms", SYNTHETIC_CONFIRM_WIDGET_IDS.widgetConfirm),
-            }],
+            emits: [
+              previewStateRoute(`${routeKeyPrefix}-preview-state`, createPhiSignalAddress("cms", SYNTHETIC_CONFIRM_WIDGET_IDS.widgetConfirm)),
+              ...(asideOnlyWhileOpen
+                ? [previewStateRoute(`${routeKeyPrefix}-preview-state-aside`, createPhiSignalAddress("cms", SYNTHETIC_CONFIRM_WIDGET_IDS.widgetAside))]
+                : []),
+            ],
           },
         },
       }),

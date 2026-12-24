@@ -162,7 +162,7 @@ export const PHI_BUILDER_REVISIONS_WIDGET_DEFAULT_LABELS: PhiBuilderRevisionsWid
   },
   confirm: {
     restoreTitle: "Restore revision #%1?",
-    restoreDescription: "This creates a new draft from the selected revision.",
+    restoreDescription: "This creates a new draft from the selected revision. Publishing a restored Page or Shell publishes today's texts, not the texts of that time.",
     deleteTitle: "Delete revision #%1?",
     deleteDescription: "Revisions are deleted permanently.",
     deleteSelectedTitle: "Delete %1 selected revisions?",

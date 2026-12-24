@@ -19,7 +19,7 @@ import type { PhiSiteModuleServerAreaContributions } from "./site-modules";
  * What a Site build would refuse of one Module package, asked in the package's own tests
  * (THIRD_PARTY_MODULES.md, "Checking a Module package").
  *
- * Nothing here is a rule of its own. The package's `package.json#phis` is read as `phis module` reads it
+ * Nothing here is a rule of its own. The package's `package.json#phis` is read as `phis-site module` reads it
  * (`readPhisModulePackageDeclaration`), its Server contributions are placed as the generated projection
  * places them (`collectPhiSiteModuleServerAreaContributions`), and the result goes into the catalogs a
  * Site builds beside phis-ui's own Modules: one per Area the package's Modules serve, as that Area's host

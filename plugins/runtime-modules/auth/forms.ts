@@ -20,7 +20,7 @@ import type { PhiFormSiteAdapter } from "../../../components/forms/form-resoluti
 import { PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM } from "./team-invitation";
 import { PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM } from "./totp-confirm-form";
 import { PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS } from "./passkey-forms";
-import { PHI_AUTH_RECOVERY_CODES_REGENERATE_RUNTIME_MODULE_FORM } from "./recovery-codes-form";
+import { PHI_AUTH_MEMBER_TOKEN_CREATE_RUNTIME_MODULE_FORM } from "./member-token-form";
 
 const loadProviderLinkLabels = createPhiFormLabelSetLoader(() => import("../../../components/widgets/label-sets/account")
   .then((module) => module.getPhiProviderLinkConfirmationFormLabels));
@@ -171,8 +171,8 @@ export const PHI_AUTH_RUNTIME_MODULE_FORMS: readonly PhiRuntimeModuleFormDefinit
   PHI_AUTH_TOTP_CONFIRM_RUNTIME_MODULE_FORM,
   // Registering and renaming a passkey from the Security Page's dialogs.
   ...PHI_AUTH_PASSKEY_RUNTIME_MODULE_FORMS,
-  // A new set of recovery codes from the Security Page's dialog.
-  PHI_AUTH_RECOVERY_CODES_REGENERATE_RUNTIME_MODULE_FORM,
-  // Accepting a Team invitation from the link in its mail (0.12): a Public Page, as a password reset is.
+  // A member's access token, from the Security Page's dialog.
+  PHI_AUTH_MEMBER_TOKEN_CREATE_RUNTIME_MODULE_FORM,
+  // Accepting a group invitation from the link in its mail: a Public Page, as a password reset is.
   PHI_TEAM_INVITATION_RUNTIME_MODULE_FORM,
 ];

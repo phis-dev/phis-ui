@@ -25,7 +25,10 @@ import { serializePhiDeveloperBuilderRegionConfig } from "./region-hydration";
 import { stripPhiResolvedAssetProjections } from "../../../components/media/image-presentation";
 import { resolvePhiBuilderCmsStoragePath } from "../../../helpers/cms-paths";
 import type { PhiCmsWidgetContentBinding } from "../../../types/cms-plugins";
-import { resolvePhiCmsWidgetContentBindingForConfig } from "../../../helpers/cms-content-binding";
+import {
+  isPhiCmsWidgetAssetWithoutOwnValue,
+  resolvePhiCmsWidgetContentBindingForConfig,
+} from "../../../helpers/cms-content-binding";
 import { resolvePhiCmsRegionType } from "../../../helpers/cms-region-keys";
 import type { PhiRuntimeModuleDefinition, PhiRuntimeModuleId } from "../../../types";
 import type { PhiAccessViewer } from "../../../types/access";
@@ -312,21 +315,28 @@ export function serializePhiBuilderRootDraft(
   function serializeWidget(widget: PhiCmsContentWidgetNode, parentLayoutNodeId: PhiCmsInstanceId) {
     const stableWidget = { ...widget };
     delete stableWidget.resolvedContent;
+    const config = stripTransientConfig(widget.config);
+    const binding = bindings === "derive"
+      ? resolvePhiCmsWidgetContentBinding(widgetMetasByType, widget.widgetType, widget.config)
+      : null;
+    /*
+     * An asset Widget in URL mode shows no picture, whatever asset id its config still names: content the
+     * Canvas read is told "no image", and without any nothing is stated.
+     */
+    if (binding && isPhiCmsWidgetAssetWithoutOwnValue(binding, config)) {
+      if (readPhiBuilderContentVersionId(widget.id, widget.contentVersionId) == null) {
+        delete config[binding.sourceField];
+      } else {
+        config[binding.sourceField] = null;
+      }
+    }
     contentWidgets.push({
       ...stableWidget,
       id: widget.id,
       siteId: -1,
       parentLayoutNodeId,
-      config: stripTransientConfig(widget.config),
-      ...(bindings === "derive"
-        ? {
-          contentBinding: resolvePhiCmsWidgetContentBinding(
-            widgetMetasByType,
-            widget.widgetType,
-            widget.config,
-          ),
-        }
-        : {}),
+      config,
+      ...(bindings === "derive" ? { contentBinding: binding } : {}),
     });
   }
 
@@ -509,6 +519,105 @@ async function postCmsAction(path: string, payload: Record<string, unknown>) {
   };
 }
 
+/** A text of the draft that somebody else changed since it was last published, as Core names it. */
+export type PhiBuilderTextByOthers = {
+  contentId: number;
+  instanceId: string;
+  versionId: number;
+  storage: "text" | "html" | "markdown" | "asset";
+  /** The words as written; an asset's id for an image, `null` for no image. */
+  preview: string | null;
+  writtenBy: { name: string | null; email: string | null } | null;
+  writtenAt: string;
+};
+
+/** Publish all of them, publish without them (they stay drafts), or publish nothing. */
+export type PhiBuilderTextsByOthersAnswer = "all" | "without" | "cancel";
+
+export type PhiBuilderAskTextsByOthers = (
+  texts: readonly PhiBuilderTextByOthers[],
+) => Promise<PhiBuilderTextsByOthersAnswer>;
+
+/** How many texts went live with a publish, and how many withdrawn ones stayed off the Site. */
+export type PhiBuilderPublishedTexts = { contents: number; withdrawn: number };
+
+function readPhiBuilderTextsByOthers(body: unknown, source: string): PhiBuilderTextByOthers[] {
+  const reader = createPhiResponseReader(body, source);
+  return requirePhiField(reader, "texts", "a list", (key) =>
+    reader.list(key, (text) => ({
+      contentId: requirePhiField(text, "contentId", "a whole number", text.integer),
+      instanceId: requirePhiField(text, "instanceId", "a text", text.string),
+      versionId: requirePhiField(text, "versionId", "a whole number", text.integer),
+      storage: requirePhiField(text, "storage", "text, html, markdown or asset",
+        (name) => text.oneOf(name, ["text", "html", "markdown", "asset"])),
+      preview: text.string("preview") ?? null,
+      writtenBy: text.object("writtenBy", (person) => ({
+        name: person.string("name") ?? null,
+        email: person.string("email") ?? null,
+      })) ?? null,
+      writtenAt: requirePhiField(text, "writtenAt", "a text", text.string),
+    })));
+}
+
+function readPhiPublishedTexts(body: unknown, source: string): PhiBuilderPublishedTexts {
+  const reader = createPhiResponseReader(body, source);
+  const count = (key: string) =>
+    requirePhiField(reader, key, "a list", (name) => reader.list(name, (entry) => entry.record)).length;
+  return { contents: count("contents"), withdrawn: count("withdrawnContents") };
+}
+
+/**
+ * Publishes a Page or Shell revision with its texts (phis-server CONTENT.md, Publishing with texts).
+ *
+ * Where others changed texts, Core refuses and lists them; the publish is sent again with what was
+ * decided. Somebody writing in between makes the next answer list the new versions, so the question is
+ * asked again. Null where the answer was to publish nothing.
+ */
+async function publishPhiBuilderTreeWithTexts(
+  path: string,
+  address: Record<string, unknown>,
+  ask: PhiBuilderAskTextsByOthers,
+): Promise<PhiBuilderPublishedTexts | null> {
+  let confirmedVersionIds: number[] = [];
+  let withheldContentIds: number[] = [];
+  for (;;) {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ ...address, texts: "current", confirmedVersionIds, withheldContentIds }),
+    });
+    const body = (await response.json().catch(() => null)) as
+      | { error?: string; code?: string; details?: string[] }
+      | null;
+    if (response.ok) {
+      return readPhiPublishedTexts(body, "The CMS publish");
+    }
+    if (response.status === 409 && body?.code === "texts_by_others") {
+      const texts = readPhiBuilderTextsByOthers(body, "The CMS publish refusal");
+      const answer = await ask(texts);
+      if (answer === "cancel") {
+        return null;
+      }
+      if (answer === "all") {
+        confirmedVersionIds = [...confirmedVersionIds, ...texts.map((text) => text.versionId)];
+      } else {
+        withheldContentIds = [...withheldContentIds, ...texts.map((text) => text.contentId)];
+      }
+      continue;
+    }
+    // A text left out is no longer one that may be: it changed meanwhile, so everything is asked anew.
+    if (body?.code === "withheld_text_not_allowed" && withheldContentIds.length > 0) {
+      confirmedVersionIds = [];
+      withheldContentIds = [];
+      continue;
+    }
+    const detail = body?.details?.length ? ` ${body.details.join(" ")}` : "";
+    throw new Error(`${readPhiCmsRefusalMessage(body, "CMS action failed.")}${detail}`);
+  }
+}
+
 async function getCmsDraft(path: string, payload: Record<string, unknown>, kind: "tree" | "modules" = "tree") {
   const url = new URL(path, typeof window !== "undefined" ? window.location.origin : "http://localhost");
   for (const [key, value] of Object.entries(payload)) {
@@ -659,6 +768,64 @@ export async function getPhiDeveloperBuilderModulesDraftAllocation(input: {
   const allocationKey = createPhiBuilderDraftAllocationKey(input.area, input.area, "modules");
   storePhiDeveloperBuilderDraftAllocation(allocationKey, draft);
   return draft;
+}
+
+/** One Area's entry of the Module drafts read: its open Draft and what stands submitted, `null` where none. */
+export type PhiBuilderModulesDraftEntry = {
+  area: PhiDeveloperBuilderArea;
+  draft: CmsDraftWriteState | null;
+  submittedRevisionId: number | null;
+};
+
+/** Where the Module drafts of several Areas are read, in one request. */
+export function buildPhiBuilderModulesDraftsUrl(areas: readonly PhiDeveloperBuilderArea[]) {
+  return `/api/site/cms/area/modules/draft?${new URLSearchParams({
+    areas: areas.map(resolvePhiBuilderAreaAsCmsArea).join(","),
+  }).toString()}`;
+}
+
+/** The Module drafts of the named Areas; an Area the answer leaves out is an error, never "no draft". */
+export async function readPhiBuilderModulesDrafts(
+  areas: readonly PhiDeveloperBuilderArea[],
+): Promise<PhiBuilderModulesDraftEntry[]> {
+  const response = await fetch(buildPhiBuilderModulesDraftsUrl(areas), { method: "GET", cache: "no-store" });
+  const body = (await response.json().catch(() => null)) as { error?: string; details?: string[] } | null;
+  if (!response.ok) {
+    const detail = body?.details?.length ? ` ${body.details.join(" ")}` : "";
+    throw new Error(`${body?.error ?? "CMS draft read failed."}${detail}`);
+  }
+
+  const source = "The Module drafts read";
+  const reader = createPhiResponseReader(body, source);
+  const entries = requirePhiField(reader, "areas", "a list", (key) => reader.list(key, (entry) => {
+    const revisionId = entry.record.revisionId;
+    const submission = entry.record.submission;
+    return {
+      area: requirePhiField(entry, "area", "a text", entry.string),
+      draft: revisionId === null ? null : readPhiDraftAllocation(entry.record, source, "modules"),
+      submittedRevisionId: submission === null
+        ? null
+        : requirePhiField(entry, "submission", "a submission or null", (name) =>
+          entry.object(name, (standing) =>
+            requirePhiField(standing, "revisionId", "a whole number", standing.integer))),
+    };
+  }));
+  return areas.map((area) => {
+    const entry = entries.find((candidate) => candidate.area === resolvePhiBuilderAreaAsCmsArea(area));
+    return entry
+      ? { ...entry, area }
+      : reader.fail("areas", `an entry for "${area}"`);
+  });
+}
+
+/** The open Module drafts of the named Areas, kept as their allocations for a later write. */
+export async function getPhiDeveloperBuilderModulesServerDrafts(areas: readonly PhiDeveloperBuilderArea[]) {
+  if (areas.length === 0) return [];
+  return (await readPhiBuilderModulesDrafts(areas)).flatMap(({ area, draft }) => {
+    if (!draft) return [];
+    storePhiDeveloperBuilderDraftAllocation(createPhiBuilderDraftAllocationKey(area, area, "modules"), draft);
+    return [{ area, revisionId: draft.revisionId }];
+  });
 }
 
 function clearPhiDeveloperBuilderModulesDraftAllocation(area: PhiDeveloperBuilderArea) {
@@ -1319,55 +1486,118 @@ export async function previewPhiDeveloperBuilderDraft(
   };
 }
 
-export async function publishPhiDeveloperBuilderDraft(
-  state: Pick<
-    PhiDeveloperBuilderWorkspaceState,
-    "area" | "pageKey" | "pageMetaDrafts" | "deletedPageDrafts" | "draftAllocations" | "runtimeModuleDefinitions" | "runtimeModuleIdsByArea" | "modulePresetPagesByArea" | "customPages" | "persistedPageCatalogByArea" | "areaPresetSourcesByArea" | "areaRootRouteDrafts" | "areaRootRoutes" | "areaMetaDrafts" | "areaMeta"
-    | "areaControllerSettings" | "pageControllerSettings" | "areaShellsByArea"
-  >,
+type PhiBuilderTreeDraftState = Pick<
+  PhiDeveloperBuilderWorkspaceState,
+  "area" | "pageKey" | "pageMetaDrafts" | "deletedPageDrafts" | "draftAllocations" | "runtimeModuleDefinitions" | "runtimeModuleIdsByArea" | "modulePresetPagesByArea" | "customPages" | "persistedPageCatalogByArea" | "areaPresetSourcesByArea" | "areaRootRouteDrafts" | "areaRootRoutes" | "areaMetaDrafts" | "areaMeta"
+  | "areaControllerSettings" | "pageControllerSettings" | "areaShellsByArea"
+>;
+
+type PhiBuilderTreeDraftOptions = {
+  builderPlugins: readonly PhiBuilderPluginMeta[];
+  pathname?: string | null;
+  scope?: {
+    area: PhiDeveloperBuilderArea;
+    pageKey: string;
+  };
+};
+
+/** Saves the Page or Shell on screen, and says which address and revision a publish or a submit names. */
+async function savePhiBuilderTreeForRelease(
+  state: PhiBuilderTreeDraftState,
   regionDrafts: Record<string, PhiDeveloperBuilderRegionDraft>,
   workspaceKind: PhiDeveloperBuilderWorkspaceKind,
-  options: {
-    builderPlugins: readonly PhiBuilderPluginMeta[];
-    pathname?: string | null;
-    scope?: {
-      area: PhiDeveloperBuilderArea;
-      pageKey: string;
-    };
-  },
+  options: PhiBuilderTreeDraftOptions,
 ) {
-  const area = options?.scope?.area ?? state.area;
-  const pageKey = options?.scope?.pageKey ?? state.pageKey;
+  const area = options.scope?.area ?? state.area;
+  const pageKey = options.scope?.pageKey ?? state.pageKey;
   const pages = resolvePhiBuilderActivePageCatalog(
     area,
     state.modulePresetPagesByArea,
     state.customPages,
     state.persistedPageCatalogByArea,
   );
-  // Taken before the save, like the Area's: the address of the draft that is about to be published.
+  // Taken before the save, like the Area's: the address of the draft that is about to be released.
   const pageAddress = resolvePhiBuilderPageDraftAddress(area, pageKey, pages);
   const areaPresetSource = state.areaPresetSourcesByArea[area] ?? null;
   const saved = await savePhiDeveloperBuilderDraft(state, regionDrafts, workspaceKind, options);
-  if (!Number.isInteger(saved.revisionId) || (saved.revisionId as number) <= 0) {
+  const revisionId = saved.revisionId;
+  if (!Number.isInteger(revisionId) || (revisionId as number) <= 0) {
     throw new Error("Draft save did not return a revision.");
   }
 
-  if (workspaceKind === "structure") {
-    await postCmsAction("/api/site/cms/area/publish", {
-      area,
-      ownerModuleId: areaPresetSource?.ownerModuleId,
-      presetKey: areaPresetSource?.presetKey,
-      revisionId: saved.revisionId,
-    });
-  } else {
-    await postCmsAction("/api/site/cms/page/publish", {
-      area,
-      ...pageAddress,
-      revisionId: saved.revisionId,
-    });
+  const address = workspaceKind === "structure"
+    ? {
+        area,
+        ownerModuleId: areaPresetSource?.ownerModuleId,
+        presetKey: areaPresetSource?.presetKey,
+        revisionId: revisionId as number,
+      }
+    : { area, ...pageAddress, revisionId: revisionId as number };
+
+  return { area, pageKey, saved, address, path: workspaceKind === "structure" ? "area" : "page" };
+}
+
+/**
+ * Publishes the Page or Shell on screen with its texts. `published` is null where the author answered the
+ * question about others' texts with Cancel: the draft is saved, nothing is live.
+ */
+export async function publishPhiDeveloperBuilderDraft(
+  state: PhiBuilderTreeDraftState,
+  regionDrafts: Record<string, PhiDeveloperBuilderRegionDraft>,
+  workspaceKind: PhiDeveloperBuilderWorkspaceKind,
+  options: PhiBuilderTreeDraftOptions & { askTextsByOthers: PhiBuilderAskTextsByOthers },
+) {
+  const release = await savePhiBuilderTreeForRelease(state, regionDrafts, workspaceKind, options);
+  const published = await publishPhiBuilderTreeWithTexts(
+    `/api/site/cms/${release.path}/publish`,
+    release.address,
+    options.askTextsByOthers,
+  );
+  if (published) {
+    clearPhiDeveloperBuilderDraftAllocation({ area: release.area, pageKey: release.pageKey, workspaceKind });
   }
 
-  clearPhiDeveloperBuilderDraftAllocation({ area, pageKey, workspaceKind });
+  return { ...release.saved, published };
+}
 
+/** Saves the Page or Shell on screen and puts it forward for release, with its changed texts. */
+export async function submitPhiDeveloperBuilderDraft(
+  state: PhiBuilderTreeDraftState,
+  regionDrafts: Record<string, PhiDeveloperBuilderRegionDraft>,
+  workspaceKind: PhiDeveloperBuilderWorkspaceKind,
+  options: PhiBuilderTreeDraftOptions,
+) {
+  const release = await savePhiBuilderTreeForRelease(state, regionDrafts, workspaceKind, options);
+  await postCmsAction(`/api/site/cms/${release.path}/submit`, release.address);
+  return { ...release.saved, submittedRevisionId: release.address.revisionId };
+}
+
+/** Puts a Module draft forward as the server holds it. */
+export async function submitPhiDeveloperBuilderModulesServerDraft(
+  area: PhiDeveloperBuilderArea,
+  revisionId: number,
+) {
+  await postCmsAction("/api/site/cms/area/modules/submit", {
+    area: resolvePhiBuilderAreaAsCmsArea(area),
+    revisionId,
+  });
+}
+
+/** Saves the Area's Module selection and puts it forward for release. */
+export async function submitPhiDeveloperBuilderModulesDraft(
+  state: Parameters<typeof savePhiDeveloperBuilderModulesDraft>[0],
+  options: { scope: { area: PhiDeveloperBuilderArea } },
+) {
+  const saved = await savePhiDeveloperBuilderModulesDraft(state, options);
+  await submitPhiDeveloperBuilderModulesServerDraft(options.scope.area, saved.revisionId);
   return saved;
+}
+
+/** Takes a submission back; the address carries the submitted revision (`…/submit?…&revisionId=`). */
+export async function withdrawPhiBuilderSubmission(withdrawUrl: string) {
+  const response = await fetch(withdrawUrl, { method: "DELETE" });
+  const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+  if (!response.ok) {
+    throw new Error(readPhiCmsRefusalMessage(body, "Withdrawing the submission failed."));
+  }
 }

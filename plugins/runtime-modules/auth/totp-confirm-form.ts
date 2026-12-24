@@ -34,6 +34,8 @@ export const PHI_AUTH_TOTP_CONFIRM_FORM_DESCRIPTOR: PhiFormDescriptor = {
       key: "code",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.otp,
       label: label("code", "Authenticator code"),
+      // Asked once there is a factor to confirm: before that, the step is the proof above.
+      visibleWhen: { source: "form", valuePath: "factorId", operator: "truthy" },
       config: { length: PHI_AUTH_TOTP_CODE_LENGTH, characters: "digits" },
       validation: [
         { providerKey: PHI_FORM_VALIDATION_PROVIDER_KEYS.required },

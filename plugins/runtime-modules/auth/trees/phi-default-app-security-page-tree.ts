@@ -10,7 +10,8 @@ import { getPhiProfileEmailWidgetLabels, getPhiProfilePasswordWidgetLabels } fro
 import { getPhiAuthWorkflowBodyLabels } from "../../../../components/widgets/label-sets/auth-workflow";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
-import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress, type PhiSignalRoute } from "../../../../types/signals";
+import { PHI_SIGNAL_VALUE_SCHEMAS, createPhiSignalAddress,
+  createPhiSignalSubcontrolAddress, type PhiSignalRoute } from "../../../../types/signals";
 import { PHI_AUTH_TOTP_CONFIRM_FORM_DESCRIPTOR, PHI_AUTH_TOTP_CONFIRM_FORM_ID } from "../totp-confirm-form";
 import { buildPhiSecurityDialog } from "./security-dialogs";
 import {
@@ -21,9 +22,12 @@ import {
 } from "../passkey-forms";
 import { PHI_AUTH_TABLE_PARAM_KEYS } from "../table-params";
 import {
-  PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_DESCRIPTOR,
-  PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID,
-} from "../recovery-codes-form";
+  PHI_AUTH_MEMBER_TOKEN_CREATE_FORM_DESCRIPTOR,
+  PHI_AUTH_MEMBER_TOKEN_CREATE_FORM_ID,
+} from "../member-token-form";
+import { PHI_AUTH_MEMBER_TOKEN_SCOPES } from "../member-tokens/scopes";
+import { PHI_BASE_ROLE_MASK } from "@phis/contracts/access";
+import { PHI_CORE_ROLE_PROVIDER_ID, canPhiViewerAccess } from "../../../../types/access";
 import { phiReloadListenRoute, phiTableActionRoute } from "../../../../helpers/preset-signal-routes";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
@@ -52,10 +56,16 @@ const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "passkeyRenameCommands",
   "widgetRecoveryCodes",
   "regenerateText",
-  "regenerateForm",
+  "regenerateButton",
   "regenerateCommands",
   "regeneratedCodes",
   "regeneratedCommands",
+  "widgetTokens",
+  "tokenProof",
+  "tokenForm",
+  "tokenCommands",
+  "tokenView",
+  "tokenViewCommands",
 ]);
 const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "totpBody",
@@ -72,6 +82,10 @@ const LAYOUT_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "regenerateFooter",
   "regeneratedBody",
   "regeneratedFooter",
+  "tokenBody",
+  "tokenFooter",
+  "tokenViewBody",
+  "tokenViewFooter",
 ]);
 const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "dialogTotp",
@@ -81,7 +95,19 @@ const OVERLAY_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "dialogPasskeyRename",
   "dialogRegenerate",
   "dialogRegenerated",
+  "dialogToken",
+  "dialogTokenView",
 ]);
+
+/** Who may hold a member token: a person with any Core role (Core answers `403 staff_only` to anybody else). */
+const STAFF = {
+  access: "roles",
+  providerId: PHI_CORE_ROLE_PROVIDER_ID,
+  allowedRoleFlags: PHI_BASE_ROLE_MASK,
+} as const;
+
+/** The access tokens Table's action that opens the dialog making one. */
+const TOKEN_ACTIONS = { add: "add" } as const;
 
 /** The passkeys Table's two actions that open a dialog: adding one, and renaming a row. */
 const PASSKEY_ACTIONS = { add: "add", rename: "rename" } as const;
@@ -108,11 +134,18 @@ const RECOVERY_CODE_ACTIONS = { regenerate: "regenerate" } as const;
  * account's first passkey, the recovery codes Core answered; Rename opens the `auth/passkey-rename` Form
  * on the row. Removing one is the Table's own row action, its refusals in the reader's words.
  *
+ * Adding a factor is asked proof first where the sign-in is not a young one: the enrolment Widgets show
+ * the step Core names (`proof/step.tsx`) in the dialog they stand in.
+ *
+ * Staff have their access tokens as a Table too (`tables/auth-member-tokens`): New token opens the
+ * `auth/member-token-create` Form below the `auth-passkey-proof` Widget, which takes the second factor;
+ * the token Core answers is shown once in a second dialog. A token is revoked by the Table's row action.
+ *
  * Recovery codes are a Table too (`tables/auth-recovery-codes`): the set by number, which are used and
  * when, how many are left, and a warning in its footer when three or fewer are. It lists them only while
  * the account has a second factor, and its "Generate new codes" stands only beside a set. That opens a
- * dialog which says the current codes stop working and whose button is the `auth/recovery-codes-regenerate`
- * Form; Core's answer goes to the recovery-codes view in a second dialog, numbered and shown once, closed
+ * dialog which says the current codes stop working and whose button is the `regenerate` view of the
+ * enrolment Widget, which asks for the proof Core wants; its answer goes to the recovery-codes view in a second dialog, numbered and shown once, closed
  * with the same "I saved the recovery codes" as after an authenticator app.
  */
 export async function buildPhiDefaultAppSecurityPageTree({
@@ -167,6 +200,17 @@ export async function buildPhiDefaultAppSecurityPageTree({
     receiver,
   } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">);
 
+  // An enrolment Widget's word that the Form beside it has what it sends, to that dialog's submit button.
+  const readyRoute = (routeKey: string, commandsId: typeof WIDGET_IDS.totpCommands) => ({
+    routeKey,
+    capabilityId: "ready",
+    scope: "page" as const,
+    channel: "enabled",
+    action: "change" as const,
+    valueType: "boolean" as const,
+    receiver: createPhiSignalSubcontrolAddress("cms", commandsId, "submit"),
+  });
+
   const totpDialog = buildPhiSecurityDialog({
     nodes,
     workflow: "security-totp",
@@ -196,7 +240,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
             valueType: "json",
             valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
             receiver: totpFormAddress,
-          }],
+          }, readyRoute("security-totp-enrolment-ready", WIDGET_IDS.totpCommands)],
           listens: [{ ...confirmedRoute("security-totp-setup-confirmed", setupAddress), capabilityId: "confirmed", scope: "page" }],
         },
       },
@@ -206,6 +250,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
       descriptor: PHI_AUTH_TOTP_CONFIRM_FORM_DESCRIPTOR,
       label: workflowLabels.enroll.codeAriaLabel,
       submitLabel: workflowLabels.verify,
+      submitAwaitsReady: true,
       listens: [{
         routeKey: "security-totp-values",
         capabilityId: "valuesSet",
@@ -273,6 +318,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
               receiver: passkeyFormAddress,
             },
+            readyRoute("security-passkey-ready", WIDGET_IDS.passkeyCommands),
             // With the account's first passkey: its recovery codes, and the dialog that shows them.
             { ...confirmedRoute("security-passkey-codes", passkeyCodesAddress), capabilityId: "recoveryCodes", scope: "page" },
             {
@@ -294,6 +340,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
       descriptor: PHI_AUTH_PASSKEY_REGISTER_FORM_DESCRIPTOR,
       label: passkeyTable.addTitle,
       submitLabel: labels.passkeyForm.save,
+      submitAwaitsReady: true,
       listens: [{
         routeKey: "security-passkey-values",
         capabilityId: "valuesSet",
@@ -360,6 +407,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
     },
   });
   const sessionMethods = labels.sessionsTable.methods;
+  // The sessions Table is named by the shell from this key; the providers Table tells it to read again.
+  const sessionsWidgetId = createPhiPresetCmsInstanceIdMap(IDENTITY, ["widgetSessions"]).widgetSessions;
 
   const recoveryDialog = buildPhiSecurityDialog({
     nodes,
@@ -395,7 +444,6 @@ export async function buildPhiDefaultAppSecurityPageTree({
       body: LAYOUT_IDS.regenerateBody,
       footer: LAYOUT_IDS.regenerateFooter,
       commands: WIDGET_IDS.regenerateCommands,
-      form: WIDGET_IDS.regenerateForm,
     },
     sortOrder: 5,
     title: recoveryTable.regenerateTitle,
@@ -406,31 +454,40 @@ export async function buildPhiDefaultAppSecurityPageTree({
       typeKey: "simple-text",
       label: recoveryTable.regenerateTitle,
       config: { text: recoveryTable.regenerateDescription, tone: "secondary" },
+    }, {
+      id: WIDGET_IDS.regenerateButton,
+      typeKey: "auth-totp-enrolment",
+      label: recoveryTable.regenerate,
+      config: {
+        view: "regenerate",
+        signalRoutes: {
+          // Core's new codes into the view that shows them, its dialog, the list read again, and this one closed.
+          emits: [
+            { ...confirmedRoute("security-recovery-regenerate-codes", regeneratedCodesAddress), capabilityId: "recoveryCodes", scope: "page" },
+            {
+              routeKey: "security-recovery-regenerate-show",
+              capabilityId: "recovery",
+              scope: "page",
+              channel: "dialog",
+              action: "activate",
+              valueType: "none",
+              receiver: createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerated),
+            },
+            { ...reloadRecoveryCodes("security-recovery-regenerate-reload"), capabilityId: "changed", scope: "page" },
+            {
+              routeKey: "security-recovery-regenerate-done",
+              capabilityId: "done",
+              scope: "page",
+              channel: "dialog",
+              action: "close",
+              valueType: "none",
+              receiver: createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerate),
+            },
+          ],
+        },
+      },
     }],
-    form: {
-      formId: PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_ID,
-      descriptor: PHI_AUTH_RECOVERY_CODES_REGENERATE_FORM_DESCRIPTOR,
-      label: recoveryTable.regenerateTitle,
-      submitLabel: recoveryTable.regenerate,
-      successRoutes: [
-        // Core's new codes into the view that shows them, then its dialog, then the list read again.
-        confirmedRoute("security-recovery-regenerate-codes", regeneratedCodesAddress),
-        {
-          routeKey: "security-recovery-regenerate-show",
-          channel: "dialog",
-          action: "activate",
-          valueType: "none",
-          receiver: createPhiSignalAddress("cms", OVERLAY_IDS.dialogRegenerated),
-        },
-        {
-          routeKey: "security-recovery-regenerate-reload",
-          channel: "reload",
-          action: "activate",
-          valueType: "none",
-          receiver: recoveryCodesAddress,
-        },
-      ],
-    },
+    closeLabel: labels.sessionsTable.cancel,
   });
   const regeneratedDialog = buildPhiSecurityDialog({
     nodes,
@@ -456,6 +513,100 @@ export async function buildPhiDefaultAppSecurityPageTree({
     }],
     closeLabel: workflowLabels.recovery.acknowledge,
   });
+  const isStaff = canPhiViewerAccess(runtime.viewer, STAFF);
+  const tokenTable = labels.tokensTable;
+  const tokensAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetTokens);
+  const tokenProofAddress = createPhiSignalAddress("cms", WIDGET_IDS.tokenProof);
+  const tokenFormAddress = createPhiSignalAddress("cms", WIDGET_IDS.tokenForm);
+  const tokenViewAddress = createPhiSignalAddress("cms", WIDGET_IDS.tokenView);
+  const tokenFormValuesRoute = (routeKey: string, capabilityId: string, receiver: typeof tokenFormAddress) => ({
+    routeKey,
+    capabilityId,
+    scope: "page" as const,
+    channel: "values",
+    action: "change" as const,
+    valueType: "json" as const,
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formValues,
+    receiver,
+  });
+  const tokenErrorRoute = (routeKey: string) => ({
+    routeKey,
+    channel: "error",
+    action: "change" as const,
+    valueType: "json" as const,
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.formError,
+    receiver: tokenProofAddress,
+  });
+  const tokenDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-token",
+    ids: {
+      overlay: OVERLAY_IDS.dialogToken,
+      body: LAYOUT_IDS.tokenBody,
+      footer: LAYOUT_IDS.tokenFooter,
+      commands: WIDGET_IDS.tokenCommands,
+      form: WIDGET_IDS.tokenForm,
+    },
+    sortOrder: 7,
+    title: tokenTable.addTitle,
+    openActionKey: TOKEN_ACTIONS.add,
+    bodyWidgets: [{
+      id: WIDGET_IDS.tokenProof,
+      typeKey: "auth-passkey-proof",
+      label: tokenTable.addTitle,
+      config: {
+        signalRoutes: {
+          // The factor given, into the Form below; a refused Form asks for a new one.
+          emits: [tokenFormValuesRoute("security-token-factor", "factor", tokenFormAddress)],
+          listens: [{ ...tokenErrorRoute("security-token-rejected"), capabilityId: "rejected", scope: "page" }],
+        },
+      },
+    }],
+    form: {
+      formId: PHI_AUTH_MEMBER_TOKEN_CREATE_FORM_ID,
+      descriptor: PHI_AUTH_MEMBER_TOKEN_CREATE_FORM_DESCRIPTOR,
+      label: tokenTable.addTitle,
+      submitLabel: labels.tokenForm.submit,
+      listens: [tokenFormValuesRoute("security-token-values", "valuesSet", tokenFormAddress)],
+      errorRoutes: [tokenErrorRoute("security-token-error")],
+      successRoutes: [
+        // The token into the view that shows it, then its dialog, then the list read again.
+        confirmedRoute("security-token-success-issued", tokenViewAddress),
+        {
+          routeKey: "security-token-success-show",
+          channel: "dialog",
+          action: "activate",
+          valueType: "none",
+          receiver: createPhiSignalAddress("cms", OVERLAY_IDS.dialogTokenView),
+        },
+        { routeKey: "security-token-success-reload", channel: "reload", action: "activate", valueType: "none", receiver: tokensAddress },
+      ],
+    },
+  });
+  const tokenViewDialog = buildPhiSecurityDialog({
+    nodes,
+    workflow: "security-token-view",
+    ids: {
+      overlay: OVERLAY_IDS.dialogTokenView,
+      body: LAYOUT_IDS.tokenViewBody,
+      footer: LAYOUT_IDS.tokenViewFooter,
+      commands: WIDGET_IDS.tokenViewCommands,
+    },
+    sortOrder: 8,
+    title: tokenTable.issuedTitle,
+    bodyWidgets: [{
+      id: WIDGET_IDS.tokenView,
+      typeKey: "auth-member-token-view",
+      label: tokenTable.issuedTitle,
+      config: {
+        signalRoutes: {
+          listens: [{ ...confirmedRoute("security-token-issued", tokenViewAddress), capabilityId: "issued", scope: "page" }],
+        },
+      },
+    }],
+    closeLabel: tokenTable.issuedSaved,
+  });
+  const whereStaff = <T,>(entry: T): T[] => (isStaff ? [entry] : []);
   const currentEmail = runtime.viewer.userEmail?.trim();
   const dialogs = [
     totpDialog,
@@ -465,6 +616,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
     passkeyRenameDialog,
     ...whereRecoveryCodes(regenerateDialog),
     ...whereRecoveryCodes(regeneratedDialog),
+    ...whereStaff(tokenDialog),
+    ...whereStaff(tokenViewDialog),
   ];
 
   const tree = buildPhiSettingsPageShellTree({
@@ -724,6 +877,10 @@ export async function buildPhiDefaultAppSecurityPageTree({
             source: {
               providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.identities,
               resourceKey: "identities",
+              params: {
+                [PHI_AUTH_TABLE_PARAM_KEYS.unlinkLastSignInMethodText]: labels.providersTable.unlinkLastSignInMethod,
+                [PHI_AUTH_TABLE_PARAM_KEYS.unlinkFailedText]: labels.providersTable.unlinkFailed,
+              },
             },
             presentation: {
               controlSize: "small",
@@ -746,11 +903,127 @@ export async function buildPhiDefaultAppSecurityPageTree({
               pagination: { enabled: false },
               sorting: { mode: "none" },
               tools: { mode: "self-contained", reset: false, reload: true },
-              actions: { toolbar: [], row: [] },
+              actions: {
+                toolbar: [],
+                row: [{
+                  key: "unlink",
+                  label: labels.providersTable.unlink,
+                  icon: "antd:unlock",
+                  display: "icon",
+                  mode: "danger",
+                  execution: "provider",
+                  confirm: {
+                    title: labels.providersTable.unlinkTitle,
+                    description: labels.providersTable.unlinkDescription,
+                    okText: labels.providersTable.unlink,
+                    cancelText: labels.sessionsTable.cancel,
+                  },
+                }],
+              },
+            },
+            // Unlinking ends the sessions that signed in with the provider; their list reads again.
+            signalRoutes: {
+              emits: [{
+                routeKey: "security-provider-unlinked",
+                capabilityId: "mutationChange",
+                scope: "page" as const,
+                channel: "reload",
+                action: "activate" as const,
+                valueType: "none" as const,
+                receiver: createPhiSignalAddress("cms", sessionsWidgetId),
+              }],
             },
           },
         }],
       },
+      ...whereStaff({
+        nodeKey: "panelTokens",
+        title: labels.tokens,
+        description: labels.tokensDescription,
+        sections: [{
+          nodeKey: "widgetTokens",
+          typeKey: "table",
+          label: tokenTable.label,
+          config: {
+            source: {
+              providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.memberTokens,
+              resourceKey: "member-tokens",
+            },
+            presentation: {
+              controlSize: "small",
+              borders: true,
+              layout: { mode: "auto", overflowX: "auto" },
+              columns: [
+                {
+                  key: "label",
+                  fieldKey: "label",
+                  title: tokenTable.columns.name,
+                  sizing: { mode: "fill", minWidth: 160 },
+                  secondary: {
+                    fieldKey: "operatorIssued",
+                    renderer: "badge",
+                    valueMap: { operator: tokenTable.operatorIssued },
+                    tagColorMap: { operator: "warning" },
+                  },
+                },
+                {
+                  key: "scopes",
+                  fieldKey: "scopes",
+                  title: tokenTable.columns.scopes,
+                  renderer: "tags",
+                  valueMap: Object.fromEntries(PHI_AUTH_MEMBER_TOKEN_SCOPES.map(
+                    (scope) => [scope.key, labels.tokenForm.scope[scope.key].label],
+                  )),
+                  sizing: { mode: "content" },
+                },
+                { key: "createdAt", fieldKey: "createdAt", title: tokenTable.columns.created, renderer: "datetime", sizing: { mode: "content" } },
+                { key: "expiresAt", fieldKey: "expiresAt", title: tokenTable.columns.expires, renderer: "datetime", sizing: { mode: "content" } },
+                { key: "lastUsedAt", fieldKey: "lastUsedAt", title: tokenTable.columns.lastUsed, renderer: "datetime", sizing: { mode: "content" } },
+                { key: "lastUsedAddress", fieldKey: "lastUsedAddress", title: tokenTable.columns.address, sizing: { mode: "content" } },
+              ],
+              emptyState: { title: tokenTable.empty },
+              footer: {
+                template: tokenTable.footer,
+                values: [{ key: "tokens", value: { source: "core", fieldKey: "totalRows" } }],
+                align: "start",
+              },
+            },
+            features: {
+              pagination: { enabled: false },
+              sorting: { mode: "none" },
+              tools: { mode: "self-contained", reset: false, reload: true },
+              actions: {
+                toolbar: [{
+                  key: TOKEN_ACTIONS.add,
+                  label: tokenTable.add,
+                  icon: "plus",
+                  display: "icon-label",
+                  mode: "primary",
+                  execution: "signal",
+                }],
+                row: [{
+                  key: "revoke",
+                  label: tokenTable.revoke,
+                  icon: "antd:delete",
+                  display: "icon",
+                  mode: "danger",
+                  execution: "provider",
+                  confirm: {
+                    title: tokenTable.revokeTitle,
+                    description: tokenTable.revokeDescription,
+                    okText: tokenTable.revoke,
+                    cancelText: labels.sessionsTable.cancel,
+                  },
+                }],
+              },
+            },
+            signalRoutes: {
+              emits: [tableActionRoute("security-tokens-open-add", createPhiSignalAddress("cms", OVERLAY_IDS.dialogToken))],
+              listens: [phiReloadListenRoute("security-tokens-reload", tokensAddress)],
+            },
+          },
+        }],
+      } as const),
       {
         nodeKey: "panelSessions",
         title: labels.sessions,
@@ -760,6 +1033,9 @@ export async function buildPhiDefaultAppSecurityPageTree({
           typeKey: "table",
           label: labels.sessionsTable.label,
           config: {
+            signalRoutes: {
+              listens: [phiReloadListenRoute("security-sessions-reload", createPhiSignalAddress("cms", sessionsWidgetId))],
+            },
             source: {
               providerKey: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.sessions,
               resourceKey: "sessions",

@@ -24,7 +24,7 @@ import { readSourceSync, stripComments } from "./lib/text.mjs";
 //
 // So the answer is written down here rather than discovered there. Every export subpath is walked, and
 // the ones whose value-import graph reaches `server-only` or `next/headers` are recorded in
-// `package.json#phis.serverOnlyExports`. `phis module check` reads that list out of the installed
+// `package.json#phis.serverOnlyExports`. `phis-site module check` reads that list out of the installed
 // package and refuses a Module whose Client-reachable files import one of them -- at install, with the
 // file that did it named.
 //
@@ -36,7 +36,7 @@ import { readSourceSync, stripComments } from "./lib/text.mjs";
 // the Site, so a Client component it imports is a Client reference of every route and ships on every
 // page -- on 2026-11-11 a Download Widget drawing its card on the server doubled the Public landing's
 // JavaScript. Names, not doors: `./controls` hands out `readPhiControlSize` beside the Controls, and a
-// server half may take that one. `phis module check` reads the names and refuses a server half that
+// server half may take that one. `phis-site module check` reads the names and refuses a server half that
 // imports one of them (THIRD_PARTY_MODULES.md, "What a Server half may import").
 
 const write = process.argv.includes("--write");
@@ -215,5 +215,5 @@ if (missing.length > 0 || stale.length > 0) {
 
 console.log(
   `Module boundary exports validated: ${walked} export subpaths walked, ${serverOnly.length} are ` +
-    `server-only and recorded for \`phis module check\`, ${Object.keys(sortedClientNames).length} hand out Client names.`,
+    `server-only and recorded for \`phis-site module check\`, ${Object.keys(sortedClientNames).length} hand out Client names.`,
 );

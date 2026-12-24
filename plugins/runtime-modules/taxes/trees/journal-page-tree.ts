@@ -1,9 +1,12 @@
+import type { PhisTaxTransaction } from "@phis/contracts/taxes";
+
 import { PHI_INSTALLED_ADDONS_OPTIONS_PROVIDER } from "../../../../constants/core-data-provider-keys";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 import {
   PHI_TAXES_PAGE_PRESET_KEYS,
+  PHI_TAXES_PARAM_KEYS,
   PHI_TAXES_RESOURCE_KEYS as RESOURCES,
   PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS,
 } from "../ids";
@@ -28,15 +31,33 @@ const IDS = createPhiTaxesPageIds(PRESET_KEY, ["widgetJournal", "overlayDetail",
  * The Accounting page `Journal` of the Taxes Module, for Admin and Accountant: the Site's tax ledger
  * (`GET .../transactions`), newest first, a page at a time, live unless Test is chosen, filtered by the
  * period posted, the profile and the consuming Add-on. Details opens one transaction
- * (`GET .../transactions/:id`) with its lines and, for a sale, its reversals. Nothing is edited here.
+ * (`GET .../transactions/:id`) with its lines and what answers it: a sale's reversals and their
+ * reinstatements, a reversal's reinstatement. Nothing is edited here.
  */
 export async function buildPhiTaxesJournalPageTree({ page, runtime }: { page: PhiCmsPageNode; runtime: PhiBlockRuntime }): Promise<PhiResolvedCmsPageTree> {
   const [labels, { words, maps }] = await Promise.all([
     getPhiTaxesJournalPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime)),
     loadPhiTaxesWords(runtime),
   ]);
-  const source = { providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.transactions, resourceKey: RESOURCES.transactions };
-  const kinds = { sale: labels.kind_sale, reversal: labels.kind_reversal };
+  const kinds = {
+    sale: labels.kind_sale,
+    reversal: labels.kind_reversal,
+    reinstatement: labels.kind_reinstatement,
+  } satisfies Record<PhisTaxTransaction["kind"], string>;
+  const kindColors = {
+    sale: "default",
+    reversal: "warning",
+    reinstatement: "success",
+  } as const satisfies Record<PhisTaxTransaction["kind"], string>;
+  const source = {
+    providerKey: PHI_TAXES_RUNTIME_DATA_PROVIDER_KEYS.transactions,
+    resourceKey: RESOURCES.transactions,
+    // The words the record writes before each related transaction, in the reader's language.
+    params: {
+      [PHI_TAXES_PARAM_KEYS.reversalText]: labels.kind_reversal,
+      [PHI_TAXES_PARAM_KEYS.reinstatementText]: labels.kind_reinstatement,
+    },
+  };
   const modes = { live: labels.mode_live, test: labels.mode_test };
   const marks = { key: "marks", fieldKey: "marks", renderer: "tags", valueMap: maps.marks, tagColorMap: PHI_TAXES_COLORS.marks } as const;
 
@@ -48,7 +69,7 @@ export async function buildPhiTaxesJournalPageTree({ page, runtime }: { page: Ph
     access: PHI_TAXES_STAFF_ACCESS,
     denied: { widgetId: IDS.widgetJournal, label: labels.page_title, text: words.not_staff },
     pageMeta: phiTaxesPageMeta(labels.page_title, "Journal", labels.page_description,
-      "Every recorded sale and reversal of the site's tax, newest first."),
+      "Every recorded sale, reversal and reinstatement of the site's tax, newest first."),
     sections: [{
       id: IDS.widgetJournal,
       typeKey: "table",
@@ -60,7 +81,7 @@ export async function buildPhiTaxesJournalPageTree({ page, runtime }: { page: Ph
           columns: [
             { key: "postedAt", fieldKey: "postedAt", title: labels.column_posted, renderer: "datetime", sizing: { mode: "content" } },
             { key: "kind", fieldKey: "kind", title: labels.column_kind, renderer: "badge", valueMap: kinds,
-              tagColorMap: { sale: "default", reversal: "warning" }, sizing: { mode: "content" } },
+              tagColorMap: kindColors, sizing: { mode: "content" } },
             { key: "reference", fieldKey: "reference", title: words.column_reference, sizing: { mode: "fill", minWidth: 160 } },
             { key: "profile", fieldKey: "profile", title: words.column_profile, renderer: "code", sizing: { mode: "content" } },
             { key: "country", fieldKey: "country", title: labels.column_country, renderer: "code", sizing: { mode: "content" } },

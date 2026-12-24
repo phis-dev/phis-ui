@@ -78,6 +78,13 @@ export type PhiSecurityDialogInput = {
     label: string;
     /** The footer button that submits it. */
     submitLabel: string;
+    /**
+     * The Form sends something a body Widget has to make first (a passkey, a pending factor): the submit is
+     * greyed out until that Widget says so on its `ready` output, routed to the footer's submit button.
+     */
+    submitAwaitsReady?: boolean;
+    /** Who hears that the submit was refused, besides the reader. */
+    errorRoutes?: readonly Omit<PhiSignalRoute, "capabilityId" | "scope">[];
     /** Where the Form's success goes besides closing this dialog, in order. */
     successRoutes?: readonly Omit<PhiSignalRoute, "capabilityId" | "scope">[];
     /** What the Form hears besides its footer's submit: `valuesSet` from a Widget above it. */
@@ -137,14 +144,29 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
         key: `${workflow}-commands`,
         buttons: [
           { key: "cancel", emits: [{ capabilityId: "close", value: null }], action: "cancel", icon: "close" },
-          { key: "submit", emits: [{ capabilityId: "submit", value: null }], label: form.submitLabel, variant: "primary" },
+          {
+            key: "submit",
+            emits: [{ capabilityId: "submit", value: null }],
+            label: form.submitLabel,
+            variant: "primary",
+            // Greyed out until a body Widget has what the Form sends (`submitAwaitsReady`).
+            ...(form.submitAwaitsReady ? { disabled: true } : {}),
+          },
         ],
         signalRoutes: {
           emits: [
             closeRoute,
             phiSubmitListenRoute(`${workflow}-commands-submit`, formAddress),
           ],
-          listens: [{
+          listens: [...(form.submitAwaitsReady ? [{
+            routeKey: `${workflow}-commands-submit-enabled`,
+            capabilityId: "enabled",
+            scope: "page",
+            channel: "enabled",
+            action: "change",
+            valueType: "boolean",
+            receiver: createPhiSignalSubcontrolAddress("cms", ids.commands, "submit"),
+          } satisfies PhiSignalRoute] : []), {
             routeKey: `${workflow}-commands-submit-loading`,
             capabilityId: "loading",
             scope: "page",
@@ -195,6 +217,7 @@ export function buildPhiSecurityDialog(input: PhiSecurityDialogInput) {
         emits: [
           // The caller's first: a Widget in this body that has to hear the answer hears it before the close.
           ...(form.successRoutes ?? []).map((route): PhiSignalRoute => ({ ...route, capabilityId: "submitSuccess", scope: "page" })),
+          ...(form.errorRoutes ?? []).map((route): PhiSignalRoute => ({ ...route, capabilityId: "submitError", scope: "page" })),
           { routeKey: `${workflow}-success-close`, capabilityId: "submitSuccess", scope: "page", channel: "dialog", action: "close", valueType: "none", receiver: overlayAddress },
           { routeKey: `${workflow}-submitting-busy`, capabilityId: "submitting", scope: "page", channel: "busy", action: "change", valueType: "boolean", receiver: overlayAddress },
           {

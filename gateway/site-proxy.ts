@@ -1,5 +1,8 @@
-import { PHIS_SITE_READY_PATH } from "@phis/contracts/http";
+import { PHIS_MEMBER_TOKEN_HEADER, PHIS_SITE_READY_PATH } from "@phis/contracts/http";
+import type { PhiMemberTokenRefusal } from "@phis/contracts/member-token";
+import type { NextRequest } from "next/server";
 
+import { readPhiMemberTokenRelay } from "../next/member-token-relay";
 import { PhiNextProxy, type PhiNextProxyHandler, type PhiNextProxyHandlers } from "../net/phi-next-proxy";
 import { clearPhiSiteReadCache } from "./site-read-cache";
 import type { PhiSiteAreaBridgeLoader } from "./site-area-bridges";
@@ -144,16 +147,20 @@ function clearingReadCacheOnWrite(handler: PhiNextProxyHandler): PhiNextProxyHan
 /**
  * A CMS structure write is checked against the Widgets' own parsers before it goes upstream
  * (`site-cms-write-validation.ts`), so a config no Widget can read is refused with the field it is in
- * rather than stored and left out of the live page. Loaded with the first such write.
+ * rather than stored and left out of the live page. An import carries whole Areas and Pages and is
+ * checked the same way, each against its own Area. Loaded with the first such write.
  */
 function validatingCmsStructureWrite(
   handler: PhiNextProxyHandler,
   loadAreaBridge: PhiSiteAreaBridgeLoader,
 ): PhiNextProxyHandler {
   return async (request, context) => {
-    if ((await context.params).path?.[0] === "cms") {
-      const { validatePhiCmsStructureWrite } = await import("./site-cms-write-validation");
-      const refusal = await validatePhiCmsStructureWrite(request, loadAreaBridge);
+    const path = (await context.params).path;
+    if (path?.[0] === "cms") {
+      const { isPhiCmsImportPath, validatePhiCmsImport, validatePhiCmsStructureWrite } =
+        await import("./site-cms-write-validation");
+      const validate = isPhiCmsImportPath(path) ? validatePhiCmsImport : validatePhiCmsStructureWrite;
+      const refusal = await validate(request, loadAreaBridge);
       if (refusal) return refusal;
     }
     return handler(request, context);
@@ -179,6 +186,62 @@ export function isPhiUnboundedSiteRequest(request: Pick<Request, "method">, path
   return cdnPart || mediaBody;
 }
 
+type PhiMemberTokenRelay = ReturnType<typeof readPhiMemberTokenRelay>;
+
+const memberTokenRelays = new WeakMap<NextRequest, PhiMemberTokenRelay>();
+
+/** The relay's verdict on a request, reached once and shared by everything at this door that asks. */
+function memberTokenRelayOf(request: NextRequest): PhiMemberTokenRelay {
+  let relay = memberTokenRelays.get(request);
+  if (relay === undefined) {
+    relay = readPhiMemberTokenRelay(request);
+    memberTokenRelays.set(request, relay);
+  }
+  return relay;
+}
+
+/**
+ * What the header timeout does not bound:
+ *
+ * - every request with a member token the relay accepts. Its caller is a program on this host, which waits
+ *   with its own clock, and many of its calls run long (an Add-on command, an export, a publish);
+ * - a CMS import, `POST /api/site/cms/import` and `.../import/publish`, from anybody: a write Core works on
+ *   for longer than any timeout that suits a read.
+ *
+ * Either way the rule of the method stays: a write is not cancelled by a caller that leaves, a read is.
+ */
+function isPhiUntimedSiteRequest(request: NextRequest, path: readonly string[] | undefined) {
+  const relay = memberTokenRelayOf(request);
+  if (relay && "token" in relay) return true;
+  const route = path?.join("/");
+  return request.method === "POST" && (route === "cms/import" || route === "cms/import/publish");
+}
+
+/**
+ * A member's token, attached after the Site's header builder removed every `x-phis-*` the caller sent. It
+ * goes without the cookie: the request then acts as the token's member and as nobody else. A request the
+ * relay refuses never gets here.
+ */
+function relayingMemberToken(
+  buildHeaders: BuildPhiSiteProxyHandlersOptions["buildHeaders"],
+): BuildPhiSiteProxyHandlersOptions["buildHeaders"] {
+  return (request, path) => {
+    const headers = buildHeaders(request, path);
+    const relay = memberTokenRelayOf(request);
+    if (relay && "token" in relay) {
+      headers.delete("cookie");
+      headers.set(PHIS_MEMBER_TOKEN_HEADER, relay.token);
+    }
+    return headers;
+  };
+}
+
+/** What the Site answers itself runs without a member: no token opens it. */
+function refuseTokenForLocalAnswer() {
+  const body: PhiMemberTokenRefusal = { error: "No member token opens this route.", code: "member_token_route" };
+  return Response.json(body, { status: 403 });
+}
+
 export function buildPhiSiteProxyHandlers(
   options: BuildPhiSiteProxyHandlersOptions,
 ): PhiNextProxyHandlers {
@@ -195,9 +258,10 @@ export function buildPhiSiteProxyHandlers(
     timeoutMs,
     logLabel,
     missingBaseUrlMessage,
-    buildHeaders,
+    buildHeaders: relayingMemberToken(buildHeaders),
     buildFetchInit: () => ({ cache: "no-store" }),
     unboundedRequest: isPhiUnboundedSiteRequest,
+    untimedRequest: isPhiUntimedSiteRequest,
   });
 
   // Built once per path and kept, so a Site that answers Forms all day pays the import a single time.
@@ -217,10 +281,14 @@ export function buildPhiSiteProxyHandlers(
     proxied: PhiNextProxyHandler,
   ): PhiNextProxyHandler {
     return async (request, context) => {
+      // Before anything reads the body: who may not carry a token gets no further.
+      const relay = memberTokenRelayOf(request);
+      if (relay && "refusal" in relay) return relay.refusal;
       const answered = locallyAnswered((await context.params).path);
       if (!answered) {
         return proxied(request, context);
       }
+      if (relay) return refuseTokenForLocalAnswer();
       let pending = built.get(answered);
       if (!pending) {
         pending = buildLocallyAnsweredHandlers(answered, options, handlers.GET);

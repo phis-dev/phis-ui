@@ -30,7 +30,8 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_PLUGIN = {
       !preloadData.areaMetaByArea ||
       !preloadData.areaControllerSettingsByArea ||
       !preloadData.pageMetaLabels ||
-      !preloadData.historyLabels
+      !preloadData.historyLabels ||
+      !preloadData.releaseLabels
     ) {
       throw new Error("Builder runtime controller requires server preload data.");
     }
@@ -54,6 +55,7 @@ export const PHI_BUILDER_RUNTIME_CONTROLLER_PLUGIN = {
       areaControllerSettingsByArea: preloadData.areaControllerSettingsByArea,
       pageMetaLabels: preloadData.pageMetaLabels,
       historyLabels: preloadData.historyLabels,
+      releaseLabels: preloadData.releaseLabels,
     });
   },
 } satisfies PhiRuntimeControllerPlugin<

@@ -32,6 +32,9 @@ function buildStatusLabel(state: PhiDraftStatusSignalValue | null, labels: PhiDr
   if (state.status === "published") {
     return labels.published;
   }
+  if (state.status === "submitted") {
+    return labels.submitted;
+  }
   return labels.unavailable;
 }
 
@@ -144,6 +147,8 @@ export function PhiDraftStatusWidget({
           ? token.colorWarning
           : state.status === "published"
             ? token.colorSuccess
+            : state.status === "submitted"
+              ? token.colorPrimary
             : token.colorError;
   const error = state?.status === "error" ? state.error ?? labels.readFailed : null;
 

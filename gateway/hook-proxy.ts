@@ -22,7 +22,8 @@ export type BuildPhiHookProxyHandlersOptions = {
  * URLs are unauthenticated by design, and an operator's firewall reads paths rather than manifests.
  *
  * It forwards no internal token: what arrives here came from the open internet, and it must not pick up
- * a claim to have come from inside on the way through.
+ * a claim to have come from inside on the way through. The Site's key goes as the relay header
+ * (`buildPhiNextProxyHeaders` with `internalToken: false`).
  */
 export function buildPhiHookProxyHandlers({
   upstreamBaseUrl,

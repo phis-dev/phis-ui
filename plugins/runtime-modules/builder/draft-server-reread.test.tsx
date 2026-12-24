@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from "@testing-library/react";
+import { PHI_RELEASE_DEFAULT_LABELS } from "../../../components/widgets/label-types/release";
 import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -38,7 +39,7 @@ vi.mock("../../../helpers/cms-draft-delete", () => ({ deleteCmsDraft: vi.fn(asyn
 vi.mock("./page-catalog-client", () => ({ loadPhiBuilderPersistedPageCatalog: async () => stubs.persisted }));
 vi.mock("./persistence", async (original) => ({
   ...(await original<typeof import("./persistence")>()),
-  publishPhiDeveloperBuilderDraft: vi.fn(async () => ({})),
+  publishPhiDeveloperBuilderDraft: vi.fn(async () => ({ revisionId: 2, published: { contents: 0, withdrawn: 0 } })),
 }));
 
 import { usePhiBuilderDraftCommandController } from "./controller/draft-command-controller";
@@ -93,6 +94,9 @@ function Workspace({ first, pageKey }: { first: Promise<ReturnType<typeof answer
     pathname: "/builder/pages",
     captureHistoryHead: () => ({ head: null }),
     reportSaved: () => {},
+    reread: () => {},
+    submissions: [],
+    releaseLabels: PHI_RELEASE_DEFAULT_LABELS,
     hasUnsavedChanges: false,
     state,
     viewer: {} as never,

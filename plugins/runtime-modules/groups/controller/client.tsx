@@ -80,22 +80,23 @@ function PhiGroupsControllerView({
   // The group whose row had its edit action activated: what the edit Form starts with and writes to.
   const editGroupIdRef = useRef<number | null>(null);
   /*
-   * Whether the selected group is a Team, whether this viewer may invite into it, and whether they may
-   * nest groups into it, as Core says (`group.kind`, `group.can.invite`, `group.can.nest`): the
-   * invitation and member-group controls stand only where a write would be taken.
+   * Whether the selected group is a Team, and whether this viewer may invite into it, add a person to it
+   * directly and nest groups into it, as Core says (`group.kind`, `group.can.invite|add|nest`): those
+   * controls stand only where a write would be taken.
    */
-  const selectedGroupAbilitiesRef = useRef({ team: false, canInvite: false, canNest: false });
+  const selectedGroupAbilitiesRef = useRef({ team: false, canInvite: false, canAdd: false, canNest: false });
   const conditionState = useCallback(() => ({
     ready: true,
     selectedGroupRetired: selectedGroupRetiredRef.current,
     selectedGroupTeam: selectedGroupAbilitiesRef.current.team,
     selectedGroupCanInvite: selectedGroupAbilitiesRef.current.canInvite,
+    selectedGroupCanAdd: selectedGroupAbilitiesRef.current.canAdd,
     selectedGroupCanNest: selectedGroupAbilitiesRef.current.canNest,
   }), []);
   usePhiRuntimeConditionStateResponder({ address, scope: "page", state: conditionState });
 
   const readAbilities = useCallback(async (groupId: number | null, correlationId: string) => {
-    let next = { team: false, canInvite: false, canNest: false };
+    let next = { team: false, canInvite: false, canAdd: false, canNest: false };
     if (groupId != null && provider?.readRecord) {
       try {
         const record = await provider.readRecord({
@@ -106,7 +107,12 @@ function PhiGroupsControllerView({
           timeZone,
           signal: new AbortController().signal,
         });
-        next = { team: record.team === true, canInvite: record.canInvite === true, canNest: record.canNest === true };
+        next = {
+          team: record.team === true,
+          canInvite: record.canInvite === true,
+          canAdd: record.canAdd === true,
+          canNest: record.canNest === true,
+        };
       } catch {
         // Unreadable is "nothing offered": the controls stay away rather than promise a write.
       }
@@ -219,7 +225,7 @@ function PhiGroupsControllerView({
       if (groupId !== selectedGroupIdRef.current) {
         selectedGroupIdRef.current = groupId;
         sendGroupFilter(groupId, signal.correlationId);
-        selectedGroupAbilitiesRef.current = { team: false, canInvite: false, canNest: false };
+        selectedGroupAbilitiesRef.current = { team: false, canInvite: false, canAdd: false, canNest: false };
         emitCapability("conditionStateChange", { state: conditionState() }, signal.correlationId);
         void readAbilities(groupId, signal.correlationId);
       }
@@ -237,7 +243,7 @@ function PhiGroupsControllerView({
       return;
     }
     /*
-     * An invitation goes into the selected Team. Whatever the address, Core answers "sent" -- and so does
+     * An invitation goes into the selected group. Whatever the address, Core answers "sent" -- and so does
      * this: who has an account here is not the inviter's to learn.
      */
     if (signal.channel === "inviteValues") {

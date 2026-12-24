@@ -3,6 +3,8 @@ import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-ren
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { getPhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-sets/auth-workflow";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
+import { getPhiAuthProofLabels } from "../../proof/label-set";
+import { getPhiSecurityPageLabels } from "../../trees/security-label-set";
 import type { PhiAuthTotpEnrolmentWidgetConfig } from "./config";
 
 /**
@@ -16,7 +18,12 @@ export async function PhiAuthTotpEnrolmentWidget({
   runtime: Pick<PhiBlockRuntime, "site" | "locale">;
   config: PhiAuthTotpEnrolmentWidgetConfig;
 }) {
-  const labels = await getPhiAuthWorkflowBodyLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  const options = buildPhiWidgetLabelTranslatorOptions(runtime);
+  const [labels, proof, security] = await Promise.all([
+    getPhiAuthWorkflowBodyLabels(options),
+    getPhiAuthProofLabels(options),
+    getPhiSecurityPageLabels(options),
+  ]);
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiRuntimeRenderClientType.AuthTotpEnrolment}
@@ -25,7 +32,11 @@ export async function PhiAuthTotpEnrolmentWidget({
         labels: {
           intro: labels.enroll.intro,
           recoveryDescription: labels.recovery.description,
+          recoveryReplaced: labels.recovery.replaced,
           setupFailed: labels.errors.setupFailed,
+          regenerate: security.recoveryCodesTable.regenerate,
+          secondFactorRequired: security.recoveryCodesTable.secondFactorRequired,
+          proof,
         },
       }}
     />

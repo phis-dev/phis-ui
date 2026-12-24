@@ -430,6 +430,11 @@ export function buildPhiSiteFormRouteHandlers({
         }
         upstreamBody = registration.body;
       }
+      if (descriptor.submitHandlerKey === "auth.member-token.create" &&
+        typeof upstreamBody.days === "string" && /^[1-9][0-9]*$/u.test(upstreamBody.days)) {
+        // The period is text in the Form's select and a whole number in Core, which refuses anything else.
+        upstreamBody = { ...upstreamBody, days: Number(upstreamBody.days) };
+      }
       if (descriptor.submitHandlerKey === PHI_AUTH_RESET_CONFIRM_HANDLER_KEY) {
         const reset = shapePhiAuthResetConfirmBody(upstreamBody);
         if ("error" in reset) {

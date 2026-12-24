@@ -17,7 +17,7 @@ export type PhiSiteRuntime = {
   coreVersion: string;
   coreInstance: string;
   siteInstance: string;
-  /** The `@phis/ui` this Site runs; `null` under `next dev` and for a Site the phis CLI did not build. */
+  /** The `@phis/ui` this Site runs; `null` under `next dev` and for a Site `phis-site` did not build. */
   uiVersion: string | null;
   site: PhiSiteRuntimeSample[];
   core: PhiSiteRuntimeSample[];

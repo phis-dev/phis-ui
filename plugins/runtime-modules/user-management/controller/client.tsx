@@ -27,7 +27,7 @@ type ControllerRenderArgs = Parameters<NonNullable<
   PhiRuntimeControllerPlugin<PhiUserManagementControllerConfig>["renderController"]
 >>[0];
 
-type UserManagementWorkflow = "create" | "edit" | "history" | "access" | null;
+type UserManagementWorkflow = "create" | "edit" | "history" | "access" | "identities" | "tokens" | null;
 type UserManagementAction = NonNullable<ReturnType<typeof readPhiTableActionSignalValue>>;
 
 type UserManagementWorkflowState = {
@@ -141,6 +141,14 @@ function PhiUserManagementControllerView({
         deliveredWorkflowRef.current = null;
         setWorkflowState({ workflow: "access", action, correlationId: signal.correlationId });
         openOverlay("access", signal.correlationId);
+      } else if (action.actionKey === "tokens" && !readOnly) {
+        // Nothing to hand over: the dialog's Table lists the whole Site's tokens when it mounts.
+        openOverlay("tokens", signal.correlationId);
+      } else if (action.actionKey === "identities" && action.rowIdentity != null) {
+        workflowRef.current = { workflow: "identities", action, selectedSelf: false, correlationId: signal.correlationId };
+        deliveredWorkflowRef.current = null;
+        setWorkflowState({ workflow: "identities", action, correlationId: signal.correlationId });
+        openOverlay("identities", signal.correlationId);
       } else if (action.actionKey === "history" && action.rowIdentity != null) {
         workflowRef.current = { workflow: "history", action, selectedSelf: false, correlationId: signal.correlationId };
         deliveredWorkflowRef.current = null;
@@ -264,7 +272,11 @@ function PhiUserManagementControllerView({
       emitCapability("accessFilters", { userId: workflowState.action.rowIdentity }, workflowState.correlationId);
       return;
     }
-    emitCapability("historyFilters", { userId: workflowState.action.rowIdentity }, workflowState.correlationId);
+    emitCapability(
+      workflowState.workflow === "identities" ? "identitiesFilters" : "historyFilters",
+      { userId: workflowState.action.rowIdentity },
+      workflowState.correlationId,
+    );
   }, [emitCapability, workflowState]);
 
   return null;

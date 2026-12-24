@@ -66,6 +66,7 @@ export function PhiAccountAvatarPickerWidgetClient({
     errorDuplicate: labels.feedback.errorDuplicate,
     errorTypeNotAllowed: labels.feedback.errorNotAnImage,
     errorQuotaExceeded: labels.feedback.errorQuotaExceeded,
+    errorSiteQuotaExceeded: labels.feedback.errorSiteQuotaExceeded,
     errorSpaceUnavailable: labels.feedback.errorSpaceUnavailable,
     errorStorageUnreachable: labels.feedback.errorStorageUnreachable,
     // An avatar is written into the person's own Space and names no Folder, so no lock can refuse it.

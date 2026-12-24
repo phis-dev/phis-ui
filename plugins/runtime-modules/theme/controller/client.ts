@@ -14,7 +14,8 @@ import {
 export const PHI_THEME_RUNTIME_CONTROLLER_PLUGIN = {
   ...PHI_THEME_RUNTIME_CONTROLLER_DEFINITION,
   renderController: ({ runtime, config, preloadData }) => {
-    if (!preloadData?.setOptions || !preloadData.selectLabels || !preloadData.historyLabels) {
+    if (!preloadData?.setOptions || !preloadData.selectLabels || !preloadData.historyLabels ||
+      !preloadData.releaseLabels) {
       throw new Error("Theme controller preload is missing its Set options, its select labels or its history labels.");
     }
     return createElement(PhiThemeControllerRuntime, {
@@ -23,6 +24,7 @@ export const PHI_THEME_RUNTIME_CONTROLLER_PLUGIN = {
       setOptions: preloadData.setOptions,
       selectLabels: preloadData.selectLabels,
       historyLabels: preloadData.historyLabels,
+      releaseLabels: preloadData.releaseLabels,
     });
   },
 } satisfies PhiRuntimeControllerPlugin<PhiThemeRuntimeControllerConfig, PhiThemeRuntimeControllerPreload>;

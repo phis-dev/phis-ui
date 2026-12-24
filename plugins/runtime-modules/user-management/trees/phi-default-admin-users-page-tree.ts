@@ -9,8 +9,9 @@ import type { PhiCmsOverlayConfig } from "../../../../types/cms-overlay";
 import type { PhiBlockRuntime } from "../../../../types";
 import { buildPhiBasePageContentScaffold, PHI_BASE_PAGE_LAYOUT_NODE_ID } from "../../../../components/regions/presets/phi-base-page-layout";
 import { getPhiAdminUsersPageLabels } from "./admin-users-label-set";
+import { getPhiAdminUsersAccountLabels } from "./admin-users-account-label-set";
 import { getPhiAdminUsersTableWidgetLabels } from "../../../../components/widgets/label-sets/admin-users";
-import { PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
+import { PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS, PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS } from "../ids";
 import { createPhiSignalAddress, createPhiSignalSubcontrolAddress, PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../types/signals";
 import {
   createPhiUserManagementControllerAddress,
@@ -47,10 +48,11 @@ export async function buildPhiDefaultAdminUsersPageTree({
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
   const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
-  const [labels, widgetLabels, grants] = await Promise.all([
+  const [labels, widgetLabels, grants, account] = await Promise.all([
     getPhiAdminUsersPageLabels(labelOptions),
     getPhiAdminUsersTableWidgetLabels(labelOptions),
     getPhiUserManagementGrantLabels(labelOptions),
+    getPhiAdminUsersAccountLabels(labelOptions),
   ]);
   const controllerAddress = createPhiUserManagementControllerAddress();
   const tableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetTable);
@@ -102,6 +104,8 @@ export async function buildPhiDefaultAdminUsersPageTree({
     operator: "falsy" as const,
     reason: "User Management is still loading.",
   };
+  const tokensTableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetTokensTable);
+  const identitiesTableAddress = createPhiSignalAddress("cms", PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetIdentitiesTable);
   const nodes = createPhiCmsPresetNodes(page);
   /*
    * The footer of a Form dialog: Cancel and the dialog's own Save, both told to the Controller, which
@@ -286,6 +290,23 @@ export async function buildPhiDefaultAdminUsersPageTree({
       "admin-users-access-modal",
       "admin users access modal content",
     ),
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayTokens,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutTokens,
+      account.tokens_title,
+      // Nine columns sized by their content; narrower, the last one stands under the fixed actions.
+      { size: { width: 1200 }, maxSize: { width: "90vw" } },
+      "admin-users-tokens-modal",
+      "admin users tokens modal content",
+    ),
+    dialog(
+      PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayIdentities,
+      PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutIdentities,
+      account.identities_title,
+      { size: { width: 720 }, maxSize: { width: "90vw" } },
+      "admin-users-identities-modal",
+      "admin users identities modal content",
+    ),
   ];
 
   return {
@@ -308,6 +329,18 @@ export async function buildPhiDefaultAdminUsersPageTree({
           emits: [
             ...formWorkflowRoutes,
             { routeKey: "admin-users-controller-history-dialog-open", capabilityId: "historyDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayHistory) },
+            { routeKey: "admin-users-controller-tokens-dialog-open", capabilityId: "tokensDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayTokens) },
+            { routeKey: "admin-users-controller-identities-dialog-open", capabilityId: "identitiesDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayIdentities) },
+            {
+              routeKey: "admin-users-controller-identities-filters",
+              capabilityId: "identitiesFilters",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: identitiesTableAddress,
+            },
             { routeKey: "admin-users-controller-access-dialog-open", capabilityId: "accessDialogOpen", scope: "page", channel: "dialog", action: "activate", valueType: "none", receiver: overlayAddress(PHI_USER_MANAGEMENT_PAGE_OVERLAY_IDS.overlayAccess) },
             {
               routeKey: "admin-users-controller-access-filters",
@@ -485,6 +518,14 @@ export async function buildPhiDefaultAdminUsersPageTree({
                 mode: "primary",
                 execution: "signal",
                 visibleWhen: writableCondition,
+              }, {
+                key: "tokens",
+                label: account.tokens_action,
+                icon: "antd:api",
+                display: "icon",
+                execution: "signal",
+                // The token routes are the Site Admin's alone.
+                visibleWhen: writableCondition,
               }],
               row: [
                 {
@@ -502,6 +543,17 @@ export async function buildPhiDefaultAdminUsersPageTree({
                   display: "icon",
                   execution: "signal",
                   disabledWhen: controllerLoadingCondition,
+                },
+                {
+                  key: "identities",
+                  label: account.identities_action,
+                  icon: "antd:link",
+                  display: "icon",
+                  execution: "signal",
+                  disabledWhen: { match: "any", conditions: [
+                    controllerLoadingCondition,
+                    { source: "row" as const, valuePath: "self", operator: "truthy" as const, reason: account.identities_self },
+                  ] },
                 },
                 {
                   key: "edit",
@@ -766,6 +818,162 @@ export async function buildPhiDefaultAdminUsersPageTree({
               valueType: "json",
               valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
               receiver: accessTableAddress,
+            }],
+          },
+        },
+      }),
+      nodes.widget({
+        id: PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetTokensTable,
+        parentLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutTokens,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        sortOrder: 0,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: "admin users tokens table",
+        config: {
+          source: {
+            providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.table,
+            resourceKey: PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.memberTokens,
+            params: { words: { token_not_found: account.token_not_found } },
+          },
+          presentation: {
+            controlSize: "small",
+            description: account.tokens_description,
+            layout: { mode: "auto", overflowX: "auto" },
+            columns: [
+              { key: "name", fieldKey: "name", title: account.column_person, sizing: { mode: "content" } },
+              { key: "email", fieldKey: "email", title: account.column_email, renderer: "email", sizing: { mode: "content" } },
+              { key: "label", fieldKey: "label", title: account.column_label, sizing: { mode: "fill" } },
+              {
+                key: "scopes",
+                fieldKey: "scopes",
+                title: account.column_scopes,
+                renderer: "tags",
+                valueMap: {
+                  read: account.scope_read,
+                  content: account.scope_content,
+                  structure: account.scope_structure,
+                  publish: account.scope_publish,
+                  members: account.scope_members,
+                  settings: account.scope_settings,
+                  commands: account.scope_commands,
+                  media: account.scope_media,
+                },
+                sizing: { mode: "content" },
+              },
+              { key: "createdAt", fieldKey: "createdAt", title: account.column_created, renderer: "datetime", sizing: { mode: "content" } },
+              { key: "expiresAt", fieldKey: "expiresAt", title: account.column_expires, renderer: "datetime", sizing: { mode: "content" } },
+              { key: "lastUsedAt", fieldKey: "lastUsedAt", title: account.column_last_used, renderer: "datetime", sizing: { mode: "content" } },
+              { key: "operatorIssued", fieldKey: "operatorIssued", title: account.column_operator, renderer: "checkbox", sizing: { mode: "content" } },
+            ],
+            emptyState: { title: account.tokens_empty, description: "" },
+            footer: {
+              template: account.tokens_footer,
+              values: [{ key: "tokens", value: { source: "core", fieldKey: "totalRows" } }],
+              align: "start",
+            },
+          },
+          features: {
+            pagination: { enabled: false, pageSize: 100 },
+            sorting: { mode: "none" },
+            tools: { mode: "self-contained", reload: true },
+            actions: {
+              row: [{
+                key: "revoke",
+                label: account.revoke_label,
+                icon: "antd:delete",
+                display: "icon",
+                mode: "danger",
+                execution: "provider",
+                confirm: {
+                  title: account.revoke_title,
+                  description: account.revoke_text,
+                  okText: account.revoke_ok,
+                  cancelText: account.cancel,
+                },
+              }],
+            },
+          },
+          signalRoutes: {
+            listens: [phiReloadListenRoute("admin-users-tokens-reload", tokensTableAddress)],
+          },
+        },
+      }),
+      nodes.widget({
+        id: PHI_USER_MANAGEMENT_PAGE_WIDGET_IDS.widgetIdentitiesTable,
+        parentLayoutNodeId: PHI_USER_MANAGEMENT_PAGE_LAYOUT_IDS.layoutIdentities,
+        typeKey: "table",
+        slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
+        sortOrder: 0,
+        // The Module's Label Set, translated already.
+        flags: PhiCmsFlags.NoTranslate,
+        label: "admin users sign-in providers table",
+        config: {
+          source: {
+            providerKey: PHI_USER_MANAGEMENT_RUNTIME_DATA_PROVIDER_KEYS.table,
+            resourceKey: PHI_USER_MANAGEMENT_ACCOUNT_RESOURCE_KEYS.identities,
+            params: {
+              words: {
+                account_shared: account.account_shared,
+                last_sign_in_method: account.last_sign_in_method,
+                identity_not_found: account.identity_not_found,
+              },
+            },
+          },
+          presentation: {
+            controlSize: "small",
+            description: account.identities_description,
+            layout: { mode: "auto", overflowX: "auto" },
+            columns: [
+              {
+                key: "providerKey",
+                fieldKey: "providerKey",
+                title: account.column_provider,
+                // Core's own providers by their names; any other shows its key.
+                valueMap: { apple: "Apple", github: "GitHub", google: "Google", microsoft: "Microsoft" },
+                sizing: { mode: "fill" },
+              },
+              { key: "createdAt", fieldKey: "createdAt", title: account.column_linked, renderer: "datetime", sizing: { mode: "content" } },
+              { key: "lastUsedAt", fieldKey: "lastUsedAt", title: account.column_last_used, renderer: "datetime", sizing: { mode: "content" } },
+            ],
+            emptyState: { title: account.identities_empty, description: "" },
+            footer: {
+              template: account.identities_footer,
+              values: [{ key: "identities", value: { source: "core", fieldKey: "totalRows" } }],
+              align: "start",
+            },
+          },
+          features: {
+            pagination: { enabled: false, pageSize: 100 },
+            sorting: { mode: "none" },
+            actions: {
+              row: [{
+                key: "unlink",
+                label: account.unlink_label,
+                icon: "antd:stop",
+                display: "icon",
+                mode: "danger",
+                execution: "provider",
+                confirm: {
+                  title: account.unlink_title,
+                  description: account.unlink_text,
+                  okText: account.unlink_ok,
+                  cancelText: account.cancel,
+                },
+              }],
+            },
+          },
+          signalRoutes: {
+            listens: [{
+              routeKey: "admin-users-identities-filter",
+              capabilityId: "filtersChange",
+              scope: "page",
+              channel: "filters",
+              action: "change",
+              valueType: "json",
+              valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.tableFilters,
+              receiver: identitiesTableAddress,
             }],
           },
         },

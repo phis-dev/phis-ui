@@ -359,7 +359,7 @@ function controllerCondition(
 }
 
 /**
- * The selected Team's invitations, with the `+` that invites into it -- there only where Core lets this
+ * The selected group's invitations, with the `+` that invites into it -- there only where Core lets this
  * viewer invite (`selectedGroupCanInvite`, the Controller's reading of `group.can.invite`). An open
  * invitation can be withdrawn; every other state is history.
  */
@@ -440,7 +440,7 @@ export function buildPhiGroupInvitationsTable({
 
 /**
  * Whom the invitations Table speaks to: its `+` opens the invite dialog (`openActionKey: "invite"`), it
- * asks the Controller for the condition its `+` stands on, and it hears the selected Team, a reload after
+ * asks the Controller for the condition its `+` stands on, and it hears the selected group, a reload after
  * an invitation went out, and the Controller's condition.
  */
 export function buildPhiGroupInvitationsTableRoutes(

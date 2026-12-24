@@ -82,6 +82,8 @@ export type ThemeReadResponse = {
       key?: string;
     } | null;
   } | null;
+  /** The revision that stands submitted for release, `null` where none does. */
+  submission: { revisionId: number } | null;
 };
 
 export type ThemeWriteResponse = {

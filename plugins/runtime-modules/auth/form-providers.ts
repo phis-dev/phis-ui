@@ -1,6 +1,7 @@
 import {
   PHI_AUTH_FORM_FIELD_PROVIDER_KEYS,
   PHI_FORM_HANDLER_PROVIDER_KEYS,
+  createPhiSharedFormProviderKey,
 } from "../../../components/forms/form-provider-contract";
 import type { PhiFormFieldTypeProviderDescriptor } from "../../../types/form-descriptor";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
@@ -70,10 +71,10 @@ export const PHI_AUTH_FORM_HANDLER_PROVIDER_DESCRIPTORS = [
    */
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authPasskeyRegister, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Passkey registration", phase: "submit", handlerKey: "auth.passkey.register", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/account/passkeys/register/verify", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   // Renaming one of the account's passkeys; its id is the hidden field the path takes.
-  /*
-   * A new set of recovery codes for the account, every earlier code void. No body; Core answers the ten new
-   * codes in position order, which the Security Page shows once from the Form's result.
-   */
-  { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authRecoveryCodesRegenerate, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Recovery codes renewal", phase: "submit", handlerKey: "auth.recovery-codes.regenerate", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/account/recovery-codes/regenerate", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
   { key: PHI_FORM_HANDLER_PROVIDER_KEYS.authPasskeyRename, ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Passkey name", phase: "submit", handlerKey: "auth.passkey.rename", category: "auth", transport: "relay", method: "PATCH", endpointKey: null, upstreamPath: "/api/v1/auth/account/passkeys/{id}", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
+  /*
+   * A member's access token (`PhiMemberTokenCreateInput`; the relay makes `days` a number). Core asks the
+   * second factor for it and answers the token once.
+   */
+  { key: createPhiSharedFormProviderKey("handler", "auth-member-token-create"), ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID, title: "Access token creation", phase: "submit", handlerKey: "auth.member-token.create", category: "auth", transport: "relay", method: "POST", endpointKey: null, upstreamPath: "/api/v1/auth/account/tokens", csrfPath: "/api/v1/auth/csrf", requiresCsrf: true, credentialPolicy: "site-session" },
 ] as const;

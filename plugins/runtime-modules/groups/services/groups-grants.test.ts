@@ -98,18 +98,18 @@ describe("Team access, as each viewer is offered it", () => {
 });
 
 describe("the invitation controls", () => {
-  it("stand only for a Team whose `can.invite` Core answered for this viewer", () => {
+  it("stand where Core answered `can.invite` for this viewer, whatever the kind", () => {
     // A Team's Manager, or the Admin.
-    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: true } }))
-      .toEqual({ team: true, canInvite: true, canNest: false });
+    const none = { team: false, canInvite: false, canAdd: false, canNest: false };
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: true, add: true } }))
+      .toEqual({ ...none, team: true, canInvite: true, canAdd: true });
     // A Maintainer looks after Teams without inviting into them.
     expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Team, can: { invite: false } }))
-      .toEqual({ team: true, canInvite: false, canNest: false });
-    // Only a Team takes invitations, whatever else a group says.
-    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Company, can: { invite: true } }))
-      .toEqual({ team: false, canInvite: false, canNest: false });
-    expect(readPhiSelectedGroupAbilities({ kind: 9, can: { invite: true } })).toEqual({ team: false, canInvite: false, canNest: false });
-    expect(readPhiSelectedGroupAbilities(null)).toEqual({ team: false, canInvite: false, canNest: false });
+      .toEqual({ ...none, team: true });
+    // A Company's Manager invites and adds nobody directly.
+    expect(readPhiSelectedGroupAbilities({ kind: PhiSiteGroupKind.Company, can: { invite: true, add: false } }))
+      .toEqual({ ...none, canInvite: true });
+    expect(readPhiSelectedGroupAbilities(null)).toEqual(none);
   });
 
   it("reads invitation states and offers Withdraw only while one is open", () => {
@@ -263,7 +263,7 @@ describe("the Groups Provider", () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ key: "accounting", name: "Accounting", kind: 1 });
   });
 
-  it("asks for no invitations of a group that is no Team, and joins one read of the group", async () => {
+  it("asks for no invitations of a group this viewer may not invite into, and joins one read of the group", async () => {
     const fetch = vi.fn(async (url: string) => {
       void url;
       return json({ group: { kind: PhiSiteGroupKind.Company, can: { invite: false } } });
@@ -279,7 +279,26 @@ describe("the Groups Provider", () => {
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/site/groups?groupId=5&page=1&pageSize=1"]);
   });
 
-  it("withdraws an invitation by its Team and id", async () => {
+  it("lists a Company's invitations where Core lets this viewer invite", async () => {
+    const fetch = vi.fn(async (url: string) => url.includes("/invitations")
+      ? json({ invitations: [{ id: 2, email: "c@example.org", level: 1, state: "sent" }] })
+      : json({ group: { kind: PhiSiteGroupKind.Company, can: { invite: true, add: false } } }));
+    vi.stubGlobal("fetch", fetch);
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    const result = await provider.query({ resourceKey: "invitations", query: { filters: { groupId: 5 } }, signal } as never);
+    expect((result as { rows: unknown[] }).rows).toHaveLength(1);
+  });
+
+  it("refuses an invitation by Core's code, which the Controller says in the Page's words", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "too_many_invitations", message: "Too many." }, 429)));
+    const { PHI_GROUPS_TABLE_PROVIDER_REGISTRATION: provider } = await import("./table");
+    await expect(provider.mutate({
+      kind: "action", resourceKey: "invitations", actionKey: "invite", query: {}, signal,
+      actionValue: { groupId: 3, values: { email: "a@example.org", level: "1" } },
+    } as never)).rejects.toThrow("too_many_invitations");
+  });
+
+  it("withdraws an invitation by its group and id", async () => {
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
       void url;
       void init;

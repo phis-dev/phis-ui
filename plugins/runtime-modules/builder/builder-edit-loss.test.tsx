@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from "@testing-library/react";
+import { PHI_RELEASE_DEFAULT_LABELS } from "../../../components/widgets/label-types/release";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,8 +51,8 @@ vi.mock("./navigation-persistence", async (original) => ({
 }));
 vi.mock("./persistence", async (original) => ({
   ...(await original<typeof import("./persistence")>()),
-  getPhiDeveloperBuilderModulesDraftAllocation: vi.fn(async ({ area }: { area: string }) =>
-    area === "app" ? { revisionId: 5, version: 1, nextNodeSequence: 1 } : null),
+  getPhiDeveloperBuilderModulesServerDrafts: vi.fn(async (areas: readonly string[]) =>
+    areas.includes("app") ? [{ area: "app", revisionId: 5 }] : []),
   publishPhiDeveloperBuilderModulesDraft: vi.fn(async () => ({})),
   publishPhiDeveloperBuilderModulesServerDraft: vi.fn(async () => {}),
 }));
@@ -165,6 +166,9 @@ function Commands() {
     pathname: "/builder/modules",
     captureHistoryHead: () => ({ head: null }),
     reportSaved: () => {},
+    reread: () => {},
+    submissions: [],
+    releaseLabels: PHI_RELEASE_DEFAULT_LABELS,
     hasUnsavedChanges: false,
     state,
     viewer: {} as never,
@@ -270,7 +274,7 @@ describe("undoing Page meta", () => {
 
 describe("a save that finishes after the workspace moved on", () => {
   it("leaves the status of what is on screen alone", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ revisionId: null })));
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ revisionId: null, submission: null })));
     const status = {} as { report: ReturnType<typeof usePhiBuilderDraftStatusController>["reportSaved"] };
     function Status({ navKey }: { navKey: string }) {
       const state = usePhiDeveloperBuilderWorkspaceState();
@@ -303,11 +307,21 @@ describe("a save that finishes after the workspace moved on", () => {
 
 describe("the status of a Draft read", () => {
   it.each([
-    [{ revisionId: null }, "published"],
-    [{ revisionId: 6 }, "draft"],
+    [{ revisionId: null, submission: null }, "published"],
+    [{ revisionId: 6, submission: null }, "draft"],
+    [{ revisionId: 6, submission: { revisionId: 6 } }, "submitted"],
+    [{ revisionId: 7, submission: { revisionId: 6 } }, "draft"],
+    [{ revisionId: null, submission: { revisionId: 6 } }, "submitted"],
+    [{ revisionId: 6 }, "error"],
     [{}, "error"],
   ])("reads %j as %s", async (body, expected) => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+    const read = vi.fn(async (url: string) => {
+      const areas = new URL(url, "http://localhost").searchParams.get("areas")!.split(",");
+      return new Response(JSON.stringify({
+        areas: areas.map((area) => ({ area, version: 1, nextNodeSequence: 1, ...body })),
+      }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", read);
     stubs.signals.length = 0;
     function Status() {
       const state = usePhiDeveloperBuilderWorkspaceState();
@@ -323,5 +337,7 @@ describe("the status of a Draft read", () => {
     await act(async () => render(<Status />));
 
     await vi.waitFor(() => expect(stubs.signals.at(-1)?.value).toMatchObject({ status: expected }));
+    // Every Area's Module selection in one request.
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,6 +18,8 @@ export type PhiMediaUploadLabels = {
   errorDuplicate: string;
   errorTypeNotAllowed: string;
   errorQuotaExceeded: string;
+  /** The Site's media storage is full: raising the Space's quota would not help. */
+  errorSiteQuotaExceeded: string;
   errorSpaceUnavailable: string;
   /** The body never reached the storage Provider, or the Provider refused it. */
   errorStorageUnreachable: string;
@@ -38,6 +40,7 @@ export const PHI_MEDIA_UPLOAD_DEFAULT_LABELS: PhiMediaUploadLabels = {
   errorDuplicate: "That file is already here.",
   errorTypeNotAllowed: "That file type is not accepted here.",
   errorQuotaExceeded: "There is no room left in this space.",
+  errorSiteQuotaExceeded: "This site has no storage room left. Please contact its administrator.",
   errorSpaceUnavailable: "That space is not available.",
   errorStorageUnreachable: "The file storage could not be reached.",
   errorFolderLocked: "This folder is locked. Nothing can be uploaded into it until it is unlocked.",

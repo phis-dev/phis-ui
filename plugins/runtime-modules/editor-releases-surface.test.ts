@@ -6,12 +6,20 @@ vi.mock("server-only", () => ({}));
 vi.mock("../../helpers/phis-server-credentials", () => ({
   readPhiServerApiCredentials: () => ({ apiBaseUrl: "https://core.test", internalToken: "token" }),
 }));
+vi.mock("../../components/widgets/label-sets/release", () => ({
+  getPhiReleaseLabels: async () => ({ withdrawnOneText: "one", withdrawnTexts: "{count}" }),
+}));
 vi.mock("./editor/trees/editor-releases-label-set", () => ({
   getPhiEditorReleasesPageLabels: async () => ({
     widgetLabel: "releases",
-    columns: { kind: "", what: "", where: "", by: "", at: "" },
-    kinds: { content: "", entry: "", page: "", area: "" },
-    actions: { publish: "", reject: "" },
+    columns: { kind: "", what: "", where: "", by: "", at: "", change: "", emptyTexts: "", emptyTextsHint: "" },
+    kinds: { entry: "", page: "", area: "", modules: "", navigation: "", theme: "", text: "" },
+    changes: { new: "", update: "", delete: "", address: "", ahead: "" },
+    submissionChanged: "changed",
+    actions: { publish: "", reject: "", open: "" },
+    image: "Image",
+    published: "published",
+    sentBack: "sent back",
     publish: { title: "", description: "" },
     reject: { title: "", description: "" },
     empty: { title: "", text: "" },
@@ -95,6 +103,9 @@ describe("the Releases page", () => {
     expect(tableWidget?.config.source).toEqual({
       providerKey: PHI_EDITOR_RELEASES_DATA_PROVIDER_KEY,
       resourceKey: PHI_EDITOR_RELEASES_RESOURCE_KEY,
+      params: {
+        labels: { submissionChanged: "changed", withdrawnOneText: "one", withdrawnTexts: "{count}", image: "Image", published: "published", sentBack: "sent back" },
+      },
     });
     expect(PHI_EDITOR_RUNTIME_DATA_PROVIDER_DESCRIPTORS.map((descriptor) => descriptor.key))
       .toContain(PHI_EDITOR_RELEASES_DATA_PROVIDER_KEY);
@@ -116,7 +127,7 @@ describe("the Releases page", () => {
         ?.features?.actions?.row ?? [];
       return actions.map((action) => action.key);
     };
-    expect(await rowActionKeys(PhiBaseRole.Publisher)).toEqual(["publish", "reject"]);
-    expect(await rowActionKeys(PhiBaseRole.Author)).toEqual([]);
+    expect(await rowActionKeys(PhiBaseRole.Publisher)).toEqual(["publish", "reject", "open"]);
+    expect(await rowActionKeys(PhiBaseRole.Author)).toEqual(["open"]);
   });
 });

@@ -117,6 +117,29 @@ The selection decides which shell the Area takes, so it is read first:
 
 Clearing an Area's structure ("Clear Area" in Revisions, `DELETE /api/site/cms/area/override`) removes the
 structure only; the selection stays. A selection has no reset: it is changed and published.
+## The Editor Area's texts
+
+An Author changes words and images without structure tools; content and its states are phis-server's
+(`CONTENT.md`). Two Pages of the Editor Module, beside Releases:
+
+- **Texts** (`/editor/phis/ui/texts`): every Widget text of the Site, searched in its words, corrected in a
+  dialog, submitted or published per row.
+- **Pages** (`/editor/phis/ui/pages?area=&page=`, `page` a Page reference or `chrome` for header and footer;
+  a path where Releases names a Site Page): a Page drawn as a Preview in the source language. A Widget with a
+  `contentBinding` is replaced by a field for that content, chosen by its storage; every other Widget is
+  `inert`. The fields keep their own state and write through the content routes alone, so nothing reaches
+  the Builder's store or a tree.
+
+The Pages workspace lists what the Site stores for an Area and every Module Page the Area answers on for
+which it stores nothing (parameter routes left out; a deleted Page is not listed). A stored Page shows its
+Working Draft, else what is published. One that nobody saved, and a header and footer nobody saved, shows the
+tree its Module ships, with the current content of its Widgets over it; an edit writes a content row for that
+preset node, never a structure (phis-server `CONTENT.md`). The list, the routes and these trees come from the
+target Area's catalog, which the Editor's Area host loads on the server
+(`PhiRuntimeModuleCatalog.loadTargetAreaCatalog`); it puts no Client code of that Area into the browser. The
+canvas draws with the Editor Area's catalog, and a Widget of a Module that Area does not carry is named in its
+place.
+
 ## Renderable blocks
 
 Layouts, Widgets, and Regions share `PhiRenderableBlockBase` (`types/renderable-block.ts`):

@@ -17,7 +17,7 @@ import { PHIS_TOKEN_HEADER } from "../constants/http-headers";
  * the log. Once phi-server and @phis/ui update independently through npm, that becomes a customer's
  * experience rather than a developer's.
  *
- * The comparison has to happen here rather than in phis-cli, because phi-server deliberately does not
+ * The comparison has to happen here rather than in a CLI, because phi-server deliberately does not
  * depend on @phis/ui and so cannot know what a Site requires. The Site holds one half and asks the
  * server for the other.
  *

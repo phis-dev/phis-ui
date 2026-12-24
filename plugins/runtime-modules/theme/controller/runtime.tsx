@@ -38,6 +38,7 @@ import {
   type PhiHistoryLabels,
 } from "../../../../components/widgets/label-types/history";
 import type { PhiThemeSelectLabels } from "../../../../components/widgets/label-types/theme-select";
+import type { PhiReleaseLabels } from "../../../../components/widgets/label-types/release";
 
 import {
   phiThemeHistory,
@@ -238,12 +239,40 @@ function emitRootReload(
   });
 }
 
+/** The revision a Theme answer states as submitted for release, `null` where none stands. */
+function readPhiThemeSubmittedRevision(body: { submission?: { revisionId?: unknown } | null } | null) {
+  if (body?.submission === null) {
+    return null;
+  }
+  const revisionId = body?.submission?.revisionId;
+  if (typeof revisionId !== "number" || !Number.isInteger(revisionId) || revisionId <= 0) {
+    throw new Error("The theme read states no submission.");
+  }
+  return revisionId;
+}
+
+/** What stands submitted now, read again after a withdrawal was refused. */
+async function readPhiThemeSubmission(themeKey: string): Promise<number | null> {
+  const response = await fetch(`/api/site/cms/theme/draft?key=${encodeURIComponent(themeKey)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  const body = (await response.json().catch(() => null)) as
+    | { submission?: { revisionId?: unknown } | null; error?: string }
+    | null;
+  if (!response.ok) {
+    throw new Error(body?.error ?? "Failed to read theme.");
+  }
+  return readPhiThemeSubmittedRevision(body);
+}
+
 export function PhiThemeControllerRuntime({
   runtime,
   config,
   setOptions,
   selectLabels,
   historyLabels,
+  releaseLabels,
 }: {
   runtime: PhiBlockRuntime;
   config: PhiThemeRuntimeControllerConfig;
@@ -252,6 +281,8 @@ export function PhiThemeControllerRuntime({
   selectLabels: PhiThemeSelectLabels;
   /** What an undo or redo, and the toolbar's tooltips, say about a Theme edit. */
   historyLabels: PhiHistoryLabels;
+  /** What submitting for release and withdrawing say. */
+  releaseLabels: PhiReleaseLabels;
 }) {
   const dispatchSignal = usePhiSignalDispatcher();
   const { showMessage } = usePhiApplicationFeedback();
@@ -298,6 +329,17 @@ export function PhiThemeControllerRuntime({
   /* The stored revision a save builds on; Core refuses one that builds on another. */
   const storedRevisionRef = useRef<number | null>(null);
   const readErrorRef = useRef<string | null>(null);
+  /* The revision put forward for release, null where none is; the ref for the status, the state for Withdraw. */
+  const submissionRef = useRef<number | null>(null);
+  const [submission, setSubmission] = useState<number | null>(null);
+  const storeSubmission = useCallback((revisionId: number | null) => {
+    submissionRef.current = revisionId;
+    setSubmission(revisionId);
+  }, []);
+  const hasSubmission = submission !== null;
+  useEffect(() => {
+    emitCapability("withdrawVisible", hasSubmission);
+  }, [emitCapability, hasSubmission]);
 
   const resolveDraftStatus = useCallback((): PhiDraftStatusSignalValue => {
     const current = stateRef.current;
@@ -307,6 +349,11 @@ export function PhiThemeControllerRuntime({
     }
     if (!isSameThemePayload(current.draft, savedThemeRef.current)) {
       return { status: "unsaved", revisionId: current.revisionId, subject };
+    }
+    // A save after the submission moves the Draft on; the submission stays until it is answered.
+    const submitted = submissionRef.current;
+    if (submitted !== null && (current.revisionId === null || current.revisionId === submitted)) {
+      return { status: "submitted", revisionId: submitted, subject };
     }
     return current.revisionId != null
       ? { status: "draft", revisionId: current.revisionId, subject }
@@ -439,6 +486,7 @@ export function PhiThemeControllerRuntime({
           return;
         }
 
+        const submittedRevisionId = readPhiThemeSubmittedRevision(body);
         const published = normalizeTheme(body?.published, fallbackTheme);
         const draft = normalizeTheme(body?.draft?.theme?.theme, published);
         const revisionId =
@@ -463,6 +511,7 @@ export function PhiThemeControllerRuntime({
         savedThemeRef.current = draft;
         storedRevisionRef.current = revisionId ?? publishedRevisionId;
         readErrorRef.current = null;
+        storeSubmission(submittedRevisionId);
         setState(nextState);
         phiThemeHistory.clear(historyScope);
         emitThemeState(
@@ -496,6 +545,7 @@ export function PhiThemeControllerRuntime({
     resolveSelectionValue,
     showMessage,
     siteKey,
+    storeSubmission,
     storedThemeGeneration,
     themeKey,
   ]);
@@ -649,6 +699,8 @@ export function PhiThemeControllerRuntime({
       siteThemeRef.current = published;
     }
     savedThemeRef.current = published;
+    // A publish answers what was submitted.
+    storeSubmission(null);
     setState(nextState);
     emitThemeState(
       dispatchSignal,
@@ -662,6 +714,56 @@ export function PhiThemeControllerRuntime({
     emitSelectOptions(correlationId);
     showMessage({ level: "success", content: "Published theme." }, { correlationId: correlationId ?? null });
     emitRootReload(dispatchSignal, correlationId);
+  }
+
+  async function submitTheme(correlationId?: string) {
+    if (readErrorRef.current !== null) {
+      throw new Error(readErrorRef.current);
+    }
+    // As with a publish: what is on screen is put forward, so an unsaved draft is saved first.
+    if (!isSameThemePayload(stateRef.current.draft, savedThemeRef.current)) {
+      await saveTheme(undefined, { notify: false, correlationId });
+    }
+    const current = stateRef.current;
+    if (current.revisionId == null) {
+      // Neither a change on screen nor a saved draft: the published Theme is what there is.
+      showMessage({ level: "info", content: releaseLabels.themeNothingToSubmit }, { correlationId: correlationId ?? null });
+      return;
+    }
+    const response = await fetch("/api/site/cms/theme/submit", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ key: current.key, revisionId: current.revisionId }),
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+      throw new Error(readPhiCmsRefusalMessage(body, releaseLabels.submitFailed));
+    }
+    storeSubmission(current.revisionId);
+    announceDraftStatus(correlationId);
+    showMessage({ level: "success", content: releaseLabels.submitted }, { correlationId: correlationId ?? null });
+  }
+
+  async function withdrawTheme(correlationId?: string) {
+    const submitted = submissionRef.current;
+    if (submitted === null) {
+      showMessage({ level: "info", content: releaseLabels.nothingSubmitted }, { correlationId: correlationId ?? null });
+      return;
+    }
+    const params = new URLSearchParams({ key: stateRef.current.key, revisionId: String(submitted) });
+    const response = await fetch(`/api/site/cms/theme/submit?${params.toString()}`, { method: "DELETE" });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+      // Refused because something else stands submitted by now: read what does.
+      storeSubmission(await readPhiThemeSubmission(themeKey));
+      announceDraftStatus(correlationId);
+      throw new Error(readPhiCmsRefusalMessage(body, releaseLabels.withdrawFailed));
+    }
+    storeSubmission(null);
+    announceDraftStatus(correlationId);
+    showMessage({ level: "success", content: releaseLabels.withdrawn }, { correlationId: correlationId ?? null });
   }
 
   /*
@@ -856,6 +958,18 @@ export function PhiThemeControllerRuntime({
       void publishTheme(signal.correlationId).catch((error) => {
         showMessage(
           { level: "error", content: error instanceof Error ? error.message : "Failed to publish theme." },
+          { correlationId: signal.correlationId },
+        );
+      });
+      return;
+    }
+
+    if (commandValue === "submit" || commandValue === "withdraw") {
+      const run = commandValue === "submit" ? submitTheme : withdrawTheme;
+      const fallback = commandValue === "submit" ? releaseLabels.submitFailed : releaseLabels.withdrawFailed;
+      void run(signal.correlationId).catch((error) => {
+        showMessage(
+          { level: "error", content: error instanceof Error ? error.message : fallback },
           { correlationId: signal.correlationId },
         );
       });

@@ -405,7 +405,11 @@ export function PhiMediaPickerControl({
           label={labels?.clear ?? "Clear"}
           size="small"
           disabled={locked || picker.value == null}
-          onClick={() => picker.changeValue(null)}
+          onClick={() => {
+            // A choice like a picked tile: committed, so no later way of closing puts the old one back.
+            picker.changeValue(null);
+            picker.closePicker("commit");
+          }}
         />
         {sourceActive ? (
           sourceHasMore ? (

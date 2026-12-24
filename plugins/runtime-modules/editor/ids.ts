@@ -35,3 +35,19 @@ export const PHI_EDITOR_RELEASES_WIDGET_ID = createPhiPresetCmsInstanceId({
   presetKey: PHI_EDITOR_RELEASES_PAGE_PRESET_KEY,
   nodeKey: "widgetReleases",
 });
+
+/** The Texts list: every Widget text of the Site, to find one without knowing its Page. */
+export const PHI_EDITOR_TEXTS_DATA_PROVIDER_KEY = createPhiSharedRuntimeDataProviderKey("tables", "editor-texts");
+export const PHI_EDITOR_TEXTS_RESOURCE_KEY = "texts";
+export const PHI_EDITOR_TEXTS_PAGE_PRESET_KEY = "editor-texts-page";
+
+/** The Pages workspace: one Page, or an Area's header and footer, with its texts editable in place. */
+export const PHI_EDITOR_PAGES_PAGE_PRESET_KEY = "editor-pages-page";
+export const PHI_EDITOR_PAGE_TEXTS_WIDGET_TYPE_KEY = "editor-page-texts";
+
+/** The address of the Pages workspace as the Area serves it, and the two query parameters it reads. */
+export const PHI_EDITOR_PAGES_PATH = "/editor/phis/ui/pages";
+export const PHI_EDITOR_PAGES_AREA_PARAM = "area";
+export const PHI_EDITOR_PAGES_PAGE_PARAM = "page";
+/** The `page` value that names an Area's header and footer instead of a Page. */
+export const PHI_EDITOR_PAGES_SHELL_VALUE = "chrome";

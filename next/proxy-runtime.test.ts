@@ -59,6 +59,16 @@ describe("the headers a Site forwards to Core", () => {
     expect(headers.get("authorization")).toBeNull();
     expect(headers.get("x-phis-site-key")).toBe("skeleton");
   });
+
+  it("states the Site's key as the relay header on an outward door, never one the caller sent", () => {
+    const outward = buildPhiNextProxyHeaders(requestWith({ "x-phis-relay-token": "guess" }), "test/1.0", {
+      internalToken: false,
+    });
+    const inward = buildPhiNextProxyHeaders(requestWith({ "x-phis-relay-token": "guess" }), "test/1.0");
+
+    expect(outward.get("x-phis-relay-token")).toBe("internal-secret");
+    expect(inward.get("x-phis-relay-token")).toBeNull();
+  });
 });
 
 /*

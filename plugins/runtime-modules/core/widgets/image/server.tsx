@@ -1,5 +1,6 @@
 import type { PhiBlockRuntime, PhiCmsContentWidgetNode } from "../../../../../types";
 import type { PhiCmsImageWidgetConfig } from "./config";
+import { applyPhiImageWidgetContent } from "../../../../../components/widgets/config/image-content";
 import { resolvePhiPublicAssetReference } from "../../../../../components/widgets/helpers/internal-reference-resolver.server";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
@@ -29,11 +30,11 @@ export async function PhiImageWidgetServer({
   translate: translateWords,
 }: PhiImageWidgetServerProps) {
   const labels = await resolveImageWidgetLabels(runtime);
-  const assetId = widget?.resolvedContent?.assetId ?? config?.assetId ?? null;
-  const resolvedAsset =
-    config?.sourceKind === "asset" && typeof assetId === "number"
-      ? await resolvePhiPublicAssetReference({ runtime, assetId }).catch(() => null)
-      : null;
+  const shownConfig = config ? applyPhiImageWidgetContent(config, widget?.resolvedContent) : config;
+  const assetId = shownConfig?.sourceKind === "asset" ? shownConfig.assetId : null;
+  const resolvedAsset = typeof assetId === "number"
+    ? await resolvePhiPublicAssetReference({ runtime, assetId }).catch(() => null)
+    : null;
   const recordTitle = widget?.resolvedContent?.textFields.title?.value?.trim();
   const recordAlt = widget?.resolvedContent?.textFields.alt?.value?.trim();
   /*
@@ -58,14 +59,13 @@ export async function PhiImageWidgetServer({
         altText: recordAlt || assetAlt || resolvedAsset.altText,
       }
     : null;
-  const translatedConfig = config;
 
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiCmsWidgetType.Image}
       componentProps={{
         labels,
-        config: translatedConfig ?? undefined,
+        config: shownConfig ?? undefined,
         resolvedAsset: contentResolvedAsset,
         focalRect: contentResolvedAsset?.focalRect ?? null,
       }}

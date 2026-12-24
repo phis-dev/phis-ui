@@ -10,7 +10,7 @@ Runtime Module infrastructure. Nothing in this folder is a Widget or Layout impl
 - `runtime-modules/contracts.ts`, `resolver.ts`, `descriptor-compiler.ts` -- catalog construction and
   validation, request-time Module resolution, and the descriptor and route compiler.
 - `runtime-modules/site-modules*.ts(x)` -- composition of installed Module packages from the projection
-  `phis module` generates.
+  `phis-site module` generates.
 - `registries/` -- Controller contract helpers (`runtime-controller-core.ts`) and strict parsing of
   persisted Controller settings (`runtime-controllers.ts`). Controller metadata comes from the Module
   catalog, never from a list here.

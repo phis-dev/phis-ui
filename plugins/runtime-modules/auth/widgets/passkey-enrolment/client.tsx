@@ -18,9 +18,12 @@ import { isPhiWebAuthnSupported } from "../../webauthn-support";
 import {
   createPhiPasskeyCredential,
   readFreshPhiPasskeyOptions,
-  requestPhiPasskeyOptions,
+  readPhiPasskeyRefusal,
   type PhiPreparedPasskeyOptions,
 } from "../../passkey-ceremony";
+import type { PhiAuthProofLabels } from "../../proof/labels";
+import { postPhiAuthWithProof, type PhiAuthProof, type PhiAuthProofStepState } from "../../proof/request";
+import { PhiAuthProofStep } from "../../proof/step";
 import type { PhiAuthPasskeyEnrolmentWidgetConfig } from "./config";
 
 export type PhiAuthPasskeyEnrolmentWidgetLabels = {
@@ -28,6 +31,7 @@ export type PhiAuthPasskeyEnrolmentWidgetLabels = {
   created: string;
   retry: string;
   errors: PhiAuthPasskeyMessages;
+  proof: PhiAuthProofLabels;
 };
 
 const OPTIONS_PATH = "/api/auth/account/passkeys/register/options";
@@ -42,7 +46,8 @@ function carriesRecoveryCodes(value: unknown): boolean {
 type Phase =
   | { kind: "waiting" }
   | { kind: "created" }
-  | { kind: "failed"; message: string; retry: boolean };
+  | { kind: "failed"; message: string; retry: boolean }
+  | { kind: "proof"; step: PhiAuthProofStepState; busy: boolean };
 
 export function PhiAuthPasskeyEnrolmentWidgetClient({
   config,
@@ -57,6 +62,7 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
   const emitRoutes = useMemo(() => config.signalRoutes?.emits ?? [], [config.signalRoutes?.emits]);
   const [phase, setPhase] = useState<Phase>({ kind: "waiting" });
   const preparedRef = useRef<PhiPreparedPasskeyOptions | null>(null);
+  const stepRef = useRef<PhiAuthProofStepState | null>(null);
   const runningRef = useRef(false);
   const activeRef = useRef(false);
 
@@ -65,15 +71,30 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
    * The options are kept until a passkey was made, so a "Try again" opens the prompt from its own click
    * without a round trip in between (a browser may insist on that, `preparePhiPasskeyOptions`).
    */
-  const run = useCallback(async () => {
+  const run = useCallback(async (proof: PhiAuthProof | null = null) => {
     if (!activeRef.current || runningRef.current) return;
     runningRef.current = true;
-    setPhase({ kind: "waiting" });
+    setPhase(stepRef.current ? { kind: "proof", step: stepRef.current, busy: true } : { kind: "waiting" });
     try {
       let options = readFreshPhiPasskeyOptions(preparedRef.current);
       if (!options) {
-        options = await requestPhiPasskeyOptions(OPTIONS_PATH, labels.errors);
+        // A finished session is asked for proof first; the step it answers is shown and the call repeated.
+        const reply = await postPhiAuthWithProof<{ options?: unknown }>(OPTIONS_PATH, proof, stepRef.current);
         if (!activeRef.current) return;
+        if (!reply.ok) {
+          if (reply.step.kind === "failed" && !reply.step.problem) {
+            stepRef.current = null;
+            setPhase({ kind: "failed", message: readPhiPasskeyRefusal(labels.errors, reply.step), retry: true });
+          } else {
+            stepRef.current = reply.step;
+            setPhase({ kind: "proof", step: reply.step, busy: false });
+          }
+          return;
+        }
+        if (!reply.payload.options) throw new Error(labels.errors.failed);
+        options = reply.payload.options;
+        stepRef.current = null;
+        setPhase({ kind: "waiting" });
         preparedRef.current = { options, preparedAt: Date.now() };
       }
       const response = await createPhiPasskeyCredential(options, labels.errors);
@@ -86,6 +107,8 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
         { values: { response: JSON.stringify(response) } },
         createPhiSignalCorrelationId(),
       );
+      // After the values: a Save pressed from here on finds them in the Form.
+      emitPhiSignalCapability(emitSignal, emitRoutes, "ready", true, createPhiSignalCorrelationId());
       setPhase({ kind: "created" });
     } catch (caught) {
       if (!activeRef.current) return;
@@ -132,6 +155,14 @@ export function PhiAuthPasskeyEnrolmentWidgetClient({
     channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
   }, [listenRoutes]), identity.receiver);
 
+  if (phase.kind === "proof") {
+    return (
+      <PhiFlexControl vertical gap="small" align="start">
+        <PhiAuthProofStep step={phase.step} labels={labels.proof} busy={phase.busy} onProof={(proof) => void run(proof)} />
+        {phase.step.kind === "failed" ? <PhiButtonControl onClick={() => void run()} label={labels.retry} /> : null}
+      </PhiFlexControl>
+    );
+  }
   if (phase.kind === "created") {
     return <PhiAlertControl level="success" showIcon title={labels.created} />;
   }

@@ -2,7 +2,7 @@ import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/c
 import { PHI_TEAM_INVITATION_FORM_ID } from "../team-invitation";
 import { buildPhiPubTokenFormPageTree } from "./phi-default-pub-confirm-page-tree";
 
-/** Accepting a Team invitation (0.12): the confirmation's Page with the invitation's Form and words. */
+/** Accepting a group invitation: the confirmation's Page with the invitation's Form and words. */
 export function buildPhiDefaultPubTeamInvitationPageTree({
   page,
   presetKey,
@@ -16,19 +16,20 @@ export function buildPhiDefaultPubTeamInvitationPageTree({
     regionId: -211,
     formId: PHI_TEAM_INVITATION_FORM_ID,
     openStatus: "open",
+    asideOnlyWhileOpen: true,
     label: "pub team invitation",
     routeKeyPrefix: "pub-team-invitation",
     text: {
-      eyebrow: "Team invitation",
-      title: "Join the Team",
-      description: "You were invited into a Team of this Site. Accept the invitation to join it.",
+      eyebrow: "Group invitation",
+      title: "Join the group",
+      description: "You were invited into a group of this Site. Accept the invitation to join it.",
       asideTitle: "What happens next",
       asideItems: [
-        "A new address becomes a staff account in the Team, and you receive an email to set your password.",
-        "An existing staff account joins the Team right away.",
-        "Any other account is put to the Site's administrators, who decide.",
+        "The account with the address this invitation was sent to joins the group.",
+        "For a Company or a Project, register with that address first if you have no account on this Site.",
+        "For a Team, a new address becomes a staff account, and any other account is put to the Site's administrators.",
       ],
-      footer: "If the invitation is no longer valid, ask the Team for a new one.",
+      footer: "If the invitation is no longer valid, ask the group for a new one.",
       missingToken: "No invitation token was provided. Open the link from your invitation email.",
     },
   });

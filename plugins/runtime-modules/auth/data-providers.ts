@@ -1,6 +1,7 @@
 import type { PhiRuntimeModuleDataProviderDescriptor } from "../contracts";
 import { PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS } from "./ids";
 import { PHI_AUTH_RUNTIME_MODULE_ID } from "./ids";
+import { PHI_AUTH_MEMBER_TOKEN_SCOPES } from "./member-tokens/scopes";
 
 /** The method keys Core records on a session (`authMethodKeys`): the primary methods and the second factors. */
 const PHI_AUTH_SESSION_METHOD_KEYS = [
@@ -151,6 +152,13 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         },
         actions: [
           { key: "refresh", title: "Refresh", scope: "resource" },
+          {
+            key: "unlink",
+            title: "Unlink",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+          },
         ],
       },
     ],
@@ -232,6 +240,55 @@ export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [
         },
         actions: [
           { key: "refresh", title: "Refresh", scope: "resource" },
+        ],
+      },
+    ],
+  },
+  {
+    key: PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.memberTokens,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    kind: "table",
+    executionMode: "live",
+    authoringMode: "none",
+    title: "Own access tokens",
+    description: "The signed-in member's access tokens on this Site (GET /api/auth/account/tokens); each can be revoked.",
+    resources: [
+      {
+        resourceKey: "member-tokens",
+        title: "Access tokens",
+        rowIdentityPath: "id",
+        fields: [
+          { key: "id", title: "Token", type: "string", required: true },
+          { key: "label", title: "Name", type: "string" },
+          {
+            key: "scopes",
+            title: "May",
+            type: "enum[]",
+            options: PHI_AUTH_MEMBER_TOKEN_SCOPES.map((scope) => ({ value: scope.key, label: scope.key })),
+          },
+          { key: "createdAt", title: "Made", type: "datetime" },
+          { key: "expiresAt", title: "Ends", type: "datetime" },
+          { key: "lastUsedAt", title: "Last used", type: "datetime" },
+          { key: "lastUsedAddress", title: "Last used from", type: "string" },
+          // `operator` where the server's operator made it, without the account's second factor.
+          { key: "operatorIssued", title: "Made by operator", type: "string" },
+        ],
+        query: {
+          search: false,
+          filterFields: [],
+          sorting: "none",
+          pagination: "none",
+        },
+        actions: [
+          { key: "refresh", title: "Refresh", scope: "resource" },
+          { key: "add", title: "New token", scope: "resource" },
+          {
+            key: "revoke",
+            title: "Revoke",
+            scope: "row",
+            intent: "destructive",
+            confirmation: "required",
+          },
         ],
       },
     ],

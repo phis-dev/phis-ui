@@ -3,6 +3,7 @@ import { PhiRuntimeRenderClientType } from "../../../../../constants/runtime-ren
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import { getPhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-sets/auth-workflow";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../../components/widgets/label-sets/runtime-options";
+import { getPhiAuthProofLabels } from "../../proof/label-set";
 import type { PhiAuthPasskeyEnrolmentWidgetConfig } from "./config";
 
 /**
@@ -16,7 +17,8 @@ export async function PhiAuthPasskeyEnrolmentWidget({
   runtime: Pick<PhiBlockRuntime, "site" | "locale">;
   config: PhiAuthPasskeyEnrolmentWidgetConfig;
 }) {
-  const labels = await getPhiAuthWorkflowBodyLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
+  const options = buildPhiWidgetLabelTranslatorOptions(runtime);
+  const [labels, proof] = await Promise.all([getPhiAuthWorkflowBodyLabels(options), getPhiAuthProofLabels(options)]);
   return (
     <PhiRuntimeModuleRenderClientHost
       type={PhiRuntimeRenderClientType.AuthPasskeyEnrolment}
@@ -27,6 +29,7 @@ export async function PhiAuthPasskeyEnrolmentWidget({
           created: labels.passkey.created,
           retry: labels.passkey.retry,
           errors: labels.passkey.errors,
+          proof,
         },
       }}
     />

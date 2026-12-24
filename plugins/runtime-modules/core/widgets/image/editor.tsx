@@ -137,7 +137,11 @@ export function PhiImageWidgetEditorTools({
     <span
       style={{ display: "inline-flex" }}
     >
-      <PhiWidgetImageToolButton onChange={(patch) => onChange?.(patch)} />
+      <PhiWidgetImageToolButton
+        value={config?.sourceKind === "asset" ? config.assetId ?? null : null}
+        // `assetId: null` is what removing the picture writes; the parsed config reads it as absent.
+        onChange={(patch) => onChange?.(patch as Partial<PhiCmsImageWidgetConfig>)}
+      />
       {/*
         * Above the image rather than below its tools: the tools sit on the image's top edge, and a picker
         * hanging down from them covered exactly the picture the mask is being set on.

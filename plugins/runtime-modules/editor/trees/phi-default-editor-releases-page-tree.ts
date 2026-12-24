@@ -15,12 +15,15 @@ import {
   PHI_EDITOR_RELEASES_WIDGET_ID,
 } from "../ids";
 import { getPhiEditorReleasesPageLabels } from "./editor-releases-label-set";
+import { getPhiReleaseLabels } from "../../../../components/widgets/label-sets/release";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/widgets/label-sets/runtime-options";
 
 const SYNTHETIC_EDITOR_RELEASES_REGION_IDS = { regionContent: -563 } as const;
 
 /**
  * The Publisher's queue (phis-server CONTENT.md, Submission).
+ *
+ * A tree: a submitted Page or Shell carries its texts as rows under it.
  *
  * Everybody who edits sees it -- an Author sees what they submitted waiting -- and only a Publisher is
  * offered the two acts: the page offers each viewer what is theirs rather than buttons that answer 403,
@@ -33,8 +36,12 @@ export async function buildPhiDefaultEditorReleasesPageTree({
   page: PhiCmsPageNode;
   runtime: PhiBlockRuntime;
 }): Promise<PhiResolvedCmsPageTree> {
-  const labels = await getPhiEditorReleasesPageLabels(buildPhiWidgetLabelTranslatorOptions(runtime));
-  const rowActions: PhiTableActionDefinition[] = canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_PUBLISHING)
+  const labelOptions = buildPhiWidgetLabelTranslatorOptions(runtime);
+  const [labels, releaseLabels] = await Promise.all([
+    getPhiEditorReleasesPageLabels(labelOptions),
+    getPhiReleaseLabels(labelOptions),
+  ]);
+  const acts: PhiTableActionDefinition[] = canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_PUBLISHING)
     ? [
       {
         key: "publish",
@@ -42,7 +49,7 @@ export async function buildPhiDefaultEditorReleasesPageTree({
         icon: "antd:cloud-upload",
         display: "icon",
         execution: "provider",
-        // An Area's draft names a Shell preset the queue does not carry; the Builder publishes it.
+        // A Shell submission that names no preset has nothing a release could name.
         disabledWhen: { source: "row", valuePath: "publishable", operator: "falsy" },
         confirm: {
           title: labels.publish.title,
@@ -56,7 +63,7 @@ export async function buildPhiDefaultEditorReleasesPageTree({
         icon: "antd:undo",
         display: "icon",
         execution: "provider",
-        // A Page draft has no submission to send back: the Builder's draft is the request.
+        // A text nobody submitted goes live with its Page and has nothing to send back.
         disabledWhen: { source: "row", valuePath: "rejectable", operator: "falsy" },
         confirm: {
           title: labels.reject.title,
@@ -66,6 +73,18 @@ export async function buildPhiDefaultEditorReleasesPageTree({
       },
     ]
     : [];
+  const rowActions: PhiTableActionDefinition[] = [
+    ...acts,
+    {
+      key: "open",
+      label: labels.actions.open,
+      icon: "eye",
+      display: "icon",
+      execution: "link",
+      hrefPath: "pageHref",
+      visibleWhen: { source: "row", valuePath: "pageHref", operator: "truthy" },
+    },
+  ];
 
   const scaffold = buildPhiBasePageContentScaffold({
     page,
@@ -92,6 +111,16 @@ export async function buildPhiDefaultEditorReleasesPageTree({
           source: {
             providerKey: PHI_EDITOR_RELEASES_DATA_PROVIDER_KEY,
             resourceKey: PHI_EDITOR_RELEASES_RESOURCE_KEY,
+            params: {
+              labels: {
+                submissionChanged: labels.submissionChanged,
+                withdrawnOneText: releaseLabels.withdrawnOneText,
+                withdrawnTexts: releaseLabels.withdrawnTexts,
+                image: labels.image,
+                published: labels.published,
+                sentBack: labels.sentBack,
+              },
+            },
           },
           presentation: {
             layout: { mode: "auto", overflowX: "auto" },
@@ -129,6 +158,21 @@ export async function buildPhiDefaultEditorReleasesPageTree({
                 renderer: "datetime",
                 sizing: { mode: "content", minWidth: 168 },
               },
+              {
+                key: "change",
+                fieldKey: "change",
+                title: labels.columns.change,
+                renderer: "tags",
+                valueMap: labels.changes,
+                sizing: { mode: "content", minWidth: 120 },
+              },
+              {
+                key: "emptyTexts",
+                fieldKey: "emptyTexts",
+                title: labels.columns.emptyTexts,
+                description: labels.columns.emptyTextsHint,
+                sizing: { mode: "content" },
+              },
             ],
             footer: {
               template: labels.footer,
@@ -139,6 +183,7 @@ export async function buildPhiDefaultEditorReleasesPageTree({
             controlSize: "small",
           },
           features: {
+            structure: { mode: "tree", parentRowIdentityPath: "parentId", expandColumnKey: "what" },
             pagination: { enabled: false },
             sorting: { mode: "none" },
             tools: { mode: "self-contained", reset: false, reload: true },

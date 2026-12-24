@@ -10,6 +10,7 @@ import {
 } from "../../../../constants/cms-layout-types";
 import { PhiCmsFlags, PhiCmsRegionType, PhiCmsStatus } from "../../../../constants/phi-cms";
 import { PHI_CMS_AREA_KEYS } from "../../../../constants/cms-areas";
+import { canPhiViewerAccess, PHI_VIEWER_ACCESS_PUBLISHING } from "../../../../types/access";
 import { PHI_AREA_ICONS } from "../../area-base-definition";
 import { buildPhiCmsLayoutNode } from "../../../../helpers/cms-node-factories";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -169,7 +170,11 @@ function resolveBuilderPageTitleSource(pageKey: string) {
  * history is what is being looked at.
  */
 function buildBuilderCommandToolbarConfig(
-  options?: { disableReset?: boolean },
+  options: {
+    /** Publisher or Maintainer: offered Publish. Everybody else is offered Submit for release. */
+    canPublish: boolean;
+    disableReset?: boolean;
+  },
 ): PhiCommandToolbarWidgetPlacement {
   return {
     key: "builder-command-toolbar",
@@ -185,7 +190,15 @@ function buildBuilderCommandToolbarConfig(
           receiver: createPhiBuilderControllerAddress(),
         },
       ],
-      listens: (["undo", "redo"] as const).flatMap((controlKey) => [
+      listens: [{
+        routeKey: "builder-toolbar-withdraw-visible",
+        capabilityId: "visibility",
+        scope: "area" as const,
+        channel: "visibility",
+        action: "change" as const,
+        valueType: "boolean" as const,
+        receiver: createPhiSignalSubcontrolAddress("cms", SYNTHETIC_DEV_WIDGET_IDS.widgetToolbar, "withdraw"),
+      }, ...(["undo", "redo"] as const).flatMap((controlKey) => [
         {
           routeKey: `builder-toolbar-${controlKey}-enabled`,
           capabilityId: "enabled",
@@ -204,21 +217,25 @@ function buildBuilderCommandToolbarConfig(
           valueType: "string",
           receiver: createPhiSignalSubcontrolAddress("cms", SYNTHETIC_DEV_WIDGET_IDS.widgetToolbar, controlKey),
         },
-      ] satisfies PhiSignalRoute[]),
+      ] satisfies PhiSignalRoute[])],
     },
     compact: true,
     showLabels: false,
     buttons: [
       { key: "save", emits: [{ capabilityId: "command", value: "save" }], action: "save" },
       { key: "preview", emits: [{ capabilityId: "command", value: "preview" }], action: "livePreview" },
-      { key: "publish", emits: [{ capabilityId: "command", value: "publish" }], action: "publish" },
+      options.canPublish
+        ? { key: "publish", emits: [{ capabilityId: "command", value: "publish" }], action: "publish" as const }
+        : { key: "submit", emits: [{ capabilityId: "command", value: "submit" }], action: "submit" as const },
+      // Shown by the Builder Controller while something of the workspace on screen is submitted.
+      { key: "withdraw", emits: [{ capabilityId: "command", value: "withdraw" }], action: "withdraw", hidden: true },
       { key: "undo", emits: [{ capabilityId: "command", value: "undo" }], action: "undo" },
       { key: "redo", emits: [{ capabilityId: "command", value: "redo" }], action: "redo" },
       {
         key: "reset",
         emits: [{ capabilityId: "command", value: "reset" }],
         action: "reset",
-        ...(options?.disableReset ? { disabled: true } : {}),
+        ...(options.disableReset ? { disabled: true } : {}),
       },
     ],
   };
@@ -279,6 +296,15 @@ function buildBuilderPageControllerRoutes(page: {
       receiver: createPhiSignalSubcontrolAddress("cms", SYNTHETIC_DEV_WIDGET_IDS.widgetToolbar, controlKey),
     },
   ] satisfies PhiSignalRoute[]);
+  toolbarRoutes.push({
+    routeKey: "builder-controller-withdraw-visible",
+    capabilityId: "withdrawVisible",
+    scope: "area",
+    channel: "visibility",
+    action: "change",
+    valueType: "boolean",
+    receiver: createPhiSignalSubcontrolAddress("cms", SYNTHETIC_DEV_WIDGET_IDS.widgetToolbar, "withdraw"),
+  });
   const areaSettingsForm = createPhiSignalAddress("cms", PHI_BUILDER_AREA_SETTINGS_WIDGET_IDS.areaSettingsForm);
   const areaSettingsRoutes: PhiSignalRoute[] = page.isStructurePage ? [
     ...builderDialogRoutes(
@@ -818,6 +844,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
        * idea from this workspace, and that is not settled.
        */
       disableReset: isModulesPage,
+      canPublish: canPhiViewerAccess(runtime.viewer, PHI_VIEWER_ACCESS_PUBLISHING),
     },
   );
   /*

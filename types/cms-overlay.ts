@@ -2,7 +2,6 @@ import type { PhiCmsInstanceId } from "./cms-instance-id";
 import { readPhiDialogHeaderTabsBinding } from "../helpers/read-dialog-header-tabs";
 import { isPhiRecord } from "../helpers/is-record";
 import type { PhiCmsContainerChromeConfig } from "./cms-container";
-import { assertPhiSurfaceConfig } from "../components/widgets/config/parser-primitives";
 import { createPhiConfigReader, type PhiConfigReader } from "../components/widgets/config/strict-config-reader";
 import { readPhiSurface } from "./surface";
 import type { PhiSignalRouteSet } from "./signals";
@@ -169,6 +168,10 @@ export function readPhiOverlayCloseRequest(value: unknown): PhiOverlayCloseReque
 /**
  * A stored Overlay config, read strictly (`strict-config-reader.ts`): an absent value takes the default,
  * a present and wrong one is a `PhiConfigError` naming the field.
+ *
+ * Except inside `surface`, of which only "an object" is asked here: the browser reads the config with this,
+ * and the check of the Surface's parts is the server's (`parseStoredPhiCmsOverlayConfig`,
+ * `cms-overlay-stored-config.ts`), on save and at render.
  */
 export function parsePhiCmsOverlayConfig(
   rawConfig: Record<string, unknown>,
@@ -184,7 +187,7 @@ export function parsePhiCmsOverlayConfig(
   });
   const controlSize = reader.value("controlSize", '"small", "medium" or "large"', readPhiControlSize);
   const pushDistance = reader.value("pushDistance", "a length", readLength);
-  reader.object("surface", assertPhiSurfaceConfig);
+  reader.object("surface", () => null);
   return {
     headerTabs: headerTabs ?? null,
     title: reader.string("title")?.trim() || null,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PhiTableFilterDefinition } from "../../../../../types/table-widget";
 import { parsePhiTableWidgetConfig } from "./config";
-import { isTableQueryNarrowedByReader } from "./reader-query";
+import { isTableQueryNarrowedByReader, isTableQueryNarrowedSinceOpened } from "./reader-query";
 
 const filters: PhiTableFilterDefinition[] = [
   { key: "status", label: "Status", type: "select", options: [{ label: "Open", value: "open" }] },
@@ -44,6 +44,21 @@ describe("isTableQueryNarrowedByReader", () => {
   it("does not count a key the Page pins", () => {
     expect(isTableQueryNarrowedByReader(filters, { filters: { status: "open" } }, { status: "open" })).toBe(false);
     expect(isTableQueryNarrowedByReader(filters, { filters: { status: "open", name: "x" } }, { status: "open" })).toBe(true);
+  });
+});
+
+describe("isTableQueryNarrowedSinceOpened", () => {
+  const opened = { status: "open" };
+
+  it("is false for the filters the Table opened with, and for a filter cleared since", () => {
+    expect(isTableQueryNarrowedSinceOpened(filters, { search: "", filters: { status: "open" } }, opened)).toBe(false);
+    expect(isTableQueryNarrowedSinceOpened(filters, { filters: { status: "" } }, opened)).toBe(false);
+  });
+
+  it("is true for a search term and for another filter value", () => {
+    expect(isTableQueryNarrowedSinceOpened(filters, { search: "abc", filters: opened }, opened)).toBe(true);
+    expect(isTableQueryNarrowedSinceOpened(filters, { filters: { status: "done" } }, opened)).toBe(true);
+    expect(isTableQueryNarrowedSinceOpened(filters, { filters: { status: "open", name: "x" } }, opened)).toBe(true);
   });
 });
 

@@ -15,7 +15,7 @@ import type { PhiSiteModuleServerAreaContributions } from "./plugins/runtime-mod
 /**
  * Turning what Module packages export into the per-Area projection a Site build resolves.
  *
- * This runs where the projection is imported, not where it is written. `phis-cli` generates a file that
+ * This runs where the projection is imported, not where it is written. `phis-site` generates a file that
  * imports the installed packages and calls this; it never loads a Module itself, which it could not do
  * anyway -- a Module's boundaries include TSX and Client code that has no business running inside a
  * command-line tool. The generated file therefore stays a list of imports, the placements it read from

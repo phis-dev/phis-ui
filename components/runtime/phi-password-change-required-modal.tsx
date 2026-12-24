@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { PhiDialogControl } from "../controls/phi-dialog-control";
 import { PhiTypographyControl } from "../controls/phi-typography-control";
 import { createPhiCoreRuntimeControllerAddress } from "./core-runtime-controller-address";
+import { usePhiHydrated } from "../state/use-phi-hydrated";
 import { usePhiSignalEmitter } from "./runtime-signal-identity";
 
 /**
@@ -28,10 +29,12 @@ export function PhiPasswordChangeRequiredModal({
   children: ReactNode;
 }) {
   const emitSignal = usePhiSignalEmitter(null);
+  // A dialog drawn open by the server does not match the one the browser draws.
+  const hydrated = usePhiHydrated();
 
   return (
     <PhiDialogControl
-      open
+      open={hydrated}
       title={title}
       closable={false}
       keyboard={false}

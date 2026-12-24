@@ -18,9 +18,11 @@ export type PhiCommonControlActionKey =
   | "review"
   | "save"
   | "search"
+  | "submit"
   | "undo"
   | "redo"
-  | "upload";
+  | "upload"
+  | "withdraw";
 
 export type PhiCommonControlActionLabels = {
   label: string;
@@ -54,9 +56,11 @@ export const PHI_COMMON_CONTROL_DEFAULT_LABELS: PhiCommonControlLabels = {
     review: { label: "Review", tooltip: "Review", icon: "eye" },
     save: { label: "Save", tooltip: "Save", icon: "save" },
     search: { label: "Search", tooltip: "Search", icon: "search" },
+    submit: { label: "Submit for release", tooltip: "Submit for release", icon: "send" },
     undo: { label: "Undo", tooltip: "Undo", icon: "undo" },
     redo: { label: "Redo", tooltip: "Redo", icon: "redo" },
     upload: { label: "Upload", tooltip: "Upload", icon: "upload", variant: "primary" },
+    withdraw: { label: "Withdraw", tooltip: "Withdraw the submission", icon: "rollback" },
   },
 };
 

@@ -62,14 +62,14 @@ const PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR: PhiFormDescriptor = {
       key: "defaultUserQuotaBytes",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
       label: label("defaultUserQuota", "Default User Space quota"),
-      description: label("defaultUserQuotaHint", "Applies to User Spaces without an override. Empty means no limit, zero means no room at all."),
+      description: label("defaultUserQuotaHint", "Applies to User Spaces without an override. Empty means no limit, zero means no room at all. The site's total limit applies as well."),
       placeholder: label("unlimited", "Unlimited"),
     },
     {
       key: "defaultGroupQuotaBytes",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
       label: label("defaultGroupQuota", "Default Group Space quota"),
-      description: label("defaultGroupQuotaHint", "Applies to Group Spaces without an override. Empty means no limit, zero means no room at all."),
+      description: label("defaultGroupQuotaHint", "Applies to Group Spaces without an override. Empty means no limit, zero means no room at all. The site's total limit applies as well."),
       placeholder: label("unlimited", "Unlimited"),
     },
     // The fourth kind, on the same rails. An Add-on Space has no owner: no page showing the figure and
@@ -78,7 +78,7 @@ const PHI_MEDIA_SETTINGS_FORM_DESCRIPTOR: PhiFormDescriptor = {
       key: "defaultAddonQuotaBytes",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.storageSize,
       label: label("defaultAddonQuota", "Default Add-on Space quota"),
-      description: label("defaultAddonQuotaHint", "Applies to each Add-on's own store. An Add-on Space has no owner to notice it filling, so a limit here is what bounds it. Empty means no limit, zero means no room at all."),
+      description: label("defaultAddonQuotaHint", "Applies to each Add-on's own store. An Add-on Space has no owner to notice it filling, so a limit here is what bounds it. Empty means no limit, zero means no room at all. The site's total limit applies as well."),
       placeholder: label("unlimited", "Unlimited"),
     },
     /*

@@ -50,7 +50,9 @@ beforeEach(() => {
     return {
       ok: true,
       status: 200,
-      json: async () => ({ revisionId: 1, version: 1, nextNodeSequence: 3, sourcePreset: null, contentVersions }),
+      json: async () => url.endsWith("/publish")
+        ? { revisionId: 1, contents: [], withdrawnContents: [] }
+        : { revisionId: 1, version: 1, nextNodeSequence: 3, sourcePreset: null, contentVersions },
     };
   });
 });
@@ -138,7 +140,10 @@ describe("the content version a later save states", () => {
   it("is adopted from the save a publish makes first", async () => {
     type("One");
     contentVersions = { [WIDGET]: 30 };
-    await publishPhiDeveloperBuilderDraft(state(), getPhiDeveloperRegionDraftsSnapshot(), "pages", options);
+    await publishPhiDeveloperBuilderDraft(state(), getPhiDeveloperRegionDraftsSnapshot(), "pages", {
+      ...options,
+      askTextsByOthers: async () => "cancel",
+    });
     expect(writes.map((write) => write.path)).toEqual(["/api/site/cms/page", "/api/site/cms/page/publish"]);
     type("Two");
     expect(await save(31)).toBe(30);

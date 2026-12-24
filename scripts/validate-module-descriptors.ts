@@ -406,32 +406,33 @@ assert.deepEqual(
 );
 /*
  * Every entry that states no policy is shown to everybody the Area let in -- the four pages above are
- * the Admin Area's own, and none of them narrows further. What does narrow is the Settings container's
- * only child, `General`, which is Site Admin's; a Maintainer therefore sees no Settings group, because a
- * container with nothing under it is not an entry.
+ * the Admin Area's own, and none of them narrows further. What does narrow are the Settings container's
+ * children: all Site Admin's but `Well-known files`, which a Maintainer has too. A Maintainer therefore
+ * sees the Settings group and a Builder does not, because a container with nothing under it is not an
+ * entry.
  *
  * This is the whole of what may differ per reader. The route table beside it does not (above), which is
  * what keeps the Area root a published fact.
  */
-for (const role of [PhiBaseRole.Maintainer, PhiBaseRole.Builder]) {
+assert.deepEqual(
+  adminNavigationPathsForRole(PhiBaseRole.Builder),
+  ["/phis/ui/dashboard", "/phis/ui/locales", "/phis/ui/logs", "/phis/ui/users", "/builder"],
+  "An entry without a policy is shown to every reader the Area admits; the Builder entry to every reader the Builder admits.",
+);
+for (const role of [PhiBaseRole.Admin, PhiBaseRole.Maintainer]) {
   assert.deepEqual(
     adminNavigationPathsForRole(role),
-    ["/phis/ui/dashboard", "/phis/ui/locales", "/phis/ui/logs", "/phis/ui/users", "/builder"],
-    "An entry without a policy is shown to every reader the Area admits; the Builder entry to every reader the Builder admits.",
+    adminSidebarWithoutViewer,
+    "A Site Admin and a Maintainer see the Settings container, because it holds an entry for them.",
   );
 }
-assert.deepEqual(
-  adminNavigationPathsForRole(PhiBaseRole.Admin),
-  adminSidebarWithoutViewer,
-  "A Site Admin sees the Settings container, because its only child is theirs.",
-);
 
 // Second to last: the Builder entry stands after it.
 const adminSettingsContainer = adminNavigationItems?.at(-2);
 assert.equal(adminSettingsContainer?.kind, "container");
 assert.deepEqual(
   adminSettingsContainer?.children.map((item) => readPhiCmsNavigationTargetPath(item.target) ?? null),
-  ["/phis/ui/settings/general", "/phis/ui/settings/credentials", "/phis/ui/settings/authentication", "/phis/ui/settings/customer-data"],
+  ["/phis/ui/settings/general", "/phis/ui/settings/credentials", "/phis/ui/settings/well-known", "/phis/ui/settings/authentication", "/phis/ui/settings/customer-data"],
 );
 assert.equal(
   adminNavigationSurfaces.find((surface) => surface.navKey === "admin:settings"),

@@ -136,6 +136,7 @@ import {
   type PhiDeveloperBuilderToolbarCommand,
 } from "./draft-command-controller";
 import { usePhiBuilderDraftStatusController } from "./draft-status-controller";
+import type { PhiReleaseLabels } from "../../../../components/widgets/label-types/release";
 import {
   applyPhiDeveloperBuilderSiderLeftMode,
 } from "./region-controller";
@@ -189,6 +190,8 @@ type PhiDeveloperBuilderWorkspaceControllerOptions = {
   pageMetaLabels?: PhiBuilderPageMetaPresentationLabels;
   /** What an undo or redo, and the toolbar's tooltips, say about a step. */
   historyLabels: PhiHistoryLabels;
+  /** What publishing with texts and submitting for release say. */
+  releaseLabels: PhiReleaseLabels;
   signalRoutes?: PhiSignalRouteSet | null;
 };
 const EMPTY_RUNTIME_MODULE_IDS_BY_AREA: Partial<Record<PhiDeveloperBuilderArea, PhiRuntimeModuleId[]>> = {};
@@ -212,6 +215,8 @@ function readPhiDeveloperBuilderToolbarCommand(value: unknown): PhiDeveloperBuil
     value === "save" ||
     value === "preview" ||
     value === "publish" ||
+    value === "submit" ||
+    value === "withdraw" ||
     value === "undo" ||
     value === "redo" ||
     value === "reset"
@@ -334,6 +339,7 @@ function usePhiDeveloperBuilderWorkspaceController(
     areaControllerSettingsByArea = EMPTY_AREA_CONTROLLER_SETTINGS,
     pageMetaLabels = PHI_BUILDER_PAGE_META_DEFAULT_PRESENTATION_LABELS,
     historyLabels,
+    releaseLabels,
     signalRoutes = null,
   } = options;
   /*
@@ -408,7 +414,13 @@ function usePhiDeveloperBuilderWorkspaceController(
     pageMetaLabels,
     state,
   });
-  const { captureHistoryHead, reportSaved, hasUnsavedChanges } = usePhiBuilderDraftStatusController({
+  const {
+    captureHistoryHead,
+    reportSaved,
+    reread,
+    submissions,
+    hasUnsavedChanges,
+  } = usePhiBuilderDraftStatusController({
     commandWorkspace,
     effectiveArea,
     effectiveNavKey,
@@ -423,10 +435,18 @@ function usePhiDeveloperBuilderWorkspaceController(
     captureHistoryHead,
     hasUnsavedChanges,
     reportSaved,
+    reread,
+    submissions,
+    releaseLabels,
     state,
     viewer,
     historyLabels,
   });
+  /* Withdraw stands in the toolbar only while something is submitted. */
+  const hasSubmission = submissions.length > 0;
+  useEffect(() => {
+    emitCapability("withdrawVisible", hasSubmission);
+  }, [emitCapability, hasSubmission]);
   const currentRuntimeModuleIdsByArea =
     state.runtimeModuleIdsByArea ?? EMPTY_RUNTIME_MODULE_IDS_BY_AREA;
   const activePreloadCatalogs = useMemo(

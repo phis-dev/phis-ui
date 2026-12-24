@@ -8,7 +8,7 @@ export type { PhiSiteModuleClientDoor, PhiSiteModuleClientDoorProps } from "./pl
 /**
  * The Client counterpart of `collectPhiSiteModuleServerAreaContributions`: the doors of one Area.
  *
- * Called once per Area, by that Area's own generated file. `phis module` read every package's
+ * Called once per Area, by that Area's own generated file. `phis-site module` read every package's
  * `package.json#phis` and wrote one door per package with a Module for that Area -- the Modules it
  * places there, and its `./client` behind a literal `next/dynamic` call:
  *
@@ -31,7 +31,7 @@ export function collectPhiSiteModuleClientContributions(input: {
   const seen = new Set<string>();
   for (const door of input.doors) {
     if (door.moduleIds.length === 0) {
-      throw new Error("A Client door places no Module; `phis module` writes a door only for a package with one.");
+      throw new Error("A Client door places no Module; `phis-site module` writes a door only for a package with one.");
     }
     for (const moduleId of door.moduleIds) {
       if (seen.has(moduleId)) {

@@ -14,7 +14,7 @@ import path from "node:path";
  * assumes the default: `.next` under the working directory -- the Site's root while `next build` renders
  * its static pages (Next writes `BUILD_ID` before it renders any), and the directory of its release while
  * a Site's service runs it. It deliberately does not read the Core's `release.json`: that file is written
- * after the build, beside its output, and exists only for Sites the phis CLI built.
+ * after the build, beside its output, and exists only for Sites `phis-site` built.
  *
  * Read once per process. A production build that has no such file -- a Site that sets `distDir`, an
  * output that lost it -- fails here: a page rendered at build time would otherwise carry another id than

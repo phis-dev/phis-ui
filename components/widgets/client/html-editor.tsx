@@ -13,9 +13,11 @@ import {
   $createParagraphNode,
   $getRoot,
   $getSelection,
+  $isDecoratorNode,
   $isElementNode,
   $isRangeSelection,
   $isRootOrShadowRoot,
+  $isTextNode,
   $insertNodes,
   BLUR_COMMAND,
   CAN_REDO_COMMAND,
@@ -24,12 +26,14 @@ import {
   COMMAND_PRIORITY_LOW,
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
+  HISTORIC_TAG,
   REDO_COMMAND,
   UNDO_COMMAND,
   type BaseSelection,
   type ElementFormatType,
   type EditorState,
   type LexicalEditor,
+  type LexicalNode,
   getStyleObjectFromCSS,
   configExtension,
   defineExtension,
@@ -243,6 +247,34 @@ function applyPhiHtmlWidgetTextColor(editor: LexicalEditor, color: string | null
   });
 }
 
+/** Marks the update that puts stored markup into the editor, which nobody typed. */
+const PHI_HTML_WIDGET_LOAD_TAG = "phi-html-widget-load";
+
+/*
+ * Stored markup may open with words or an inline tag, and the root takes blocks only. Each run of inline
+ * nodes becomes one paragraph; the white space between two blocks is none.
+ */
+function $toPhiHtmlWidgetBlocks(nodes: readonly LexicalNode[]) {
+  const blocks: LexicalNode[] = [];
+  let run: LexicalNode[] = [];
+  const close = () => {
+    if (run.some((node) => !$isTextNode(node) || node.getTextContent().trim() !== "")) {
+      blocks.push($createParagraphNode().append(...run));
+    }
+    run = [];
+  };
+  for (const node of nodes) {
+    if (($isElementNode(node) || $isDecoratorNode(node)) && !node.isInline()) {
+      close();
+      blocks.push(node);
+    } else {
+      run.push(node);
+    }
+  }
+  close();
+  return blocks;
+}
+
 function loadPhiHtmlWidgetEditorMarkup(editor: LexicalEditor, html: string) {
   editor.update(() => {
     const root = $getRoot();
@@ -254,14 +286,14 @@ function loadPhiHtmlWidgetEditorMarkup(editor: LexicalEditor, html: string) {
     }
 
     const dom = new DOMParser().parseFromString(html, "text/html");
-    const nodes = $generateNodesFromDOM(editor, dom);
+    const nodes = $toPhiHtmlWidgetBlocks($generateNodesFromDOM(editor, dom));
     if (nodes.length === 0) {
       root.append($createParagraphNode());
       return;
     }
 
     root.append(...nodes);
-  });
+  }, { tag: PHI_HTML_WIDGET_LOAD_TAG });
 }
 
 function PhiHtmlWidgetEditorContentSyncPlugin({
@@ -306,7 +338,9 @@ function PhiHtmlWidgetEditorContentSyncPlugin({
  * has the focus, undo belongs to it and every keystroke is its business alone. Reporting each of them
  * upwards would put a second history over the first: two stacks over one field, and a Builder
  * workspace whose undo header is one entry per character. So the markup is tracked as it changes and
- * reported once, on blur, and only when it differs from what the config already holds.
+ * reported once, on blur, and only when somebody changed something and it differs from what the config
+ * already holds: the editor writes stored markup out in its own way, which is no edit. Neither is a change
+ * taken back before the editor was left, so the markup is also held against what stood before the first one.
  */
 function PhiHtmlWidgetEditorChangePlugin({
   html,
@@ -324,14 +358,20 @@ function PhiHtmlWidgetEditorChangePlugin({
    * there, once, from the last state, and a keystroke costs the editor nothing beyond itself.
    */
   const pendingStateRef = useRef<EditorState | null>(null);
+  // The state before the first change since the last report; null while nothing was changed.
+  const unchangedStateRef = useRef<EditorState | null>(null);
   const emitChange = useEffectEvent(() => {
     const pendingState = pendingStateRef.current;
-    if (pendingState) {
+    const unchangedState = unchangedStateRef.current;
+    if (pendingState && unchangedState) {
       pendingStateRef.current = null;
-      latestHtmlRef.current = pendingState.read(() => sanitizePhiHtmlWidgetMarkup(
+      unchangedStateRef.current = null;
+      const write = (state: EditorState) => state.read(() => sanitizePhiHtmlWidgetMarkup(
         $generateHtmlFromNodes(editor),
         { allowInternalReferences: true },
       ));
+      const written = write(pendingState);
+      if (written !== write(unchangedState)) latestHtmlRef.current = written;
     }
     const nextHtml = latestHtmlRef.current;
     if (nextHtml === html) {
@@ -341,7 +381,16 @@ function PhiHtmlWidgetEditorChangePlugin({
   });
 
   useEffect(() => {
-    return editor.registerUpdateListener(({ editorState }) => {
+    return editor.registerUpdateListener(({ editorState, prevEditorState, dirtyElements, dirtyLeaves, tags }) => {
+      if (tags.has(PHI_HTML_WIDGET_LOAD_TAG)) {
+        pendingStateRef.current = null;
+        unchangedStateRef.current = null;
+        return;
+      }
+      // A moved caret dirties nothing; undo and redo put a whole state back and dirty nothing either.
+      if (dirtyElements.size > 0 || dirtyLeaves.size > 0 || tags.has(HISTORIC_TAG)) {
+        unchangedStateRef.current ??= prevEditorState;
+      }
       pendingStateRef.current = editorState;
     });
   }, [editor]);

@@ -22,6 +22,7 @@ import {
   readPhiMaskConfig,
   type PhiMaskConfig,
 } from "../../../../../components/widgets/config/mask";
+import { PHI_IMAGE_CONTENT_BINDING } from "../../../../../components/widgets/config/image-content";
 
 export type PhiCmsImageWidgetConfig = PhiCmsWidgetConfigBase &
   PhiMediaImageSourceConfig & {
@@ -213,13 +214,7 @@ export const PHI_IMAGE_WIDGET_DEFINITION = {
       heightPlaceholder: "Height",
     },
   ],
-  contentBinding: {
-    storage: "asset",
-    sourceField: "assetId",
-    translatable: true,
-    skipWhenConfigFieldValue: { field: "sourceKind", value: "url" },
-    recordField: "recordField",
-  },
+  contentBinding: PHI_IMAGE_CONTENT_BINDING,
   defaultConfig: normalizePhiImageWidgetConfig(null),
   parseConfig: parsePhiCmsImageWidgetConfig,
 } satisfies Pick<

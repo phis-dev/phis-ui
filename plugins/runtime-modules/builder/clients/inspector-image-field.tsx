@@ -23,7 +23,7 @@ const PHI_IMAGE_FIELD_ORIGINAL_VARIANT = "__original__";
  * `assetId`, `variantKey`, `sourceUrl` -- and `alt`. No `variantVersion`: the Card draws the resolved
  * Asset's own, so a stored one only went stale; choosing a picture clears one an older field wrote. An Asset is picked from the media
  * library; without one, an address stands for a picture from elsewhere. Removing the picture clears both,
- * so nothing of the old one is left to come back.
+ * so nothing of the old one is left to come back; the Asset is cleared as `null`, which a content save writes.
  */
 export function PhiInspectorImageFieldControl({
   config,
@@ -70,7 +70,8 @@ export function PhiInspectorImageFieldControl({
         onAssetClear={editable
           ? () => onChange?.({
               sourceKind: "url",
-              assetId: undefined,
+              // Said, not left out: where the picture is bound content, leaving it out would keep it.
+              assetId: null,
               variantKey: undefined,
               variantVersion: undefined,
               sourceUrl: undefined,

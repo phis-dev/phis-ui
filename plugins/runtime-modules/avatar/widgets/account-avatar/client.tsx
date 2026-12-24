@@ -43,6 +43,7 @@ export type PhiAvatarWidgetLabels = {
     errorNotAnImage: string;
     errorDuplicate: string;
     errorQuotaExceeded: string;
+    errorSiteQuotaExceeded: string;
     errorSpaceUnavailable: string;
     errorStorageUnreachable: string;
     successText: string;

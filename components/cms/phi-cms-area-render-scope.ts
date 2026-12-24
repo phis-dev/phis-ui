@@ -14,7 +14,7 @@ import {
   selectPhiCmsAreaShellControllerSettings,
   splitPhiCmsAreaShellTree,
 } from "./phi-cms-area-shell-use";
-import { isPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay";
+import { isStoredPhiCmsOverlayDeferredWhenClosed } from "../../types/cms-overlay-stored-config";
 import { resolvePhiRuntimeControllerDefinitions } from "../../plugins/runtime-modules/resolver";
 import {
   buildPhiRuntimeModuleAccessRegistry,
@@ -118,7 +118,7 @@ const loadPhiCmsAreaRenderControllersCached = cache(async function loadPhiCmsAre
     activeControllerTypes: [...runtimeModuleScope.moduleSet.controllerDescriptorsByType.keys()],
     // The Area's Overlays render deferred (`PhiCmsOverlayRenderer`), so their Controllers do too.
     excludedOverlayIds: new Set(tree.overlays
-      .filter(isPhiCmsOverlayDeferredWhenClosed)
+      .filter(isStoredPhiCmsOverlayDeferredWhenClosed)
       .map((overlay) => overlay.id)),
   });
   const registeredControllerSettings = filteredLayoutTree

@@ -1,7 +1,10 @@
 import { PHI_ASSET_RUNTIME_DATA_PROVIDER_KEYS, PHI_ASSET_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_MEDIA_SETTINGS_FORM_IDS } from "../settings-forms";
 import { getPhiMediaSettingsPageLabels } from "../../../../components/media/media-settings-labels";
-import { getResolvedSiteMediaSettings } from "../../../../gateway/site-media-settings";
+import {
+  getResolvedSiteMediaSettings,
+  type PhiSiteMediaUsage,
+} from "../../../../gateway/site-media-settings";
 import type { PhiSiteMediaStorageSettings } from "../../../../gateway/site-media-storage-reader";
 import type { PhiCmsPageNode, PhiResolvedCmsPageTree } from "../../../../types/cms";
 import type { PhiBlockRuntime } from "../../../../types";
@@ -13,6 +16,31 @@ import { buildPhiWidgetLabelTranslatorOptions } from "../../../../components/wid
 function formatMegabytes(bytes: number | null | undefined) {
   const size = phiBytesToStorageSize(bytes);
   return size == null ? "—" : `${size} ${PHI_STORAGE_SIZE_UNIT_LABEL}`;
+}
+
+/** The Site's use against the operator's limit, one fact per line: the words translated, the figures not. */
+function buildSiteStorageItems(
+  usage: PhiSiteMediaUsage,
+  labels: Awaited<ReturnType<typeof getPhiMediaSettingsPageLabels>>["siteStorage"],
+) {
+  const { quotaBytes, usedBytes, reservedBytes, spaces } = usage;
+  const percent = quotaBytes === null ? null : quotaBytes === 0 ? 100 : Math.floor((usedBytes / quotaBytes) * 100);
+  return [
+    quotaBytes === null
+      ? { text: `${labels.limit}: %1`, values: [labels.limitNone] }
+      : { text: `${labels.limit}: %1, ${labels.limitOperator}`, values: [formatMegabytes(quotaBytes)] },
+    percent === null
+      ? { text: `${labels.used}: %1`, values: [formatMegabytes(usedBytes)] }
+      : { text: `${labels.used}: %1 (%2)`, values: [formatMegabytes(usedBytes), `${percent} %`] },
+    { text: `${labels.reserved}: %1`, values: [formatMegabytes(reservedBytes)] },
+    ...(["site", "user", "group", "addon"] as const).map((kind) => ({
+      text: `${labels.spaces[kind]}: %1`,
+      level: 2,
+      values: [formatMegabytes(spaces[kind].usedBytes)],
+    })),
+    // Core refuses a reservation that would pass the limit, so at the limit nothing new fits either.
+    ...(quotaBytes !== null && usedBytes + reservedBytes >= quotaBytes ? [{ text: labels.full }] : []),
+  ];
 }
 
 function readDefaultChoice(id: number | null, storage: PhiSiteMediaStorageSettings) {
@@ -116,6 +144,20 @@ export async function buildPhiDefaultAdminMediaSettingsPageTree({
     regionId: SYNTHETIC_MEDIA_SETTINGS_REGION_IDS.regionContent,
     label: labels.pageTitle,
     panels: [
+      {
+        nodeKey: "panelSiteStorage",
+        title: labels.siteStorage.title,
+        description: labels.siteStorage.description,
+        sections: [{
+          nodeKey: "widgetSiteStorage",
+          typeKey: "description",
+          label: labels.siteStorage.title,
+          config: {
+            asideItems: buildSiteStorageItems(settings.siteUsage, labels.siteStorage),
+            asideList: { itemSurface: null },
+          },
+        }],
+      },
       {
         nodeKey: "panelMedia",
         title: labels.intro.title,

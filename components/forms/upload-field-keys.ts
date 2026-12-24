@@ -24,6 +24,7 @@ export const PHI_FORM_UPLOAD_LABEL_KEYS = {
   errorDuplicate: "uploadErrorDuplicate",
   errorTypeNotAllowed: "uploadErrorTypeNotAllowed",
   errorQuotaExceeded: "uploadErrorQuotaExceeded",
+  errorSiteQuotaExceeded: "uploadErrorSiteQuotaExceeded",
   errorSpaceUnavailable: "uploadErrorSpaceUnavailable",
   errorStorageUnreachable: "uploadErrorStorageUnreachable",
   errorFolderLocked: "uploadErrorFolderLocked",

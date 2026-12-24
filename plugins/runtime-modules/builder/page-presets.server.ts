@@ -11,7 +11,8 @@ import type { PhiBlockRuntime } from "../../../types/widget-runtime";
 import type { PhiRuntimeModuleCatalog, PhiRuntimeModuleId } from "../../../types";
 import type { PhiCmsRoutePresetBinding } from "../../../types/cms-module-descriptors";
 import type { PhiCmsPageRecordDescriptor } from "../../../types/record-provider";
-import { getCurrentCmsPageDraft, getResolvedCmsPage, getSiteCmsPageCatalog } from "../../../gateway/site-page";
+import { getSiteCmsPageCatalog } from "../../../gateway/site-page";
+import { readPhiCmsPageSource, resolvePhiCmsPageFetchPath } from "../../../server-helpers/cms-page-source.server";
 import type { PhiDeveloperBuilderArea, PhiDeveloperBuilderRegionDraft } from "./developer-workspace-types";
 import { buildPhiBuilderModulePresetPagesByArea } from "./page-preset-catalog.server";
 import {
@@ -240,13 +241,6 @@ async function buildPhiRegistryPresetPageTree({
   });
 }
 
-function resolvePresetFetchPath(area: PhiDeveloperBuilderArea, storagePath: string) {
-  if (area === "public") {
-    return storagePath;
-  }
-  return storagePath === "/" ? `/${area}` : `/${area}${storagePath}`;
-}
-
 /**
  * Where a Page in the Builder's tree is stored, for a key that named no route preset.
  *
@@ -311,45 +305,21 @@ const loadPhiBuilderPageSource = cache(async function loadPhiBuilderPageSource(
   sourcePresetOwnerModuleId: PhiRuntimeModuleId | null,
   sourcePresetKey: string | null,
 ) {
-  const cookieHeader = (await cookies()).toString();
-  const sourcePreset = sourcePresetOwnerModuleId && sourcePresetKey
-    ? { ownerModuleId: sourcePresetOwnerModuleId, presetKey: sourcePresetKey }
-    : null;
-  const draftPage = await getCurrentCmsPageDraft({
+  return readPhiCmsPageSource({
     apiBaseUrl,
     internalToken,
     siteKey,
+    locale,
+    cookieHeader: (await cookies()).toString(),
     area,
-    path: storagePath,
-    locale,
-    cookieHeader,
-    sourcePreset,
-  }).catch((error) => {
-    throw new Error(
-      `Failed to resolve builder draft page for area "${area}" page "${pageKey}" at "${storagePath}".`,
-      { cause: error },
-    );
+    pageKey,
+    storagePath,
+    fetchPath,
+    sourcePreset: sourcePresetOwnerModuleId && sourcePresetKey
+      ? { ownerModuleId: sourcePresetOwnerModuleId, presetKey: sourcePresetKey }
+      : null,
+    subject: "builder",
   });
-  if (draftPage?.page) {
-    return { draftPage, resolvedPage: null };
-  }
-  const resolvedPage = await getResolvedCmsPage({
-    apiBaseUrl,
-    internalToken,
-    siteKey,
-    path: fetchPath,
-    locale,
-    cookieHeader,
-    sourcePreset,
-    // What is published, as the base of the next draft: with the current content in each bound field.
-    stage: "current",
-  }).catch((error) => {
-    throw new Error(
-      `Failed to resolve builder page for area "${area}" page "${pageKey}" at "${fetchPath}".`,
-      { cause: error },
-    );
-  });
-  return { draftPage, resolvedPage };
 });
 
 const buildPageDraftsForScope = cache(async function buildPageDraftsForScope(
@@ -383,7 +353,7 @@ const buildPageDraftsForScope = cache(async function buildPageDraftsForScope(
       pageKey,
       runtimeModuleCatalog,
     );
-  const fetchPath = resolvePresetFetchPath(area, storagePath);
+  const fetchPath = resolvePhiCmsPageFetchPath(area, storagePath);
   const { draftPage, resolvedPage } = await loadPhiBuilderPageSource(
     apiBaseUrl,
     internalToken,
@@ -558,7 +528,7 @@ async function buildPageMetaForScope(
       pageKey,
       runtimeModuleCatalog,
     );
-  const fetchPath = resolvePresetFetchPath(area, storagePath);
+  const fetchPath = resolvePhiCmsPageFetchPath(area, storagePath);
   const { draftPage, resolvedPage } = await loadPhiBuilderPageSource(
     readPhiServerApiCredentials().apiBaseUrl,
     readPhiServerApiCredentials().internalToken,

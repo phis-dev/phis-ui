@@ -162,11 +162,11 @@ async function readGroupAbilities(groupId: number) {
   return readPhiSelectedGroupAbilities(isPhiRecord(result?.group) ? result.group : null);
 }
 
-/** The selected Team's invitations; a group that is no Team, or one this viewer may not invite into, has none to show. */
+/** The selected group's invitations; a group this viewer may not invite into has none to show. */
 async function loadInvitations({ query, signal }: PhiTableProviderQueryRequest): Promise<PhiTableProviderQueryResult> {
   const groupId = readPhiPositiveInteger(query.filters?.groupId);
   if (!groupId) return { rows: [], total: 0 };
-  // Not asked where Core would refuse: another kind of group, or a viewer who may not invite into it.
+  // Not asked where Core would refuse: a viewer who may not invite into the group.
   if (!(await readGroupAbilities(groupId)).canInvite) return { rows: [], total: 0 };
   const response = await fetch(`${INVITATIONS_PATH}?groupId=${groupId}`, createPhiTableProviderRequestInit(signal));
   if (response.status === 403 || response.status === 409) return { rows: [], total: 0 };
@@ -174,7 +174,7 @@ async function loadInvitations({ query, signal }: PhiTableProviderQueryRequest):
   return { rows, total: rows.length };
 }
 
-/** One group as the Controller reads it on selection: its kind and whether this viewer may invite into it. */
+/** One group as the Controller reads it on selection: its kind and what this viewer may do in it. */
 async function readGroupRecord({ resourceKey, rowIdentity }: PhiTableProviderRecordRequest) {
   const groupId = readPhiPositiveInteger(rowIdentity);
   if (resourceKey !== "group" || !groupId) {
@@ -222,14 +222,15 @@ async function mutateInvitations(request: PhiTableProviderMutationRequest) {
     const body = shapePhiGroupInvitationBody(value?.values, value?.groupId);
     if (!body) throw new PhiTableProviderError("invalid-action-value", "invalid_invitation");
     // The answer is `{ status: "sent" }` whatever the address is; there is nothing else to read from it.
-    await sendPhiTableProviderRequest<ApiResponse>(INVITATIONS_PATH, init, "POST", RESPONSE_OPTIONS, body);
+    // The code first, as for nesting: the Controller says `too_many_invitations` and the like in the Page's words.
+    await sendPhiTableProviderRequest<ApiResponse>(INVITATIONS_PATH, init, "POST", NESTING_WRITE_RESPONSE_OPTIONS, body);
     return { status: "accepted" as const, invalidation: "view" as const };
   }
   if (request.actionKey === "revoke") {
     const id = readPhiPositiveInteger(request.rowIdentity);
-    // Core names the Team beside the invitation (`?groupId=&id=`), so one Team's Manager reaches only its own.
+    // Core names the group beside the invitation (`?groupId=&id=`), so one group's Manager reaches only its own.
     const groupId = readPhiPositiveInteger(request.query.filters?.groupId);
-    if (!id || !groupId) throw new PhiTableProviderError("invalid-query", "Withdrawing needs the Team and the invitation.");
+    if (!id || !groupId) throw new PhiTableProviderError("invalid-query", "Withdrawing needs the group and the invitation.");
     await sendPhiTableProviderRequest<ApiResponse>(`${INVITATIONS_PATH}?groupId=${groupId}&id=${id}`, init, "DELETE", RESPONSE_OPTIONS);
     return { status: "accepted" as const, invalidation: "view" as const };
   }

@@ -294,6 +294,19 @@ signing in without the factor stays possible until then; once the date has passe
 the past, every sign-in and every running session needs it. A stale or insufficient session is restricted
 to the required Auth workflow until it satisfies the current policy.
 
+**Adding a factor is asked proof first.** Core's passkey registration options, TOTP enrolment and recovery
+code renewal answer a finished session `403 proof_required` with the `methods` that count. The Widgets call
+with `{}` and draw the step in place (`auth/proof/step.tsx`): the password, an authenticator code, or an
+existing passkey (`POST account/proof/options`), then repeat the call with it. `fresh_sign_in_required`
+signs out and reloads, so the Area sends the person to sign in and back; `password_change_required`
+reloads, where the password change is asked. The sign-in's own forced enrolment is asked nothing while the
+sign-in is young, and shows the same step otherwise.
+
+Staff also have **Access tokens** there (`tables/auth-member-tokens`): New token opens the
+`auth/member-token-create` Form below the `auth-passkey-proof` Widget, which takes the second factor for
+this one token; the token is shown once (`auth-member-token-view`). The Form offers only the scopes the
+person's roles give (`allowedScopeFlags`).
+
 The normal App `/security` surface is not this gate. It lets a fully authenticated user add or remove
 allowed factors, manage linked identities, regenerate recovery codes, and revoke sessions. Core rejects a
 change that would leave the user below current Site policy. The page is Settings panels
@@ -331,18 +344,19 @@ change that would leave the user below current Site policy. The page is Settings
   authenticator app or a passkey; without one the Table says where codes come from. Confirming an
   authenticator app, registering a passkey and removing either reload the Table. Its toolbar's "Generate
   new codes" stands only beside a set (`visibleWhen` on the Table's own `totalRows`) and is a `signal` action
-  that opens a dialog of the Page: it says that every current code stops working, and its button submits
-  the `auth/recovery-codes-regenerate` Form (no fields) through `auth.recovery-codes.regenerate` to Core's
-  `POST account/recovery-codes/regenerate`. The Form's `submitSuccess` hands Core's answer to a second
-  dialog, the `auth-totp-enrolment` Widget in `view: "recovery-codes"`, reloads the Table and closes the
-  question. A Table Provider action could not be the request: a value its act answers is shown only in the
+  that opens a dialog of the Page: it says that every current code stops working, and its button is the
+  `auth-totp-enrolment` Widget in `view: "regenerate"`, which calls Core's `POST
+  account/recovery-codes/regenerate` with the proof Core asks (below). Its answer goes to a second dialog,
+  the same Widget in `view: "recovery-codes"`, the Table reads again and the question closes. A Table Provider action could not be the request: a value its act answers is shown only in the
   Table's own reveal Dialog and never sent on, and these codes are shown in the same view, with the same
   "I saved the recovery codes", as after an authenticator app. Every view of recovery codes -- this one,
   the authenticator's and the sign-in step's -- numbers them in Core's order (`recovery-code-list.tsx`).
   Where the Site has recovery codes off, the Page has no such panel, dialog or route, and the sign-in step
   offers no recovery code (`workflow.recoveryCodes`).
 - **Linked login providers** is a Core Table over the Module's own-identities Table Provider
-  (`tables/auth-identities`), read only.
+  (`tables/auth-identities`). Its row action Unlink asks first, saying that the next sign-in with the
+  provider links it again, and calls `DELETE account/identities/{id}`; Core's `409 last_sign_in_method`
+  is said in the reader's words. The sessions Table reads again.
 - **Sessions** is a Core Table over the own-sessions Table Provider, whose row action ends a session
   through Core's revoke route (not the one the request is made from, which only logout ends). It shows each device as "browser on OS" from Core's `browser`/`os` (the raw User-Agent only
   where Core named neither) and the sign-in method from `authMethodKeys`; its toolbar's "Sign out all other
