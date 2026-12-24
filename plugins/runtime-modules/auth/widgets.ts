@@ -7,6 +7,7 @@ import { PHI_AUTH_PASSKEY_PROOF_WIDGET_DEFINITION } from "./widgets/passkey-proo
 import { PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_DEFINITION } from "./widgets/member-token-view/config";
 import { PHI_AUTH_WORKFLOW_WIDGET_DEFINITION } from "./widgets/auth-workflow/config";
 import { PHI_AUTH_METHODS_WIDGET_DEFINITION } from "./widgets/auth-methods/config";
+import { PHI_AUTH_EMAIL_CODE_WIDGET_DEFINITION } from "./widgets/email-code/config";
 import { definePhiFirstPartyWidget } from "../contracts";
 
 export const PHI_AUTH_RUNTIME_MODULE_WIDGETS = [
@@ -66,6 +67,16 @@ export const PHI_AUTH_RUNTIME_MODULE_WIDGETS = [
       .then((module) => module.PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_PLUGIN),
     loadPreview: () => import("./widgets/member-token-view/plugin")
       .then((module) => module.PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_PLUGIN),
+  }),
+  definePhiFirstPartyWidget({
+    definition: PHI_AUTH_EMAIL_CODE_WIDGET_DEFINITION,
+    ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
+    // The placeholder: drawing it would read the account of whoever is building the Page.
+    renderPolicies: { runtime: "custom", preview: "visualPlaceholder", authoring: "custom" },
+    loadRuntime: () => import("./widgets/email-code/plugin")
+      .then((module) => module.PHI_AUTH_EMAIL_CODE_WIDGET_PLUGIN),
+    loadPreview: () => import("./widgets/email-code/plugin")
+      .then((module) => module.PHI_AUTH_EMAIL_CODE_WIDGET_PLUGIN),
   }),
   definePhiFirstPartyWidget({
     definition: PHI_AUTH_WORKFLOW_WIDGET_DEFINITION,

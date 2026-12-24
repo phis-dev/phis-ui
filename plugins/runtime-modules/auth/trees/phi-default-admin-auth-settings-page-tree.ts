@@ -126,9 +126,12 @@ export async function buildPhiDefaultAdminAuthSettingsPageTree({
           label: labels.sections.factor.title,
           configOverrides: { card: { presentation: "wash" } },
           initialValues: {
-            required: settings.factorPolicy.required,
-            audience: settings.factorPolicy.audience,
-            graceUntil: readPhiAuthGraceDay(settings.factorPolicy.graceUntil, runtime.site.timeZone),
+            // A select holds no `null`: the Form's `optional` is the member deciding.
+            staffRequirement: settings.factorPolicy.staffRequirement ?? "optional",
+            staffGraceUntil: readPhiAuthGraceDay(settings.factorPolicy.staffGraceUntil, runtime.site.timeZone),
+            customersRequirement: settings.factorPolicy.customersRequirement ?? "optional",
+            customersGraceUntil: readPhiAuthGraceDay(settings.factorPolicy.customersGraceUntil, runtime.site.timeZone),
+            emailCode: settings.factorPolicy.emailCode,
             recoveryCodes: settings.factorPolicy.recoveryCodes,
           },
         }],

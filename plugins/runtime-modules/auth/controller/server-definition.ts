@@ -7,6 +7,7 @@ import {
   type PhiAuthControllerConfig,
   type PhiAuthControllerPreload,
 } from "./definition";
+import { PHI_AUTH_COMPLETE_WORKFLOW } from "../machine";
 import { fetchPhiAuthWorkflow } from "../../../../gateway/auth-public-manifest";
 import { readPhiServerApiCredentials } from "../../../../helpers/phis-server-credentials";
 import type { PhiRuntimeControllerDefinition } from "../../../../types/cms-plugins";
@@ -37,7 +38,7 @@ export const PHI_AUTH_CONTROLLER_SERVER_DEFINITION = {
      * finished -- somebody part-way through a second factor -- which is rare and worth one request.
      */
     if (runtime.viewer.access === "authenticated") {
-      return { workflow: { state: "complete", methodKeys: [], recoveryCodes: false, next: "" }, unavailable: false };
+      return { workflow: PHI_AUTH_COMPLETE_WORKFLOW, unavailable: false };
     }
 
     const credentials = readPhiServerApiCredentials();

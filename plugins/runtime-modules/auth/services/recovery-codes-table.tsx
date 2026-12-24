@@ -19,8 +19,8 @@ import { readPhiTableParamText } from "../../../../components/widgets/client/sha
 const SECURITY_PATH = "/api/auth/account/security";
 const RESPONSE_OPTIONS = { subject: "Recovery code" };
 
-/** Core's factor types (`PHI_AUTH_FACTOR_TYPES`): a passkey, an authenticator app. */
-const FACTOR_TYPES = { passkey: 1, totp: 2 } as const;
+/** Core's factor types (`PHI_AUTH_FACTOR_TYPES`): a passkey, an authenticator app, the email code. */
+const FACTOR_TYPES = { passkey: 1, totp: 2, emailCode: 4 } as const;
 
 /** Three or fewer codes left is when the panel says to make a new set. */
 const FEW_LEFT = 3;
@@ -28,13 +28,14 @@ const FEW_LEFT = 3;
 type RecoveryCodeRow = { position: number; code: string; usedAt: string | null };
 
 /**
- * Whether the account has a second factor its codes stand in for: a confirmed authenticator app or a
- * passkey. Core is the judge of a passkey of another host (its regeneration refuses one); the account
+ * Whether the account has a second factor its codes stand in for: a confirmed authenticator app, a
+ * passkey or the email code. Core is the judge of a passkey of another host (its regeneration refuses one); the account
  * answer lists factors, not hosts.
  */
 function hasSecondFactor(factors: unknown): boolean {
   return Array.isArray(factors) && factors.some((factor) => isPhiRecord(factor) && (
     factor.type === FACTOR_TYPES.passkey ||
+    factor.type === FACTOR_TYPES.emailCode ||
     (factor.type === FACTOR_TYPES.totp && typeof factor.confirmedAt === "string" && factor.confirmedAt !== "")
   ));
 }

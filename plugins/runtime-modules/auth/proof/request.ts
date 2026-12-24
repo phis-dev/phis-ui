@@ -28,7 +28,7 @@ export type PhiAuthProofStepState =
   | { kind: "sign-in" }
   | { kind: "password-change" }
   /** Any other refusal: its `code`, for the caller that has words for it, and Core's sentence. */
-  | { kind: "failed"; code: string | null; message: string | null; problem: PhiAuthProofProblem | null };
+  | { kind: "failed"; status: number; code: string | null; message: string | null; problem: PhiAuthProofProblem | null };
 
 export type PhiAuthProofReply<T> = { ok: true; payload: T } | { ok: false; step: PhiAuthProofStepState };
 
@@ -68,7 +68,7 @@ export async function postPhiAuthWithProof<T>(
     ok: false,
     step: previous?.kind === "proof"
       ? { ...previous, problem }
-      : { kind: "failed", code, message, problem },
+      : { kind: "failed", status: response.status, code, message, problem },
   });
 
   if (response.status === 429) return kept({ kind: "too-many", seconds: readRetryAfter(response) });
@@ -82,5 +82,5 @@ export async function postPhiAuthWithProof<T>(
   }
   if (code === "fresh_sign_in_required") return { ok: false, step: { kind: "sign-in" } };
   if (code === "password_change_required") return { ok: false, step: { kind: "password-change" } };
-  return { ok: false, step: { kind: "failed", code, message, problem: null } };
+  return { ok: false, step: { kind: "failed", status: response.status, code, message, problem: null } };
 }

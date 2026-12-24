@@ -5,6 +5,7 @@ import {
   createPhiPasskey,
   decodePhiBase64Url,
   encodePhiBase64Url,
+  getPhiPasskeyAssertion,
   readPhiPasskeyCreationOptions,
   readPhiPasskeyRequestOptions,
 } from "./webauthn";
@@ -58,5 +59,74 @@ describe("why a ceremony ends without a credential", () => {
     expect(await failureOf("SecurityError")).toBe("address");
     expect(await failureOf("NotSupportedError")).toBe("unsupported");
     expect(await failureOf("NotAllowedError")).toBe("cancelled");
+  });
+});
+
+describe("one ceremony at a time", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const options = { challenge: "AQID" };
+
+  /** A browser as it is: a second request while one is pending is refused. */
+  function browser() {
+    const calls: Array<{ conditional: boolean; refuse: (name: string) => void }> = [];
+    let pending = false;
+    const ask = (input: { mediation?: string; signal?: AbortSignal }) => new Promise((_, reject) => {
+      if (pending) return reject(new DOMException("A request is already pending.", "OperationError"));
+      pending = true;
+      const refuse = (name: string) => { pending = false; reject(new DOMException(name, name)); };
+      // The browser lets go a moment after the abort, not within it.
+      input.signal?.addEventListener("abort", () => setTimeout(() => refuse("AbortError"), 0));
+      calls.push({ conditional: input.mediation === "conditional", refuse });
+    });
+    vi.stubGlobal("window", { PublicKeyCredential: function PublicKeyCredential() {} });
+    vi.stubGlobal("navigator", { credentials: { get: ask, create: ask } });
+    return calls;
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const failureOf = (ceremony: Promise<unknown>) =>
+    ceremony.then(() => "credential", (error: PhiWebAuthnError) => error.failure);
+
+  it("gives the waiting suggestion up before a prompt opens, and says nothing of it", async () => {
+    const calls = browser();
+    const waiting = failureOf(getPhiPasskeyAssertion(options, { conditional: true }));
+    await settle();
+    const modal = failureOf(getPhiPasskeyAssertion(options));
+    await settle();
+    expect(await waiting).toBe("aborted");
+    expect(calls.map((call) => call.conditional)).toEqual([true, false]);
+    calls[1]!.refuse("NotAllowedError");
+    expect(await modal).toBe("cancelled");
+  });
+
+  it("does so for a registration too", async () => {
+    const calls = browser();
+    const waiting = failureOf(getPhiPasskeyAssertion(options, { conditional: true }));
+    await settle();
+    const made = failureOf(createPhiPasskey({
+      challenge: "AQID", rp: { id: "example.test", name: "Example" },
+      user: { id: "BAU", name: "a", displayName: "a" }, pubKeyCredParams: [],
+    }));
+    await settle();
+    expect(await waiting).toBe("aborted");
+    expect(calls).toHaveLength(2);
+    calls[1]!.refuse("NotAllowedError");
+    await made;
+  });
+
+  it("does not start the suggestion while a prompt is open, and offers it again after", async () => {
+    const calls = browser();
+    const modal = failureOf(getPhiPasskeyAssertion(options));
+    await settle();
+    expect(await failureOf(getPhiPasskeyAssertion(options, { conditional: true }))).toBe("aborted");
+    calls[0]!.refuse("NotAllowedError");
+    await modal;
+    const controller = new AbortController();
+    const again = failureOf(getPhiPasskeyAssertion(options, { conditional: true, signal: controller.signal }));
+    await settle();
+    expect(calls).toHaveLength(2);
+    controller.abort();
+    expect(await again).toBe("aborted");
   });
 });

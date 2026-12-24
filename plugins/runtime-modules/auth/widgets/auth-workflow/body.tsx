@@ -10,8 +10,9 @@ import { PhiFlexControl } from "../../../../../components/controls/phi-flex-cont
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiQrCodeControl } from "../../../../../components/controls/phi-qr-code-control";
 import type { PhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-types/auth-workflow";
-import type { PhiAuthSecondFactorMethodKey } from "../../../../../types/auth-manifest";
+import type { PhiAuthSecondFactorMethodKey, PhiAuthWorkflow } from "../../../../../types/auth-manifest";
 import { readPhiJsonError, requestPhiJson } from "../../../../../helpers/client-json-request";
+import { isPhiRecord } from "../../../../../helpers/is-record";
 import { usePhiWebAuthnSupported } from "../../webauthn-support";
 import type { PhiAuthProofLabels } from "../../proof/labels";
 import { postPhiAuthWithProof, type PhiAuthProof, type PhiAuthProofStepState } from "../../proof/request";
@@ -28,6 +29,12 @@ import {
   verifyPhiPasskeyCredential,
   type PhiPreparedPasskeyOptions,
 } from "../../passkey-ceremony";
+import {
+  PhiAuthEmailCodeStep,
+  readPhiAuthEmailCodeRefusal,
+  readPhiAuthEmailCodeSent,
+  type PhiAuthEmailCodeSent,
+} from "./email-code-step";
 
 type Enrollment = {
   factorId: string;
@@ -35,13 +42,34 @@ type Enrollment = {
   otpauthUri: string;
 };
 
-/** Core's answer to a finished second step: `complete`, where to go, and the codes of a first factor. */
+/** Core's answer to a second step: `complete`, where to go, and the codes of a first factor -- or the step after it. */
 type CompletedStep = {
   complete?: boolean;
   area?: string;
   next?: string;
   recoveryCodes?: string[];
+  workflow?: unknown;
 };
+
+const SECOND_FACTOR_METHOD_KEYS: ReadonlySet<unknown> = new Set(["totp", "passkey", "email-otp"]);
+
+/**
+ * The step Core asks next (`{ complete: false, workflow }`): the second step was right and not yet enough.
+ * `null` for anything short of a whole workflow that waits.
+ */
+function readNextStep(payload: CompletedStep | null): PhiAuthWorkflow | null {
+  const workflow = payload?.complete === false ? payload.workflow : null;
+  return isPhiRecord(workflow) &&
+    (workflow.state === "factor-enrollment-required" || workflow.state === "factor-challenge-required") &&
+    Array.isArray(workflow.methodKeys) && workflow.methodKeys.every((key) => SECOND_FACTOR_METHOD_KEYS.has(key)) &&
+    typeof workflow.recoveryCodes === "boolean" &&
+    typeof workflow.next === "string"
+    ? workflow as PhiAuthWorkflow
+    : null;
+}
+
+/** A waiting sign-in Core no longer holds answers these. */
+const isSignInOver = (status: number) => status === 401 || status === 409;
 
 /**
  * Which of the two things this is, which is not the same question as what state a Session is in.
@@ -70,6 +98,7 @@ export function PhiAuthWorkflowBody({
   labels,
   proofLabels,
   onComplete,
+  onWorkflow,
   onStartOver,
 }: {
   mode: PhiAuthWorkflowBodyMode;
@@ -83,6 +112,8 @@ export function PhiAuthWorkflowBody({
   /** The words of the proof Core asks of an enrolment that is not part of a young sign-in. */
   proofLabels: PhiAuthProofLabels;
   onComplete: (payload: { area: string | null; next: string }) => Promise<void> | void;
+  /** Takes the step Core asks after this one. */
+  onWorkflow: (workflow: PhiAuthWorkflow) => void;
   /**
    * Gives up a sign-in that waits for this step. Only the sign-in passes it: somebody adding a factor in
    * their settings is signed in and has nothing to abandon.
@@ -92,21 +123,26 @@ export function PhiAuthWorkflowBody({
   const webAuthn = usePhiWebAuthnSupported();
   const offersTotp = methodKeys.includes("totp");
   const offersPasskey = methodKeys.includes("passkey") && webAuthn;
+  const offersEmail = methodKeys.includes("email-otp");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   /** The enrolment's choice once made; without a passkey on offer there is nothing to choose. */
-  const [enrolWith, setEnrolWith] = useState<"totp" | null>(null);
+  const [enrolWith, setEnrolWith] = useState<"totp" | "email" | null>(null);
+  /** The code the email enrolment sent. */
+  const [emailSent, setEmailSent] = useState<PhiAuthEmailCodeSent | null>(null);
   const [code, setCode] = useState("");
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** What Core asked before it would start the chosen enrolment, and which one that was. */
-  const [proving, setProving] = useState<{ action: "totp" | "passkey"; step: PhiAuthProofStepState } | null>(null);
+  const [proving, setProving] = useState<{ action: "totp" | "passkey" | "email"; step: PhiAuthProofStepState } | null>(null);
   const [recovery, setRecovery] = useState<{
     title: string;
     replaced: boolean;
     codes: string[];
     area: string | null;
     next: string;
+    /** The step that follows once the codes are kept, where Core asks one. */
+    step: PhiAuthWorkflow | null;
   } | null>(null);
 
   /*
@@ -142,10 +178,15 @@ export function PhiAuthWorkflowBody({
   }
 
   async function finish(payload: CompletedStep, title: string, replaced: boolean) {
+    const step = readNextStep(payload);
     const area = payload.area?.trim() || null;
     const next = payload.next ?? fallbackNext;
     if (Array.isArray(payload.recoveryCodes) && payload.recoveryCodes.length > 0) {
-      setRecovery({ title, replaced, codes: payload.recoveryCodes, area, next });
+      setRecovery({ title, replaced, codes: payload.recoveryCodes, area, next, step });
+      return;
+    }
+    if (step) {
+      onWorkflow(step);
       return;
     }
     await onComplete({ area, next });
@@ -155,10 +196,10 @@ export function PhiAuthWorkflowBody({
    * A refused enrolment start: the proof step where Core asks one, else its sentence. `true` where the
    * step is shown.
    */
-  function refuseEnrollment(action: "totp" | "passkey", step: PhiAuthProofStepState, sentence: string) {
+  function refuseEnrollment(action: "totp" | "passkey" | "email", step: PhiAuthProofStepState, sentence: string) {
     if (step.kind === "failed" && !step.problem) {
       setProving(null);
-      setError(sentence);
+      setError(isSignInOver(step.status) ? labels.signInTooLong : sentence);
       return;
     }
     setProving({ action, step });
@@ -188,12 +229,49 @@ export function PhiAuthWorkflowBody({
     }
   }
 
+  async function startEmailEnrollment(proof: PhiAuthProof | null = null) {
+    setBusy(true);
+    setError(null);
+    try {
+      const reply = await postPhiAuthWithProof<unknown>("/api/auth/workflow/email/enroll", proof, proving?.step ?? null);
+      if (!reply.ok) {
+        const refused = reply.step.kind === "failed" ? reply.step : null;
+        refuseEnrollment("email", reply.step, readPhiAuthEmailCodeRefusal(
+          labels,
+          { status: refused?.status ?? 0, payload: { code: refused?.code, error: refused?.message } },
+          labels.errors.setupFailed,
+        ));
+        return;
+      }
+      setEmailSent(readPhiAuthEmailCodeSent(reply.payload, labels.errors.setupFailed));
+      setProving(null);
+      setEnrolWith("email");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : labels.errors.setupFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The emailed code, typed: the answer to a challenge, or what turns the email code on. */
+  async function submitEmailCode(emailCode: string) {
+    const enrolling = mode === "enroll";
+    const { ok, status, payload } = await requestPhiJson<CompletedStep>(
+      enrolling ? "/api/auth/workflow/email/confirm" : "/api/auth/workflow/verify",
+      { method: "POST", body: enrolling ? { code: emailCode } : { methodKey: "email-otp", code: emailCode }, csrf: true },
+    );
+    if (!ok || !payload || (payload.complete !== true && !readNextStep(payload))) {
+      throw new Error(readPhiAuthEmailCodeRefusal(labels, { status, payload }, labels.errors.verifyFailed, { signIn: true }));
+    }
+    await finish(payload, labels.email.added, false);
+  }
+
   async function submitCode() {
     setBusy(true);
     setError(null);
     try {
       const enrolling = mode === "enroll";
-      const { ok, payload } = await requestPhiJson<CompletedStep>(
+      const { ok, status, payload } = await requestPhiJson<CompletedStep>(
         enrolling ? "/api/auth/workflow/totp/confirm" : "/api/auth/workflow/verify",
         {
           method: "POST",
@@ -203,9 +281,11 @@ export function PhiAuthWorkflowBody({
           csrf: true,
         },
       );
-      // Core answers `{ complete: true, area, next }`; nothing else finishes the step.
-      if (!ok || payload?.complete !== true) {
-        throw new Error(readPhiJsonError(payload, labels.errors.verifyFailed));
+      // Core answers `{ complete: true, area, next }`, or the step it asks next; nothing else moves on.
+      if (!ok || !payload || (payload.complete !== true && !readNextStep(payload))) {
+        throw new Error(isSignInOver(status)
+          ? labels.signInTooLong
+          : readPhiJsonError(payload, labels.errors.verifyFailed));
       }
       // Core makes a new set with every confirmed authenticator app, whatever the account held before.
       await finish(payload, labels.recovery.title, enrolling);
@@ -250,7 +330,7 @@ export function PhiAuthWorkflowBody({
         : await getPhiPasskeyCredential(options, messages);
       preparedRef.current = null;
       const payload = await verifyPhiPasskeyCredential<CompletedStep>(passkeyPaths.verify, { response }, messages);
-      if (payload.complete !== true) throw new PhiPasskeyCeremonyError(messages.failed);
+      if (payload.complete !== true && !readNextStep(payload)) throw new PhiPasskeyCeremonyError(messages.failed);
       // A passkey gets codes only where the account had none to use.
       await finish(payload, labels.passkey.added, false);
     } catch (caught) {
@@ -276,7 +356,9 @@ export function PhiAuthWorkflowBody({
         <PhiAuthRecoveryCodeList codes={recovery.codes} />
         <PhiButtonControl
           type="primary"
-          onClick={() => void onComplete({ area: recovery.area, next: recovery.next })}
+          onClick={() => recovery.step
+            ? onWorkflow(recovery.step)
+            : void onComplete({ area: recovery.area, next: recovery.next })}
           label={labels.recovery.acknowledge}
         />
       </PhiFlexControl>
@@ -288,15 +370,19 @@ export function PhiAuthWorkflowBody({
   ) : null;
 
   if (mode === "enroll") {
+    // Where an email code does not do, the title says what does.
+    const strongTitle = !offersEmail && methodKeys.includes("passkey") ? labels.strongFactorTitle : null;
     if (proving) {
       const retry = (proof: PhiAuthProof | null) => void (proving.action === "totp"
         ? startEnrollment(proof)
-        : runPasskey(proof));
+        : proving.action === "email" ? startEmailEnrollment(proof) : runPasskey(proof));
       return (
         <PhiFlexControl vertical gap="middle">
           {/* What is being set up stays in view: the step stands where the choice and the setup stood. */}
           <PhiTypographyControl presentation="title" level={4}>
-            {proving.action === "totp" ? labels.enroll.title : labels.passkey.setUp}
+            {proving.action === "totp"
+              ? labels.enroll.title
+              : proving.action === "email" ? labels.email.title : labels.passkey.setUp}
           </PhiTypographyControl>
           {error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
           <PhiAuthProofStep step={proving.step} labels={proofLabels} busy={busy} onProof={retry} />
@@ -305,16 +391,35 @@ export function PhiAuthWorkflowBody({
         </PhiFlexControl>
       );
     }
-    // Two ways to meet the Site's requirement: the choice comes first, the authenticator's setup after it.
-    if (offersPasskey && enrolWith === null) {
+    if (enrolWith === "email" && emailSent) {
+      return (
+        <PhiFlexControl vertical gap="middle">
+          <PhiTypographyControl presentation="title" level={4}>{labels.email.title}</PhiTypographyControl>
+          <PhiAuthEmailCodeStep purpose="enrolment" sent={emailSent} signIn labels={labels} onSubmit={submitEmailCode} />
+          {startOverLink}
+        </PhiFlexControl>
+      );
+    }
+    // More than one way to meet the requirement: the choice comes first, the chosen set-up after it.
+    if ((offersPasskey || offersEmail) && enrolWith === null) {
       return (
         <PhiFlexControl vertical gap="middle" align="center">
-          <PhiTypographyControl presentation="title" level={4}>{labels.passkey.chooseTitle}</PhiTypographyControl>
+          <PhiTypographyControl presentation="title" level={4}>{strongTitle ?? labels.passkey.chooseTitle}</PhiTypographyControl>
           <PhiTypographyControl presentation="paragraph" type="secondary">{labels.passkey.chooseIntro}</PhiTypographyControl>
           {error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
-          <PhiButtonControl type="primary" loading={busy} onClick={() => void runPasskey()} label={labels.passkey.setUp} />
+          {offersPasskey ? (
+            <PhiButtonControl type="primary" loading={busy} onClick={() => void runPasskey()} label={labels.passkey.setUp} />
+          ) : null}
           {offersTotp ? (
-            <PhiButtonControl disabled={busy} onClick={() => void startEnrollment()} label={labels.enroll.title} />
+            <PhiButtonControl
+              type={offersPasskey ? "default" : "primary"}
+              disabled={busy}
+              onClick={() => void startEnrollment()}
+              label={labels.enroll.title}
+            />
+          ) : null}
+          {offersEmail ? (
+            <PhiButtonControl disabled={busy} onClick={() => void startEmailEnrollment()} label={labels.email.setUp} />
           ) : null}
           {startOverLink}
         </PhiFlexControl>
@@ -322,7 +427,9 @@ export function PhiAuthWorkflowBody({
     }
     return (
       <PhiFlexControl vertical gap="middle" align="center">
-        <PhiTypographyControl presentation="title" level={4}>{labels.enroll.title}</PhiTypographyControl>
+        <PhiTypographyControl presentation="title" level={4}>
+          {enrolWith === null && strongTitle ? strongTitle : labels.enroll.title}
+        </PhiTypographyControl>
         <PhiTypographyControl presentation="paragraph" type="secondary">
           {labels.enroll.intro}
         </PhiTypographyControl>
@@ -354,12 +461,16 @@ export function PhiAuthWorkflowBody({
     );
   }
 
-  // The code input is the authenticator's or, asked for, the recovery code's; a passkey is a button.
+  // The code input is the authenticator's or, asked for, the recovery code's; a passkey is a button, and
+  // the emailed code (only ever asked alone) has its own step.
   const codeInput = recoveryMode || offersTotp;
   return (
     <PhiFlexControl vertical gap="middle">
       <PhiTypographyControl presentation="title" level={4}>{labels.challenge.title}</PhiTypographyControl>
       {error ? <PhiAlertControl level="error" showIcon title={error} /> : null}
+      {offersEmail && !recoveryMode ? (
+        <PhiAuthEmailCodeStep purpose="sign-in" signIn labels={labels} onSubmit={submitEmailCode} />
+      ) : null}
       {offersPasskey && !recoveryMode ? (
         <PhiButtonControl type="primary" loading={busy} onClick={() => void runPasskey()} label={labels.passkey.use} />
       ) : null}
@@ -373,6 +484,7 @@ export function PhiAuthWorkflowBody({
             placeholder={recoveryMode ? labels.challenge.recoveryPlaceholder : labels.challenge.codePlaceholder}
             allowClear={false}
             onChange={(nextValue) => setCode(nextValue ?? "")}
+            onPressEnter={() => { if (code && !busy) void submitCode(); }}
             disabled={busy}
           />
           <PhiButtonControl
@@ -391,7 +503,7 @@ export function PhiAuthWorkflowBody({
           setError(null);
         }}
         label={recoveryMode
-          ? offersTotp ? labels.challenge.useAuthenticator : labels.passkey.use
+          ? offersEmail ? labels.email.title : offersTotp ? labels.challenge.useAuthenticator : labels.passkey.use
           : labels.challenge.useRecovery}
       /> : null}
       {startOverLink}

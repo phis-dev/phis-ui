@@ -11,6 +11,7 @@ import {
 import { usePhiStateMachineBinding } from "../../../components/runtime/phi-state-machine-binding";
 import { usePhiRuntimeConditionStateResponder } from "../../../components/runtime/runtime-condition-state-responder";
 import {
+  PHI_AUTH_COMPLETE_WORKFLOW,
   PHI_AUTH_MACHINE_DEFINITION,
   PHI_AUTH_MACHINE_REFERENCE,
 } from "./machine";
@@ -311,7 +312,8 @@ function PhiAuthControllerView({
         }
         return;
       }
-      setWorkflow(null);
+      // Signed in, not anonymous again: the sign-in surface may still be up while the way on loads.
+      setWorkflow(PHI_AUTH_COMPLETE_WORKFLOW);
       closeOverlay(signal.correlationId);
       void completeLogin(payload);
       return;
@@ -346,6 +348,8 @@ function PhiAuthControllerView({
       return;
     }
     if (signal.channel !== "command" || signal.action !== "open") return;
+    // Asked to sign in (again): whatever was finished before is over.
+    setWorkflow((current) => current?.state === "complete" ? null : current);
     const next = (
       typeof signal.value === "string" ? normalizeLoginRedirectTarget(signal.value) : null
     ) ?? normalizeLoginRedirectTarget(`${window.location.pathname}${window.location.search}`) ?? "/";

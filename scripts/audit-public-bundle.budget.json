@@ -1,9 +1,9 @@
 {
   "baseline": {
     "scripts": 42,
-    "rawBytes": 1111396,
-    "gzipBytes": 362521,
-    "measuredOn": "2026-12-18"
+    "rawBytes": 1115953,
+    "gzipBytes": 364207,
+    "measuredOn": "2026-12-24"
   },
   "headroom": {
     "scripts": 0,

@@ -272,27 +272,34 @@ short-lived Auth transaction or a restricted pre-session, but that state permits
 workflow, recovery/support escape paths, and Core logout. It must not authorize App, Admin, Builder,
 Editor, Accounting, their data APIs, or any other protected Site resource.
 
-When current Site policy requires a second factor (`factorPolicy.requirement: "second-factor"`, met by an
-authenticator app or a passkey) and the user has none, Core returns the mandatory enrollment workflow with
-the methods it accepts (`workflow.methodKeys`). Its Public presentation offers each the browser can use:
-the authenticator app -- the server-created QR/manual setup material, the first six-digit response
-verified through Core, the factor active only after that -- and a passkey, registered through
-`account/passkeys/register/*`, which completes the sign-in. A user who already owns an acceptable factor
-receives the challenge instead, with the methods they have: "Use a passkey" (`workflow/passkey/*`), the
-authenticator's code, and a recovery code either way. Core challenges a person with an enabled second factor
-at sign-in also where the policy does not require one. Both steps end in "Sign in as someone else", which
-signs the waiting session out and loads the page again; the settings' own enrolment has no such link.
-After Core reaches `complete`, it issues or upgrades the Site session and resolves the preserved,
-server-validated `next` destination; an unavailable destination falls back to the resolved Area root.
+Core holds one rule per audience -- staff, accounts with at least one Core role, and customers, accounts with
+none -- with a level: the member decides, a second factor is required and an email code is enough
+(`second-factor`), or only an authenticator app or a passkey will do (`strong-second-factor`). Where a level
+asks for more than the account has, Core returns the mandatory enrollment workflow with the methods that meet
+it (`workflow.methodKeys`), and the step offers each the browser can use: a passkey
+(`account/passkeys/register/*`, which completes the sign-in), the authenticator app -- the server-created
+QR/manual setup material, the factor active only after its first six-digit code -- and "Get codes by email"
+(`workflow/email/enroll` sends, `workflow/email/confirm` takes the code). More than one is a choice first; a
+set-up without the email code says that the Site asks for an authenticator app or a passkey. A user who
+already owns an acceptable factor receives the challenge instead, with the methods they have: "Use a passkey"
+(`workflow/passkey/*`), the authenticator's code, or -- only where the account has neither -- the emailed
+code (`widgets/auth-workflow/email-code-step.tsx`: `workflow/email/send` as the step appears, which mails
+nothing where a code is live, a masked address, "Send a new code" after Core's wait), and a recovery code
+either way. A second step may answer `{ complete: false, workflow }`: the step was right and another follows,
+so the body takes that workflow, hands it to the Controller and starts afresh. `401` or `409` to a code of a
+waiting sign-in is said as "This sign-in took too long. Sign in again." Core challenges a person with an
+enabled second factor at sign-in also where the policy does not require one. Every step ends in "Sign in as
+someone else", which signs the waiting session out and loads the page again. After Core reaches `complete`,
+it issues or upgrades the Site session and resolves the preserved, server-validated `next` destination; an
+unavailable destination falls back to the resolved Area root.
 
 Area route guards and protected API handlers must enforce the same Core result. A Client redirect or
 hidden navigation item is never the security boundary. A Site-policy revision may require reevaluation of
-an existing session. The policy names whom it asks -- staff, accounts with at least one Core role, and
-customers, accounts with none (`audienceFlags`) -- and from when (`graceUntil`): without a date the
-requirement applies from each person's next sign-in and leaves running sessions alone; with a date ahead,
-signing in without the factor stays possible until then; once the date has passed, or where it was set in
-the past, every sign-in and every running session needs it. A stale or insufficient session is restricted
-to the required Auth workflow until it satisfies the current policy.
+an existing session. Each audience has its own `graceUntil`: without a date the requirement applies from each
+person's next sign-in and leaves running sessions alone; with a date ahead, what held before stays until
+then; once the date has passed, or where it was set in the past, every sign-in and every running session
+needs it. A stale or insufficient session is restricted to the required Auth workflow until it satisfies the
+current policy.
 
 **Adding a factor is asked proof first.** Core's passkey registration options, TOTP enrolment and recovery
 code renewal answer a finished session `403 proof_required` with the `methods` that count. The Widgets call
@@ -324,6 +331,15 @@ change that would leave the user below current Site policy. The page is Settings
   answer (the same Widget in `view: "recovery-codes"`), reloads the authenticator list and closes the
   enrolment. Closed any other way, the enrolment Widget deletes its pending factor again through the
   account's factor route. Both dialogs are `remount`, so each opening starts afresh.
+- **Email code**, where the Site offers it, is the `auth-email-code` Widget (`widgets/email-code/`), drawn in
+  place and without a dialog or Form: off; on, with the address the codes go to; on and resting while the
+  account has an authenticator app or a passkey (`signInFactorMethods` in `GET account/security` lacks
+  `email-otp`); and, for a level that will ask for more, the day from which an email code is no longer enough
+  (`policy.factor`). Turn on is `workflow/email/enroll` with the proof step, the code, `workflow/email/confirm`
+  and, where Core answered them, the recovery codes; Turn off asks first and removes the factor through the
+  account's factor route. It reads again on `reload`, which adding or removing an authenticator app or a
+  passkey sends, and emits `changed` to the recovery codes Table. Its client is registered by the App Area
+  alone.
 - **Passkeys** is a Core Table over the own-passkeys Table Provider (`tables/auth-passkeys`): name (with
   "No longer usable on this domain" under it for Core's flag 4), synced or single device (flag 2), added,
   last used. Its toolbar's Add and its row's Rename are `signal` actions that open dialogs of the Page by
@@ -341,8 +357,9 @@ change that would leave the user below current Site policy. The page is Settings
   read from Core's `recoveryCodes` in `GET account/security`: the set by position ("Code 3", the number the
   codes were shown with) and when each used one was used, "7 of 10 left" in its footer and, with three or
   fewer left, a warning in its place. The Provider lists the set only while the account has a confirmed
-  authenticator app or a passkey; without one the Table says where codes come from. Confirming an
-  authenticator app, registering a passkey and removing either reload the Table. Its toolbar's "Generate
+  authenticator app, a passkey or the email code; without one the Table says where codes come from.
+  Confirming an authenticator app, registering a passkey, removing either and turning the email code on or off
+  reload the Table. Its toolbar's "Generate
   new codes" stands only beside a set (`visibleWhen` on the Table's own `totalRows`) and is a `signal` action
   that opens a dialog of the Page: it says that every current code stops working, and its button is the
   `auth-totp-enrolment` Widget in `view: "regenerate"`, which calls Core's `POST
@@ -390,9 +407,12 @@ current Site:
 - password, passkey, TOTP/MFA, recovery, and session policy -- the Settings page has a Passkeys panel
   (`auth/admin-passkey-method`: sign in with a passkey, passkey as second factor, Core's
   `admin/passkey-method`) beside the second-factor policy (`auth/admin-factor-policy`, `admin/factor-policy`:
-  a "Require a second factor" switch, a Staff and a Customers checkbox, an optional "Required
-  from" day and a "Recovery codes" switch, sent as `{ required, audience, graceUntil, recoveryCodes }` with
-  the day as 00:00 in the Site's time zone, so today binds every sign-in right away). The Password panel
+  for Staff and for Customers a level -- "The member decides", "Required: email code is enough",
+  "Required: app or passkey" -- with its own "required from" day while the level asks for
+  something, an "Email code" switch and a "Recovery codes" switch, sent as `{ staffRequirement,
+  staffGraceUntil, customersRequirement, customersGraceUntil, emailCode, recoveryCodes }`; the Form's
+  `optional` is sent as `null` and a day as 00:00 in the Site's time zone, so today binds every sign-in right
+  away, `helpers/auth-grace-day.ts`). The Password panel
   holds the minimum password length (10 to 64), the Sessions panel the session lifetime in days (1 to 90,
   `auth/admin-session-policy`, `admin/session-policy`);
 - callback origins and provider restrictions such as hosted domains or organizations.

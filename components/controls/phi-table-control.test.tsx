@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 
@@ -70,5 +71,58 @@ describe("PhiTableControl's labels", () => {
     expect(screen.getByRole("button", { name: "Nach links" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Nach rechts" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Aufklappen" })).toBeTruthy();
+  });
+});
+
+describe("PhiTableControl's fixed columns", () => {
+  const columns = [
+    { key: "enabled", title: "Enabled", fieldPath: "enabled", fixed: "left" },
+    { key: "name", title: "Name", fieldPath: "name", fixed: "left" },
+    { key: "email", title: "Email", fieldPath: "email" },
+    { key: "actions", title: "Actions", fieldPath: "id", role: "actions", fixed: "right" },
+  ] as const;
+
+  function renderFixed(shown: typeof rows, loading = false) {
+    return render(
+      <PhiTableControl
+        rows={shown}
+        loading={loading}
+        rowIdentityPath="id"
+        columns={columns}
+        columnOrder={columns.map((column) => column.key)}
+        rowSelection={{ mode: "multiple", selectedRowIdentities: [], onChange: () => undefined }}
+        layout={{ mode: "auto", overflowX: "auto" }}
+        stickyHeader
+        sortingMode="none"
+        sorts={[]}
+        onSortsChange={() => undefined}
+        pagination={false}
+      />,
+    ).container;
+  }
+
+  const fixedHeaderCells = (container: HTMLElement) => container.querySelectorAll("th.ant-table-cell-fix").length;
+
+  it("fixes them while there are rows, the selection column with them", () => {
+    expect(fixedHeaderCells(renderFixed(rows.slice(0, 2)))).toBe(4);
+  });
+
+  it("fixes none while the Table is empty: the header has no offsets of the body's to stand on", () => {
+    expect(fixedHeaderCells(renderFixed([]))).toBe(0);
+  });
+
+  it("keeps them while the rows load", () => {
+    expect(fixedHeaderCells(renderFixed([], true))).toBe(4);
+  });
+
+  it("hands a loading header the measured widths, and the style sheet lays it out by them", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(77);
+    const header = renderFixed([], true).querySelector(".ant-table-sticky-holder > table")!;
+    const widths = [...header.querySelectorAll<HTMLElement>("col")].map((col) => col.style.width);
+    expect(widths.slice(0, 5)).toEqual(Array(5).fill("77px"));
+
+    const css = readFileSync("styles/controls.css", "utf8");
+    const selector = css.match(/^(\.phi-table-control\S*--sticky-header.*ant-table-sticky-holder.*> table\S*) \{\n  table-layout: fixed/m)![1]!;
+    expect(header.matches(selector)).toBe(true);
   });
 });

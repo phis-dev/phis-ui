@@ -40,6 +40,26 @@ export type PhiAuthWorkflowBodyLabels = {
   verify: string;
   /** The way out of a sign-in that waits for its second factor. */
   startOver: string;
+  /** A code sent by email as the second factor: asked for, or set up. */
+  email: {
+    title: string;
+    /** "%1" is the masked address. */
+    sentTo: string;
+    resend: string;
+    /** "%1" is the number of seconds to wait. */
+    resendWait: string;
+    notSent: string;
+    wrongCode: string;
+    expired: string;
+    tooMany: string;
+    setUp: string;
+    /** The recovery codes' title after the email code was turned on. */
+    added: string;
+  };
+  /** The set-up's title where an email code does not do. */
+  strongFactorTitle: string;
+  /** A sign-in that waited for its second step longer than Core holds it. */
+  signInTooLong: string;
   /** A passkey as the second factor: asked for, or set up while a sign-in waits for one. */
   passkey: {
     use: string;

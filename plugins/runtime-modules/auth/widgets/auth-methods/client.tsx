@@ -20,7 +20,9 @@ import {
   usePhiSignalEmitter,
   usePhiSignalIdentity,
 } from "../../../../../components/runtime/runtime-signal-identity";
-import type { PhiSignalRouteSet } from "../../../../../types/signals";
+import { readPhiRuntimeConditionStateSignalValue } from "../../../../../types/runtime-condition";
+import { PHI_SIGNAL_VALUE_SCHEMAS, type PhiSignalRouteSet } from "../../../../../types/signals";
+import { PHI_AUTH_MACHINE_STATEMENTS } from "../../machine";
 import { usePhiWebAuthnSupported } from "../../webauthn-support";
 import {
   getPhiPasskeyCredential,
@@ -120,9 +122,15 @@ export function PhiAuthMethodsWidgetClient({
   const waitingRunRef = useRef<Promise<void> | null>(null);
   const [round, setRound] = useState(0);
   const [passwordBusy, setPasswordBusy] = useState(false);
+  /*
+   * Where signing in stands past its first step: a second step runs (this Widget is hidden then, not
+   * unmounted, so it has to be told), or it is done and the way on is loading.
+   */
+  const [stepRunning, setStepRunning] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const passkeyStartPath = passkey?.startPath ?? null;
   useEffect(() => {
-    if (!passkeyOffered || !passkeyStartPath || passwordBusy) return undefined;
+    if (!passkeyOffered || !passkeyStartPath || passwordBusy || stepRunning || signedIn) return undefined;
     const waiting = new AbortController();
     waitingRef.current = waiting;
     let answered = false;
@@ -157,20 +165,31 @@ export function PhiAuthMethodsWidgetClient({
       waiting.abort();
       if (waitingRef.current === waiting) waitingRef.current = null;
     };
-  }, [finishPasskey, next, passkeyLabels.errors, passkeyOffered, passkeyStartPath, passwordBusy, refusal, round]);
+  }, [finishPasskey, next, passkeyLabels.errors, passkeyOffered, passkeyStartPath, passwordBusy, refusal, round, signedIn, stepRunning]);
 
-  // The password Form is submitting: its `submitting` arrives as `busy`, and the waiting suggestion goes.
+  /*
+   * The password Form is submitting (its `submitting` arrives as `busy`), or signing in left its first
+   * step (the Auth machine's statements, sent here for `visibleWhen`): the waiting suggestion goes. No
+   * scope is filtered: what is addressed here arrives in the scope the Widget is registered in.
+   */
   usePhiSignalListener(useCallback((signal) => {
     if (signal.receiver !== identity.receiver) return;
+    if (signal.valueSchema === PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState) {
+      const state = readPhiRuntimeConditionStateSignalValue(signal.value)?.state;
+      const awaiting = state?.[PHI_AUTH_MACHINE_STATEMENTS.awaitingCredentials];
+      if (typeof awaiting === "boolean") setStepRunning(!awaiting);
+      const complete = state?.[PHI_AUTH_MACHINE_STATEMENTS.complete];
+      if (typeof complete === "boolean") setSignedIn(complete);
+      return;
+    }
     const route = listenRoutes.find((candidate) =>
       candidate.capabilityId === "busy" &&
       candidate.channel === signal.channel &&
       candidate.action === signal.action);
     if (route) setPasswordBusy(signal.value === true);
-  }, [identity.receiver, listenRoutes]), useMemo(() => listenRoutes.length === 0 ? null : {
-    scopes: Array.from(new Set(listenRoutes.map((route) => route.scope))),
-    channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
-  }, [listenRoutes]), identity.receiver);
+  }, [identity.receiver, listenRoutes]), useMemo(() => ({
+    channels: Array.from(new Set(["condition", ...listenRoutes.map((route) => route.channel)])),
+  }), [listenRoutes]), identity.receiver);
 
   async function signInWithPasskey() {
     if (!passkeyStartPath) return;
@@ -264,7 +283,7 @@ export function PhiAuthMethodsWidgetClient({
           block
           icon={<PhiIcon name="antd:lock" />}
           loading={startingMethod === passkey.methodKey}
-          disabled={startingMethod !== null && startingMethod !== passkey.methodKey}
+          disabled={signedIn || (startingMethod !== null && startingMethod !== passkey.methodKey)}
           onClick={() => void signInWithPasskey()}
           label={labels.passkey.signIn}
           style={buttonStyle}

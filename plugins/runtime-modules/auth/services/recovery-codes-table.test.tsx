@@ -30,6 +30,11 @@ describe("the recovery codes Table Provider", () => {
     expect(summary).toEqual({ remaining: 8, total: 10, fewLeft: false });
   });
 
+  it("counts the email code as a second factor", () => {
+    const emailCode = { id: "e", type: 4, confirmedAt: "2026-12-01T00:00:00.000Z" };
+    expect(readPhiAuthRecoveryCodeRows({ factors: [emailCode], recoveryCodes: status([]) }, "Code %1").rows).toHaveLength(10);
+  });
+
   it("says few are left at three or fewer", () => {
     const used = [1, 2, 3, 4, 5, 6, 7].map((position) => ({ position, usedAt: "2026-12-02T10:00:00.000Z" }));
     expect(readPhiAuthRecoveryCodeRows({ factors: [PASSKEY], recoveryCodes: status(used) }, "Code %1").summary)

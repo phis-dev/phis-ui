@@ -17,7 +17,7 @@ import {
 } from "../../../../../types/signals";
 import type { PhiAuthWorkflow } from "../../../../../types/auth-manifest";
 import type { PhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-types/auth-workflow";
-import { PHI_AUTH_MACHINE_STATEMENTS } from "../../machine";
+import { PHI_AUTH_COMPLETE_WORKFLOW, PHI_AUTH_MACHINE_STATEMENTS } from "../../machine";
 import type { PhiAuthProofLabels } from "../../proof/labels";
 
 export type PhiAuthWorkflowWidgetClientProps = {
@@ -47,7 +47,10 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
   const emitSignal = usePhiSignalEmitter(identity.sender);
   const emitRoutes = useMemo(() => signalRoutes?.emits ?? [], [signalRoutes?.emits]);
   const [workflow, setWorkflow] = useState<PhiAuthWorkflow | null>(null);
+  /** Counts the steps a second step led to; the state alone may stay what it was. */
+  const [stepsTaken, setStepsTaken] = useState(0);
   const active = workflow != null && workflow.state !== "complete";
+  const complete = workflow?.state === "complete";
 
   const emitCapability = useCallback((capabilityId: string, value: PhiSignalValue) => {
     emitPhiSignalCapability(emitSignal, emitRoutes, capabilityId, value);
@@ -62,8 +65,8 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
       if (signal.receiver !== "broadcast" && signal.receiver !== identity.receiver) return;
       setWorkflow(readWorkflow(signal.value));
     },
+    // No scope: a reply to this address arrives in the scope the Widget is registered in, "page" on a Page.
     useMemo(() => ({
-      scopes: ["area"] as const,
       channels: ["workflow"],
       actions: ["change"] as const,
       valueSchemas: [PHI_SIGNAL_VALUE_SCHEMAS.authWorkflowState],
@@ -89,14 +92,18 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
    * The machine's statement, passed on to the Widgets that arrange themselves around it.
    *
    * Not this Widget's opinion: `awaitingCredentials` is what the Auth machine publishes, and this only
-   * carries it the last hop. It goes through here because a Page node cannot ask an Area Controller --
+   * carries it the last hop. `complete` goes with it, so nothing offers to sign somebody in who just did.
+   * It goes through here because a Page node cannot ask an Area Controller --
    * the question would materialize that Controller at page scope, which it does not allow.
    */
   useEffect(() => {
     emitCapability("conditionStateChange", {
-      state: { [PHI_AUTH_MACHINE_STATEMENTS.awaitingCredentials]: !active },
+      state: {
+        [PHI_AUTH_MACHINE_STATEMENTS.awaitingCredentials]: !active,
+        [PHI_AUTH_MACHINE_STATEMENTS.complete]: complete,
+      },
     });
-  }, [active, emitCapability]);
+  }, [active, complete, emitCapability]);
 
   if (!active || !workflow) {
     return null;
@@ -104,19 +111,27 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
 
   return (
     <PhiAuthWorkflowBody
+      // A next step starts clean: nothing typed or chosen for the step before it survives.
+      key={`${workflow.state}:${stepsTaken}`}
       mode={workflow.state === "factor-enrollment-required" ? "enroll" : "challenge"}
       methodKeys={workflow.methodKeys}
       offersRecovery={workflow.recoveryCodes}
       next={workflow.next}
       labels={labels}
       proofLabels={proofLabels}
+      onWorkflow={(next) => {
+        setWorkflow(next);
+        setStepsTaken((count) => count + 1);
+        // The Controller keeps where signing in stands; it reads this as the Form's `complete: false`.
+        emitCapability("submitSuccess", { ok: true, payload: { complete: false, workflow: next } });
+      }}
       onStartOver={async () => {
         await requestPhiLogout();
         // A fresh document: nothing rendered or held for the abandoned sign-in outlives it.
         window.location.reload();
       }}
       onComplete={({ area, next }) => {
-        setWorkflow(null);
+        setWorkflow(PHI_AUTH_COMPLETE_WORKFLOW);
         emitCapability("submitSuccess", { ok: true, payload: { area, next } });
       }}
     />

@@ -44,6 +44,7 @@ const PHI_CMS_WIDGET_MODULE_BY_TYPE_KEY: Readonly<Record<string, keyof typeof PH
   "auth-security": "auth",
   "auth-totp-enrolment": "auth",
   "auth-passkey-proof": "auth",
+  "auth-email-code": "auth",
   "auth-member-token-view": "auth",
   "auth-workflow": "auth",
   "brand": "core",

@@ -3,6 +3,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { PhiAuthMethodsWidgetClient } from "./client";
 
 const fixture = vi.hoisted(() => ({
@@ -10,13 +11,18 @@ const fixture = vi.hoisted(() => ({
   click: null as null | (() => void),
   button: null as null | { loading: boolean },
   alert: null as null | string,
+  listen: null as null | ((signal: unknown) => void),
+  filter: null as null | { scopes?: string[] },
 }));
 vi.mock("../../../../../components/runtime/runtime-page-condition-state", () => ({
   usePhiRuntimePageConditionState: () => ({ query: {}, path: "/login" }),
 }));
 vi.mock("../../../../../components/runtime/runtime-signal-bus", () => ({
   createPhiSignalCorrelationId: () => "fixture",
-  usePhiSignalListener: () => undefined,
+  usePhiSignalListener: (handler: (signal: unknown) => void, filter: { scopes?: string[] }) => {
+    fixture.listen = handler;
+    fixture.filter = filter;
+  },
 }));
 vi.mock("../../../../../components/runtime/runtime-signal-identity", () => ({
   usePhiSignalIdentity: () => ({ sender: "fixture", receiver: "fixture" }),
@@ -59,6 +65,10 @@ const props = {
   labels: {
     separator: "or", failed: "failed", unavailable: "unavailable",
     passkey: { signIn: "Sign in", disabled: "d", tooManyAttempts: "t", accountDisabled: "a", errors },
+  },
+  signalRoutes: {
+    emits: [],
+    listens: [{ routeKey: "busy", capabilityId: "busy", scope: "area", channel: "busy", action: "change" }],
   },
 } as unknown as Parameters<typeof PhiAuthMethodsWidgetClient>[0];
 
@@ -118,6 +128,58 @@ describe("the passkey button", () => {
 });
 
 describe("the passkey waiting in the email field", () => {
+  /** The signal the suggestion's own request was started with. */
+  const waitingSignal = () => fixture.get.mock.calls.at(-1)![2].signal as AbortSignal;
+  const send = (signal: Record<string, unknown>) => act(async () => {
+    fixture.listen?.({ receiver: "fixture", ...signal });
+  });
+  const statement = (awaitingCredentials: boolean, complete = false) => send({
+    channel: "condition",
+    action: "change",
+    valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.runtimeConditionState,
+    value: { state: { awaitingCredentials, complete } },
+  });
+
+  it("is given up while the password goes in, on a Page as in an Overlay", async () => {
+    await mount();
+    // A Page's Widget is registered in "page"; a scope filter would drop what the Form sends it.
+    expect(fixture.filter?.scopes).toBeUndefined();
+    const first = waitingSignal();
+    await send({ channel: "busy", action: "change", value: true });
+    expect(first.aborted).toBe(true);
+    await send({ channel: "busy", action: "change", value: false });
+    await settle();
+    expect(fixture.get).toHaveBeenCalledTimes(2);
+    expect(fixture.alert).toBeNull();
+  });
+
+  it("is given up once signing in is complete, and not offered while the way on loads", async () => {
+    await mount();
+    const first = waitingSignal();
+    // The second step's answer: credentials read as awaited again, and the workflow is complete.
+    await statement(true, true);
+    expect(first.aborted).toBe(true);
+    await send({ channel: "busy", action: "change", value: true });
+    await send({ channel: "busy", action: "change", value: false });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4 * 60_000); });
+    expect(fixture.get).toHaveBeenCalledTimes(1);
+    expect(fixture.prepare).toHaveBeenCalledTimes(1);
+  });
+
+  it("is given up once signing in left its first step, and not offered during it", async () => {
+    await mount();
+    const first = waitingSignal();
+    await statement(false);
+    expect(first.aborted).toBe(true);
+    await send({ channel: "busy", action: "change", value: true });
+    await send({ channel: "busy", action: "change", value: false });
+    await settle();
+    expect(fixture.get).toHaveBeenCalledTimes(1);
+    await statement(true);
+    await settle();
+    expect(fixture.get).toHaveBeenCalledTimes(2);
+  });
+
   it("is asked for anew before its challenge gets too old", async () => {
     await mount();
     expect(fixture.prepare).toHaveBeenCalledTimes(1);

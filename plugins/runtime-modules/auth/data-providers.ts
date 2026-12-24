@@ -13,6 +13,7 @@ const PHI_AUTH_SESSION_METHOD_KEYS = [
   "microsoft",
   "totp",
   "recovery-code",
+  "email-otp",
 ] as const;
 
 export const PHI_AUTH_RUNTIME_DATA_PROVIDER_DESCRIPTORS = [

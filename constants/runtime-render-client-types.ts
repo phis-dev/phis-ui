@@ -10,6 +10,7 @@ export const PhiRuntimeRenderClientType = {
   AuthPasskeyProof: "@phis/ui/modules/auth/controller/default#passkey-proof",
   AuthMemberTokenView: "@phis/ui/modules/auth/controller/default#member-token-view",
   AuthWorkflow: "@phis/ui/modules/auth/controller/default#workflow",
+  AuthEmailCode: "@phis/ui/modules/auth/controller/default#email-code",
   AccountPreview: `${PhiCmsWidgetType.Account}#preview`,
   BuilderModeSwitch: `${PhiCmsWidgetType.Switch}#builder-mode`,
   BuilderBrandThemeControls: "@phis/ui/modules/theme/widgets/brand-controls#theme",

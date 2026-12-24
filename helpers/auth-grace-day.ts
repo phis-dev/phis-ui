@@ -3,7 +3,7 @@ import { readZoneDayStart, readZoneWallTime } from "./zone-wall-time";
 /*
  * The two-factor policy's grace deadline as a day.
  *
- * Core keeps `graceUntil` as an instant and enforces once it has passed. The form asks for the day the
+ * Core keeps each `GraceUntil` as an instant and enforces once it has passed. The form asks for the day the
  * requirement applies from: the instant sent is 00:00 of that day in the Site's time zone, so a day of
  * today binds every sign-in from now on. Shown again, an instant reads as the day it falls on.
  */
@@ -31,8 +31,19 @@ export function buildPhiAuthGraceUntil(day: unknown, timeZone: string): string |
   return readZoneDayStart(day, timeZone);
 }
 
-/** The Form's submitted values with `graceUntil` turned from a day to the instant Core takes. */
+/**
+ * The policy Form's values as Core's `admin/factor-policy` takes them: the select's `optional` is no
+ * requirement (`null`), and each day becomes the instant it starts, `null` where nothing is required.
+ */
 export function shapePhiAuthFactorPolicyBody(body: Record<string, unknown>, timeZone: string): Record<string, unknown> {
-  if (!("graceUntil" in body)) return body;
-  return { ...body, graceUntil: buildPhiAuthGraceUntil(body.graceUntil, timeZone) };
+  const shaped = { ...body };
+  for (const audience of ["staff", "customers"] as const) {
+    const requirement = body[`${audience}Requirement`] === "optional" ? null : body[`${audience}Requirement`];
+    if (requirement === undefined) continue;
+    shaped[`${audience}Requirement`] = requirement;
+    shaped[`${audience}GraceUntil`] = requirement === null
+      ? null
+      : buildPhiAuthGraceUntil(body[`${audience}GraceUntil`], timeZone);
+  }
+  return shaped;
 }

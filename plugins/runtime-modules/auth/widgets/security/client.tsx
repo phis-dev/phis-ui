@@ -29,8 +29,8 @@ import {
 import type { PhiAuthSecurityWidgetConfig } from "./config";
 
 type SecurityPayload = {
-  /** `requirement: "second-factor"`: the Site asks this account for one, met by an authenticator app or a passkey. */
-  policy: { factor: { requirement?: "second-factor" | null } | null };
+  /** What the Site asks of this account: a second factor, or an authenticator app or a passkey; `null`: nothing. */
+  policy: { factor: { requirement: "second-factor" | "strong-second-factor" | null } };
   factors: Array<{
     id: string;
     type: number;
@@ -74,7 +74,9 @@ export function PhiAuthSecurityWidgetClient({
        * The HTTP status is the answer. The body is the account's state and carries no `ok` of its own:
        * asking it for one refused every answer, and the panel said "could not be loaded" to everybody.
        */
-      if (!ok || !next || !Array.isArray(next.factors)) throw new Error(labels.errors.loadFailed);
+      if (!ok || !next || !Array.isArray(next.factors) || next.policy?.factor?.requirement === undefined) {
+        throw new Error(labels.errors.loadFailed);
+      }
       setPayload(next);
       setError(null);
     } catch (caught) {
@@ -182,7 +184,7 @@ export function PhiAuthSecurityWidgetClient({
                     formatPhiDateTime(factor.lastUsedAt, pageLocale, timeZone),
                   )
                 : labels.authenticators.neverUsed,
-              status: payload.policy.factor?.requirement === "second-factor"
+              status: payload.policy.factor.requirement !== null
                 ? <PhiTagControl color="blue">{labels.authenticators.required}</PhiTagControl>
                 : null,
               action: (

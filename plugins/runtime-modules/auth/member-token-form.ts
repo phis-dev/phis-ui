@@ -85,7 +85,7 @@ export const PHI_AUTH_MEMBER_TOKEN_CREATE_FORM_DESCRIPTOR: PhiFormDescriptor = {
       "Give a name, at least one thing the token may do and a period, and confirm with your authenticator app or a passkey.",
     ),
     factor_refused: label("errors.factorRefused", "The code or passkey was not accepted."),
-    second_factor_required: label("errors.secondFactorRequired", "Set up a second factor first."),
+    second_factor_required: label("errors.secondFactorRequired", "Set up an authenticator app or a passkey first."),
     factor_too_new: label("errors.factorTooNew", "Sign in again with this factor first."),
     too_many_tokens: label("errors.tooMany", "You have the most tokens you may have. Revoke one first."),
     too_many_attempts: label("errors.tooManyAttempts", "Too many attempts. Try again in a minute."),

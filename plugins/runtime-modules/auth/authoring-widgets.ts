@@ -8,6 +8,7 @@ import { PHI_AUTH_PASSKEY_PROOF_WIDGET_DEFINITION } from "./widgets/passkey-proo
 import { PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_DEFINITION } from "./widgets/member-token-view/config";
 import { PHI_AUTH_WORKFLOW_WIDGET_DEFINITION } from "./widgets/auth-workflow/config";
 import { PHI_AUTH_METHODS_WIDGET_DEFINITION } from "./widgets/auth-methods/config";
+import { PHI_AUTH_EMAIL_CODE_WIDGET_DEFINITION } from "./widgets/email-code/config";
 import {
   createPhiAuthoringWidgetModule,
   definePhiAuthoringWidgetModuleLoader,
@@ -37,6 +38,10 @@ export default createPhiAuthoringWidgetModule([
   definePhiAuthoringWidgetModuleLoader(
     PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_DEFINITION,
     () => Promise.resolve(PHI_AUTH_MEMBER_TOKEN_VIEW_WIDGET_DEFINITION),
+  ),
+  definePhiAuthoringWidgetModuleLoader(
+    PHI_AUTH_EMAIL_CODE_WIDGET_DEFINITION,
+    () => Promise.resolve(PHI_AUTH_EMAIL_CODE_WIDGET_DEFINITION),
   ),
   definePhiAuthoringWidgetModuleLoader(
     PHI_AUTH_WORKFLOW_WIDGET_DEFINITION,

@@ -179,15 +179,41 @@ function requireWebAuthn() {
   }
 }
 
+/*
+ * The browser holds one WebAuthn request at a time and refuses a second ("A request is already pending").
+ * The one that waits unasked -- the suggestion in the username field -- therefore gives way to every
+ * other: it is aborted, and has let go, before a prompt opens; and none starts while a prompt is open.
+ * Said here because only this module asks the browser.
+ */
+let autofill: { controller: AbortController; done: Promise<unknown> } | null = null;
+let prompts = 0;
+
+async function giveUpAutofill() {
+  const waiting = autofill;
+  if (!waiting) return;
+  waiting.controller.abort();
+  await waiting.done.catch(() => undefined);
+}
+
+/** Runs a ceremony that opens the browser's own prompt. */
+async function prompt(ask: () => Promise<Credential | null>) {
+  prompts += 1;
+  try {
+    // Without a request waiting, the browser is asked within the click itself (Safari may insist).
+    if (autofill) await giveUpAutofill();
+    return await ask();
+  } finally {
+    prompts -= 1;
+  }
+}
+
 /** Creates a passkey from Core's creation options and answers it as `RegistrationResponseJSON`. */
 export async function createPhiPasskey(options: unknown, signal?: AbortSignal): Promise<JsonRecord> {
   requireWebAuthn();
   let credential: Credential | null;
   try {
-    credential = await navigator.credentials.create({
-      publicKey: readPhiPasskeyCreationOptions(options),
-      ...(signal ? { signal } : {}),
-    });
+    const publicKey = readPhiPasskeyCreationOptions(options);
+    credential = await prompt(() => navigator.credentials.create({ publicKey, ...(signal ? { signal } : {}) }));
   } catch (error) {
     throw new PhiWebAuthnError(readFailure(error, signal), { cause: error });
   }
@@ -205,14 +231,36 @@ export async function getPhiPasskeyAssertion(
 ): Promise<JsonRecord> {
   requireWebAuthn();
   let credential: Credential | null;
+  // A conditional request is given up by the caller or by the next prompt, whichever comes first.
+  const own = conditional ? new AbortController() : null;
+  const forward = () => own?.abort();
+  const requestSignal = own?.signal ?? signal;
   try {
-    credential = await navigator.credentials.get({
-      publicKey: readPhiPasskeyRequestOptions(options),
-      ...(conditional ? { mediation: "conditional" as CredentialMediationRequirement } : {}),
-      ...(signal ? { signal } : {}),
-    });
+    const publicKey = readPhiPasskeyRequestOptions(options);
+    if (own) {
+      if (autofill) await giveUpAutofill();
+      if (prompts > 0 || signal?.aborted) own.abort();
+      else signal?.addEventListener("abort", forward, { once: true });
+      if (own.signal.aborted) throw new PhiWebAuthnError("aborted");
+      const done = navigator.credentials.get({
+        publicKey,
+        mediation: "conditional" as CredentialMediationRequirement,
+        signal: own.signal,
+      });
+      const waiting = { controller: own, done };
+      autofill = waiting;
+      try {
+        credential = await done;
+      } finally {
+        if (autofill === waiting) autofill = null;
+        signal?.removeEventListener("abort", forward);
+      }
+    } else {
+      credential = await prompt(() => navigator.credentials.get({ publicKey, ...(signal ? { signal } : {}) }));
+    }
   } catch (error) {
-    throw new PhiWebAuthnError(readFailure(error, signal), { cause: error });
+    if (error instanceof PhiWebAuthnError) throw error;
+    throw new PhiWebAuthnError(readFailure(error, requestSignal), { cause: error });
   }
   if (!(credential instanceof PublicKeyCredential)) throw new PhiWebAuthnError("cancelled");
   return serializePhiPasskeyCredential(credential);

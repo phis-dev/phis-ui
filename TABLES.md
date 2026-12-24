@@ -450,10 +450,11 @@ The width stays: the columns are the ones the rows will have, each skeleton as w
 or minimum width, and a Table with row selection keeps its selection column while it loads, its controls
 disabled and nothing chosen, so the columns do not move when the rows arrive; a column that sizes to its
 content gets a skeleton a short word wide rather than collapsing. A sticky header row, a table of its own
-whose widths Ant Design measures from the rows, keeps its titles' own widths while there are none to
-measure (`phi-table-control--loading`, `styles/controls.css`), as it does while the Table is empty. The
-header, the toolbar and the pagination stand as they are. The footer bar stays in place with empty
-text while loading; its text and the summary come with the rows.
+whose widths Ant Design measures from the body, takes them from the skeleton rows as from any rows; until
+something is measured, and while the Table is empty, its titles keep their own widths
+(`styles/controls.css`). The header, the toolbar and the
+pagination stand as they are. The footer bar stays in place with empty text while loading; its text and
+the summary come with the rows.
 
 ## Columns
 

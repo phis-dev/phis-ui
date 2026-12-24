@@ -39,5 +39,5 @@ export type PhiAuthWorkflow = {
   next: string;
 };
 
-/** What answers a second-factor step: an authenticator app's code, or a passkey. */
-export type PhiAuthSecondFactorMethodKey = "totp" | "passkey";
+/** What answers a second-factor step: an authenticator app's code, a passkey, or a code sent by email. */
+export type PhiAuthSecondFactorMethodKey = "totp" | "passkey" | "email-otp";

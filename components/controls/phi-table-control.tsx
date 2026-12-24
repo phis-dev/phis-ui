@@ -1331,6 +1331,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
     [PHI_TABLE_LOADING_ROW]: index,
   }) as unknown as TRow), [loadingSkeletonRows]);
   const hasActionsColumn = orderedColumns.some((column) => column.role === "actions");
+  const empty = !loading && dataSource.length === 0;
   const rowDragColumn = useMemo<TableColumnsType<TRow>>(() => rowReordering?.enabled ? [{
     key: "__row_drag__",
     title: null,
@@ -1393,6 +1394,15 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
         },
       }))
     : controlColumns, [cellPaddingInline, controlColumns, loading, loadingSkeletonWidths]);
+  /*
+   * No column is fixed while the Table is empty. A sticky header is a table of its own: Ant Design takes
+   * a fixed column's offset from the widths it measures in the body, and gives the header none of them
+   * while there are no rows. In `auto` layout the two then differ, and a second fixed column stands over
+   * the one beside it. Without rows there is nothing to keep in view either.
+   */
+  const tableColumns = useMemo<TableColumnsType<TRow>>(() => empty
+    ? renderedColumns.map((column) => column === Table.SELECTION_COLUMN ? column : { ...column, fixed: undefined })
+    : renderedColumns, [empty, renderedColumns]);
   const renderedColumnKeys = useMemo(() => controlColumns.map((column, index) => {
     if (column === Table.SELECTION_COLUMN) return "__selection__";
     return column.key == null ? `__column_${index}` : String(column.key);
@@ -1598,7 +1608,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
   const antdRowSelection = rowSelection
     ? ({
         type: rowSelection.mode === "single" ? "radio" : "checkbox",
-        fixed: rowReordering?.enabled || orderedColumns.some((column) => column.fixed === "left"),
+        fixed: !empty && (rowReordering?.enabled || orderedColumns.some((column) => column.fixed === "left")),
         preserveSelectedRowKeys: rowSelection.preserveSelectedRowIdentities ?? true,
         /*
          * The same shape `rowKey` writes, which is a string whatever the identity was.
@@ -1662,7 +1672,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
         hasClosingBlock ? "phi-table-control--closing-block" : null,
         stickyHeader && showHeader !== false ? "phi-table-control--sticky-header" : null,
         // No rows, nothing measured: the sticky header's fixed layout would have no widths to fix.
-        !loading && dataSource.length === 0 ? "phi-table-control--empty" : null,
+        empty ? "phi-table-control--empty" : null,
         loading ? "phi-table-control--loading" : null,
         surface !== undefined ? "phi-table-control--surface" : null,
       ]
@@ -1676,7 +1686,7 @@ export function PhiTableControl<TRow extends Record<string, unknown>>({
       rowKey={(row) => loading
         ? `__phi_table_loading_${String((row as Record<PropertyKey, unknown>)[PHI_TABLE_LOADING_ROW])}`
         : String(readIdentity(row, rowIdentityPath))}
-      columns={renderedColumns}
+      columns={tableColumns}
       dataSource={loading ? loadingRows : dataSource}
       bordered={bordered}
       showHeader={showHeader}

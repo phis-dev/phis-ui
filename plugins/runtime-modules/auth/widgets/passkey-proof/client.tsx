@@ -54,10 +54,11 @@ async function readSecondFactors(signal: AbortSignal) {
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok || !isPhiRecord(payload) || !Array.isArray(payload.factors)) throw new Error("security");
   const accepted = payload.secondFactorMethods;
-  if (!Array.isArray(accepted) || !accepted.every((method) => method === "totp" || method === "passkey")) {
+  // The email code may stand in the list; a token is never made with it, so it is read past.
+  if (!Array.isArray(accepted) || !accepted.every((method) => method === "totp" || method === "passkey" || method === "email-otp")) {
     throw new Error("security");
   }
-  const methods = accepted as SecondFactorMethod[];
+  const methods = accepted as Array<SecondFactorMethod | "email-otp">;
   // Core's factor types: 1 a passkey, 2 an authenticator app.
   const factors = payload.factors.filter(isPhiRecord);
   return {

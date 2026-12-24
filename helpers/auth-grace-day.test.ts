@@ -42,10 +42,20 @@ describe("the grace deadline day", () => {
     }
   });
 
-  it("turns only graceUntil in the submitted body", () => {
-    expect(shapePhiAuthFactorPolicyBody({ required: true, graceUntil: "2026-12-09", audience: ["staff"] }, ZURICH))
-      .toEqual({ required: true, graceUntil: "2026-12-08T23:00:00.000Z", audience: ["staff"] });
-    expect(shapePhiAuthFactorPolicyBody({ graceUntil: "" }, ZURICH)).toEqual({ graceUntil: null });
-    expect(shapePhiAuthFactorPolicyBody({ required: true }, ZURICH)).toEqual({ required: true });
+  it("shapes the policy: days to instants, `optional` to null with no day", () => {
+    expect(shapePhiAuthFactorPolicyBody({
+      staffRequirement: "strong-second-factor", staffGraceUntil: "2026-12-09",
+      customersRequirement: "optional", customersGraceUntil: "2026-12-09",
+      emailCode: true, recoveryCodes: true,
+    }, ZURICH)).toEqual({
+      staffRequirement: "strong-second-factor", staffGraceUntil: "2026-12-08T23:00:00.000Z",
+      customersRequirement: null, customersGraceUntil: null,
+      emailCode: true, recoveryCodes: true,
+    });
+  });
+
+  it("sends a day that was never filled in as null", () => {
+    expect(shapePhiAuthFactorPolicyBody({ staffRequirement: "second-factor", customersRequirement: "optional" }, ZURICH))
+      .toEqual({ staffRequirement: "second-factor", staffGraceUntil: null, customersRequirement: null, customersGraceUntil: null });
   });
 });

@@ -3,6 +3,7 @@ import type {
   PhiStateMachineDefinition,
   PhiStateMachineReference,
 } from "../../../types/state-machine";
+import type { PhiAuthWorkflow } from "../../../types/auth-manifest";
 
 /**
  * Where a viewer stands in signing in, as Core decides it and this package only shows it.
@@ -22,6 +23,14 @@ const PHI_AUTH_MACHINE_KEY = "workflow";
 export const PHI_AUTH_MACHINE_REFERENCE: PhiStateMachineReference = {
   ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
   machineKey: PHI_AUTH_MACHINE_KEY,
+};
+
+/** The workflow of somebody signed in: nothing left to answer, so nothing offers to start again. */
+export const PHI_AUTH_COMPLETE_WORKFLOW: PhiAuthWorkflow = {
+  state: "complete",
+  methodKeys: [],
+  recoveryCodes: false,
+  next: "",
 };
 
 /**

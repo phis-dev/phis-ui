@@ -104,6 +104,12 @@ describe("the second factor of a new token", () => {
     expect(core.asked).toBe(1);
   });
 
+  it("reads past the email code in the list: a token is never made with it", async () => {
+    core.security.secondFactorMethods = ["totp", "passkey", "email-otp"];
+    core.security.factors = [{ type: 2, confirmedAt: "2026-01-01" }, { type: 4, confirmedAt: "2026-01-01" }];
+    expect(await draw()).toContain("Authenticator code");
+  });
+
   it("refuses an answer that does not say what the Site accepts", async () => {
     delete core.security.secondFactorMethods;
     expect(await draw()).toBe("failed");

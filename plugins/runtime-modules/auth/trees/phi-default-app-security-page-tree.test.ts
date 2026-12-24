@@ -32,6 +32,9 @@ vi.mock("./security-label-set", () => ({
       removeFailed: "failed",
     },
     passkeyForm: { name: "Name", namePlaceholder: "MacBook", save: "Save" },
+    emailCode: "Email code",
+    emailCodeDescription: "A code by email.",
+    emailCodePanel: {},
     recoveryCodes: "Recovery codes",
     recoveryCodesDescription: "One-time codes.",
     recoveryCodesTable: {
@@ -84,7 +87,7 @@ vi.mock("./security-label-set", () => ({
       columns: { device: "Device", method: "Sign-in method", ip: "IP address", signedIn: "Signed in", lastActive: "Last active", current: "This device" },
       thisDevice: "This device",
       deviceTemplate: "%1 on %2",
-      methods: { password: "Password", passkey: "Passkey", totp: "Authenticator app", recoveryCode: "Recovery code" },
+      methods: { password: "Password", passkey: "Passkey", totp: "Authenticator app", recoveryCode: "Recovery code", emailCode: "Email code" },
       revokeOthers: "Sign out all other sessions",
       revokeOthersTitle: "Sign out all other sessions?",
       revokeOthersDescription: "Every other device is signed out.",
@@ -119,8 +122,9 @@ vi.mock("../../../../components/widgets/label-sets/auth-workflow", () => ({
   }),
 }));
 const recoveryCodesOn = vi.hoisted(() => ({ value: true }));
+const emailCodeOn = vi.hoisted(() => ({ value: true }));
 vi.mock("../../../../gateway/site-auth-settings", () => ({
-  getResolvedSiteAuthAdminSettings: async () => ({ factorPolicy: { recoveryCodes: recoveryCodesOn.value } }),
+  getResolvedSiteAuthAdminSettings: async () => ({ factorPolicy: { recoveryCodes: recoveryCodesOn.value, emailCode: emailCodeOn.value } }),
 }));
 vi.mock("../../../../helpers/phis-server-credentials", () => ({
   readPhiServerApiCredentials: () => ({ apiBaseUrl: "http://core.test", internalToken: "t" }),
@@ -212,12 +216,13 @@ describe("the App security page", () => {
       slotTitles: string[];
       slotDescriptions: string[];
     };
-    expect(config.slotTitles).toEqual(["Password", "Email", "Authenticator app", "Passkeys", "Recovery codes", "Linked login providers", "Sessions"]);
+    expect(config.slotTitles).toEqual(["Password", "Email", "Authenticator app", "Passkeys", "Email code", "Recovery codes", "Linked login providers", "Sessions"]);
     expect(config.slotDescriptions[2]).toBe("Manage authenticator apps.");
     expect(config.slotDescriptions[3]).toBe("Sign in with a passkey.");
-    expect(config.slotDescriptions[4]).toBe("One-time codes.");
-    expect(config.slotDescriptions[5]).toBe("External accounts linked to this account.");
-    expect(config.slotDescriptions[6]).toBe("Devices and browsers signed in to your account.");
+    expect(config.slotDescriptions[4]).toBe("A code by email.");
+    expect(config.slotDescriptions[5]).toBe("One-time codes.");
+    expect(config.slotDescriptions[6]).toBe("External accounts linked to this account.");
+    expect(config.slotDescriptions[7]).toBe("Devices and browsers signed in to your account.");
     const sources = tree.contentWidgets
       .map((widget) => (widget.config as { source?: { providerKey: string } } | null)?.source?.providerKey)
       .filter(Boolean);
@@ -243,6 +248,18 @@ describe("the App security page", () => {
     expect(table.presentation.columns.filter((column) => column.sizing.mode === "fill")).toHaveLength(1);
     expect(table.presentation.columns.every((column) => column.ellipsis === undefined)).toBe(true);
     expect(JSON.stringify(tree)).not.toContain('"section"');
+  });
+
+  it("has no email code panel or route while the Site has it off", async () => {
+    emailCodeOn.value = false;
+    const tree = await buildPhiDefaultAppSecurityPageTree({
+      page: PAGE,
+      runtime: { site: { key: "s" }, locale: { current: "en" }, viewer: { userEmail: null } } as never,
+    });
+    emailCodeOn.value = true;
+    expect(JSON.stringify(tree)).not.toContain("auth-email-code");
+    expect(JSON.stringify(tree)).not.toContain("email-code");
+    expect(checkPhiPresetTreeContract(tree, { forms: PHI_AUTH_RUNTIME_MODULE_FORMS })).toEqual([]);
   });
 
   it("gives the security Widget no section option any more", () => {
@@ -285,12 +302,13 @@ describe("the App security page", () => {
 
     const codesTable = widgets.find((widget) =>
       (widget.config as { source?: { providerKey?: string } }).source?.providerKey === PHI_AUTH_RUNTIME_DATA_PROVIDER_KEYS.recoveryCodes)!;
+    const emailCode = widgets.find((widget) => widget.widgetType.endsWith("/auth-email-code"))!;
     // Add opens the enrolment; the enrolment hands the Form its factor. A removal reads the codes again.
     expect(security.config.signalRoutes?.emits).toEqual([expect.objectContaining({
       capabilityId: "addAuthenticator", channel: "dialog", action: "activate", receiver: address(totp!.id),
     }), expect.objectContaining({
       capabilityId: "changed", channel: "reload", action: "activate", receiver: address(codesTable.id),
-    })]);
+    }), expect.objectContaining({ capabilityId: "changed", channel: "reload", receiver: address(emailCode.id) })]);
     expect(setup.config.signalRoutes?.emits).toEqual([expect.objectContaining({
       capabilityId: "enrolment", channel: "values", action: "change", receiver: address(form.id),
     }), expect.objectContaining({ capabilityId: "ready", channel: "enabled" })]);
@@ -304,6 +322,7 @@ describe("the App security page", () => {
       ["dialog", "activate", address(recovery!.id)],
       ["reload", "activate", address(security.id)],
       ["reload", "activate", address(codesTable.id)],
+      ["reload", "activate", address(emailCode.id)],
       ["dialog", "close", address(totp!.id)],
     ]);
   });
@@ -359,6 +378,7 @@ describe("the App security page", () => {
       ["actionActivate", address(rename!.id)],
       ["actionActivate", address(renameForm.id)],
       ["mutationChange", address(codesTable.id)],
+      ["mutationChange", address(tree.contentWidgets.find((widget) => (widget as unknown as { widgetType: string }).widgetType.endsWith("/auth-email-code"))!.id)],
     ]);
     // The enrolment hands the credential to the Form, and opens the codes itself.
     expect(enrolment.config.signalRoutes?.emits?.map((route) => [route.capabilityId, route.channel, route.receiver])).toEqual([
@@ -373,6 +393,7 @@ describe("the App security page", () => {
       ["submit", "activate", address(enrolment.id)],
       ["reload", "activate", address(table.id)],
       ["reload", "activate", address(codesTable.id)],
+      ["reload", "activate", address(tree.contentWidgets.find((widget) => (widget as unknown as { widgetType: string }).widgetType.endsWith("/auth-email-code"))!.id)],
       ["dialog", "close", address(add!.id)],
     ]);
   });

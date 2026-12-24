@@ -54,6 +54,7 @@ const WIDGET_IDS = createPhiPresetCmsInstanceIdMap(IDENTITY, [
   "passkeyRecoveryCommands",
   "passkeyRenameForm",
   "passkeyRenameCommands",
+  "widgetEmailCode",
   "widgetRecoveryCodes",
   "regenerateText",
   "regenerateButton",
@@ -141,6 +142,9 @@ const RECOVERY_CODE_ACTIONS = { regenerate: "regenerate" } as const;
  * `auth/member-token-create` Form below the `auth-passkey-proof` Widget, which takes the second factor;
  * the token Core answers is shown once in a second dialog. A token is revoked by the Table's row action.
  *
+ * The email code, where the Site offers it, is the `auth-email-code` Widget, which turns it on and off in
+ * place; an authenticator app or a passkey added or removed tells it to read again.
+ *
  * Recovery codes are a Table too (`tables/auth-recovery-codes`): the set by number, which are used and
  * when, how many are left, and a warning in its footer when three or fewer are. It lists them only while
  * the account has a second factor, and its "Generate new codes" stands only beside a set. That opens a
@@ -173,6 +177,8 @@ export async function buildPhiDefaultAppSecurityPageTree({
   ]);
   // With recovery codes off the Page has no panel, dialog or route for them.
   const hasRecoveryCodes = settings.factorPolicy.recoveryCodes;
+  // With the email code off at the Site there is no panel for it, and nothing to tell one.
+  const hasEmailCode = settings.factorPolicy.emailCode;
   const nodes = createPhiCmsPresetNodes(page);
   const securityAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetSecurity);
   const totpAddress = createPhiSignalAddress("cms", OVERLAY_IDS.dialogTotp);
@@ -190,6 +196,16 @@ export async function buildPhiDefaultAppSecurityPageTree({
     receiver: recoveryCodesAddress,
   } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">);
   const whereRecoveryCodes = <T,>(entry: T): T[] => (hasRecoveryCodes ? [entry] : []);
+  const emailCodeAddress = createPhiSignalAddress("cms", WIDGET_IDS.widgetEmailCode);
+  // An app or a passkey added or removed changes whether the email code rests, so its panel reads again.
+  const reloadEmailCode = (routeKey: string) => ({
+    routeKey,
+    channel: "reload",
+    action: "activate",
+    valueType: "none",
+    receiver: emailCodeAddress,
+  } satisfies Omit<PhiSignalRoute, "capabilityId" | "scope">);
+  const whereEmailCode = <T,>(entry: T): T[] => (hasEmailCode ? [entry] : []);
   // The confirm Form's answer, to a Widget that reads it: Core's `{ recoveryCodes }` in the Form's result.
   const confirmedRoute = (routeKey: string, receiver: typeof setupAddress) => ({
     routeKey,
@@ -268,6 +284,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
         ...whereRecoveryCodes({ routeKey: "security-totp-success-recovery", channel: "dialog" as const, action: "activate" as const, valueType: "none" as const, receiver: recoveryAddress }),
         { routeKey: "security-totp-success-reload", channel: "reload", action: "activate", valueType: "none", receiver: securityAddress },
         ...whereRecoveryCodes(reloadRecoveryCodes("security-totp-success-recovery-codes")),
+        ...whereEmailCode(reloadEmailCode("security-totp-success-email-code")),
       ],
     },
   });
@@ -356,6 +373,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
         confirmedRoute("security-passkey-success-registered", passkeySetupAddress),
         reloadPasskeys,
         ...whereRecoveryCodes(reloadRecoveryCodes("security-passkey-success-recovery-codes")),
+        ...whereEmailCode(reloadEmailCode("security-passkey-success-email-code")),
       ],
     },
   });
@@ -675,7 +693,9 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 action: "activate",
                 valueType: "none",
                 receiver: totpAddress,
-              }, ...whereRecoveryCodes({ ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" as const })],
+              },
+              ...whereRecoveryCodes({ ...reloadRecoveryCodes("security-authenticator-removed"), capabilityId: "changed", scope: "page" as const }),
+              ...whereEmailCode({ ...reloadEmailCode("security-authenticator-removed-email-code"), capabilityId: "changed", scope: "page" as const })],
               listens: [phiReloadListenRoute("security-reload", securityAddress)],
             },
           },
@@ -777,12 +797,29 @@ export async function buildPhiDefaultAppSecurityPageTree({
                 tableActionRoute("security-passkeys-record-rename", createPhiSignalAddress("cms", WIDGET_IDS.passkeyRenameForm)),
                 // A removed passkey; the codes Table only needs to hear that something happened.
                 ...whereRecoveryCodes({ ...reloadRecoveryCodes("security-passkeys-removed"), capabilityId: "mutationChange", scope: "page" as const }),
+                ...whereEmailCode({ ...reloadEmailCode("security-passkeys-removed-email-code"), capabilityId: "mutationChange", scope: "page" as const }),
               ],
               listens: [phiReloadListenRoute("security-passkeys-reload", passkeysAddress)],
             },
           },
         }],
       },
+      ...whereEmailCode({
+        nodeKey: "panelEmailCode",
+        title: labels.emailCode,
+        description: labels.emailCodeDescription,
+        sections: [{
+          nodeKey: "widgetEmailCode",
+          typeKey: "auth-email-code",
+          label: labels.emailCode,
+          config: {
+            signalRoutes: {
+              emits: [...whereRecoveryCodes({ ...reloadRecoveryCodes("security-email-code-changed"), capabilityId: "changed", scope: "page" as const })],
+              listens: [phiReloadListenRoute("security-email-code-reload", emailCodeAddress)],
+            },
+          },
+        }],
+      } as const),
       ...whereRecoveryCodes({
         nodeKey: "panelRecoveryCodes",
         title: labels.recoveryCodes,
@@ -1060,6 +1097,7 @@ export async function buildPhiDefaultAppSecurityPageTree({
                     passkey: sessionMethods.passkey,
                     totp: sessionMethods.totp,
                     "recovery-code": sessionMethods.recoveryCode,
+                    "email-otp": sessionMethods.emailCode,
                     google: "Google",
                     apple: "Apple",
                     github: "GitHub",

@@ -9,6 +9,8 @@ import {
 } from "../../../components/forms/form-provider-contract";
 import { definePhiRuntimeModuleForm } from "../../../components/forms/form-registry";
 import { phiFormLabel as label } from "../../../components/forms/form-descriptor-text";
+import { PHI_FORM_DEFAULT_LAYOUT, PHI_FORM_ROW_FULL } from "../../../components/forms/form-descriptor-contract";
+import { PHI_LAYOUT } from "../../../theme/phi-tokens";
 import { buildPhiWidgetLabelTranslatorOptions } from "../../../components/widgets/label-sets/runtime-options";
 
 export const PHI_AUTH_ADMIN_SETTINGS_FORM_IDS = {
@@ -138,34 +140,70 @@ const PASSKEY_METHOD_FORM_DESCRIPTOR: PhiFormDescriptor = {
   layout: FORM_LAYOUT,
 };
 
+const FACTOR_LEVEL_OPTIONS = [
+  { value: "optional", label: label("factorLevelOptional", "The member decides") },
+  { value: "second-factor", label: label("factorLevelSecondFactor", "Required: email code is enough") },
+  { value: "strong-second-factor", label: label("factorLevelStrong", "Required: app or passkey") },
+];
+
+/** The level of one audience, and, while it asks for something, the day it starts to. */
+function factorAudienceFields(
+  audience: "staff" | "customers",
+  requirement: { label: PhiFormFieldDescriptor["label"]; description?: PhiFormFieldDescriptor["description"] },
+  graceUntilLabel: PhiFormFieldDescriptor["label"],
+): PhiFormFieldDescriptor[] {
+  return [
+    {
+      key: `${audience}Requirement`,
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.select,
+      ...requirement,
+      options: FACTOR_LEVEL_OPTIONS,
+      initialValue: "optional",
+      // The levels are sentences, longer than a fitted select's 233: it starts at 377, or fills a narrower row.
+      sizing: { mode: "content", minWidth: PHI_LAYOUT.contentMaxNarrow },
+    },
+    {
+      key: `${audience}GraceUntil`,
+      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
+      label: graceUntilLabel,
+      description: label("factorGraceUntilHint", "Without a date, the requirement applies from the next sign-in. With a date, it applies from the start of that day (site time zone) to every sign-in and session, and an earlier requirement stays until then. Today means right away."),
+      visibleWhen: {
+        match: "any",
+        conditions: (["second-factor", "strong-second-factor"] as const).map((value) => ({
+          source: "form" as const,
+          valuePath: `${audience}Requirement`,
+          operator: "equals" as const,
+          value,
+        })),
+      },
+    },
+  ];
+}
+
 const FACTOR_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
   schemaVersion: 1,
   key: PHI_AUTH_ADMIN_SETTINGS_FORM_IDS.factorPolicy,
   labelSetKey: LABEL_SET_KEY,
   fields: [
+    ...factorAudienceFields(
+      "staff",
+      {
+        label: label("factorStaff", "Staff"),
+        description: label("factorAudienceHint", "Staff are accounts with a role on this site, customers all others."),
+      },
+      label("factorStaffGraceUntil", "Staff: required from"),
+    ),
+    ...factorAudienceFields(
+      "customers",
+      { label: label("factorCustomers", "Customers") },
+      label("factorCustomersGraceUntil", "Customers: required from"),
+    ),
     {
-      key: "required",
+      key: "emailCode",
       fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.switch,
-      label: label("factorRequired", "Require a second factor"),
-      description: label("factorRequiredHint", "An authenticator app or a passkey meets it. Requiring it switches the authenticator app on as a second factor."),
-      initialValue: false,
-    },
-    {
-      key: "audience",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.checkboxGroup,
-      label: label("factorAudience", "Required for"),
-      description: label("factorAudienceHint", "Staff are accounts with a role on this site, customers all others."),
-      options: [
-        { value: "staff", label: label("factorAudienceStaff", "Staff") },
-        { value: "customers", label: label("factorAudienceCustomers", "Customers") },
-      ],
-      initialValue: [],
-    },
-    {
-      key: "graceUntil",
-      fieldProviderKey: PHI_FORM_FIELD_PROVIDER_KEYS.date,
-      label: label("factorGraceUntil", "Required from"),
-      description: label("factorGraceUntilHint", "Without a date, the requirement applies from the next sign-in. With a date, signing in without a second factor remains possible until that day begins (site time zone); from then on every sign-in and session needs one. Today means right away."),
+      label: label("emailCode", "Email code"),
+      description: label("emailCodeHint", "Lets members confirm a sign-in with a code sent to their email address. Whoever can read the mailbox can also reset the password, so it protects less than an app or a passkey."),
+      initialValue: true,
     },
     {
       key: "recoveryCodes",
@@ -175,7 +213,15 @@ const FACTOR_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
       initialValue: true,
     },
   ],
-  layout: FORM_LAYOUT,
+  /*
+   * Labels above their fields up to 610: beside them, a column under 377 cuts a level off. From there the
+   * labels stand beside their fields, as everywhere.
+   */
+  layout: {
+    ...FORM_LAYOUT,
+    label: { compact: PHI_FORM_ROW_FULL.compact, medium: PHI_FORM_ROW_FULL.medium, wide: PHI_FORM_DEFAULT_LAYOUT.label.wide },
+    control: { compact: PHI_FORM_ROW_FULL.compact, medium: PHI_FORM_ROW_FULL.medium, wide: PHI_FORM_DEFAULT_LAYOUT.control.wide },
+  },
 };
 
 const SESSION_POLICY_FORM_DESCRIPTOR: PhiFormDescriptor = {
@@ -438,18 +484,21 @@ async function loadLabels(
     privilegedAutoLink: labels.policy.privilegedAutoLink,
     methodEnabled: labels.method.enabled,
     methodSortOrder: labels.method.sortOrder,
-    factorRequired: labels.factor.required,
-    factorRequiredHint: labels.factor.requiredHint,
     passkeySignIn: labels.passkey.signIn,
     passkeySignInHint: labels.passkey.signInHint,
     passkeySecondFactor: labels.passkey.secondFactor,
     passkeySecondFactorHint: labels.passkey.secondFactorHint,
-    factorAudience: labels.factor.audience,
+    factorLevelOptional: labels.factor.levelOptional,
+    factorLevelSecondFactor: labels.factor.levelSecondFactor,
+    factorLevelStrong: labels.factor.levelStrong,
+    factorStaff: labels.factor.staff,
+    factorStaffGraceUntil: labels.factor.staffGraceUntil,
+    factorCustomers: labels.factor.customers,
+    factorCustomersGraceUntil: labels.factor.customersGraceUntil,
     factorAudienceHint: labels.factor.audienceHint,
-    factorAudienceStaff: labels.factor.audienceStaff,
-    factorAudienceCustomers: labels.factor.audienceCustomers,
-    factorGraceUntil: labels.factor.graceUntil,
     factorGraceUntilHint: labels.factor.graceUntilHint,
+    emailCode: labels.factor.emailCode,
+    emailCodeHint: labels.factor.emailCodeHint,
     recoveryCodes: labels.factor.recoveryCodes,
     recoveryCodesHint: labels.factor.recoveryCodesHint,
     passwordMinLength: labels.method.minLength,

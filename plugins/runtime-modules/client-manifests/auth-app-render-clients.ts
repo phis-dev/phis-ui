@@ -21,3 +21,11 @@ export const PHI_AUTH_MEMBER_TOKEN_VIEW_RENDER_CLIENT_LOADER = [
         dynamic(() => import("../auth/widgets/member-token-view/client").then((module) => module.PhiAuthMemberTokenViewWidgetClient)),
       ),
 ] as const satisfies readonly [string, PhiRuntimeModuleRenderClient];
+
+/** The Security Page's email code panel. */
+export const PHI_AUTH_EMAIL_CODE_RENDER_CLIENT_LOADER = [
+  PhiRuntimeRenderClientType.AuthEmailCode,
+  definePhiRuntimeModuleRenderClient(
+        dynamic(() => import("../auth/widgets/email-code/client").then((module) => module.PhiAuthEmailCodeWidgetClient)),
+      ),
+] as const satisfies readonly [string, PhiRuntimeModuleRenderClient];
