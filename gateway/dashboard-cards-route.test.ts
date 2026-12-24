@@ -232,6 +232,11 @@ describe("buildPhiDashboardCardsRouteHandler", () => {
     expect(await listedCardIds(bridge)).toContain(CORE_CARD);
   });
 
+  it("asks no card while the viewer must change the password, which Core would refuse", async () => {
+    scope.viewer = { ...MAINTAINER, mustChangePassword: true };
+    expect(await listedCardIds(siteWith({ [CORE]: offers(card(CORE_CARD)) }))).toEqual([]);
+  });
+
   it("never loads a contribution that does not name this Area", async () => {
     const load = vi.fn();
     const bridge = siteWith(

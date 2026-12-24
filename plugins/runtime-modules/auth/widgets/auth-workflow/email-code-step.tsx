@@ -13,6 +13,7 @@ import { readPhiJsonError, readPhiJsonPayload, type PhiJsonReply } from "../../.
 import { readPhiCsrfToken } from "../../../../../helpers/csrf-token";
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import { formatPhiTranslation } from "../../../../../helpers/translation-format";
+import type { PhiAuthProof, PhiAuthProofStepState } from "../../proof/request";
 
 const SEND_PATH = "/api/auth/workflow/email/send";
 /** The longest wait between two mails; a longer `Retry-After` is the hour's budget spent. */
@@ -48,6 +49,23 @@ export function readPhiAuthEmailCodeRefusal(
   if (code === "email_code_not_sent") return labels.email.notSent;
   if (code === "too_many_attempts" || reply.status === 429) return labels.email.tooMany;
   return readPhiJsonError(reply.payload, fallback);
+}
+
+/**
+ * The sentence for turning the code on refused as too soon: `429` with a short wait, to a request that
+ * carried no proof. Core answers it while a code's mail is still on its way, which is no attempt too many.
+ * `null` for every other refusal.
+ */
+export function readPhiAuthEmailCodeWait(
+  labels: PhiAuthWorkflowBodyLabels,
+  proof: PhiAuthProof | null,
+  step: PhiAuthProofStepState,
+): string | null {
+  if (proof || step.kind !== "failed" || step.problem?.kind !== "too-many") return null;
+  const { seconds } = step.problem;
+  return seconds !== null && seconds <= RESEND_WAIT_SECONDS
+    ? formatPhiTranslation(labels.email.resendWait, [String(seconds)])
+    : null;
 }
 
 /** A reply with the wait Core names in `Retry-After`, or `null`. */

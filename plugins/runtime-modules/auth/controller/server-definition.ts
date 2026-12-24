@@ -44,15 +44,15 @@ export const PHI_AUTH_CONTROLLER_SERVER_DEFINITION = {
     const credentials = readPhiServerApiCredentials();
     const cookieStore = await cookies();
     try {
-      return {
-        workflow: await fetchPhiAuthWorkflow({
-          apiBaseUrl: credentials.apiBaseUrl,
-          internalToken: credentials.internalToken,
-          siteKey: runtime.site.key,
-          cookieHeader: cookieStore.toString(),
-        }),
-        unavailable: false,
-      };
+      const workflow = await fetchPhiAuthWorkflow({
+        apiBaseUrl: credentials.apiBaseUrl,
+        internalToken: credentials.internalToken,
+        siteKey: runtime.site.key,
+        cookieHeader: cookieStore.toString(),
+      });
+      return workflow === "sign-in-lapsed"
+        ? { workflow: null, unavailable: false, signInLapsed: true }
+        : { workflow, unavailable: false };
     } catch {
       /*
        * A Login page that will not render because Core is slow is worse than one that cannot say where

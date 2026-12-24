@@ -179,6 +179,18 @@ function insertCascaderOption(
   });
 }
 
+/**
+ * What the search reads of a row and the levels above it: the label, and the description beside it -- a
+ * Page's address, say, which its title need not spell (`/walk-r5` under "Walk R5"). The TreeSelect's
+ * search reads the same two.
+ */
+const PHI_CASCADER_SEARCH = {
+  filter: (inputValue: string, path: DefaultOptionType[]) => {
+    const needle = inputValue.toLowerCase();
+    return path.some((option) => `${String(option.label)} ${String(option.description ?? "")}`.toLowerCase().includes(needle));
+  },
+};
+
 /** What a level the Cascader made up stands under when it chooses nothing: a folder, as in the Page trees. */
 const PHI_CASCADER_GROUP_ICON = "antd:folder";
 
@@ -397,7 +409,7 @@ export function PhiCascaderControl({
       placeholder={placeholder}
       size={size}
       searchValue={searchValue}
-      showSearch
+      showSearch={PHI_CASCADER_SEARCH}
       value={cascaderValue}
       classNames={classNames}
       getPopupContainer={getPopupContainer}
@@ -512,7 +524,7 @@ export function PhiTreeCascaderControl({
       ) : option.label}
       placeholder={placeholder}
       size={size}
-      showSearch
+      showSearch={PHI_CASCADER_SEARCH}
       maxTagCount="responsive"
       value={cascaderValue}
       getPopupContainer={getPopupContainer}

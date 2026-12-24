@@ -704,6 +704,9 @@ plain. The profile answers reach CSS as [Block geometry per profile](#block-geom
 describes. A collapsed block measures by its
 `collapsedSizeHint` where it has one; that substitution is the reader's too.
 
+A minimum width never widens the page: where the slot is narrower, the block's frame scrolls sideways and
+the minimum holds for its content (design/RESPONSIVE_BLOCK_GEOMETRY.md, "A minimum width scrolls").
+
 - A bare number is a pixel length, because that is how the vocabulary stores one (`PhiCssLength`); a
   string on the vocabulary is decoded and written back canonically; a keyword or an expression
   (`fit-content`, `calc()`) passes through as written, undecoded. A reader that has to know whether a

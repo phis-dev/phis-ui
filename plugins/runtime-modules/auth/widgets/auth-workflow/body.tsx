@@ -32,6 +32,7 @@ import {
 import {
   PhiAuthEmailCodeStep,
   readPhiAuthEmailCodeRefusal,
+  readPhiAuthEmailCodeWait,
   readPhiAuthEmailCodeSent,
   type PhiAuthEmailCodeSent,
 } from "./email-code-step";
@@ -235,6 +236,11 @@ export function PhiAuthWorkflowBody({
     try {
       const reply = await postPhiAuthWithProof<unknown>("/api/auth/workflow/email/enroll", proof, proving?.step ?? null);
       if (!reply.ok) {
+        const wait = readPhiAuthEmailCodeWait(labels, proof, reply.step);
+        if (wait) {
+          setError(wait);
+          return;
+        }
         const refused = reply.step.kind === "failed" ? reply.step : null;
         refuseEnrollment("email", reply.step, readPhiAuthEmailCodeRefusal(
           labels,

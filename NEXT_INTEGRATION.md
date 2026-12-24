@@ -523,6 +523,16 @@ the `release.json` beside the server (`phis-site update`). No token and no call 
 must not take every instance out of a balancer at once. Apache's `mod_proxy_hcheck` and Caddy's health
 checks probe it (Apache with `hcmethod=GET` or `HEAD`, not Apache's default `OPTIONS`, which Next answers itself, so it would stay healthy while the instance is drained); a rollout script waits on it (PhiS docs/CLI.md, "Several instances of a Site on one host").
 
+The Site process also reports itself to Core every five minutes (`POST /api/v1/site/runtime-metrics`,
+`gateway/site-runtime-report.ts`), from its first request on: its resident memory, and the kills for lack of
+memory its units recorded in the file `PHIS_SITE_MEMORY_KILLS_FILE` names (set by the units Core renders). The
+file is renamed, sent and removed once Core has answered, so an unreachable Core only delays it. The journal
+gets one warning when the unit's memory in use, not counting file cache the kernel can free, reaches 90 % of its
+limit (`memory.max`), the next
+only after a report found it below again, and one where the kernel held the process at its soft memory limit
+since the last report. Without the variable and without cgroup files, as in development, only the memory figure
+is sent; without a limit nothing is warned about.
+
 Asset bytes need no route of their own. Every delivery address this package builds is
 `/api/site/media/{id}/content|variants|subsets`, which the Site's `/api/site` proxy already forwards, and
 `images.localPatterns` admits exactly that prefix. A Site mounting a shorter public media address would be

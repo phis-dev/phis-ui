@@ -48,6 +48,15 @@ export type PhiChoiceControllerResult = {
 type PhiChoicePick = { source: string; value: string };
 
 /**
+ * A fallback that has come to say something else has overtaken the pick, which is then forgotten: kept, it
+ * came back the moment the fallback returned -- a picker naming a deleted Page while the canvas stood on
+ * the one the choice started from. An empty fallback says nothing (options still loading) and keeps it.
+ */
+function isPhiChoicePickSuperseded(picked: PhiChoicePick | null, fallbackValue: string) {
+  return picked !== null && fallbackValue !== "" && picked.source !== fallbackValue;
+}
+
+/**
  * What a choice holds, as far as known before its options resolve: a configured value is the fallback a
  * pick holds against. Without one the fallback is the provider's own answer, so only a pick is told.
  */
@@ -85,6 +94,7 @@ export function usePhiChoiceController<TConfig extends PhiChoiceControlConfig>({
   const fallbackValue = config?.value ?? resolvedOptions.value ??
     (config?.allowClear === true ? "" : resolvedOptions.options.at(0)?.value) ?? "";
   const readOnly = config?.readOnly === true;
+  if (isPhiChoicePickSuperseded(picked, fallbackValue)) setPicked(null);
   const value = picked?.source === fallbackValue ? picked.value : fallbackValue;
   /*
    * Options a sender replaced, held against the configured list they replaced. When the configuration
@@ -187,6 +197,7 @@ export function usePhiStackChoiceController<TConfig extends PhiStackChoiceContro
   const fallbackValue = config?.value ?? resolvedOptions.value ?? resolvedOptions.options.at(0)?.value ?? "";
   const readOnly = config?.readOnly === true;
   const [stackOptions, setStackOptions] = useState<PhiControlOption[]>([]);
+  if (isPhiChoicePickSuperseded(picked, fallbackValue)) setPicked(null);
   const value = picked?.source === fallbackValue ? picked.value : fallbackValue;
   const stackMetaListenRoute = findPhiSignalRoutesByCapabilityId(config?.signalRoutes?.listens, "stackMeta")[0] ?? null;
   /*

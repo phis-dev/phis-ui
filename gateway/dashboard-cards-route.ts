@@ -110,6 +110,10 @@ async function resolveDashboardCardScope({
     apiBaseUrl,
     internalToken,
   );
+  // Core refuses such a session everything else: a card asked behind the forced dialog would only read a 401.
+  if (requestContext.viewer.mustChangePassword === true) {
+    return null;
+  }
   const catalog = resolvePhiCmsDescriptorCatalog(bridge.runtimeModuleCatalog);
   const areaDefinition = catalog.areaDefinitions.get(area);
   if (

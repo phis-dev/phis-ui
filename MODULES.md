@@ -1283,8 +1283,9 @@ addressed by its path.
 - `compilePhiCmsDescriptorCatalog` validates the installed descriptor set -- ownership, versions, route
   syntax, navigation anchors, Theme identity, shell composition -- without running a tree loader.
   `compilePhiCmsActiveRouteTable` builds one Area's active route table. Building it never refuses an exact
-  address: where two active routes want one, the first claim answers and the second is absent, which
-  hides its navigation entry. Two routes with parameters that compete for a path are not settled there:
+  address: where two active routes want one, the first claim answers at it. The second stays in the table
+  by its Page id, so its navigation entry is still shown and leads to that address, to the first claim's
+  Page. Two routes with parameters that compete for a path are not settled there:
   the catalog refuses them (above), and a table that meets such a pair anyway throws rather than drop
   one. Requests resolve the table by path; Builder targets resolve it by Page id. Navigation
   entries and Module Page references resolve their target through the same table

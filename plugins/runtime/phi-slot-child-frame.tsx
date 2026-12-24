@@ -19,7 +19,11 @@ import {
   PhiSlotChildFrameView,
   requiresPhiSlotChildEffectsObserver,
 } from "./phi-slot-child-frame-view";
-import { resolvePhiSlotChildSizingForConfig, type PhiSlotChildKind } from "./slot-size-policy";
+import {
+  phiSlotChildConfigStatesMinWidth,
+  resolvePhiSlotChildSizingForConfig,
+  type PhiSlotChildKind,
+} from "./slot-size-policy";
 import { PhiRuntimeModuleRenderClientHost } from "../../components/runtime/runtime-module-render-client-manifest";
 import { PhiRuntimeRenderClientType } from "../../constants/runtime-render-client-types";
 
@@ -71,6 +75,8 @@ export function PhiSlotChildFrame(props: PhiSlotChildFrameProps) {
     props.onClick != null ||
     props.onClickCapture != null ||
     props.onPointerLeave != null ||
+    // A frame that may scroll has to be measured (`usePhiSlotChildScrollFit`).
+    phiSlotChildConfigStatesMinWidth(config) ||
     requiresPhiSlotChildEffectsObserver(config, props.disableEffects);
 
   if (requiresClientEnhancement) {

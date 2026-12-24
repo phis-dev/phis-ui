@@ -37,8 +37,8 @@ export async function buildPhiDefaultPubResetPasswordPageTree({
     ownerModuleId: PHI_AUTH_RUNTIME_MODULE_ID,
     presetKey,
   }, [
+    "widgetRequestDescription",
     "widgetDescription",
-    "widgetResetPasswordIntro",
     "widgetResetPassword",
     "widgetResetPasswordConfirm",
   ]);
@@ -59,6 +59,18 @@ export async function buildPhiDefaultPubResetPasswordPageTree({
     valuePath: "query.token",
     operator: "truthy",
   } as const;
+  const descriptionConfig = {
+    textSource: PHI_TEXT_SOURCE_PRESET,
+    eyebrow: "Reset password",
+    asideTitle: "What happens next",
+    asideItems: [
+      { text: "Open the reset link from your email." },
+      { text: "Choose a new password and confirm it." },
+      { text: "Sign in again with your updated password." },
+    ],
+    asideList: { itemSurface: PHI_SURFACE_CARD },
+    footer: "If the link expired, request a new reset email from the login page.",
+  };
   const nodes = createPhiCmsPresetNodes(page);
   const scaffold = buildPhiBasePageContentScaffold({ page, regionId: SYNTHETIC_RESET_PASSWORD_REGION_IDS.regionContent });
   return {
@@ -97,50 +109,40 @@ export async function buildPhiDefaultPubResetPasswordPageTree({
       }),
     ],
     contentWidgets: [
+      // One introduction per stage: the heading names what this visit is for.
+      nodes.widget({
+        typeKey: "description",
+        id: SYNTHETIC_RESET_PASSWORD_WIDGET_IDS.widgetRequestDescription,
+        parentLayoutNodeId: SYNTHETIC_RESET_PASSWORD_LAYOUT_IDS.layoutAside,
+        slotIndex: 0,
+        sortOrder: 0,
+        label: "pub reset password request description widget",
+        config: {
+          ...descriptionConfig,
+          title: "Request a reset email",
+          description: "Enter your email address to receive a reset link.",
+          visibleWhen: withoutToken,
+        },
+      }),
       nodes.widget({
         typeKey: "description",
         id: SYNTHETIC_RESET_PASSWORD_WIDGET_IDS.widgetDescription,
         parentLayoutNodeId: SYNTHETIC_RESET_PASSWORD_LAYOUT_IDS.layoutAside,
-        slotIndex: 0,
+        slotIndex: 1,
         sortOrder: 0,
         label: "pub reset password description widget",
         config: {
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          eyebrow: "Reset password",
+          ...descriptionConfig,
           title: "Choose a new password",
           description: "Use the reset link from your email to choose a new secure password.",
-          asideTitle: "What happens next",
-          asideItems: [
-            { text: "Open the reset link from your email." },
-            { text: "Choose a new password and confirm it." },
-            { text: "Sign in again with your updated password." },
-          ],
-          asideList: { itemSurface: PHI_SURFACE_CARD },
-          footer: "If the link expired, request a new reset email from the login page.",
-        },
-      }),
-      /*
-       * What the sentence above the first stage says, as a Widget of its own: a form describes fields,
-       * and this is a note about what happens after you send it.
-       */
-      nodes.widget({
-        typeKey: "simple-text",
-        id: SYNTHETIC_RESET_PASSWORD_WIDGET_IDS.widgetResetPasswordIntro,
-        parentLayoutNodeId: SYNTHETIC_RESET_PASSWORD_LAYOUT_IDS.layoutForm,
-        slotIndex: 0,
-        label: "pub reset password intro",
-        config: {
-          textSource: PHI_TEXT_SOURCE_PRESET,
-          text: "If the account exists, a reset email is on its way. Open the link in that email to choose a new password.",
-          tone: "secondary",
-          visibleWhen: withoutToken,
+          visibleWhen: withToken,
         },
       }),
       nodes.widget({
         typeKey: "form",
         id: SYNTHETIC_RESET_PASSWORD_WIDGET_IDS.widgetResetPassword,
         parentLayoutNodeId: SYNTHETIC_RESET_PASSWORD_LAYOUT_IDS.layoutForm,
-        slotIndex: 1,
+        slotIndex: 0,
         label: "pub reset password request widget",
         config: {
           formId: PHI_SHARED_FORM_IDS.resetPassword,
@@ -157,7 +159,7 @@ export async function buildPhiDefaultPubResetPasswordPageTree({
         typeKey: "form",
         id: SYNTHETIC_RESET_PASSWORD_WIDGET_IDS.widgetResetPasswordConfirm,
         parentLayoutNodeId: SYNTHETIC_RESET_PASSWORD_LAYOUT_IDS.layoutForm,
-        slotIndex: 2,
+        slotIndex: 1,
         label: "pub reset password confirm widget",
         config: {
           formId: PHI_SHARED_FORM_IDS.resetPasswordConfirm,

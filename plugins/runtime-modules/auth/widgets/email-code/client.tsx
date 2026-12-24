@@ -29,6 +29,7 @@ import { PhiAuthRecoveryCodeList } from "../../recovery-code-list";
 import {
   PhiAuthEmailCodeStep,
   readPhiAuthEmailCodeRefusal,
+  readPhiAuthEmailCodeWait,
   readPhiAuthEmailCodeSent,
   type PhiAuthEmailCodeSent,
 } from "../auth-workflow/email-code-step";
@@ -163,6 +164,12 @@ export function PhiAuthEmailCodeWidgetClient({
       const reply = await postPhiAuthWithProof<unknown>(ENROLL_PATH, proof, previous);
       if (reply.ok) {
         setFlow({ kind: "code", sent: readPhiAuthEmailCodeSent(reply.payload, labels.proof.failed) });
+        return;
+      }
+      const wait = readPhiAuthEmailCodeWait(labels.workflow, proof, reply.step);
+      if (wait) {
+        setFlow(null);
+        setError(wait);
         return;
       }
       if (reply.step.kind === "failed" && !reply.step.problem) {

@@ -51,6 +51,8 @@ export function PhiLink({
   const [active, setActive] = useState(false);
   // A protected address is never a route, whatever the caller says it is.
   const useAnchor = isPhiProtectedMail(href) || (external ?? isPhiExternalHref(href));
+  // Said once for both branches: a new tab is the link's own setting, wherever it leads.
+  const newTabProps = newTab ? { target: "_blank", rel: "noreferrer noopener" } : {};
   // A protected address (`helpers/protected-mail.ts`) is written into the anchor once mounted.
   const anchorHref = usePhiRevealedHref(href);
   const markProps = markExternal && useAnchor && isPhiMarkableExternalHref(href)
@@ -87,8 +89,7 @@ export function PhiLink({
     return (
       <a
         href={anchorHref}
-        target={newTab ? "_blank" : undefined}
-        rel={newTab ? "noreferrer noopener" : undefined}
+        {...newTabProps}
         className={className}
         style={linkStyle}
         onClick={onClick}
@@ -104,6 +105,7 @@ export function PhiLink({
     <Link
       href={href}
       {...(prefetch === undefined ? {} : { prefetch })}
+      {...newTabProps}
       className={className}
       style={linkStyle}
       onClick={onClick}

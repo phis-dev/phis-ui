@@ -115,13 +115,16 @@ export function isPhiAuthExternalMethodKey(methodKey: string): boolean {
  * me" would pass as "finished", over a security decision, which is exactly what
  * [design/STATE_MACHINES.md](../design/STATE_MACHINES.md) forbids of a projection.
  *
+ * A sign-in that lapsed before its second step is said apart (`401` with `code: "sign_in_lapsed"`, to the
+ * holder of its cookie alone), so the sign-in page can say why it starts again.
+ *
  * For the same reason nothing else folds into `null` either. A missing base URL or Site key is a
  * misconfiguration and throws, as it does for the manifest above; a 200 that carries no readable
  * workflow is a broken answer and throws too. Only the absent Session is silent.
  */
 export async function fetchPhiAuthWorkflow(
   options: FetchPhiPublicAuthOptions & { cookieHeader?: string },
-): Promise<PhiAuthWorkflow | null> {
+): Promise<PhiAuthWorkflow | "sign-in-lapsed" | null> {
   if (!options.apiBaseUrl.trim()) {
     throw new Error("Missing apiBaseUrl for fetchPhiAuthWorkflow.");
   }
@@ -138,7 +141,8 @@ export async function fetchPhiAuthWorkflow(
   );
   // 401 is the answer for a visitor who is not mid-authentication, which is most of them.
   if (response.status === 401) {
-    return null;
+    const refusal = await response.json().catch(() => null);
+    return isPhiRecord(refusal) && refusal.code === "sign_in_lapsed" ? "sign-in-lapsed" : null;
   }
   if (!response.ok) {
     throwPhiCmsGatewayError(`Auth workflow fetch failed (${response.status}).`, response.status);

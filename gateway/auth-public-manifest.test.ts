@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { fetchPhiPublicAuthManifest } from "./auth-public-manifest";
+import { fetchPhiAuthWorkflow, fetchPhiPublicAuthManifest } from "./auth-public-manifest";
 import { clearPhiSiteReadCache } from "./site-read-cache";
 
 const SERVER = { apiBaseUrl: "https://core.test", internalToken: "token", siteKey: "site" };
@@ -56,5 +56,25 @@ describe("the public auth manifest", () => {
     await fetchPhiPublicAuthManifest(SERVER);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the waiting sign-in", () => {
+  const ask = (status: number, body: unknown) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(
+      JSON.stringify(body),
+      { status, headers: { "content-type": "application/json" } },
+    )));
+    return fetchPhiAuthWorkflow({ ...SERVER, cookieHeader: "session=x" });
+  };
+
+  it("says a lapsed one apart from no sign-in at all", async () => {
+    await expect(ask(401, { authenticated: false, code: "sign_in_lapsed" })).resolves.toBe("sign-in-lapsed");
+    await expect(ask(401, { authenticated: false })).resolves.toBeNull();
+  });
+
+  it("answers the step Core names", async () => {
+    const workflow = { state: "factor-challenge-required", methodKeys: ["totp"], recoveryCodes: true, next: "/" };
+    await expect(ask(200, { authenticated: false, workflow })).resolves.toEqual(workflow);
   });
 });

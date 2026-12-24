@@ -268,6 +268,9 @@ describe("the Team invitation page", () => {
     const cards = widgets.filter((widget) => "asideItems" in widget.config);
     expect(cards).toHaveLength(1);
     expect(cards[0]!.config).toMatchObject({ visibleWhen: form.config.visibleWhen });
+    // The sentence asking to accept stands with them: it is the one description, and never beside a refusal.
+    const described = widgets.filter((widget) => "description" in widget.config);
+    expect(described).toEqual(cards);
     const preview = widgets.find((widget) => widget.widgetType.endsWith("/form-preview"))!;
     expect((preview.config.signalRoutes as { emits: { receiver: string }[] }).emits).toHaveLength(2);
   });

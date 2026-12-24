@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import type { PhiRenderableBlock } from "../../types";
 import {
   resolveRenderableBlockEffectsAttributes,
   resolveRenderableBlockViewportEffects,
 } from "../../helpers/renderable-block-effects";
+import { usePhiSlotChildScrollFit } from "./use-phi-slot-child-scroll-fit";
 import { PhiEffectsReadyTrigger } from "./phi-effects-ready-trigger";
 import { PhiSlotChildEffectsVisibilityObserver } from "./phi-slot-child-effects-visibility-observer";
 import { PhiSlotChildViewportEffectsObserver } from "./phi-slot-child-viewport-effects-observer";
@@ -43,7 +44,13 @@ export function PhiSlotChildFrameClient({
   );
   const resolvedSignalScope = signalScope ?? (kind === "widget" ? "widget" : "layout");
   // The frame is where an instance is drawn, so it is what a Tour step pointing at `cms:<id>` finds.
-  const anchorRef = usePhiVisualAnchor<HTMLDivElement>(receiver);
+  const visualAnchorRef = usePhiVisualAnchor<HTMLDivElement>(receiver);
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+  const anchorRef = useCallback((node: HTMLDivElement | null) => {
+    visualAnchorRef(node);
+    setFrame(node);
+  }, [visualAnchorRef]);
+  usePhiSlotChildScrollFit(frame);
   const blockRuntime = usePhiRenderableBlockRuntime({
     blockId,
     receiver,

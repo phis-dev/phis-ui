@@ -27,8 +27,15 @@ export class PhiHtmlLinkNode extends LinkNode {
         priority: 2,
         conversion: (element) => {
           if (!(element instanceof HTMLAnchorElement)) return null;
+          /*
+           * An anchor without an address -- one a sanitiser refused and took -- is its words and no link.
+           * Said as a conversion to no node, which keeps the children: declined, Lexical's own `a`
+           * conversion would take it, and a link node writes an empty address as `https://`.
+           */
+          const href = element.getAttribute("href");
+          if (!href) return { node: null };
           return {
-            node: $applyNodeReplacement(new PhiHtmlLinkNode(element.getAttribute("href") ?? "", {
+            node: $applyNodeReplacement(new PhiHtmlLinkNode(href, {
               rel: element.getAttribute("rel"),
               target: element.getAttribute("target"),
               title: element.getAttribute("title"),

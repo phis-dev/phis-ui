@@ -16,6 +16,7 @@ import {
   type PhiRenderableBlockGeometryInput,
   type PhiResolvedBlockGeometry,
   type PhiResolvedBlockLength,
+  readPhiRenderableBlockLength,
 } from "../../types/renderable-block-geometry";
 import {
   PHI_BLOCK_PROFILED_ATTRIBUTE,
@@ -198,6 +199,52 @@ export function resolvePhiEffectiveSlotSizePolicy(
   }
   // The flag is carried as it stands: the Flex Layout asks for it together with a main axis that still fills.
   return policy.takesRest === true ? { inline, block, takesRest: true } : { inline, block };
+}
+
+/*
+ * A minimum that asks for room: a length above zero, or an expression. `0` is how a flex child is let
+ * shrink and a keyword measures the content itself; neither asks for more than the slot has.
+ */
+function statesPhiMinimum(length: PhiResolvedBlockLength | null) {
+  if (length == null) return false;
+  return length.part ? length.part.value > 0 : /^(calc|min|max|clamp|var)\(/u.test(length.css);
+}
+
+/**
+ * Whether the block states a minimum width, at any profile. Such a block's frame keeps the width its slot
+ * gives it and scrolls sideways where that is less, the minimum holding inside the frame
+ * (design/RESPONSIVE_BLOCK_GEOMETRY.md, "A minimum width scrolls").
+ */
+export function phiSlotChildStatesMinWidth(geometry: PhiResolvedBlockGeometry) {
+  return [geometry.inline, geometry.profiles?.medium.inline, geometry.profiles?.wide.inline]
+    .some((axis) => axis != null && statesPhiMinimum(axis.min));
+}
+
+/** `phiSlotChildStatesMinWidth` for a block's stored config. */
+export function phiSlotChildConfigStatesMinWidth(config: PhiRenderableBlockGeometryInput | null | undefined) {
+  return phiSlotChildStatesMinWidth(resolvePhiRenderableBlockGeometry(config));
+}
+
+/**
+ * What a scrolling frame hands its content in place of a minimum of its own: the minimum per profile,
+ * read by `styles/layout.css`. All three are always written, since custom properties inherit.
+ */
+export function resolvePhiSlotChildContentMinimum(geometry: PhiResolvedBlockGeometry): Record<string, string> {
+  const at = (axis: PhiResolvedBlockGeometry["inline"]) => axis.min?.css ?? "0";
+  return {
+    "--phi-slot-content-min-width": at(geometry.inline),
+    "--phi-slot-content-min-width-medium": at(geometry.profiles?.medium.inline ?? geometry.inline),
+    "--phi-slot-content-min-width-wide": at(geometry.profiles?.wide.inline ?? geometry.inline),
+  };
+}
+
+/**
+ * The minimum a Layout may ask of the slot it gives a child: never more than the room there is. The rest
+ * is the child frame's to scroll.
+ */
+export function capPhiSlotMinimum<TValue extends CSSProperties["minWidth"]>(minimum: TValue) {
+  const length = readPhiRenderableBlockLength(minimum);
+  return statesPhiMinimum(length) ? `min(100%, ${length!.css})` : minimum;
 }
 
 export function resolvePhiSlotChildSizeConstraints(geometry: PhiResolvedBlockGeometry) {

@@ -506,10 +506,9 @@ export function PhiEditorPagesWorkspaceClient({
               <PhiFlexControl wrap align="center" gap={8}>
                 <PhiTypographyControl type="secondary">{labels.hint}</PhiTypographyControl>
                 {/*
-                  * A tab of its own: following it here would drop what is not saved. Only an anchor opens
-                  * one, a route taken in place never does, so the link is said to be `external`.
+                  * A tab of its own: following it here would drop what is not saved.
                   */}
-                <PhiButtonControl type="link" label={labels.translations} href="/editor/phis/ui/translations" newTab external />
+                <PhiButtonControl type="link" label={labels.translations} href="/editor/phis/ui/translations" newTab />
               </PhiFlexControl>
               {notPublished ? <PhiAlertControl level="info" title={labels.notPublished} /> : null}
               {shownNotice ? (

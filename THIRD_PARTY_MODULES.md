@@ -405,7 +405,7 @@ node's `config`, and [CMS.md](./CMS.md#renderable-blocks) describes them.
 | --- | --- |
 | `visibility` | `visible`, `collapsed` (takes part with `collapsedSizeHint`) or `hidden` (takes no part in the layout). |
 | `enabled` | `false` keeps the block but blocks interaction. |
-| `size`, `minSize`, `maxSize` | Preferred and bounding width and height, each axis per screen profile ([LAYOUTING.md](./LAYOUTING.md#sizing-and-nesting)). |
+| `size`, `minSize`, `maxSize` | Preferred and bounding width and height, each axis per screen profile ([LAYOUTING.md](./LAYOUTING.md#sizing-and-nesting)).. A block whose minimum width does not fit its slot scrolls sideways in its own frame. |
 | `anchor` | Where the block stands in its slot: `left`/`center`/`right`, `top`/`middle`/`bottom`. |
 | `surface` | What the box looks like: ground, edge, depth. A Layout and a Region draw their own; a Widget's is drawn by its frame if its plugin says so ([LAYOUTING.md](./LAYOUTING.md#surface)). |
 | `zIndex`, `opacity`, `className` | Stacking, transparency and the one supported styling hook. |

@@ -25,6 +25,8 @@ import { PhiSurfaceTone } from "../../components/surface/phi-surface-tone";
 import {
   buildPhiSlotChildClassName,
   buildPhiSlotChildDataAttributes,
+  phiSlotChildStatesMinWidth,
+  resolvePhiSlotChildContentMinimum,
   resolvePhiEffectiveSlotSizePolicy,
   resolvePhiSlotChildBaseStyle,
   resolvePhiSlotChildExplicitAxes,
@@ -37,7 +39,10 @@ import {
 import { resolvePhiRenderableBlockGeometry } from "../../types/renderable-block-geometry";
 import type { PhiRenderableBlockReceiver } from "../../components/runtime/renderable-block-runtime";
 import { joinPhiClassNames } from "../../helpers/class-names";
-import { omitPhiBlockProfiledDeclarations } from "../../helpers/block-geometry-profiles";
+import {
+  omitPhiBlockProfiledDeclarations,
+  PHI_BLOCK_PROFILED_ATTRIBUTE,
+} from "../../helpers/block-geometry-profiles";
 
 export type PhiSlotChildFrameViewProps = {
   kind: PhiSlotChildKind;
@@ -133,6 +138,19 @@ export function PhiSlotChildFrameView({
    * nearest `phi-slot` container offers (LAYOUTING.md, "Block geometry per profile").
    */
   const profile = resolvePhiSlotChildProfileStyle(geometry, policy);
+  /*
+   * A stated minimum width is the content's, not the frame's: the frame stays as wide as its slot and
+   * scrolls. A Layout in the Builder keeps it on the frame, whose controls stand outside it.
+   */
+  const scrolls = phiSlotChildStatesMinWidth(geometry)
+    && (kind === "widget" || resolvedConfig.renderMode !== "editor");
+  const profileDeclarations = scrolls
+    ? profile.declarations.filter((declaration) => declaration !== "min-width")
+    : profile.declarations;
+  const profileProperties = scrolls
+    ? Object.fromEntries(Object.entries(profile.properties)
+        .filter(([property]) => !property.startsWith("--phi-block-min-width")))
+    : profile.properties;
   const surface = kind === "widget" && surfacePolicy === "frame"
     ? resolvePhiSurfaceStyle(resolvedConfig.surface, { cornerFallback: PHI_LAYOUT_SURFACE_RADIUS })
     : null;
@@ -163,7 +181,10 @@ export function PhiSlotChildFrameView({
       data-phi-builder-popup-open={builderWidgetPopupOpen ? "true" : undefined}
       {...effectsAttributes}
       data-phi-effects-state={effectsState ?? effectsAttributes?.["data-phi-effects-state"]}
-      {...profile.attributes}
+      {...(profileDeclarations.length === 0
+        ? {}
+        : { [PHI_BLOCK_PROFILED_ATTRIBUTE]: profileDeclarations.join(" ") })}
+      data-phi-slot-scroll={scrolls ? "true" : undefined}
       {...buildPhiSlotChildDataAttributes(policy, {
         explicitInlineSize: resolvedExplicitInlineSize,
         explicitBlockSize: resolvedExplicitBlockSize,
@@ -174,10 +195,12 @@ export function PhiSlotChildFrameView({
           {
             ...resolvePhiSlotChildBaseStyle(policy),
             ...resolvePhiSlotChildSizeStyle(geometry, policy),
+            ...(scrolls ? { minWidth: 0 } : {}),
           },
-          profile.declarations,
+          profileDeclarations,
         ),
-        ...profile.properties,
+        ...profileProperties,
+        ...(scrolls ? resolvePhiSlotChildContentMinimum(geometry) : {}),
         ...surface?.style,
         ...(resolvedConfig.zIndex == null ? {} : { zIndex: resolvedConfig.zIndex }),
         ...(resolvedConfig.opacity == null ? {} : { opacity: resolvedConfig.opacity }),

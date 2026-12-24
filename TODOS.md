@@ -23,6 +23,159 @@ and `scripts/validate-todos-wants.ts` refuses the entry once the catalog has one
 
 Steps an installation takes with a release stand under [Operations](#operations).
 
+## Known faults
+
+Each was found before the 0.18 release (2026-12-24) and is not fixed in it.
+
+- **A false `[phi-signals]` diagnostic in development** (seen on a Form in a dialog, browser test).
+  `reportPhiReceiverThatNobodyAnswers` (`components/runtime/runtime-signal-bus.tsx`) starts its five seconds when a
+  signal is held, not when the receiver instance was registered. A Form whose Client loads lazily is reported
+  ("is registered but no listener answers for it") although the signal arrives once the Client subscribes. Fix:
+  count from the registration of the instance.
+- **Unused preloads on table pages of a production build** (browser test; the same with `@phis/ui` 0.17.1 and
+  `next` 16.5.3). Next's `PreloadChunks` preloads, for every server-rendered `next/dynamic`, the files of
+  `react-loadable-manifest.json`; Turbopack builds several chunkings of the same Client (the dynamic import of
+  `PhiTableWidgetClient`, `plugins/runtime-modules/client-manifests/common.ts`) and the manifest holds one. On a
+  route that loads another chunking the preloaded files never run (about 17 kB gzip per table page, more on the
+  Builder's shells) and the browser warns "preloaded using link preload but not used". No small clean fix here
+  (`React.lazy` would drop the useful preloads too): report it upstream.
+- **Client-side moves between a static and a dynamic Public address
+  reload the page.** An anonymous Public address without a query is rendered by the static tree, with a query by
+  the dynamic one (`isPhiStaticRenderRequest`, `next/site-proxy.ts`), so a client navigation from `/x` to
+  `/x?step=2` changes the root Layout and Client state is lost. `@phis/shop` avoids it by keeping its checkout on a
+  query address throughout. A general answer is open (for example, a change of the query on a static page that
+  does not change the tree).
+- **The Logs filter "Source" does not show the chosen "Shared" in its box** (reported in a browser; the option is
+  ticked in the list; a server render shows it, so not reproduced without a browser). The filter is `service`,
+  value `ui`, in `plugins/runtime-modules/observability/trees/phi-default-admin-logs-page-tree.ts`; cause unknown.
+- **The inbox does not set an unread archived conversation in bold.** The row's `strongWhen` asks
+  `state equals "unread"` (`plugins/runtime-modules/threads/trees/phi-default-threads-page-tree.ts`), and an
+  archived row's state is `archived`. The row also carries the boolean `unread`
+  (`plugins/runtime-modules/core/messaging/data-providers.ts`); the condition should read that.
+- **The credentials Table does not read again after a refused delete.**
+  `components/secrets/credentials-page/table-client.tsx` answers `rejected` with `invalidation: "view"`, and the
+  Table binding reads nothing after a rejected result, so a row that is gone or now bound stays as it was. Answer
+  as the Admin's other gone-row Tables do: `accepted`, `view`, and the sentence as a message.
+- **A Form field's `readOnly` is read by no control.** The contract and FORMS.md know `field.readOnly`;
+  `PhiFormControl` (`components/controls/phi-form-control.tsx`) passes only the Form-level `readOnly`. Honour it in
+  the field renderer; `config.disabled` is what works today.
+- **A 401 from `passkeys/register/options`** appeared once in the console during a forced first set-up
+  (browser test); not attributed to an act and not reproduced.
+- **A visitor who signs out and moves to the registration page has seen it without its content until a reload**
+  (reported before the 0.18 release; not reproduced, sign-out is a full page load by the code). Needs the steps:
+  from which page, how signed out, which page next.
+
+## Forms, Tables and links
+
+Found before the 0.18 release (2026-12-24).
+
+- **A counted label in a Table footer has no singular.** `PhiTableFooterConfig.template` (`types/table-widget.ts`,
+  its variants too) is a plain string, so the footer reads "1 tokens", "1 files", "1 groups", "1 members" (the
+  label sets of user management, well-known files, CDN and groups). The footer needs to take a `PhiCountLabel`,
+  formatted by `formatPhiCountLabel` (`helpers/translation-format.ts`), for the value it counts.
+- **A Form's submit cannot be disabled by a condition.** `PhiFormSubmitDescriptor` (`@phis/contracts/forms`) has a
+  label, an alignment and tracks, no `disabledWhen`. So the Shop's checkout at price 0, after a refused quote,
+  repeats its message and quotes again each time "Continue to payment" is pressed. Needs the contract field
+  (operator approval) and `PhiFormControl` to read it.
+- **A settings Form does not read again after saving.** The date of the second-factor rule in the Admin
+  (`plugins/runtime-modules/auth/admin-settings-forms.ts`, `graceUntil`) keeps showing what was typed after Save
+  until a reload, where Core stored something else. Give the factor policy a record resource the Form reads, or
+  apply the submit's answer.
+- **A relative address typed into a link's Address field is dropped without a word** (seen in a browser with
+  "/en/contact"; the target becomes "None"). `PhiLinkTargetControl`
+  (`components/widgets/client/shared/phi-link-target-control.tsx`) stores an address only where
+  `isPhiStorableExternalHref` (`@phis/contracts/references`) takes it: `http://`, `https://`, `//`, `mailto:`,
+  `tel:` or `#`. Say under the field what is accepted, or point to the Page choice for an address of the Site.
+- **A second e-mail code asked too early has no sentence of its own.** Core answers `429 too_many_attempts` for
+  "a code is being sent", "asked again too soon" and "budget spent"; phis-ui shows the waiting time where it is
+  short. "A code is already on its way" needs a code of its own from Core (phis-server TODOS, "Authentication").
+
+## Theme
+
+- **The current Quick Link in a dark App header is dim.** It takes `colorLinkActive`
+  (`plugins/runtime-modules/core/widgets/quick-links/client.tsx`). A design decision is open (found before the
+  0.18 release (2026-12-24), browser test).
+
+## Builder canvas and Inspector
+
+Found before the 0.18 release (2026-12-24).
+
+- **The spacing field shows a value outside the scale as empty.** `PhiPaddingControl`
+  (`components/controls/phi-padding-control.tsx`, `normalizePaddingScaleKey`) maps a stored value through
+  `resolvePhiSpacingScaleKey`, which answers `null` for anything that is not a step (16, for example). Show the
+  value, or refuse it where the config is checked.
+- **The selected Page and its draft are reported lost after a switch to another workspace** (Design and back).
+  The workspace store holds the Page key and the address's `phiBuilderPage` parameter takes precedence
+  (`plugins/runtime-modules/builder/controller/workspace-controller.tsx`), so the cause is not established:
+  reproduce in a browser, then keep the selection and the unsaved draft.
+- **The preview shows "Pages" as the page title** instead of the Page's title (browser observation, cause not
+  looked into; the `page-title` Widget in the Builder preview).
+- **The Widget toolbar that keyboard focus holds open lies over the Widget above** where two Widgets stack without
+  a gap, and a click there hits "Delete" of the lower one, which asks nothing (undo works).
+  (`plugins/runtime-modules/builder/clients/layout-scaffold-overlays.tsx`.) Place the toolbar inside or below
+  where a Widget lies above, or confirm a delete from the toolbar; the latter is a decision for the owner.
+- **The delete button of a Widget is named "Delete layout"** (default `ariaLabel` of
+  `PhiLayoutDeleteButtonWidget`, `builder/clients/layout-scaffold-buttons.tsx`).
+- **Two 404 in the console for the published navigation of an Area that never published one**
+  (`plugins/runtime-modules/builder/navigation-persistence.ts`, the published read of
+  `/api/site/cms/navigation`). Do not ask, or have the read answer "nothing" without an error status.
+- **An edit re-renders every Inspector section that was ever opened.** Sections stay mounted
+  (`destroyOnHidden={false}`, `components/controls/phi-collapse-control.tsx`) and each subscribes to the whole
+  draft map; measured about 40 ms per keystroke in a development build with all five open, against 1 to 7 ms for
+  the open one alone outside Settings. Agreed: do not re-render a closed panel on a draft change (re-render on
+  opening and on a selection change, so Settings and Surface can still show or hide).
+- **Inspector and Forms on one field system.** Left for a later release by decision (2026-12-24).
+
+## Editor Pages workspace
+
+Found before the 0.18 release (2026-12-24); `plugins/runtime-modules/editor/pages-workspace/`.
+
+- **Leaving by the sidebar drops unsaved texts without a question.** Only the workspace's own Selects and
+  `beforeunload` guard (`client.tsx`); phis-ui has no guard on client navigation.
+- **Markdown is edited as source**, not as it will look (`field.tsx`).
+- **The canvas is not drawn with the target Area's Theme** (browser observation).
+- **The workspace loads the target Area's full Module catalog** (`source.server.ts`,
+  `loadTargetAreaCatalog`); a smaller one is open.
+
+## A deferred static not-found
+
+- `createPhiNextStaticPublicNotFound` (`next/area-route.tsx`) renders the error page eagerly, so every static
+  cache miss costs two more Core requests and carries the error page's payload (phis-server TODOS, "Static Public
+  pages and the 404 page"). Wanted: an additive parameter that defers it, used by the Site's scaffold; measure on
+  a production build first (found before the 0.18 release (2026-12-24)).
+
+## Narrow screens
+
+Found before the 0.18 release (2026-12-24) in browser tests.
+
+- **Header titles lie under the search icon and the avatar at 390 px** (App "Dashboard", Security; older than
+  0.18). The Shop's title band overlaps there as well.
+- **A Table's skeleton head is offset before hydration** (about 1 s; the server markup has no measured widths).
+  Accepted for now.
+- **The shared money field (`components/forms/money-field.ts`) swallows a minus sign and rounds 5.001 to 5.00
+  silently.**
+- **The "theme/default" tag overlaps the toolbar buttons** on the Builder's Theme page at 320 to 390 px (seen in a
+  browser).
+- **What the scroll frame of a block with a minimum width still lacks** (`data-phi-slot-scroll`,
+  `plugins/runtime/phi-slot-child-frame-view.tsx`, `styles/layout.css`). While it actually scrolls, a popup
+  rendered into its trigger's parent and the content's shadows are cut at the frame; a row that does not wrap can
+  still overflow; and the frame has no accessible name (nor have the scroll regions of a plain table and a code
+  block).
+
+## Sign-in methods, planned for after 0.18
+
+- **Passkey-first registration** (decided: after 0.18).
+- **An e-mail code as the proof when adding a factor** (decided: after 0.18; the `proof` purpose of the e-mail
+  code routes in Core). With it, Core is to send a notice to the old address when a member's address change is
+  confirmed.
+
+## Decided not to build
+
+- **A route index per Area** (decided 2026-12-24): about 30 kB of server module graph per Area entry for little
+  use. So a navigation entry or a preset cannot point at a Module's own route in another Area, and the Shop's
+  buttons from the App to the Public shop are not drawn. A Builder navigation entry with a Page reference and
+  `area` works meanwhile. A Client door per Area for a Module package is not planned either.
+
 ## People data (`users:v1`)
 
 What the App profile's numbers and addresses, Admin -> Settings -> Customer data and the Accounting customer

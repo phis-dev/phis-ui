@@ -249,13 +249,14 @@ function PhiAuthControllerView({
     dispatch({
       channel: "workflow",
       action: "change",
-      value: { workflow },
+      // A lapse is said only while nothing has taken its place.
+      value: preloadData?.signInLapsed && !workflow ? { workflow, signInLapsed: true } : { workflow },
       valueType: "json",
       valueSchema: PHI_SIGNAL_VALUE_SCHEMAS.authWorkflowState,
       receiver,
       correlationId,
     });
-  }, [dispatch, workflow]);
+  }, [dispatch, preloadData?.signInLapsed, workflow]);
 
   useEffect(() => {
     sendWorkflow("broadcast");

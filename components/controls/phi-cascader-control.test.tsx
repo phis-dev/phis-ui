@@ -23,4 +23,14 @@ describe("PhiCascaderControl search", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect((input as HTMLInputElement).value).toBe("");
   });
+
+  it("finds a row by the description beside its label", () => {
+    render(<PhiCascaderControl options={[{ value: "/walk-r5-html", label: "Walk R5 Html", description: "/walk-r5-html" }]} onChange={vi.fn()} ariaLabel="Page" />);
+    const input = screen.getByRole("combobox");
+
+    fireEvent.mouseDown(input);
+    fireEvent.change(input, { target: { value: "walk-r5" } });
+
+    expect(document.body.textContent).toContain("Walk R5 Html");
+  });
 });

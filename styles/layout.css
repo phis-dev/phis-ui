@@ -190,6 +190,32 @@
 }
 
 /*
+ * A block that states a minimum width (`data-phi-slot-scroll`) keeps the width its slot gives it and
+ * scrolls sideways, the minimum holding on its content (design/RESPONSIVE_BLOCK_GEOMETRY.md). The server
+ * draws it scrolling, so nothing moves on hydration; where the content fits, the client says so
+ * (`data-phi-slot-fits`) and nothing is cut at the frame's edge. In the Builder canvas the scaffold's
+ * content box scrolls instead, since the Widget's controls stand outside the frame.
+ */
+.phi-slot-child[data-phi-slot-scroll]:not([data-phi-block-render-mode="editor"]):not([data-phi-slot-fits]) {
+  overflow-x: auto;
+}
+
+.phi-slot-child[data-phi-slot-scroll][data-phi-block-render-mode="editor"] > .phi-builder-widget-scaffold__content {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.phi-slot-child[data-phi-slot-scroll]:not([data-phi-block-render-mode="editor"]) > :not([aria-hidden="true"]):not([hidden]),
+.phi-slot-child[data-phi-slot-scroll][data-phi-block-render-mode="editor"] > .phi-builder-widget-scaffold__content > * {
+  min-width: var(--phi-slot-content-min-width) !important;
+}
+
+/* The box around a scrolling frame must not be sized by what scrolls inside it. */
+:where(:has(> .phi-slot-child[data-phi-slot-scroll])) {
+  max-width: 100%;
+}
+
+/*
  * A block whose `visibility` is `hidden` takes no part in the layout (BUILDER.md, "Renderable Block
  * Contract"). The frame says so with `hidden`, but the `display` above is an author rule and beats the
  * user agent's `[hidden]`, so the frame is taken out here -- and brought back the moment a Signal makes
@@ -834,6 +860,11 @@
  * `validate-container-breakpoint-contracts.ts`.
  */
 @container phi-slot (min-width: 377px) {
+  .phi-slot-child[data-phi-slot-scroll]:not([data-phi-block-render-mode="editor"]) > :not([aria-hidden="true"]):not([hidden]),
+  .phi-slot-child[data-phi-slot-scroll][data-phi-block-render-mode="editor"] > .phi-builder-widget-scaffold__content > * {
+    min-width: var(--phi-slot-content-min-width-medium) !important;
+  }
+
   [data-phi-block-profiled~="width"] {
     width: var(--phi-block-width-medium);
   }
@@ -860,6 +891,11 @@
 }
 
 @container phi-slot (min-width: 610px) {
+  .phi-slot-child[data-phi-slot-scroll]:not([data-phi-block-render-mode="editor"]) > :not([aria-hidden="true"]):not([hidden]),
+  .phi-slot-child[data-phi-slot-scroll][data-phi-block-render-mode="editor"] > .phi-builder-widget-scaffold__content > * {
+    min-width: var(--phi-slot-content-min-width-wide) !important;
+  }
+
   [data-phi-block-profiled~="width"] {
     width: var(--phi-block-width-wide);
   }

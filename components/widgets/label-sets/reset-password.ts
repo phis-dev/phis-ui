@@ -64,7 +64,6 @@ export async function getPhiResetPasswordRequestFormLabels(options: PhiGlobalTra
       submitLabel: labels.request_submit_label,
     },
     feedback: {
-      introText: labels.request_intro_text,
       successTitle: labels.request_success_title,
       successText: labels.request_intro_text,
       errorTitle: labels.request_error_title,

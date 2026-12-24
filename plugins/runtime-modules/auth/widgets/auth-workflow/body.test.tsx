@@ -7,8 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { PhiAuthWorkflowBodyLabels } from "../../../../../components/widgets/label-types/auth-workflow";
 import { PhiAuthWorkflowBody } from "./body";
 
+const proof = vi.hoisted(() => ({
+  step: { kind: "proof", methods: ["password"], problem: null } as unknown,
+}));
 vi.mock("../../proof/request", () => ({
-  postPhiAuthWithProof: async () => ({ ok: false, step: { kind: "proof", methods: ["password"], problem: null } }),
+  postPhiAuthWithProof: async () => ({ ok: false, step: proof.step }),
 }));
 vi.mock("../../proof/step", () => ({ PhiAuthProofStep: () => createElement("p", null, "proof step") }));
 vi.mock("../../webauthn-support", () => ({ usePhiWebAuthnSupported: () => false }));
@@ -249,5 +252,30 @@ describe("the emailed code at sign-in", () => {
     const resend = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "Send a new code")!;
     expect(resend.disabled).toBe(false);
     await view.close();
+  });
+});
+
+describe("turning the email code on while a code is still being sent", () => {
+  async function setUp(seconds: number) {
+    proof.step = { kind: "failed", status: 429, code: "too_many_attempts", message: null, problem: { kind: "too-many", seconds } };
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(PhiAuthWorkflowBody, {
+      mode: "enroll", methodKeys: ["totp", "email-otp"], next: "/", labels, proofLabels: {} as never,
+      onComplete: () => undefined, onWorkflow: () => undefined,
+    })));
+    await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === labels.email.setUp)!.click());
+    const text = host.textContent;
+    await act(async () => root.unmount());
+    return text;
+  }
+
+  it("says how long to wait, and leaves a spent budget to the step that names it", async () => {
+    const soon = await setUp(25);
+    expect(soon).toContain("Wait 25");
+    expect(soon).not.toContain("proof step");
+    // The proof step states "Too many attempts" from the problem it is handed.
+    expect(await setUp(1800)).toContain("proof step");
   });
 });

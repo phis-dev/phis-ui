@@ -96,6 +96,17 @@ describe("HTML Page links", () => {
     disposeReopened();
   });
 
+  it("opens an anchor without an address as its words, with no link", () => {
+    const { instance, dispose } = editor();
+    instance.update(() => {
+      $getRoot().clear();
+      $getRoot().append(...$generateNodesFromDOM(instance, new DOMParser().parseFromString("<p>Read <a>this</a></p>", "text/html")));
+    }, { discrete: true });
+    expect(exportHtml(instance)).not.toContain("<a");
+    expect(instance.getEditorState().read(() => $getRoot().getTextContent())).toBe("Read this");
+    dispose();
+  });
+
   it("replaces LinkNode for TOGGLE_LINK_COMMAND and retains its transforms", () => {
     const { instance, dispose } = editor();
     instance.update(() => {

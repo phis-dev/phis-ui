@@ -85,7 +85,8 @@ export function PhiImageWidgetEditor({ config, onChange }: PhiImageWidgetEditorP
   );
 
   return (
-    <div style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
+    // The canvas holds this in a flex row, where `minWidth: 0` lets a picture wider than its slot come down to it.
+    <div style={{ position: "relative", display: "inline-block", minWidth: 0, maxWidth: "100%" }}>
       <PhiImageWidget
         labels={PHI_IMAGE_WIDGET_DEFAULT_LABELS}
         config={config ?? undefined}

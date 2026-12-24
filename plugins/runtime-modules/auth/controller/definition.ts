@@ -36,6 +36,8 @@ export type PhiAuthControllerPreload = {
    * asserting a state it does not know.
    */
   unavailable: boolean;
+  /** That this browser's sign-in lapsed before its second step; `workflow` is null then. */
+  signInLapsed?: true;
 };
 
 export const PHI_AUTH_CONTROLLER_DEFINITION = {

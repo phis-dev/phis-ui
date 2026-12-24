@@ -237,6 +237,14 @@ name, so a new `phi-slot` container nests inside the Shell's `phi-render-viewpor
 (`styles/shell.css:2-3, 23-24`; `styles/builder-scaffold.css:6-7`) and beside the Form's `phi-form`
 without either noticing. An unnamed container would be caught by unnamed queries and is not allowed.
 
+## A minimum width scrolls
+
+A block that states `minSize.width` keeps the width its slot gives it; where that is less than the minimum,
+its frame scrolls sideways and the minimum holds for the content inside, instead of the page widening.
+`0`, a keyword such as `min-content`, and a block without one are untouched (2026-12-24). The server draws
+the frame scrolling; the client takes the overflow back where the content fits, so shadows and focus rings
+are cut only while there is something to scroll.
+
 ## What this does not do
 
 - No viewport profiles. A Modal that genuinely hangs on the window says so with `maxSize` in `vw`, not

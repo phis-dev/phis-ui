@@ -72,3 +72,20 @@ describe("usePhiChoiceController", () => {
     expect(held(true)).toBe("");
   });
 });
+
+describe("a pick", () => {
+  it("is forgotten once the value has moved on, and does not return with the value it replaced", () => {
+    searchEnabled = false;
+    const { result, rerender } = renderHook(
+      ({ value }) => usePhiChoiceController({ config: { options: [], value }, typeKey: "select-box", defaultKey: "page" }),
+      { initialProps: { value: "/" } },
+    );
+    act(() => result.current.publish("/walk"));
+    expect(result.current.value).toBe("/walk");
+
+    rerender({ value: "/walk" });
+    // The Page is deleted and the source answers with where the choice started.
+    rerender({ value: "/" });
+    expect(result.current.value).toBe("/");
+  });
+});

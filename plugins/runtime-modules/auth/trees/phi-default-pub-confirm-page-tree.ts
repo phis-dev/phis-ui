@@ -90,7 +90,7 @@ export async function buildPhiPubTokenFormPageTree({
   label: string;
   routeKeyPrefix: string;
   text: PhiPubTokenFormPageText;
-  /** The "what happens next" card stands only while the preview reports `openStatus`, not beside a refusal. */
+  /** The description and "what happens next" stand only while the preview reports `openStatus`, not beside a refusal. */
   asideOnlyWhileOpen?: boolean;
 }): Promise<PhiResolvedCmsPageTree> {
   const SYNTHETIC_CONFIRM_LAYOUT_IDS = createPhiPresetCmsInstanceIdMap({
@@ -205,8 +205,8 @@ export async function buildPhiPubTokenFormPageTree({
           textSource: PHI_TEXT_SOURCE_PRESET,
           eyebrow: text.eyebrow,
           title: text.title,
-          description: text.description,
-          ...(asideOnlyWhileOpen ? {} : { ...aside, footer: text.footer }),
+          // Where the next steps stand only for an open link, so does the sentence asking to take them.
+          ...(asideOnlyWhileOpen ? {} : { description: text.description, ...aside, footer: text.footer }),
         },
       }),
       // A card that stands only for an open link is a Widget of its own, and the footer follows it.
@@ -219,7 +219,7 @@ export async function buildPhiPubTokenFormPageTree({
               slotIndex: 1,
               sortOrder: 1,
               label: `${label} next steps`,
-              config: { textSource: PHI_TEXT_SOURCE_PRESET, ...aside, visibleWhen: previewIsPending },
+              config: { textSource: PHI_TEXT_SOURCE_PRESET, description: text.description, ...aside, visibleWhen: previewIsPending },
             }),
             nodes.widget({
               typeKey: "description",

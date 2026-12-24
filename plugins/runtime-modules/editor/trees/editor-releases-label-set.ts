@@ -17,7 +17,7 @@ const PHI_EDITOR_RELEASES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ED
     column_at: "When",
     column_change: "Change",
     column_empty_texts: "Empty texts",
-    column_empty_texts_hint: definePhiMessageLabel("Texts the Site added that have no words and would show nothing."),
+    column_empty_texts_hint: definePhiMessageLabel("Texts without words and cleared images, which would show nothing."),
     footer: "%1 waiting for publication",
     kind_entry: "Entry",
     kind_page: "Page",

@@ -1,6 +1,6 @@
 import { Children, isValidElement, type CSSProperties, type ReactNode } from "react";
 
-import { buildPhiSlotChildDataAttributes, resolvePhiSlotChildSizing } from "../../../plugins/runtime/slot-size-policy";
+import { buildPhiSlotChildDataAttributes, capPhiSlotMinimum, resolvePhiSlotChildSizing } from "../../../plugins/runtime/slot-size-policy";
 import type { PhiAnchorWidgetPlacement } from "../../controls/phi-anchor-control-contract";
 import {
   phiFlexPlacementWord,
@@ -67,7 +67,7 @@ export function resolvePhiLayoutSlotChildSizing(
     stretchesInline: slotSizing.policy.inline === "fill",
     stretchesBlock: slotSizing.policy.block === "fill",
     takesRest: slotSizing.policy.takesRest === true,
-    minInlineSize: slotSizing.minInlineSize,
+    minInlineSize: capPhiSlotMinimum(slotSizing.minInlineSize),
     minBlockSize: slotSizing.minBlockSize,
     maxInlineSize: slotSizing.maxInlineSize,
     maxBlockSize: slotSizing.maxBlockSize,

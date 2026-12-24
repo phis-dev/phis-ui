@@ -3,6 +3,7 @@
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PhiAuthWorkflowBody } from "./body";
+import { PhiAlertControl } from "../../../../../components/controls/phi-alert-control";
 import { requestPhiLogout } from "../../../../../helpers/logout";
 import { usePhiSignalListener } from "../../../../../components/runtime/runtime-signal-bus";
 import {
@@ -47,6 +48,8 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
   const emitSignal = usePhiSignalEmitter(identity.sender);
   const emitRoutes = useMemo(() => signalRoutes?.emits ?? [], [signalRoutes?.emits]);
   const [workflow, setWorkflow] = useState<PhiAuthWorkflow | null>(null);
+  /** The sign-in lapsed before this step: said here, above the sign-in form that starts it again. */
+  const [signInLapsed, setSignInLapsed] = useState(false);
   /** Counts the steps a second step led to; the state alone may stay what it was. */
   const [stepsTaken, setStepsTaken] = useState(0);
   const active = workflow != null && workflow.state !== "complete";
@@ -64,6 +67,7 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
     (signal) => {
       if (signal.receiver !== "broadcast" && signal.receiver !== identity.receiver) return;
       setWorkflow(readWorkflow(signal.value));
+      setSignInLapsed(isPhiRecord(signal.value) && (signal.value as { signInLapsed?: unknown }).signInLapsed === true);
     },
     // No scope: a reply to this address arrives in the scope the Widget is registered in, "page" on a Page.
     useMemo(() => ({
@@ -106,6 +110,9 @@ export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels 
   }, [active, complete, emitCapability]);
 
   if (!active || !workflow) {
+    if (signInLapsed && !complete) {
+      return <PhiAlertControl level="warning" showIcon title={labels.signInTooLong} />;
+    }
     return null;
   }
 
