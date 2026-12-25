@@ -299,7 +299,11 @@ export function PhiBrandControl({
           />
         </span>
       ) : null}
-      <Flex vertical gap={0} justify="center">
+      {/*
+        * Beside a Logo the name is the part a narrow Header gives up (`styles/shell.css`, "The Brand in a
+        * Header on a phone"): the Logo alone still says whose Site this is. A name that stands alone stays.
+        */}
+      <Flex vertical gap={0} justify="center" data-phi-brand-name={logoUrl ? "beside-logo" : "alone"}>
         {eyebrow ? (
           <span style={{ display: "block", fontSize: "var(--phi-font-size-sm)", opacity: 0.75 }}>
             {eyebrow}

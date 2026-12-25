@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createCache, extractStyle, StyleProvider } from "@ant-design/cssinjs";
 import { useServerInsertedHTML } from "next/navigation";
 
@@ -18,8 +18,39 @@ const PHI_ANTD_CACHE_PATH_RULE = /\.data-ant-cssinjs-cache-path\{content:"[^"]*"
  * stood at line height 0 with only their icons showing, and jumped open once the client had rendered.
  * Here an extract counts as empty when nothing stands before that closing rule.
  */
+/** Marks the stylesheet that stays the document's last one; its rule matches nothing. */
+const PHI_STYLE_ORDER_ANCHOR_ATTRIBUTE = "data-phi-style-order-anchor";
+
+/**
+ * Keeps one stylesheet behind every style Ant Design registers while the page runs.
+ *
+ * Ant Design removes a component's CSS variables when the last instance leaves and writes them again
+ * when the next one mounts (`useCSSVarRegister`), each time behind its own last style. A page change
+ * therefore takes its styles out of the head and puts them back, and a Widget that mounts late adds
+ * another one -- and since nothing follows them, each of these is the document's last stylesheet.
+ * Safari 26.6 then stops presenting the page after a client-side page change: the new content stands in
+ * the document and has its size, but the picture and the scroll height stay those of the moment before
+ * until the window is resized (seen on a Shop page, whose list mounts after the page). With any
+ * stylesheet behind Ant Design's, it presents every time; without, it did not. Chromium, Firefox and
+ * WebKit on Linux present either way.
+ *
+ * Ant Design only looks at styles carrying its own order attribute, so this one stays where it is put.
+ */
+function usePhiStyleOrderAnchor() {
+  useEffect(() => {
+    if (document.head.querySelector(`style[${PHI_STYLE_ORDER_ANCHOR_ATTRIBUTE}]`)) {
+      return;
+    }
+    const anchor = document.createElement("style");
+    anchor.setAttribute(PHI_STYLE_ORDER_ANCHOR_ATTRIBUTE, "true");
+    anchor.textContent = `[${PHI_STYLE_ORDER_ANCHOR_ATTRIBUTE}="rule"]{color:inherit}`;
+    document.head.appendChild(anchor);
+  }, []);
+}
+
 export function PhiAntdRegistry({ children }: { children: ReactNode }) {
   const [cache] = useState(() => createCache());
+  usePhiStyleOrderAnchor();
 
   useServerInsertedHTML(() => {
     const styleText = extractStyle(cache, { plain: true, once: true });

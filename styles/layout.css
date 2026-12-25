@@ -1182,4 +1182,39 @@
     --phi-three-column-side-flex: 0 1 auto;
     --phi-three-column-middle-flex: 1 1 0;
   }
+
+  /*
+   * A Three Column that may wrap (`wrap: true`) breaks into lines on a phone: the middle first, on a line
+   * of its own, then the sides -- the left at the start, the right at the end, on one line where both fit
+   * and on a line each where they do not. A side with nothing in it takes no line.
+   *
+   * Without this, wrapping changed nothing: every column may shrink to nothing and the middle starts from
+   * nothing, so the row never found a reason to break, and a middle between two full sides was left no
+   * width at all -- its content ran under the side after it. `wrap: false`, the default, stays the one row.
+   */
+  [data-layout-kind="threecol"][data-phi-three-column-wrap="true"] {
+    --phi-three-column-middle-flex: 1 0 100%;
+  }
+
+  [data-layout-kind="threecol"][data-phi-three-column-wrap="true"] > [data-phi-layout-slot-role="middle"] {
+    order: -1;
+  }
+
+  /*
+   * The left side starts from the least its content needs and takes what the right leaves: beside a
+   * short right side a search field has the line's rest, and where the two do not fit, the least width
+   * is what sends the right side to a line of its own. A side that started from its content's full width
+   * broke the line although both would have fitted.
+   */
+  [data-layout-kind="threecol"][data-phi-three-column-wrap="true"] > [data-phi-layout-slot-role="left"] {
+    --phi-three-column-side-flex: 1 1 min-content;
+  }
+
+  [data-layout-kind="threecol"][data-phi-three-column-wrap="true"] > [data-phi-layout-slot-role="right"] {
+    margin-inline-start: auto;
+  }
+
+  [data-layout-kind="threecol"][data-phi-three-column-wrap="true"] > [data-phi-layout-slot-empty="true"] {
+    display: none;
+  }
 }

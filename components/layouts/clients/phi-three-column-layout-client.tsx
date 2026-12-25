@@ -119,6 +119,8 @@ function renderColumn(
       className={phiLayoutSlotClassName(isAuthoringRender)}
       data-phi-layout-has-content={phiLayoutSlotContentMarker(isAuthoringRender, hasContent)}
       data-phi-layout-slot-role={slotRole}
+      // What a row that wraps on a phone drops (`styles/layout.css`): a column with nothing in it takes no line.
+      data-phi-layout-slot-empty={hasContent ? undefined : "true"}
       style={{
         position: "relative",
         minWidth: 0,
@@ -284,6 +286,8 @@ export function PhiThreeColumnLayout({
       surface={surface}
       ground={ground}
       data-layout-kind={layoutKind}
+      // A row that may wrap is the one a phone breaks into lines (`styles/layout.css`); `wrap: false` stays one row.
+      data-phi-three-column-wrap={wrap === true || wrap === "wrap" || wrap === "wrap-reverse" ? "true" : undefined}
       data-phi-block-id={blockId ?? undefined}
       className="phi-layout"
       data-phi-block-render-mode={resolvedRenderMode}

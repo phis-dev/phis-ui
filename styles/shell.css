@@ -843,6 +843,18 @@
 }
 
 /*
+ * The Brand in a Header on a phone: where it has a Logo and a name, the Logo stands alone. A Header row
+ * does not wrap, and beside the menu button and the actions the name was what ran under them. A Brand of
+ * the name alone keeps it, a Brand of the Logo alone is as it was, and outside the Header -- a Footer, a
+ * Sider -- nothing changes. The phone is the Shell's width, as below.
+ */
+@container phi-render-viewport (width < 768px) {
+  :is([data-phi-region-key="header_top"], [data-phi-region-key="header_main"], [data-phi-region-key="header_bottom"]) [data-phi-brand-name="beside-logo"] {
+    display: none;
+  }
+}
+
+/*
  * A Header Navigation on a phone (`phoneMenu: "button"`): the row gives way to a menu button at the
  * Widget's inline end, which opens the entries in a Drawer. The phone is the Shell's width, as above.
  */

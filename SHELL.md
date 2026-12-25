@@ -662,8 +662,11 @@ Area with both keeps them apart. `row` keeps the row, where what does not fit fo
 
 Two more answers to the phone's width: a Three Column Layout with balanced sides gives them up below
 768px, every side as wide as its content and an empty one nothing, the middle taking the rest
-(`styles/layout.css`); and the account menu is its avatar, its name and chevron kept for a screen reader
-as the button's name. The Header Navigation's button keeps its width wherever its Widget stands.
+(`styles/layout.css`) -- and one that may wrap (`wrap: true`) breaks into lines there, the middle first on
+a line of its own, then the left side at the start and the right at the end; and the account menu is its avatar, its name and chevron kept for a screen reader
+as the button's name. The Header Navigation's button keeps its width wherever its Widget stands. A Brand
+with a Logo and a name shows the Logo alone in a Header band below 768px (`styles/shell.css`, "The Brand in
+a Header on a phone"); a Brand of the name alone keeps it, and outside the Header nothing changes.
 
 ## Landmarks and the skip link
 

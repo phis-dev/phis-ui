@@ -21,7 +21,12 @@ export const PHI_AUTH_SECURITY_WIDGET_DEFINITION = {
   kind: "widget",
   pluginKey: resolvePhiCmsWidgetPluginKey("auth-security"),
   typeKey: "auth-security",
-  slotSizePolicy: "intrinsic",
+  /*
+   * As wide as its room, as the Widgets beside it on the Security page are. It was as wide as its content,
+   * and its card's heading -- a title and a button that do not wrap -- is wider than a phone: the card ran
+   * past the section it stands in and was cut off there. In its room the title shortens instead.
+   */
+  slotSizePolicy: "fill-inline",
   title: "Account Security",
   description: "The signed-in account's authenticator apps: listed, removed, and a new one asked for.",
   category: "account",

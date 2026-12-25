@@ -86,6 +86,15 @@ describe("the Three Column side share", () => {
     expect(markup).toContain("flex:var(--phi-three-column-middle-flex, 40 1 0)");
   });
 
+  it("marks a row that may wrap and a column with nothing in it, for the phone's lines", () => {
+    const wrapping = renderToStaticMarkup(createElement(PhiThreeColumnLayout, { slots: [null, "title", null], wrap: true }));
+    expect(wrapping).toContain('data-phi-three-column-wrap="true"');
+    expect(wrapping.match(/data-phi-layout-slot-empty="true"/g)).toHaveLength(2);
+    const oneRow = renderToStaticMarkup(createElement(PhiThreeColumnLayout, { slots: ["left", "title", "right"] }));
+    expect(oneRow).not.toContain("data-phi-three-column-wrap");
+    expect(oneRow).not.toContain("data-phi-layout-slot-empty");
+  });
+
   it("offers the share only while the sides are balanced, and stores nothing for 25", () => {
     const field = PHI_THREE_COLUMN_LAYOUT_DEFINITION.fields.find((entry) => entry.key === "sideShare");
     expect(field).toBeDefined();
