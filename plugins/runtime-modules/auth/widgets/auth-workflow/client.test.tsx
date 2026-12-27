@@ -2,6 +2,7 @@
 
 import { act, createElement, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { usePhiSignalDispatcher } from "../../../../../components/runtime/runtime-signal-bus";
@@ -35,7 +36,7 @@ vi.mock("./body", () => ({
   }) => {
     drawn.methodKeys = methodKeys;
     drawn.complete = onComplete;
-    return null;
+    return createElement("p", null, "step");
   },
 }));
 
@@ -70,7 +71,7 @@ describe("the second step's Widget on a Page", () => {
     const widget = createElement(
       PhiSignalIdentityProvider,
       { value: { sender: ADDRESS, receiver: ADDRESS } } as never,
-      createElement(PhiAuthWorkflowWidgetClient, { labels: {} as never, proofLabels: {} as never }),
+      createElement(PhiAuthWorkflowWidgetClient, { labels: {} as never, proofLabels: {} as never, initialWorkflow: null }),
     );
     await act(async () => {
       root.render(createElement(
@@ -97,7 +98,7 @@ describe("the second step's Widget on a Page", () => {
     const widget = createElement(
       PhiSignalIdentityProvider,
       { value: { sender: ADDRESS, receiver: ADDRESS } } as never,
-      createElement(PhiAuthWorkflowWidgetClient, { labels: { signInTooLong: "Too long" } as never, proofLabels: {} as never }),
+      createElement(PhiAuthWorkflowWidgetClient, { labels: { signInTooLong: "Too long" } as never, proofLabels: {} as never, initialWorkflow: null }),
     );
     const answer = { workflow: null, signInLapsed: true };
     await act(async () => {
@@ -110,6 +111,62 @@ describe("the second step's Widget on a Page", () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(host.textContent).toBe("Too long");
     expect(drawn.methodKeys).toBeNull();
+    await act(async () => root.unmount());
+  });
+});
+
+describe("the step the server found pending", () => {
+  const pending = { state: "factor-challenge-required", methodKeys: ["passkey"], recoveryCodes: true, next: "/app" };
+  const statements = () => drawn.emitted.filter(([capability]) => capability === "conditionStateChange").map(([, value]) => value);
+
+  function tree(initialWorkflow: unknown, answer?: Record<string, unknown>) {
+    const widget = createElement(
+      PhiSignalIdentityProvider,
+      { value: { sender: ADDRESS, receiver: ADDRESS } } as never,
+      createElement(PhiAuthWorkflowWidgetClient, {
+        labels: {} as never, proofLabels: {} as never, initialWorkflow: initialWorkflow as never,
+      }),
+    );
+    return createElement(
+      PhiSignalRuntimePartitionProvider,
+      { id: "test", kind: "area", context: { siteKey: null, area: null, pageKey: null, regionKey: null, slotKey: null } } as never,
+      answer ? createElement(Page, { answer }, widget) : widget,
+    );
+  }
+
+  it("is drawn in the first render and reported without waiting for the Controller", async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    expect(renderToString(tree(pending))).toContain("step");
+    drawn.emitted.length = 0;
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(tree(pending)));
+    expect(host.textContent).toBe("step");
+    expect(drawn.emitted.map(([capability]) => capability)).toContain("authWorkflowRequest");
+    // The first thing said already, not a correction of an earlier "awaiting credentials".
+    expect(statements()).toEqual([{ state: { awaitingCredentials: false, complete: false } }]);
+    await act(async () => root.unmount());
+  });
+
+  it("gives way to the Controller's answer", async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(tree(pending, { workflow: null })));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(host.textContent).toBe("");
+    expect(statements().at(-1)).toEqual({ state: { awaitingCredentials: true, complete: false } });
+    await act(async () => root.unmount());
+  });
+
+  it("changes nothing where there is none", async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    drawn.emitted.length = 0;
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(tree(null)));
+    expect(host.innerHTML).toBe("");
+    expect(statements()).toEqual([{ state: { awaitingCredentials: true, complete: false } }]);
     await act(async () => root.unmount());
   });
 });

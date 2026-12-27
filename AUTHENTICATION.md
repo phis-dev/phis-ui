@@ -144,6 +144,13 @@ Auth Controller as the Form reports its own. The WebAuthn conversion is the Modu
 (`webauthn.ts`, loaded when a ceremony starts; `webauthn-support.ts` hides every passkey button where the
 browser has none).
 
+No passkey prompt holds a surface for ever. Every prompt that asks for a passkey, at sign-in, as second
+factor or as proof, goes through `getPhiPasskeyCredential` and ends after 60 seconds as if the person had
+closed it; it waits at most two of them for the browser to let go of the email field's suggestion. Making a
+passkey waits for the suggestion as briefly and has no limit of its own. At the second factor the person can
+leave a running prompt for a recovery code or for "Sign in as someone else"; the prompt is then given up
+without a message, as it is when the step goes.
+
 No part of it navigates. The Form reports its result, the second factor reports its own the same way, and
 the Auth Controller is the single place that decides where a completed sign-in goes -- then asks the
 Runtime Controller to perform the forward, which refuses any target that is not a path on this Site.
@@ -156,7 +163,14 @@ time the Overlay opens (OVERLAYS.md, deferred zones). An ordinary page carries n
 Account Widget opens the Overlay itself -- the provider names it in `authUiProvider.loginOverlayByArea`,
 projected as `runtime.authUiProvider.loginOverlayAddress` -- and sends `command open` to the Controller,
 which the bus holds until the Controller mounts with the zones. An Area whose provider names no Overlay
-signs in on the Public `/login` Page. It is not a no-op controller:
+signs in on the Public `/login` Page. The Controller owns where signing in stands: its `serverPreload` reads
+Core's workflow with the request's cookies, so a reload part-way through a second factor finds the step
+again. The step Widget's server half reads the same answer (`controller/workflow-preload.ts`, one request to
+Core per render) and hands a pending step to its Client, which draws it in its first render, in the Overlay as
+on the Page, and from there follows the Controller. Where no step is pending the Widget draws nothing until
+the Controller says otherwise. The Form and the methods stay as they are placed until the step has reported in
+the browser. A statically rendered Page has no cookies and no pending step. The Auth Controller is not a no-op
+controller:
 
 - in Public it coordinates modal visibility, provider redirect/return presentation, opaque challenge
   state, mandatory enrollment, and safe success navigation;

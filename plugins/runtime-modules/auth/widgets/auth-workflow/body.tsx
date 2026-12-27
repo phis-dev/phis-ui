@@ -167,7 +167,35 @@ export function PhiAuthWorkflowBody({
     return () => controller.abort();
   }, [offersPasskey, prepare]);
 
+  /*
+   * The passkey ceremony under way, up to the browser's answer. The person may leave it for a recovery code
+   * or for another account, and it goes with the step: the browser's prompt closes and nothing is said.
+   */
+  const ceremonyRef = useRef<AbortController | null>(null);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => () => ceremonyRef.current?.abort(), []);
+
+  function leavePasskey() {
+    if (!ceremonyRef.current) return;
+    ceremonyRef.current.abort();
+    ceremonyRef.current = null;
+    setAsking(false);
+    setBusy(false);
+  }
+
+  function toggleRecovery() {
+    if (ceremonyRef.current) {
+      leavePasskey();
+      // Its options are used up; the way back to the passkey needs its own.
+      if (!preparedRef.current) prepare();
+    }
+    setRecoveryMode((current) => !current);
+    setCode("");
+    setError(null);
+  }
+
   async function startOver() {
+    leavePasskey();
     setBusy(true);
     setError(null);
     try {
@@ -308,6 +336,10 @@ export function PhiAuthWorkflowBody({
    * for a first authenticator app.
    */
   async function runPasskey(proof: PhiAuthProof | null = null) {
+    const ceremony = new AbortController();
+    const { signal } = ceremony;
+    ceremonyRef.current = ceremony;
+    setAsking(true);
     setBusy(true);
     setError(null);
     const messages = labels.passkey.errors;
@@ -315,6 +347,7 @@ export function PhiAuthWorkflowBody({
       let options = readFreshPhiPasskeyOptions(preparedRef.current);
       if (!options && mode === "enroll") {
         const reply = await postPhiAuthWithProof<{ options?: unknown }>(passkeyPaths.options, proof, proving?.step ?? null);
+        if (signal.aborted) return;
         if (!reply.ok) {
           refuseEnrollment(
             "passkey",
@@ -327,24 +360,34 @@ export function PhiAuthWorkflowBody({
         options = reply.payload.options;
         preparedRef.current = { options, preparedAt: Date.now() };
       }
-      options ??= await requestPhiPasskeyOptions(passkeyPaths.options, messages);
+      options ??= await requestPhiPasskeyOptions(passkeyPaths.options, messages, { signal });
       setProving(null);
       // An enrolment keeps its options until the browser made the passkey: asking again would ask the proof again.
       if (mode !== "enroll") preparedRef.current = null;
       const response = mode === "enroll"
-        ? await createPhiPasskeyCredential(options, messages)
-        : await getPhiPasskeyCredential(options, messages);
+        ? await createPhiPasskeyCredential(options, messages, { signal })
+        : await getPhiPasskeyCredential(options, messages, { signal });
+      if (signal.aborted) return;
+      // The rest is Core's answer, which the step waits for as for any other.
+      ceremonyRef.current = null;
+      setAsking(false);
       preparedRef.current = null;
       const payload = await verifyPhiPasskeyCredential<CompletedStep>(passkeyPaths.verify, { response }, messages);
       if (payload.complete !== true && !readNextStep(payload)) throw new PhiPasskeyCeremonyError(messages.failed);
       // A passkey gets codes only where the account had none to use.
       await finish(payload, labels.passkey.added, false);
     } catch (caught) {
+      if (signal.aborted) return;
       setError(caught instanceof Error ? caught.message : messages.failed);
       // A next try gets options of its own, asked for now rather than on the click.
       if (!preparedRef.current) prepare();
     } finally {
-      setBusy(false);
+      // Whoever left the ceremony has said what the step does now.
+      if (!signal.aborted) {
+        ceremonyRef.current = null;
+        setAsking(false);
+        setBusy(false);
+      }
     }
   }
 
@@ -372,7 +415,7 @@ export function PhiAuthWorkflowBody({
   }
 
   const startOverLink = onStartOver ? (
-    <PhiButtonControl type="link" disabled={busy} onClick={() => void startOver()} label={labels.startOver} />
+    <PhiButtonControl type="link" disabled={busy && !asking} onClick={() => void startOver()} label={labels.startOver} />
   ) : null;
 
   if (mode === "enroll") {
@@ -503,11 +546,7 @@ export function PhiAuthWorkflowBody({
       ) : null}
       {offersRecovery ? <PhiButtonControl
         type="link"
-        onClick={() => {
-          setRecoveryMode((current) => !current);
-          setCode("");
-          setError(null);
-        }}
+        onClick={toggleRecovery}
         label={recoveryMode
           ? offersEmail ? labels.email.title : offersTotp ? labels.challenge.useAuthenticator : labels.passkey.use
           : labels.challenge.useRecovery}

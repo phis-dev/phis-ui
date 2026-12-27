@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PHI_PASSKEY_SUGGESTION_RELEASE_MS } from "./passkey-ceremony";
 import {
   PhiWebAuthnError,
   createPhiPasskey,
@@ -128,5 +129,51 @@ describe("one ceremony at a time", () => {
     expect(calls).toHaveLength(2);
     controller.abort();
     expect(await again).toBe("aborted");
+  });
+
+  describe("where the browser never settles an aborted suggestion", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+    afterEach(() => vi.useRealTimers());
+
+    function silentBrowser() {
+      const get = vi.fn((_input: { mediation?: string }) => new Promise<never>(() => undefined));
+      vi.stubGlobal("window", { PublicKeyCredential: function PublicKeyCredential() {} });
+      vi.stubGlobal("navigator", { credentials: { get, create: get } });
+      return get;
+    }
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+    it("asks for the prompt once the bound has passed, and does not wait again for the next", async () => {
+      const get = silentBrowser();
+      const suggestion = failureOf(getPhiPasskeyAssertion(options, { conditional: true }));
+      const first = new AbortController();
+      const prompt = failureOf(getPhiPasskeyAssertion(options, { signal: first.signal }));
+      await pass(PHI_PASSKEY_SUGGESTION_RELEASE_MS - 1);
+      expect(get).toHaveBeenCalledTimes(1);
+      await pass(1);
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(get.mock.calls[1]![0]).not.toHaveProperty("mediation");
+      expect(await suggestion).toBe("aborted");
+      first.abort();
+      expect(await prompt).toBe("aborted");
+      const second = new AbortController();
+      const next = failureOf(getPhiPasskeyAssertion(options, { signal: second.signal }));
+      expect(get).toHaveBeenCalledTimes(3);
+      second.abort();
+      await next;
+    });
+
+    it("ends a ceremony given up during the wait at once, without asking the browser", async () => {
+      const get = silentBrowser();
+      const suggestion = failureOf(getPhiPasskeyAssertion(options, { conditional: true }));
+      const ceremony = new AbortController();
+      const prompt = failureOf(getPhiPasskeyAssertion(options, { signal: ceremony.signal }));
+      await pass(100);
+      ceremony.abort();
+      expect(await prompt).toBe("aborted");
+      await pass(PHI_PASSKEY_SUGGESTION_RELEASE_MS);
+      expect(await suggestion).toBe("aborted");
+      expect(get).toHaveBeenCalledTimes(1);
+    });
   });
 });

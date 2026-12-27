@@ -27,6 +27,7 @@ import { usePhiWebAuthnSupported } from "../../webauthn-support";
 import {
   getPhiPasskeyCredential,
   PHI_PASSKEY_OPTIONS_FRESH_MS,
+  PHI_PASSKEY_SUGGESTION_RELEASE_MS,
   PhiPasskeyCeremonyError,
   preparePhiPasskeyOptions,
   readFreshPhiPasskeyOptions,
@@ -60,7 +61,6 @@ export type PhiAuthMethodsWidgetClientProps = {
 };
 
 const PASSKEY_VERIFY_PATH = "/api/auth/passkey/login/verify";
-const PASSKEY_PROMPT_TIMEOUT_MS = 60_000;
 
 export function PhiAuthMethodsWidgetClient({
   methods,
@@ -191,6 +191,10 @@ export function PhiAuthMethodsWidgetClient({
     channels: Array.from(new Set(["condition", ...listenRoutes.map((route) => route.channel)])),
   }), [listenRoutes]), identity.receiver);
 
+  // The button's own ceremony, given up when the Widget goes (the Overlay closed, the page left).
+  const ceremonyRef = useRef<AbortController | null>(null);
+  useEffect(() => () => ceremonyRef.current?.abort(), []);
+
   async function signInWithPasskey() {
     if (!passkeyStartPath) return;
     // One request at a time: the suggestion waiting in the email field is given up for the prompt, and
@@ -199,25 +203,21 @@ export function PhiAuthMethodsWidgetClient({
     setStartingMethod("passkey");
     setError(null);
     const ceremony = new AbortController();
+    ceremonyRef.current = ceremony;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await waitingRunRef.current;
+      // No longer than the ceremony itself would wait for it: a run that never ends must not hold the button.
+      await Promise.race([
+        waitingRunRef.current,
+        new Promise<void>((resolve) => { timer = setTimeout(resolve, PHI_PASSKEY_SUGGESTION_RELEASE_MS); }),
+      ]);
+      clearTimeout(timer);
       const options = readFreshPhiPasskeyOptions(preparedRef.current) ??
         await requestPhiPasskeyOptions(passkeyStartPath, passkeyLabels.errors, { body: { next }, refusal });
       preparedRef.current = null;
-      // A prompt the browser never answers must not hold the button for ever.
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new PhiPasskeyCeremonyError(passkeyLabels.errors.cancelled));
-          ceremony.abort();
-        }, PASSKEY_PROMPT_TIMEOUT_MS);
-      });
-      const credential = getPhiPasskeyCredential(options, passkeyLabels.errors, { signal: ceremony.signal });
-      credential.catch(() => undefined);
-      const response = await Promise.race([credential, timeout]);
-      clearTimeout(timer);
-      await finishPasskey(response);
+      await finishPasskey(await getPhiPasskeyCredential(options, passkeyLabels.errors, { signal: ceremony.signal }));
     } catch (caught) {
+      if (ceremony.signal.aborted) return;
       setError(caught instanceof Error ? caught.message : passkeyLabels.errors.failed);
       setStartingMethod(null);
       setRound((current) => current + 1);

@@ -14,6 +14,7 @@
  */
 
 import { isPhiRecord } from "../../../helpers/is-record";
+import { PHI_PASSKEY_SUGGESTION_RELEASE_MS } from "./passkey-ceremony";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -27,7 +28,7 @@ export type PhiWebAuthnFailure =
   | "unsupported"
   /** The browser refused this address: an insecure origin, or a relying party that does not match it. */
   | "address"
-  /** Aborted by the page itself: a conditional request given up for the password Form. */
+  /** Aborted by the page itself: a conditional request given up, or a prompt the person walked away from. */
   | "aborted"
   | "failed";
 
@@ -184,27 +185,74 @@ function requireWebAuthn() {
  * The one that waits unasked -- the suggestion in the username field -- therefore gives way to every
  * other: it is aborted, and has let go, before a prompt opens; and none starts while a prompt is open.
  * Said here because only this module asks the browser.
+ *
+ * How long letting go may take is bounded (`PHI_PASSKEY_SUGGESTION_RELEASE_MS` from the abort on). On
+ * Safari 26 a second-factor prompt was seen never to open, and an aborted suggestion that never settles
+ * reproduces that: every later prompt of the page waited for it. That Safari does this is suspected, not
+ * proven. Past the bound the suggestion counts as gone and the browser is asked; one that does still hold
+ * it refuses, which the person is told and can answer, unlike a wait without end.
  */
-let autofill: { controller: AbortController; done: Promise<unknown> } | null = null;
+type PhiWaitingAutofill = {
+  controller: AbortController;
+  /** Resolves once the browser let go, or the bound after the abort has passed; never rejects. */
+  over: Promise<void>;
+};
+let autofill: PhiWaitingAutofill | null = null;
 let prompts = 0;
 
-async function giveUpAutofill() {
+function holdAutofill(controller: AbortController, request: Promise<unknown>): PhiWaitingAutofill {
+  const over = new Promise<void>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const end = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    controller.signal.addEventListener("abort", () => {
+      timer = setTimeout(end, PHI_PASSKEY_SUGGESTION_RELEASE_MS);
+    }, { once: true });
+    request.then(end, end);
+  });
+  const waiting = { controller, over };
+  autofill = waiting;
+  void over.then(() => {
+    if (autofill === waiting) autofill = null;
+  });
+  return waiting;
+}
+
+/** `work`, or an `AbortError` as soon as `signal` aborts, whether or not `work` ever settles. */
+function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return work;
+  return new Promise<T>((resolve, reject) => {
+    const leave = () => reject(new DOMException("The ceremony was given up.", "AbortError"));
+    if (signal.aborted) leave();
+    signal.addEventListener("abort", leave, { once: true });
+    void work.then(resolve, reject).then(() => signal.removeEventListener("abort", leave));
+  });
+}
+
+async function giveUpAutofill(signal?: AbortSignal) {
   const waiting = autofill;
   if (!waiting) return;
   waiting.controller.abort();
-  await waiting.done.catch(() => undefined);
+  await untilAborted(waiting.over, signal);
 }
 
-/** Runs a ceremony that opens the browser's own prompt. */
-async function prompt(ask: () => Promise<Credential | null>) {
-  prompts += 1;
-  try {
-    // Without a request waiting, the browser is asked within the click itself (Safari may insist).
-    if (autofill) await giveUpAutofill();
-    return await ask();
-  } finally {
-    prompts -= 1;
-  }
+/** Runs a ceremony that opens the browser's own prompt; `signal` ends it for the caller at once. */
+function prompt(ask: () => Promise<Credential | null>, signal?: AbortSignal) {
+  // Counted until the browser itself has answered: an aborted prompt may still be closing.
+  const run = async () => {
+    prompts += 1;
+    try {
+      // Without a request waiting, the browser is asked within the click itself (Safari may insist).
+      if (autofill) await giveUpAutofill(signal);
+      signal?.throwIfAborted();
+      return await ask();
+    } finally {
+      prompts -= 1;
+    }
+  };
+  return untilAborted(run(), signal);
 }
 
 /** Creates a passkey from Core's creation options and answers it as `RegistrationResponseJSON`. */
@@ -213,7 +261,7 @@ export async function createPhiPasskey(options: unknown, signal?: AbortSignal): 
   let credential: Credential | null;
   try {
     const publicKey = readPhiPasskeyCreationOptions(options);
-    credential = await prompt(() => navigator.credentials.create({ publicKey, ...(signal ? { signal } : {}) }));
+    credential = await prompt(() => navigator.credentials.create({ publicKey, ...(signal ? { signal } : {}) }), signal);
   } catch (error) {
     throw new PhiWebAuthnError(readFailure(error, signal), { cause: error });
   }
@@ -238,25 +286,27 @@ export async function getPhiPasskeyAssertion(
   try {
     const publicKey = readPhiPasskeyRequestOptions(options);
     if (own) {
-      if (autofill) await giveUpAutofill();
+      if (autofill) await giveUpAutofill(signal);
       if (prompts > 0 || signal?.aborted) own.abort();
       else signal?.addEventListener("abort", forward, { once: true });
       if (own.signal.aborted) throw new PhiWebAuthnError("aborted");
-      const done = navigator.credentials.get({
+      const request = navigator.credentials.get({
         publicKey,
         mediation: "conditional" as CredentialMediationRequirement,
         signal: own.signal,
       });
-      const waiting = { controller: own, done };
-      autofill = waiting;
+      const { over } = holdAutofill(own, request);
       try {
-        credential = await done;
+        // Its caller, too, is done with a request the browser never lets go of.
+        credential = await Promise.race([
+          request,
+          over.then((): never => { throw new PhiWebAuthnError("aborted"); }),
+        ]);
       } finally {
-        if (autofill === waiting) autofill = null;
         signal?.removeEventListener("abort", forward);
       }
     } else {
-      credential = await prompt(() => navigator.credentials.get({ publicKey, ...(signal ? { signal } : {}) }));
+      credential = await prompt(() => navigator.credentials.get({ publicKey, ...(signal ? { signal } : {}) }), signal);
     }
   } catch (error) {
     if (error instanceof PhiWebAuthnError) throw error;

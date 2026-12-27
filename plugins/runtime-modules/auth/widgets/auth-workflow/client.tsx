@@ -25,6 +25,8 @@ export type PhiAuthWorkflowWidgetClientProps = {
   signalRoutes?: PhiSignalRouteSet | null;
   labels: PhiAuthWorkflowBodyLabels;
   proofLabels: PhiAuthProofLabels;
+  /** The step the server found pending while it rendered this; `null` where none was. */
+  initialWorkflow: PhiAuthWorkflow | null;
 };
 
 /**
@@ -33,7 +35,8 @@ export type PhiAuthWorkflowWidgetClientProps = {
  * This Widget used to read the login handler's answer itself and keep the result, which meant a reload
  * part-way through a second factor emptied it -- for a state Core would still have answered for. The
  * Controller holds it now, from `serverPreload` on the way in and from the same form answer afterwards,
- * and this draws whatever it is told.
+ * and this draws whatever it is told. `initialWorkflow` is only the first frame, read by the server from the
+ * same answer as that preload: the Controller's reply and every broadcast after it replace it.
  */
 function readWorkflow(value: unknown): PhiAuthWorkflow | null {
   if (!isPhiRecord(value)) return null;
@@ -43,11 +46,16 @@ function readWorkflow(value: unknown): PhiAuthWorkflow | null {
     : null;
 }
 
-export function PhiAuthWorkflowWidgetClient({ signalRoutes, labels, proofLabels }: PhiAuthWorkflowWidgetClientProps) {
+export function PhiAuthWorkflowWidgetClient({
+  signalRoutes,
+  labels,
+  proofLabels,
+  initialWorkflow,
+}: PhiAuthWorkflowWidgetClientProps) {
   const identity = usePhiSignalIdentity();
   const emitSignal = usePhiSignalEmitter(identity.sender);
   const emitRoutes = useMemo(() => signalRoutes?.emits ?? [], [signalRoutes?.emits]);
-  const [workflow, setWorkflow] = useState<PhiAuthWorkflow | null>(null);
+  const [workflow, setWorkflow] = useState<PhiAuthWorkflow | null>(initialWorkflow);
   /** The sign-in lapsed before this step: said here, above the sign-in form that starts it again. */
   const [signInLapsed, setSignInLapsed] = useState(false);
   /** Counts the steps a second step led to; the state alone may stay what it was. */

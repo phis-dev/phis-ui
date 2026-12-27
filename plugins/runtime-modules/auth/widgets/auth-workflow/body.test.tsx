@@ -14,8 +14,26 @@ vi.mock("../../proof/request", () => ({
   postPhiAuthWithProof: async () => ({ ok: false, step: proof.step }),
 }));
 vi.mock("../../proof/step", () => ({ PhiAuthProofStep: () => createElement("p", null, "proof step") }));
-vi.mock("../../webauthn-support", () => ({ usePhiWebAuthnSupported: () => false }));
-vi.mock("../../passkey-ceremony", () => ({}));
+const passkey = vi.hoisted(() => ({
+  supported: false,
+  /** The signal each prompt was opened with; the prompt itself answers only an abort. */
+  signals: [] as AbortSignal[],
+}));
+vi.mock("../../webauthn-support", () => ({ usePhiWebAuthnSupported: () => passkey.supported }));
+vi.mock("../../passkey-ceremony", () => {
+  const ask = (_options: unknown, _messages: unknown, { signal }: { signal: AbortSignal }) => {
+    passkey.signals.push(signal);
+    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  };
+  return {
+    PhiPasskeyCeremonyError: Error,
+    preparePhiPasskeyOptions: async () => ({ options: {}, preparedAt: Date.now() }),
+    readFreshPhiPasskeyOptions: (prepared: { options: unknown } | null) => prepared?.options ?? null,
+    requestPhiPasskeyOptions: async () => ({}),
+    getPhiPasskeyCredential: ask,
+    createPhiPasskeyCredential: ask,
+  };
+});
 const core = vi.hoisted(() => ({
   calls: [] as Array<[string, unknown]>,
   answer: (_path: string): { ok: boolean; status: number; payload: unknown } => ({ ok: true, status: 200, payload: {} }),
@@ -50,9 +68,12 @@ vi.mock("../../../../../components/controls/phi-alert-control", () => ({
 vi.mock("../../../../../components/controls/phi-flex-control", () => ({
   PhiFlexControl: ({ children }: { children: ReactNode }) => children,
 }));
-const field = vi.hoisted(() => ({ type: null as null | ((value: string) => void), enter: null as null | (() => void) }));
+const field = vi.hoisted(() => ({ type: null as null | ((value: string) => void), enter: null as null | (() => void), disabled: false }));
 vi.mock("../../../../../components/controls/phi-text-control", () => ({
-  PhiTextControl: ({ onChange, onPressEnter }: { onChange: (value: string) => void; onPressEnter?: () => void }) => {
+  PhiTextControl: ({ onChange, onPressEnter, disabled }: {
+    onChange: (value: string) => void; onPressEnter?: () => void; disabled?: boolean;
+  }) => {
+    field.disabled = disabled === true;
     field.type = onChange;
     field.enter = onPressEnter ?? null;
     return null;
@@ -68,8 +89,8 @@ const labels = {
   startOver: "Sign in as someone else",
   errors: { signOutFailed: "Could not sign out." },
   enroll: { title: "Set up an authenticator app", start: "Start setup" },
-  challenge: {},
-  passkey: { errors: {} },
+  challenge: { useRecovery: "Use a recovery code", useAuthenticator: "Use the authenticator" },
+  passkey: { errors: {}, use: "Use a passkey" },
   email: {
     title: "Email code", sentTo: "We sent a code to %1.", resend: "Send a new code", resendWait: "Wait %1",
     notSent: "not sent", wrongCode: "wrong code", expired: "expired", tooMany: "too many", setUp: "Get codes by email",
@@ -116,6 +137,56 @@ describe("the way out of the second step", () => {
     const view = await mount("enroll");
     expect(view.link()).toBeUndefined();
     await view.close();
+  });
+});
+
+describe("a passkey prompt under way", () => {
+  async function ask(onStartOver = vi.fn(async () => undefined)) {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    passkey.supported = true;
+    passkey.signals.length = 0;
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(StrictMode, null, createElement(PhiAuthWorkflowBody, {
+      mode: "challenge", methodKeys: ["passkey", "totp"], next: "/", labels, proofLabels: {} as never,
+      onComplete: () => undefined, onWorkflow: () => undefined, onStartOver,
+    }))));
+    const button = (label: string) => [...host.querySelectorAll("button")].find((entry) => entry.textContent === label)!;
+    await act(async () => button("Use a passkey").click());
+    expect(passkey.signals).toHaveLength(1);
+    expect(passkey.signals[0]!.aborted).toBe(false);
+    expect(field.disabled).toBe(true);
+    return { host, button, onStartOver, close: async () => { await act(async () => root.unmount()); passkey.supported = false; } };
+  }
+
+  it("is left for the recovery code, whose input and button work at once", async () => {
+    core.answer = () => ({ ok: true, status: 200, payload: { complete: true, next: "/" } });
+    const view = await ask();
+    await act(async () => view.button("Use a recovery code").click());
+    expect(passkey.signals[0]!.aborted).toBe(true);
+    expect(field.disabled).toBe(false);
+    expect(view.host.textContent).not.toContain("aborted");
+    await act(async () => field.type!("aaaaa-bbbbb"));
+    await act(async () => view.button(labels.verify).click());
+    expect(core.calls.at(-1)).toEqual(["/api/auth/workflow/verify", { methodKey: "recovery-code", code: "aaaaa-bbbbb" }]);
+    await view.close();
+  });
+
+  it("is left for another account", async () => {
+    const view = await ask();
+    expect(view.button(labels.startOver).disabled).toBe(false);
+    await act(async () => view.button(labels.startOver).click());
+    expect(passkey.signals[0]!.aborted).toBe(true);
+    expect(view.onStartOver).toHaveBeenCalledOnce();
+    // Signing out is under way: the step stays busy, although the ceremony it left ended meanwhile.
+    expect(field.disabled).toBe(true);
+    await view.close();
+  });
+
+  it("goes with the step", async () => {
+    const view = await ask();
+    await view.close();
+    expect(passkey.signals[0]!.aborted).toBe(true);
   });
 });
 

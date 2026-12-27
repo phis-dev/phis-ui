@@ -82,7 +82,12 @@ export function PhiAuthResetProofControl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held]);
 
+  // Given up with the field: a page left while the browser asks takes the prompt with it.
+  const ceremonyRef = useRef<AbortController | null>(null);
+  useEffect(() => () => ceremonyRef.current?.abort(), []);
+
   async function confirm() {
+    const { signal } = ceremonyRef.current = new AbortController();
     setBusy(true);
     setError(null);
     try {
@@ -92,8 +97,9 @@ export function PhiAuthResetProofControl({
       // A challenge answers once, so the next press asks for a new one.
       preparedRef.current = null;
       if (!options) throw new Error(messages.failed);
-      onChange?.(JSON.stringify(await getPhiPasskeyCredential(options, messages)));
+      onChange?.(JSON.stringify(await getPhiPasskeyCredential(options, messages, { signal })));
     } catch (caught) {
+      if (signal.aborted) return;
       setError(caught instanceof Error ? caught.message : messages.failed);
     } finally {
       setBusy(false);

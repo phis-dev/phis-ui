@@ -17,7 +17,7 @@ type JsonRecord = Record<string, unknown>;
 
 /** A ceremony that did not end with a credential: the sentence to show, from the caller's words. */
 export class PhiPasskeyCeremonyError extends Error {
-  /** `aborted`: the page gave it up itself (a conditional request for the password Form); show nothing. */
+  /** `aborted`: the page gave it up itself (the suggestion for the password Form, a prompt left); show nothing. */
   readonly quiet: boolean;
 
   constructor(message: string, quiet = false) {
@@ -118,32 +118,65 @@ export async function preparePhiPasskeyOptions(
   return { options, preparedAt: Date.now() };
 }
 
-/** Registers a passkey with the browser from Core's creation options; the credential as JSON. */
+/** How long the browser gets to let go of the email field's suggestion before a prompt stops waiting for it. */
+export const PHI_PASSKEY_SUGGESTION_RELEASE_MS = 2_000;
+
+/** How long a passkey prompt may stay unanswered, the wait for the suggestion included. */
+export const PHI_PASSKEY_PROMPT_LIMIT_MS = 60_000;
+
+/**
+ * Registers a passkey with the browser from Core's creation options; the credential as JSON. `signal`
+ * gives it up. No limit of its own: choosing where a new passkey goes, or fetching the phone or key it is
+ * made on, can take longer than answering with one.
+ */
 export async function createPhiPasskeyCredential(
   options: unknown,
   messages: PhiAuthPasskeyMessages,
+  input: { signal?: AbortSignal } = {},
 ): Promise<JsonRecord> {
   const webauthn = await import("./webauthn");
   try {
-    return await webauthn.createPhiPasskey(options);
+    return await webauthn.createPhiPasskey(options, input.signal);
   } catch (error) {
     if (error instanceof webauthn.PhiWebAuthnError) throw readBrowserFailure(messages, error.failure);
     throw new PhiPasskeyCeremonyError(messages.failed);
   }
 }
 
-/** Asks the browser for a passkey with Core's request options; the assertion as JSON. */
+/**
+ * Asks the browser for a passkey with Core's request options; the assertion as JSON. `signal` gives it up.
+ *
+ * A prompt the browser never answers must not hold a step for ever, so it ends after
+ * `PHI_PASSKEY_PROMPT_LIMIT_MS` as if the person had closed it. A `conditional` request waits by design and
+ * has no limit.
+ */
 export async function getPhiPasskeyCredential(
   options: unknown,
   messages: PhiAuthPasskeyMessages,
   input: { signal?: AbortSignal; conditional?: boolean } = {},
 ): Promise<JsonRecord> {
   const webauthn = await import("./webauthn");
+  const ceremony = new AbortController();
+  const giveUp = () => ceremony.abort();
+  if (input.signal?.aborted) giveUp();
+  input.signal?.addEventListener("abort", giveUp, { once: true });
+  let overdue = false;
+  const limit = input.conditional ? undefined : setTimeout(() => {
+    overdue = true;
+    giveUp();
+  }, PHI_PASSKEY_PROMPT_LIMIT_MS);
   try {
-    return await webauthn.getPhiPasskeyAssertion(options, input);
+    return await webauthn.getPhiPasskeyAssertion(options, {
+      signal: ceremony.signal,
+      ...(input.conditional ? { conditional: true } : {}),
+    });
   } catch (error) {
+    if (overdue) throw new PhiPasskeyCeremonyError(messages.cancelled);
     if (error instanceof webauthn.PhiWebAuthnError) throw readBrowserFailure(messages, error.failure);
     throw new PhiPasskeyCeremonyError(messages.failed);
+  } finally {
+    clearTimeout(limit);
+    input.signal?.removeEventListener("abort", giveUp);
   }
 }
 

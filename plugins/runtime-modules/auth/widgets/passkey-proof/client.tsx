@@ -139,7 +139,12 @@ export function PhiAuthPasskeyProofWidgetClient({
     channels: Array.from(new Set(listenRoutes.map((route) => route.channel))),
   }, [listenRoutes]), identity.receiver);
 
+  // Given up with the Widget: a dialog closed over the browser's prompt takes the prompt with it.
+  const ceremonyRef = useRef<AbortController | null>(null);
+  useEffect(() => () => ceremonyRef.current?.abort(), []);
+
   async function confirmPasskey() {
+    const { signal } = ceremonyRef.current = new AbortController();
     setBusy(true);
     setError(null);
     try {
@@ -147,11 +152,12 @@ export function PhiAuthPasskeyProofWidgetClient({
       if (!options) options = (await readPasskeyOffer()).passkey?.options;
       if (!options) throw new Error(labels.proof.passkeyErrors.failed);
       preparedRef.current = null;
-      const response = await getPhiPasskeyCredential(options, labels.proof.passkeyErrors);
+      const response = await getPhiPasskeyCredential(options, labels.proof.passkeyErrors, { signal });
       give({ method: "passkey", response });
       setCode("");
       setConfirmed(true);
     } catch (caught) {
+      if (signal.aborted) return;
       setError(caught instanceof Error ? caught.message : labels.proof.passkeyErrors.failed);
     } finally {
       setBusy(false);

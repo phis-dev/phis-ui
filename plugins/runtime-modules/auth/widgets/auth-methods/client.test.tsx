@@ -7,7 +7,7 @@ import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { PhiAuthMethodsWidgetClient } from "./client";
 
 const fixture = vi.hoisted(() => ({
-  emitter: vi.fn(), get: vi.fn(), prepare: vi.fn(), request: vi.fn(), verify: vi.fn(),
+  emitter: vi.fn(), get: vi.fn(), assertion: vi.fn(), prepare: vi.fn(), request: vi.fn(), verify: vi.fn(),
   click: null as null | (() => void),
   button: null as null | { loading: boolean },
   alert: null as null | string,
@@ -30,12 +30,17 @@ vi.mock("../../../../../components/runtime/runtime-signal-identity", () => ({
   emitPhiSignalCapability: vi.fn(),
 }));
 vi.mock("../../webauthn-support", () => ({ usePhiWebAuthnSupported: () => true }));
-vi.mock("../../webauthn", () => ({ isPhiPasskeyAutofillAvailable: async () => true }));
+vi.mock("../../webauthn", () => ({
+  PhiWebAuthnError: class extends Error {},
+  isPhiPasskeyAutofillAvailable: async () => true,
+  getPhiPasskeyAssertion: fixture.assertion,
+}));
 vi.mock("../../passkey-ceremony", async () => {
   const actual = await vi.importActual<typeof import("../../passkey-ceremony")>("../../passkey-ceremony");
   return {
     PhiPasskeyCeremonyError: actual.PhiPasskeyCeremonyError,
     PHI_PASSKEY_OPTIONS_FRESH_MS: actual.PHI_PASSKEY_OPTIONS_FRESH_MS,
+    PHI_PASSKEY_SUGGESTION_RELEASE_MS: actual.PHI_PASSKEY_SUGGESTION_RELEASE_MS,
     getPhiPasskeyCredential: fixture.get,
     preparePhiPasskeyOptions: fixture.prepare,
     readFreshPhiPasskeyOptions: (prepared: { options: unknown } | null) => prepared?.options ?? null,
@@ -116,7 +121,12 @@ describe("the passkey button", () => {
     fixture.get.mockImplementationOnce((_o, _m, input: { signal: AbortSignal }) => new Promise((_, reject) => {
       input.signal.addEventListener("abort", () => reject(new Error("aborted")));
     }));
-    fixture.get.mockImplementationOnce(() => new Promise(() => undefined));
+    // The limit is the ceremony helper's, so the prompt runs through the real one.
+    const ceremony = await vi.importActual<typeof import("../../passkey-ceremony")>("../../passkey-ceremony");
+    fixture.get.mockImplementationOnce(ceremony.getPhiPasskeyCredential);
+    fixture.assertion.mockImplementationOnce((_o: unknown, input: { signal: AbortSignal }) => new Promise((_, reject) => {
+      input.signal.addEventListener("abort", () => reject(new Error("aborted")));
+    }));
     await mount();
     await act(async () => { fixture.click?.(); });
     await settle();
@@ -124,6 +134,22 @@ describe("the passkey button", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     expect(fixture.button?.loading).toBe(false);
     expect(fixture.alert).toBe("Cancelled");
+  });
+});
+
+describe("the passkey button beside a suggestion that never ends", () => {
+  it("opens the prompt after the bound, and gives it up when the Widget goes", async () => {
+    // The default `get` ignores its signal, as the browser that never lets go does.
+    await mount();
+    await act(async () => { fixture.click?.(); });
+    await settle();
+    expect(fixture.get).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(fixture.get).toHaveBeenCalledTimes(2);
+    const signal = fixture.get.mock.calls[1][2].signal as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    await act(async () => root.render(null));
+    expect(signal.aborted).toBe(true);
   });
 });
 

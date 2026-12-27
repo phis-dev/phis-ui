@@ -74,20 +74,25 @@ export function PhiAuthProofStep({
     return () => controller.abort();
   }, [offersPasskey, prepare]);
 
+  // Given up with the step: what the browser answers after it left would prove nothing to anybody.
+  const ceremonyRef = useRef<AbortController | null>(null);
+  useEffect(() => () => ceremonyRef.current?.abort(), []);
+
   async function confirmWithPasskey() {
+    const { signal } = ceremonyRef.current = new AbortController();
     setWorking(true);
     setError(null);
     try {
       const options = readFreshPhiPasskeyOptions(preparedRef.current) ??
         await requestPhiPasskeyOptions(PHI_AUTH_PROOF_PASSKEY_OPTIONS_PATH, labels.passkeyErrors);
       preparedRef.current = null;
-      const response = await getPhiPasskeyCredential(options, labels.passkeyErrors);
+      const response = await getPhiPasskeyCredential(options, labels.passkeyErrors, { signal });
       onProof({ factor: { method: "passkey", response } });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : labels.passkeyErrors.failed);
+      if (!signal.aborted) setError(caught instanceof Error ? caught.message : labels.passkeyErrors.failed);
     } finally {
       // A next try needs a challenge of its own: this one is spent once Core saw an answer to it.
-      prepare();
+      if (!signal.aborted) prepare();
       setWorking(false);
     }
   }
