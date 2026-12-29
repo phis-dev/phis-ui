@@ -10,7 +10,9 @@ vi.mock("server-only", () => ({}));
 const answers = vi.hoisted(() => new Map<string, string>());
 const trBulk = vi.hoisted(() => vi.fn(async (messages: string[], _ctx?: unknown, _format?: string) =>
   messages.map((message) => answers.get(message) ?? message)));
-vi.mock("../../../server-helpers/translate", () => ({ trBulk }));
+const trStoredBulkForLocale = vi.hoisted(() => vi.fn(async (_locale: unknown, messages: string[], _ctx?: unknown, _format?: string) =>
+  messages.map((message) => answers.get(message) ?? null)));
+vi.mock("../../../server-helpers/translate", () => ({ trBulk, trStoredBulkForLocale }));
 
 import { resolveMarkdownRenderData } from "./markdown-render";
 
@@ -23,6 +25,7 @@ async function render(markdown: string) {
 beforeEach(() => {
   answers.clear();
   trBulk.mockClear();
+  trStoredBulkForLocale.mockClear();
 });
 
 describe("a translated Markdown document", () => {
@@ -81,5 +84,41 @@ describe("a translated Markdown document", () => {
       ["html", "PhiDossier product page"],
       ["text", "PhiDossier product page"],
     ]);
+  });
+});
+
+describe("a document read only in stored translations", () => {
+  const markdown = "## Liability\n\nWe are liable.\n\n![A forest](https://example.org/a.png)";
+  const read = async (extra: Record<string, unknown> = {}) => {
+    const data = await resolveMarkdownRenderData({ sourceMode: "inline", markdown, storedTranslationsOnly: true, ...extra });
+    if ("error" in data) throw new Error(data.error);
+    return data;
+  };
+
+  it("is drawn translated where the store holds every text, headings and pictures included", async () => {
+    answers.set("Liability", "Haftung").set("We are liable.", "Wir haften.").set("A forest", "Ein Wald");
+    const data = await read({ translationContext: "Terms" });
+    expect(data.headings.map((heading) => heading.text)).toEqual(["Haftung"]);
+    expect(JSON.stringify(data.blocks)).toContain("Wir haften.");
+    expect(JSON.stringify(data.blocks)).toContain("Ein Wald");
+    expect(trStoredBulkForLocale.mock.calls.map((call) => [call[3], call[2]])).toEqual([["html", "Terms"], ["text", "Terms"]]);
+    expect(trBulk).not.toHaveBeenCalled();
+  });
+
+  it.each(["Liability", "We are liable.", "A forest"])("stands whole in its source language without a translation of %j", async (missing) => {
+    answers.set("Liability", "Haftung").set("We are liable.", "Wir haften.").set("A forest", "Ein Wald");
+    answers.delete(missing);
+    const data = await read();
+    expect(data.headings.map((heading) => heading.text)).toEqual(["Liability"]);
+    const drawn = JSON.stringify(data.blocks);
+    expect(drawn).toContain("We are liable.");
+    expect(drawn).toContain("A forest");
+    expect(drawn).not.toMatch(/Haftung|Wir haften|Ein Wald/);
+    expect(trBulk).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing where the text is not translated at all", async () => {
+    await read({ translate: false });
+    expect(trStoredBulkForLocale).not.toHaveBeenCalled();
   });
 });

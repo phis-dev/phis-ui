@@ -107,6 +107,8 @@ export type PhiMarkdownWidgetPlacement = PhiWidgetPlacementBase & {
   recordField?: string;
   sourceUrl?: string;
   sourceLocale?: string;
+  /** Only translations the Site's store holds, the whole text as written where one is missing: legal texts. */
+  storedTranslationsOnly?: boolean;
   revalidateSeconds?: number;
   textAlign?: PhiMarkdownTextAlign;
   imageFloat?: PhiMarkdownImageFloat;

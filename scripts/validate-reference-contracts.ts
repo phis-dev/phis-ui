@@ -846,11 +846,14 @@ for (const attribute of ["title", "width", "height"]) {
     /\(\["alt", "title"\] as const\)\.flatMap/u,
     "A title must be translated as a unit of its own, never merged into the alt text's string.",
   );
-  assert.match(
-    markdownSource,
-    /translateUnits\(locale, imageTexts\.map\(\(entry\) => entry\.text\), "text", sourceLocale, runtime, translationContext\)/u,
-    "An image's alt and title must be translated as plain-text units of their own.",
-  );
+  // One string per text, handed over beside the paragraphs, and sent as plain text on both ways: provider and stored only.
+  for (const pattern of [
+    /translateMarkdownTexts\(\s*sent\.map\(\(entry\) => entry\.unit\.html\),\s*imageTexts\.map\(\(entry\) => entry\.text\),/u,
+    /translateUnits\(locale, \[\.\.\.imageTexts\], "text", sourceLocale, runtime, context\)/u,
+    /read\(units, "html"\), read\(imageTexts, "text"\)/u,
+  ]) {
+    assert.match(markdownSource, pattern, "An image's alt and title must be translated as plain-text units of their own.");
+  }
   assert.match(
     unitSource,
     /const src = node\.url\?\.trim\(\)/u,

@@ -69,6 +69,8 @@ export async function buildPhiDefaultPubPrivacyPageTree({
         config: {
           sourceMode: "inline",
           markdown: PHI_DEFAULT_PUB_PRIVACY_MARKDOWN,
+          // A legal text: read in a translation somebody checked, or as written.
+          storedTranslationsOnly: true,
         },
       }),
     ],

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { clearPhiTranslationCache } from "../helpers/translation-cache";
-import { tr, trBulk } from "./tr";
+import { tr, trBulk, trStoredBulk } from "./tr";
 
 const options = { apiBaseUrl: "http://phis.test", internalToken: "token", locale: "de", siteKey: "acme" };
 
@@ -76,5 +76,57 @@ describe("tr and trBulk", () => {
 
     vi.stubGlobal("fetch", answer({ translation: "Neu" }));
     expect(await tr(options, "Home")).toBe("Neu");
+  });
+});
+
+describe("trStoredBulk", () => {
+  afterEach(() => {
+    clearPhiTranslationCache();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for what is held only, and answers null where nothing is", async () => {
+    const fetchMock = answer({ translations: ["Haftung", null] });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await trStoredBulk(options, ["Liability", "", "Scope", "Liability"], undefined, "html")).toEqual(["Haftung", "", null, "Haftung"]);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      locale: "de", msgs: ["Liability", "Scope"], format: "html", stored: true,
+    });
+  });
+
+  it("keeps both answers until the Site's store changes", async () => {
+    const fetchMock = answer({ translations: ["Haftung", null] });
+    vi.stubGlobal("fetch", fetchMock);
+    await trStoredBulk(options, ["Liability", "Scope"]);
+    expect(await trStoredBulk(options, ["Scope", "Liability"])).toEqual([null, "Haftung"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    clearPhiTranslationCache({ scope: "acme" });
+    vi.stubGlobal("fetch", answer({ translations: ["Haftung", "Geltungsbereich"] }));
+    expect(await trStoredBulk(options, ["Liability", "Scope"])).toEqual(["Haftung", "Geltungsbereich"]);
+  });
+
+  it("never takes what a translating read kept, nor hands it its own", async () => {
+    vi.stubGlobal("fetch", answer({ translations: ["Scope"] }));
+    expect(await trBulk(options, ["Scope"])).toEqual(["Scope"]);
+    const stored = answer({ translations: [null] });
+    vi.stubGlobal("fetch", stored);
+    expect(await trStoredBulk(options, ["Scope"])).toEqual([null]);
+    expect(stored).toHaveBeenCalledTimes(1);
+    expect(await trBulk(options, ["Scope"])).toEqual(["Scope"]);
+    expect(stored).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an answer that leaves a message out", async () => {
+    vi.stubGlobal("fetch", answer({ translations: ["Haftung"] }));
+    await expect(trStoredBulk(options, ["Liability", "Scope"])).rejects.toThrow(/every message/);
+  });
+
+  it("asks nothing in the source language", async () => {
+    const fetchMock = answer({});
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await trStoredBulk({ ...options, locale: "en", sourceLocale: "en" }, ["Scope"])).toEqual(["Scope"]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

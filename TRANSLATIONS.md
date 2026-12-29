@@ -352,6 +352,20 @@ Set it on one of the two texts, or on both. The field is not in the Inspector. A
 the limit or one opening with `[` is a config error on the Widget, not a quiet default. Setting a context
 on an existing text translates that text again under the new key.
 
+### A text only in a reviewed translation
+
+Terms, a privacy notice and an imprint are read in a translation somebody checked, or as written. The
+Markdown Widget's config field `storedTranslationsOnly` ("Only existing translations" in the Inspector)
+says so: the text asks Core with `stored: true`, Core answers what the Site's store holds and asks no
+provider, and as soon as one paragraph, heading or picture text has no translation the whole document
+stands in its source language. It is never drawn half and half. The Markdown TOC and the search index read
+the same config and follow; the eyebrow is a label and is translated as one. Off by default; the Terms and
+Privacy pages `@phis/ui` ships set it.
+
+A changed paragraph is a new message without a translation, so import its translations before the Site
+shows it, or every language falls back to the source until they are there. In code the read is
+`trStoredBulkForLocale` (`@phis/ui/server-helpers`), `null` for a message without a translation.
+
 ### A Markdown field of a record
 
 A record field of kind `markdown` is `{ text, sourceLocale, flags }` (`PhiRecordMarkdown`,

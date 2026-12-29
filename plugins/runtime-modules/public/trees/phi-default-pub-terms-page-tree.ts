@@ -76,6 +76,8 @@ export async function buildPhiDefaultPubTermsPageTree({
         config: {
           sourceMode: "inline",
           markdown: PHI_DEFAULT_PUB_TERMS_MARKDOWN,
+          // A legal text: read in a translation somebody checked, or as written.
+          storedTranslationsOnly: true,
         },
       }),
     ],

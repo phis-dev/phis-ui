@@ -4,7 +4,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 
 import { definePhiRequestMemoWith } from "../../../server-helpers/request-memo";
-import { trBulk, trBulkForLocale } from "../../../server-helpers/translate";
+import { trBulk, trBulkForLocale, trStoredBulkForLocale } from "../../../server-helpers/translate";
 import type { PhiBlockRuntime, PhiRenderableBlockRenderMode } from "../../../types";
 import type { PhiCmsResolvedContent } from "../../../types/cms";
 import type { PhiMarkdownTocHeading } from "../../../types/markdown";
@@ -77,6 +77,12 @@ export type PhiMarkdownSourceConfig = {
   translate?: boolean;
   /** Tells the translation which text this is; every paragraph, heading and picture text of the document goes under it. */
   translationContext?: string;
+  /**
+   * Draw only translations the Site's store holds, asking no provider: the whole document in its source
+   * language as soon as one of its texts has none. For terms and other legal texts, which are read in a
+   * reviewed translation or as written, and never half and half.
+   */
+  storedTranslationsOnly?: boolean;
   tocKey?: string;
   resolvedContent?: PhiCmsResolvedContent | null;
   renderMode?: PhiRenderableBlockRenderMode;
@@ -406,6 +412,9 @@ function collectMarkdownTranslationUnits(node: MarkdownNode, units: MarkdownTran
   }
 }
 
+/** `stored`: only what the Site's store holds, and the document as written where it lacks one of its texts. */
+type MarkdownTranslationMode = "none" | "provider" | "stored";
+
 /*
  * The render's own locale where there is one. A static render has no request to ask: `trBulk` reads the
  * locale from the request headers, finds none, and answers in the Site's default -- which left every
@@ -425,9 +434,39 @@ function translateUnits(
     : trBulk(msgs, ctx, format, sourceLocale);
 }
 
+/**
+ * The answers for a document's texts, in order, or `null` where the document is to be read as written:
+ * nothing is translated, or `stored` is asked for and the store lacks one of its texts.
+ */
+async function translateMarkdownTexts(
+  units: readonly string[],
+  imageTexts: readonly string[],
+  mode: MarkdownTranslationMode,
+  locale: string | undefined,
+  sourceLocale: string | undefined,
+  runtime: Pick<PhiBlockRuntime, "site"> | undefined,
+  context: string | undefined,
+): Promise<{ units: readonly string[]; imageTexts: readonly string[] } | null> {
+  if (mode === "none") return null;
+  if (mode === "stored") {
+    const read = async (msgs: readonly string[], format: "html" | "text") => msgs.length > 0
+      ? trStoredBulkForLocale(locale, [...msgs], context || 0, format, sourceLocale, runtime)
+      : [];
+    const [storedUnits, storedImageTexts] = await Promise.all([read(units, "html"), read(imageTexts, "text")]);
+    const complete = (answers: Array<string | null>): answers is string[] => answers.every((answer) => answer !== null);
+    return complete(storedUnits) && complete(storedImageTexts)
+      ? { units: storedUnits, imageTexts: storedImageTexts }
+      : null;
+  }
+  return {
+    units: units.length > 0 ? await translateUnits(locale, [...units], "html", sourceLocale, runtime, context) : [],
+    imageTexts: imageTexts.length > 0 ? await translateUnits(locale, [...imageTexts], "text", sourceLocale, runtime, context) : [],
+  };
+}
+
 async function buildMarkdownInlineMap(
   tree: MarkdownNode,
-  translate: boolean,
+  mode: MarkdownTranslationMode,
   sourceLocale?: string,
   locale?: string,
   runtime?: Pick<PhiBlockRuntime, "site">,
@@ -436,12 +475,6 @@ async function buildMarkdownInlineMap(
   const units: MarkdownTranslationUnitEntry[] = [];
   collectMarkdownTranslationUnits(tree, units);
   const sent = units.filter((entry) => entry.unit.translatable);
-  const translated = new Map<MarkdownTranslationUnitEntry, string>();
-  if (translate && sent.length > 0) {
-    const answers = await translateUnits(locale, sent.map((entry) => entry.unit.html), "html", sourceLocale, runtime, translationContext);
-    sent.forEach((entry, index) => translated.set(entry, answers[index] || entry.unit.html));
-  }
-
   /*
    * A picture's alt text and title are prose and translate as plain text, each on its own: they are
    * separate sentences from the one the picture stands in, and asked for together a translator merged
@@ -451,10 +484,20 @@ async function buildMarkdownInlineMap(
   const imageTexts = units.flatMap(({ unit }) => unit.slots.flatMap((slot) => slot.kind !== "image"
     ? []
     : (["alt", "title"] as const).flatMap((field) => slot[field].trim() ? [{ slot, field, text: slot[field] }] : [])));
-  if (translate && imageTexts.length > 0) {
-    const answers = await translateUnits(locale, imageTexts.map((entry) => entry.text), "text", sourceLocale, runtime, translationContext);
+  const answers = await translateMarkdownTexts(
+    sent.map((entry) => entry.unit.html),
+    imageTexts.map((entry) => entry.text),
+    mode,
+    locale,
+    sourceLocale,
+    runtime,
+    translationContext,
+  );
+  const translated = new Map<MarkdownTranslationUnitEntry, string>();
+  if (answers) {
+    sent.forEach((entry, index) => translated.set(entry, answers.units[index] || entry.unit.html));
     imageTexts.forEach((entry, index) => {
-      entry.slot[entry.field] = answers[index] || entry.text;
+      entry.slot[entry.field] = answers.imageTexts[index] || entry.text;
     });
   }
 
@@ -676,7 +719,7 @@ export async function resolveMarkdownRenderData(
   const document = await readMarkdownDocument(
     {
       markdown,
-      translate: config?.translate !== false,
+      translationMode: config?.translate === false ? "none" : config?.storedTranslationsOnly ? "stored" : "provider",
       headingIdPrefix,
       /*
        * The declared language counts for inline text too, not only for a fetched document.
@@ -719,7 +762,7 @@ export async function resolveMarkdownRenderData(
 
 type MarkdownDocumentRequest = {
   markdown: string;
-  translate: boolean;
+  translationMode: MarkdownTranslationMode;
   headingIdPrefix: string | null;
   sourceLocale?: string;
   sourceMode: "inline" | "url";
@@ -742,7 +785,7 @@ const readMarkdownDocument = definePhiRequestMemoWith(buildMarkdownDocument);
 async function buildMarkdownDocument(
   {
     markdown,
-    translate,
+    translationMode,
     headingIdPrefix,
     sourceLocale,
     sourceMode,
@@ -774,7 +817,7 @@ async function buildMarkdownDocument(
     headingIdPrefix,
     headingOffset,
   };
-  const inlineMap = await buildMarkdownInlineMap(tree, translate, sourceLocale, runtime?.locale.current, runtime, translationContext);
+  const inlineMap = await buildMarkdownInlineMap(tree, translationMode, sourceLocale, runtime?.locale.current, runtime, translationContext);
   const found: [PhiMarkdownTableEmbed, PhiTableEmbedReference][] = [];
   const blocks = promoteMarkdownFigures(
     protectMarkdownMail(mapBlockNodes(tree.children, context, inlineMap)),

@@ -14,6 +14,7 @@ import {
   PHI_TR_CTX_WEB_UI_LABEL,
   type PhiTranslationFormat,
   trBulk as requestInternalTranslationBulk,
+  trStoredBulk as requestStoredTranslationBulk,
   tr as requestInternalTranslation,
 } from "../gateway/tr";
 import { getPhiRequestRuntime } from "./request-runtime";
@@ -198,6 +199,32 @@ export async function trBulkForLocale(
   const options = buildTranslatorOptions(locale, sourceLocale, runtime);
   return requestInternalTranslationBulk(
     options,
+    normalizedMessages,
+    ctx ? String(ctx) : undefined,
+    format,
+  );
+}
+
+/**
+ * `trBulkForLocale` for texts nobody may read in an unreviewed translation: only what the Site's store holds,
+ * `null` for the rest, and no provider asked. Without a locale the request's answers, as `trBulk` reads it.
+ */
+export async function trStoredBulkForLocale(
+  localeInput: string | undefined,
+  msgs: string[],
+  ctx: string | number = 0,
+  format: PhiTranslationFormat = "text",
+  sourceLocale?: string,
+  /** The runtime the caller holds; without it the request's is read. */
+  runtime?: PhiTranslationRuntime,
+): Promise<Array<string | null>> {
+  const normalizedMessages = normalizeMessages(msgs);
+  if (!normalizedMessages.some(Boolean)) {
+    return normalizedMessages;
+  }
+  const locale = resolvePhiTranslationLocale(localeInput ?? await resolvePhiRequestLocale());
+  return requestStoredTranslationBulk(
+    buildTranslatorOptions(locale, sourceLocale, runtime),
     normalizedMessages,
     ctx ? String(ctx) : undefined,
     format,

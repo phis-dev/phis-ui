@@ -53,6 +53,10 @@ type TranslationResponse = {
   provisional?: boolean;
 };
 
+type StoredTranslationBatchResponse = {
+  translations?: Array<string | null>;
+};
+
 type TranslationBatchResponse = {
   translations?: string[];
   provisional?: boolean;
@@ -307,6 +311,67 @@ async function translatePresentMessages(
     }
     return translations[pendingIndexByKey.get(cacheKeys[index]!)!]!;
   });
+}
+
+/** The context part of a stored read's cache key: what a translating read keeps never answers it, nor the other way round. */
+const STORED_CACHE_CONTEXT = "[stored]";
+
+/**
+ * What the Site's store holds for each message, in order; `null` where it holds none. Core asks no provider
+ * for it, so the caller decides what stands in for a text nobody has translated yet.
+ *
+ * "Not held" is kept like a translation, as the empty text no translation ever is: it holds until the store
+ * changes, and that moves the Site's change marker, which empties this cache.
+ */
+export async function trStoredBulk(
+  options: PhiSiteTranslatorOptions,
+  msgs: string[],
+  ctx?: string,
+  format: PhiTranslationFormat = "text",
+): Promise<Array<string | null>> {
+  assertSiteTranslatorOptions(options);
+  const messages = msgs.map((msg) => msg.trim());
+  if (isSourceLocale(options)) {
+    return messages;
+  }
+  const locale = options.locale.trim().toLowerCase();
+  const sourceLocale = options.sourceLocale?.trim();
+  const context = ctx?.trim() ? ctx.trim() : undefined;
+  const keyOf = (msg: string) =>
+    buildTranslationKey(options, { locale, sourceLocale, ctx: `${STORED_CACHE_CONTEXT}${context ?? ""}`, format, msg });
+
+  const known = new Map<string, string>();
+  const pending: string[] = [];
+  for (const msg of new Set(messages.filter(Boolean))) {
+    const cached = readPhiTranslationCache(keyOf(msg));
+    if (cached == null) pending.push(msg);
+    else known.set(msg, cached);
+  }
+  if (pending.length > 0) {
+    const generation = readPhiTranslationCacheGeneration();
+    const response = await requestTranslation(options, {
+      locale,
+      ...(sourceLocale ? { sourceLocale } : {}),
+      msgs: pending,
+      ...(context ? { ctx: context } : {}),
+      ...(format !== "text" ? { format } : {}),
+      stored: true,
+    });
+    const { translations } = (await response.json()) as StoredTranslationBatchResponse;
+    if (
+      !Array.isArray(translations) ||
+      translations.length !== pending.length ||
+      translations.some((translation) => translation !== null && typeof translation !== "string")
+    ) {
+      throw new Error("Stored translation batch does not answer every message it was asked.");
+    }
+    pending.forEach((msg, index) => {
+      const value = translations[index] ?? "";
+      known.set(msg, value);
+      writePhiTranslationCache(keyOf(msg), value, generation);
+    });
+  }
+  return messages.map((msg) => (msg ? known.get(msg) || null : msg));
 }
 
 export function createGlobalTranslator(options: PhiGlobalTranslatorOptions) {
