@@ -1,10 +1,10 @@
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
 import { PhiWidgetInertPreview } from "../../../../../components/widgets/built-in/widget-preview";
 import { resolveMarkdownRenderData } from "../../../../../components/widgets/shared/markdown-render";
-import { PhiCmsFlags } from "../../../../../constants/phi-cms";
 import { PhiRecordMarkdownFlag } from "../../../../../constants/record-field-kinds";
 import { hasPhiFlag } from "../../../../../helpers/flags";
-import { readPhiMarkdownSearchText, translatePhiSearchWidgetTexts } from "../../../../../server-helpers/search-text";
+import { readPhiTextTranslation } from "../../../../../helpers/text-translation";
+import { readPhiMarkdownSearchText } from "../../../../../server-helpers/search-text";
 import { resolvePhiWidgetRecordField } from "../../../../../server-helpers/record-fields";
 import { PhiMarkdownWidget } from "./server";
 import { createPhiMarkdownTableEmbedResolver } from "./table-embeds.server";
@@ -27,13 +27,10 @@ export const PHI_MARKDOWN_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsMarkdown
       ...config,
       widgetId: widget.id,
       resolvedContent: widget.resolvedContent ?? null,
-      translate: !hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate),
+      translate: readPhiTextTranslation(widget.flags),
     }, runtime);
     if ("error" in data) return [];
-    const eyebrow = await translatePhiSearchWidgetTexts(runtime, [config.eyebrow], {
-      translate: !hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate),
-    });
-    return [...eyebrow, ...readPhiMarkdownSearchText(data.blocks)];
+    return [...(data.eyebrow ? [data.eyebrow] : []), ...readPhiMarkdownSearchText(data.blocks)];
   },
   render: async ({ widget, config, runtime, registry }) => {
     /*
@@ -49,7 +46,7 @@ export const PHI_MARKDOWN_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsMarkdown
         ? {
           markdown: field.value.text,
           sourceLocale: field.value.sourceLocale,
-          translate: !hasPhiFlag(field.value.flags, PhiRecordMarkdownFlag.Translated) && !hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate),
+          translate: hasPhiFlag(field.value.flags, PhiRecordMarkdownFlag.Translated) ? false : readPhiTextTranslation(widget.flags),
         }
         : { markdown: field?.value ?? "", translate: false };
       return source.markdown.trim()
@@ -69,7 +66,7 @@ export const PHI_MARKDOWN_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsMarkdown
           ...config,
           widgetId: widget.id,
           resolvedContent: widget.resolvedContent ?? null,
-          translate: !hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate),
+          translate: readPhiTextTranslation(widget.flags),
         }}
         runtime={runtime}
         tableEmbeds={registry && createPhiMarkdownTableEmbedResolver({ registry, runtime, renderMode: readPhiRuntimeTreeRenderMode(widget.config) })}

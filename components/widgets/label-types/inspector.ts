@@ -152,8 +152,12 @@ export type PhiInspectorFieldLabels = {
   selectRecordField: string;
   /** The first entry of a record-field select: the Widget shows its own content. */
   recordFieldNone: string;
-  /** The switch that leaves a Widget's own words as written (`NoTranslate`). */
+  /** How a node's own words are translated (`helpers/text-translation.ts`): the row, its (i) and the answers. */
   translateText: string;
+  translateTextHint: string;
+  translateAutomatic: string;
+  translateStored: string;
+  translateNever: string;
   /** An image field's variant choice: the picture as uploaded. */
   originalVariant: string;
   /** An image field's other rows: the rendition, an outside picture's address, the description. */
@@ -271,6 +275,11 @@ export const PHI_INSPECTOR_WIDGET_DEFAULT_LABELS: PhiInspectorWidgetLabels = {
     selectRecordField: "Select a field of the page's record",
     recordFieldNone: "None",
     translateText: "Translate text",
+    translateTextHint:
+      "Only existing translations is for legal texts: nothing is translated automatically, and the whole text stays in its original language until every part has a translation.",
+    translateAutomatic: "Automatically",
+    translateStored: "Only existing translations",
+    translateNever: "Never",
     originalVariant: "Original",
     imageVariant: "Variant",
     imageUrl: "URL",

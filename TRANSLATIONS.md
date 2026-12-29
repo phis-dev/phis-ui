@@ -98,10 +98,19 @@ author edits one of the Widget's texts. `checkPhiPresetTextSources(tree)` (`@phi
 reports a Widget in a Module's Preset that writes text and states neither; a Site's own package does not
 run it, since every word in its Pages is the Site's.
 
-**The switch.** Only content Widgets keep the node flag `PhiCmsFlags.NoTranslate` and the Inspector's
-switch for it: Markdown, HTML, Simple Text and Description, which declare `translatesOwnText` and
-translate their own text (a Markdown body is parsed into units first). The renderer leaves them out of
-the pass. A Control or a Card has no switch: its words are always translated. A Preset that places words it read
+**The choice.** Only content Widgets let an author say how their text is translated: Markdown, HTML,
+Simple Text and Description, which declare `translatesOwnText` and translate their own text (a Markdown
+body is parsed into units first), and a Layout that declares it too, such as the Collapsible with its panel
+titles. The Inspector offers them "Translate text", and the answer is the node's flags, never a config field:
+
+| Answer | Flag | What is shown |
+| --- | --- | --- |
+| Automatically | none | the stored translation, else one the provider makes |
+| Only existing translations | `PhiCmsFlags.StoredTranslationsOnly` | stored translations, the whole text as written where one is missing ([below](#a-text-only-in-a-reviewed-translation)) |
+| Never | `PhiCmsFlags.NoTranslate` | the text as written; wins where both flags are set |
+
+`readPhiTextTranslation(flags)` (`helpers/text-translation.ts`) is the one reader. The renderer leaves these
+Widgets out of the pass. A Control or a Card has no such choice: its words are always translated. A Preset that places words it read
 from a Label Set in the reader's language sets `NoTranslate` on the node, and the pass sends none of its
 words, though it still fills their placeholders; no author can set it on a Control.
 
@@ -354,17 +363,23 @@ on an existing text translates that text again under the new key.
 
 ### A text only in a reviewed translation
 
-Terms, a privacy notice and an imprint are read in a translation somebody checked, or as written. The
-Markdown Widget's config field `storedTranslationsOnly` ("Only existing translations" in the Inspector)
-says so: the text asks Core with `stored: true`, Core answers what the Site's store holds and asks no
-provider, and as soon as one paragraph, heading or picture text has no translation the whole document
-stands in its source language. It is never drawn half and half. The Markdown TOC and the search index read
-the same config and follow; the eyebrow is a label and is translated as one. Off by default; the Terms and
-Privacy pages `@phis/ui` ships set it.
+Terms, a privacy notice and an imprint are read in a translation somebody checked, or as written. The node
+flag `PhiCmsFlags.StoredTranslationsOnly` ("Only existing translations" in the Inspector) says so, for every
+Widget and Layout that translates its own text: the text asks Core with `stored: true`, Core answers what the
+store holds -- the Site's, or the global one for a Preset's words -- and asks no provider, and as soon as one
+part has no translation the whole node stands in its source language. It is never drawn half and half: a
+Markdown document's paragraphs, headings, picture texts and eyebrow are one text, as are the blocks of an
+HTML fragment, a Description's sentences and a Collapsible's titles and descriptions. The Markdown TOC and
+the search index read the same flag and follow. No flag by default; the Terms and Privacy pages `@phis/ui`
+ships set it.
+
+What counts is that a translation is stored, not who wrote it: one the provider made before the flag was set
+is shown. A text bound to a content record is read from the store alone in any case. The flag means nothing on
+a node that does not translate its own text; labels and messages are translated as always.
 
 A changed paragraph is a new message without a translation, so import its translations before the Site
-shows it, or every language falls back to the source until they are there. In code the read is
-`trStoredBulkForLocale` (`@phis/ui/server-helpers`), `null` for a message without a translation.
+shows it, or every language falls back to the source until they are there. In code a node's texts go through
+`trWidgetTexts` together (`server-helpers/translate.ts`), which follows all three answers.
 
 ### A Markdown field of a record
 

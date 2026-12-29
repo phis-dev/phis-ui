@@ -403,10 +403,11 @@ Every other Widget's config text is translated by the renderer, by field name
 ([TRANSLATIONS.md, "Widget config text"](../../TRANSLATIONS.md#widget-config-text)). A content Widget that
 translates its own text says `translatesOwnText: true` in its definition and is left out of that pass:
 `simple-text`, `description`, `markdown` and `html`. A Widget whose words no field edits -- the Card --
-names them in `configTexts`. Turning
-that off is the node's `PhiCmsFlags.NoTranslate` flag and nothing else -- there is no `translate` config
-field. The Builder's Inspector offers the switch for exactly these Widgets. A Preset whose text arrives
-translated from a label set sets the flag on any node, and the pass leaves that node's words alone. For a Widget bound to a Content record the flag also shows the
+names them in `configTexts`. How it
+is translated is the node's flags and nothing else -- there is no `translate` config field:
+`PhiCmsFlags.NoTranslate` leaves it as written, `PhiCmsFlags.StoredTranslationsOnly` takes only translations
+that exist, the whole text or none of it. The Builder's Inspector offers the choice for exactly these Widgets. A Preset whose text arrives
+translated from a label set sets `NoTranslate` on any node, and the pass leaves that node's words alone. For a Widget bound to a Content record `NoTranslate` also shows the
 record's source text instead of its localized version.
 
 - `simple-text` keeps `text` as its live property. A CMS instance persists source text in

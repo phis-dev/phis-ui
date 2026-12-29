@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isPhiInspectorTranslateSwitchShown, resolvePhiInspectorTranslateSwitchIndex } from "./inspector-translate-switch";
 
-describe("the Inspector's Translate text switch", () => {
+describe("the Inspector's Translate text choice", () => {
   it("is offered for a node that translates its own words", () => {
     expect(isPhiInspectorTranslateSwitchShown({ translatesOwnText: true }, { text: "Hello" })).toBe(true);
     expect(isPhiInspectorTranslateSwitchShown({ translatesOwnText: true }, { recordField: "  " })).toBe(true);
@@ -18,7 +18,7 @@ describe("the Inspector's Translate text switch", () => {
   });
 });
 
-describe("where the Translate text switch stands", () => {
+describe("where the Translate text choice stands", () => {
   it("right after the field that binds the words to the page record", () => {
     expect(resolvePhiInspectorTranslateSwitchIndex([
       { key: "recordField", heading: "Text" },

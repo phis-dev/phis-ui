@@ -6,7 +6,7 @@ import { usePhiBaseLayoutOwnSlotController } from "../../../../components/layout
 import type { PhiBackgroundControlProps } from "../../../../components/controls/phi-background-control";
 import { PhiSurfaceControl } from "../../../../components/controls/phi-surface-control";
 import type { PhiInspectorSurfaceLabels } from "./inspector-surface-labels";
-import { PHI_INSPECTOR_WIDGET_DEFAULT_LABELS, type PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
+import type { PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
 import { isPhiInspectorTranslateSwitchShown } from "./inspector-translate-switch";
 import { PhiViewportVisibilityControl } from "../../../../components/controls/phi-viewport-visibility-control";
 import { PhiPlacementMatrixControl } from "../../../../components/controls/phi-placement-matrix-control";
@@ -43,10 +43,9 @@ import {
   renderPhiInspectorPaddingConfigControl,
   renderPhiInspectorConfigField,
   renderPhiInspectorSlotTextsField,
-  renderPhiInspectorSwitchRow,
+  renderPhiInspectorTranslationRow,
 } from "./inspector-config-field";
-import { hasPhiFlag } from "../../../../helpers/flags";
-import { PhiCmsFlags } from "../../../../constants/phi-cms";
+import { readPhiTextTranslation, type PhiTextTranslation } from "../../../../helpers/text-translation";
 import {
   createPhiSignalAddress,
   type PhiSignalRoute,
@@ -99,8 +98,8 @@ type PhiDeveloperBuilderLayoutInspectorWidgetClientProps = {
    * grid placement columns and placements at once, and each is one step to take back, not several.
    */
   onConfigPatch?: (patch: Record<string, unknown>) => void;
-  /** Sets the node's `NoTranslate` flag; offered for a Layout that translates its own text. */
-  onTranslateChange?: (translate: boolean) => void;
+  /** Sets how the node's own text is translated (its flags); offered for a Layout that translates it itself. */
+  onTranslateChange?: (translate: PhiTextTranslation) => void;
   paddingLabels?: PhiPaddingWidgetLabels;
   surfaceLabels?: PhiInspectorSurfaceLabels;
   gridLabels?: PhiInspectorWidgetLabels["grid"];
@@ -311,12 +310,11 @@ export function PhiDeveloperBuilderLayoutInspectorWidgetClient({
                                 onChange: onConfigPatch,
                               }),
                             )}
-                            {/* The same switch a Widget that translates its own text offers, under the same words. */}
+                            {/* The same choice a Widget that translates its own text offers, under the same words. */}
                             {isPhiInspectorTranslateSwitchShown(selectedStructurePlugin, currentDraftRecord)
-                              ? renderPhiInspectorSwitchRow({
-                                key: "translate-text",
-                                label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
-                                checked: !hasPhiFlag(currentDraft?.node.flags ?? 0, PhiCmsFlags.NoTranslate),
+                              ? renderPhiInspectorTranslationRow({
+                                value: readPhiTextTranslation(currentDraft?.node.flags),
+                                labels: fieldLabels,
                                 disabled: isPreviewMode,
                                 ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
                               })

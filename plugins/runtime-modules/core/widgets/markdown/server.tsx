@@ -1,5 +1,4 @@
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
-import { trBulk, trBulkForLocale } from "../../../../../server-helpers/translate";
 import type { PhiNoLabels, PhiServerBlockBaseProps } from "../../../../../types";
 import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runtime/runtime-module-render-client-manifest";
 import type { PhiMarkdownBlock } from "../../../../../components/widgets/shared/markdown-body-client";
@@ -47,11 +46,7 @@ export async function PhiMarkdownWidget({
    * out of a Content record -- went to the page's payload as well, every address in it in the clear while
    * the blocks protected them (`helpers/protected-mail.ts`).
    */
-  const { markdown: _markdown, resolvedContent: _resolvedContent, eyebrow: sourceEyebrow, ...presentation } = config ?? {};
-  // The label above the text, translated as the text is: not where the node says `NoTranslate`.
-  const [eyebrow] = sourceEyebrow && config?.translate !== false
-    ? await (runtime?.locale.current ? trBulkForLocale(runtime.locale.current, [sourceEyebrow]) : trBulk([sourceEyebrow]))
-    : [sourceEyebrow];
+  const { markdown: _markdown, resolvedContent: _resolvedContent, eyebrow: _eyebrow, ...presentation } = config ?? {};
 
   /*
    * The folding sections as questions and answers, written into the page for search engines: data, never
@@ -80,7 +75,7 @@ export async function PhiMarkdownWidget({
       <PhiRuntimeModuleRenderClientHost
         type={PhiCmsWidgetType.Markdown}
         componentProps={{
-          labels: { eyebrow: eyebrow || undefined, ...copyLabels },
+          labels: { eyebrow: renderData.eyebrow, ...copyLabels },
           config: {
             ...presentation,
             codeCopy: copyLabels != null,

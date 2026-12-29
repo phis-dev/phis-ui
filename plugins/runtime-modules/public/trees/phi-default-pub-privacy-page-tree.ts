@@ -1,7 +1,7 @@
 import { createPhiPresetCmsInstanceIdMap } from "../../../../types/cms-instance-id";
 import { PHI_PUBLIC_RUNTIME_MODULE_ID } from "../ids";
 import { PHI_CMS_DEFAULT_SLOT_INDEX } from "../../../../constants/cms-layout-types";
-import { PhiCmsPageType } from "../../../../constants/phi-cms";
+import { PhiCmsFlags, PhiCmsPageType } from "../../../../constants/phi-cms";
 import { buildPhiBasePageColumnFrame } from "../../../../components/regions/presets/phi-base-page-column";
 import { PHI_LAYOUT } from "../../../../theme/phi-tokens";
 import { createPhiCmsPresetNodes } from "../../../../helpers/cms-preset-nodes";
@@ -66,11 +66,11 @@ export async function buildPhiDefaultPubPrivacyPageTree({
         slotIndex: PHI_CMS_DEFAULT_SLOT_INDEX,
         sortOrder: 0,
         label: "pub privacy markdown widget",
+        // A legal text: read in a translation somebody checked, or as written.
+        flags: PhiCmsFlags.StoredTranslationsOnly,
         config: {
           sourceMode: "inline",
           markdown: PHI_DEFAULT_PUB_PRIVACY_MARKDOWN,
-          // A legal text: read in a translation somebody checked, or as written.
-          storedTranslationsOnly: true,
         },
       }),
     ],

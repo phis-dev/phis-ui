@@ -2,9 +2,10 @@ import "server-only";
 
 import type { PhiMarkdownBlock, PhiMarkdownInline } from "../components/widgets/shared/markdown-body-client";
 import { maskPhiTextPlaceholders, resolvePhiTextPlaceholders } from "../helpers/text-placeholders";
-import { PHI_TEXT_SOURCE_PRESET, type PhiTextSource } from "../helpers/text-source";
+import type { PhiTextSource } from "../helpers/text-source";
+import type { PhiTextTranslation } from "../helpers/text-translation";
 import type { PhiBlockRuntime } from "../types";
-import { trBulkForLocale, trGlobalBulkForLocale } from "./translate";
+import { trWidgetTexts } from "./translate";
 
 /**
  * What a Widget's `searchText` is made of (SEARCH.md): the words as a reader sees them, one line per
@@ -17,23 +18,18 @@ import { trBulkForLocale, trGlobalBulkForLocale } from "./translate";
 
 /**
  * The Widget's own words in the reader's language, the way the Widget's render translates them: a
- * Preset's sentence through the platform's store, an author's through the Site's. Empty entries stay
+ * Preset's sentence through the platform's store, an author's through the Site's, and under `"stored"` all
+ * of them as written where the store lacks one. Empty entries stay
  * in place so the caller can line answers up with what it asked. The runtime is the one `searchText`
  * was given and is named to the translation: the index runs where no request scope may be read.
  */
 export async function translatePhiSearchTexts(
   runtime: Pick<PhiBlockRuntime, "site" | "locale">,
   texts: readonly (string | undefined | null)[],
-  options: { translate: boolean; textSource?: PhiTextSource },
+  options: { translate: PhiTextTranslation; textSource?: PhiTextSource },
 ): Promise<string[]> {
   const source = texts.map((text) => (typeof text === "string" ? text.trim() : ""));
-  if (!options.translate || !source.some(Boolean)) {
-    return source;
-  }
-  const translated = options.textSource === PHI_TEXT_SOURCE_PRESET
-    ? await trGlobalBulkForLocale(runtime.locale.current, source)
-    : await trBulkForLocale(runtime.locale.current, source, 0, "text", undefined, runtime);
-  return translated.map((text, index) => text || source[index] || "");
+  return trWidgetTexts(runtime.locale.current, source, options.textSource, options.translate, runtime);
 }
 
 /**
@@ -44,7 +40,7 @@ export async function translatePhiSearchTexts(
 export async function translatePhiSearchWidgetTexts(
   runtime: PhiBlockRuntime,
   texts: readonly (string | undefined | null)[],
-  options: { translate: boolean; textSource?: PhiTextSource },
+  options: { translate: PhiTextTranslation; textSource?: PhiTextSource },
 ): Promise<string[]> {
   const present = texts.filter((text): text is string => typeof text === "string" && text.trim().length > 0);
   if (present.length === 0) return [];

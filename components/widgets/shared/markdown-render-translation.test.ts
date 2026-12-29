@@ -90,7 +90,7 @@ describe("a translated Markdown document", () => {
 describe("a document read only in stored translations", () => {
   const markdown = "## Liability\n\nWe are liable.\n\n![A forest](https://example.org/a.png)";
   const read = async (extra: Record<string, unknown> = {}) => {
-    const data = await resolveMarkdownRenderData({ sourceMode: "inline", markdown, storedTranslationsOnly: true, ...extra });
+    const data = await resolveMarkdownRenderData({ sourceMode: "inline", markdown, translate: "stored", ...extra });
     if ("error" in data) throw new Error(data.error);
     return data;
   };
@@ -115,6 +115,16 @@ describe("a document read only in stored translations", () => {
     expect(drawn).toContain("A forest");
     expect(drawn).not.toMatch(/Haftung|Wir haften|Ein Wald/);
     expect(trBulk).not.toHaveBeenCalled();
+  });
+
+  it("takes the eyebrow in as one of the document's texts, under no context of its own", async () => {
+    answers.set("Liability", "Haftung").set("We are liable.", "Wir haften.").set("A forest", "Ein Wald");
+    const missing = await read({ eyebrow: "Legal", translationContext: "Terms" });
+    expect([missing.eyebrow, missing.headings[0]?.text]).toEqual(["Legal", "Liability"]);
+    answers.set("Legal", "Rechtliches");
+    const held = await read({ eyebrow: "Legal" });
+    expect([held.eyebrow, held.headings[0]?.text]).toEqual(["Rechtliches", "Haftung"]);
+    expect(trStoredBulkForLocale.mock.calls.filter((call) => call[1][0] === "Legal").map((call) => call[2])).toEqual([0, 0]);
   });
 
   it("asks nothing where the text is not translated at all", async () => {

@@ -1,6 +1,5 @@
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
-import { PhiCmsFlags } from "../../../../../constants/phi-cms";
-import { hasPhiFlag } from "../../../../../helpers/flags";
+import { readPhiTextTranslation } from "../../../../../helpers/text-translation";
 import { readPhiHtmlSearchText } from "../../../../../server-helpers/search-text";
 import {
   PHI_HTML_WIDGET_DEFINITION,
@@ -17,28 +16,24 @@ export const PHI_HTML_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsHtmlWidgetCo
       const html = await resolvePhiHtmlWidgetTranslatedHtml({
         ...config,
         resolvedContent: widget.resolvedContent ?? null,
-        preferSource: hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate),
+        translate: readPhiTextTranslation(widget.flags),
       }, runtime);
       return readPhiHtmlSearchText(html);
     } catch {
       return [];
     }
   },
-  render: ({ widget, config, runtime }) => {
-    const noTranslate = hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate);
-
-    return (
-      <PhiHtmlWidget
-        blockId={widget.id}
-        config={{
-          ...config,
-          resolvedContent: widget.resolvedContent ?? null,
-          preferSource: noTranslate,
-        }}
-        runtime={runtime}
-      />
-    );
-  },
+  render: ({ widget, config, runtime }) => (
+    <PhiHtmlWidget
+      blockId={widget.id}
+      config={{
+        ...config,
+        resolvedContent: widget.resolvedContent ?? null,
+        translate: readPhiTextTranslation(widget.flags),
+      }}
+      runtime={runtime}
+    />
+  ),
   renderPreview: ({ widget, config, runtime }) => (
     <PhiHtmlWidget
       blockId={widget.id}

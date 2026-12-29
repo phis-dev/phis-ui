@@ -1,4 +1,5 @@
 import { readPhiSurface, type PhiSurface } from "../../../types/surface";
+import type { PhiTextTranslation } from "../../../helpers/text-translation";
 import { isPhiRecord } from "../../../helpers/is-record";
 
 export type PhiBuilderInspectorAction =
@@ -7,8 +8,8 @@ export type PhiBuilderInspectorAction =
   | { kind: "patchSelectedWidgetGeometry"; geometry: Record<string, unknown> }
   /** The selected Widget's whole Surface; `null` takes it away. */
   | { kind: "patchSelectedWidgetSurface"; surface: PhiSurface | null }
-  | { kind: "setSelectedWidgetTranslate"; translate: boolean }
-  | { kind: "setSelectedLayoutTranslate"; translate: boolean }
+  | { kind: "setSelectedWidgetTranslate"; translate: PhiTextTranslation }
+  | { kind: "setSelectedLayoutTranslate"; translate: PhiTextTranslation }
   | { kind: "patchSelectedLayoutAnchor"; selectedLayoutAnchor: string }
   | { kind: "patchSelectedLayoutPadding"; padding: Record<string, unknown> | null }
   /** The selected Layout's whole Surface; `null` takes it away. */
@@ -47,7 +48,7 @@ export function readPhiBuilderInspectorAction(
   }
 
   if (value.kind === "setSelectedWidgetTranslate" || value.kind === "setSelectedLayoutTranslate") {
-    return typeof value.translate === "boolean" ? { kind: value.kind, translate: value.translate } : null;
+    return typeof value.translate === "boolean" || value.translate === "stored" ? { kind: value.kind, translate: value.translate } : null;
   }
 
   if (value.kind === "patchSelectedLayoutAnchor") {

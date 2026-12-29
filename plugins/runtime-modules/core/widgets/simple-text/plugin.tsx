@@ -1,6 +1,5 @@
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
-import { PhiCmsFlags } from "../../../../../constants/phi-cms";
-import { hasPhiFlag } from "../../../../../helpers/flags";
+import { readPhiTextTranslation } from "../../../../../helpers/text-translation";
 import { translatePhiSearchWidgetTexts } from "../../../../../server-helpers/search-text";
 import { PHI_RECORD_TEXT_FIELD_KINDS } from "../../../../../constants/record-field-kinds";
 import { formatPhiRecordFieldText } from "../../../../../helpers/record-fields";
@@ -44,21 +43,21 @@ export const PHI_SIMPLE_TEXT_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsSimpl
   ...PHI_SIMPLE_TEXT_WIDGET_DEFINITION,
   // The text as the render shows it: a record's already in the page's language, the Widget's own translated here.
   searchText: ({ widget, config, runtime }) => {
-    const noTranslate = hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate);
+    const translation = readPhiTextTranslation(widget.flags);
     const hasResolvedText = Boolean(widget.resolvedContent?.textFields.text);
     const text = resolvePhiSimpleTextWidgetText(
       { ...config, resolvedContent: widget.resolvedContent ?? null },
-      { preferSource: noTranslate },
+      { preferSource: translation === false },
       "",
     );
     return translatePhiSearchWidgetTexts(runtime, [text], {
-      translate: !noTranslate && !hasResolvedText,
+      translate: hasResolvedText ? false : translation,
       textSource: config.textSource,
     });
   },
   render: async ({ widget, config, runtime, registry, links }) => {
     const link = await resolvePhiSimpleTextLink(config, runtime, registry, links);
-    const noTranslate = hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate);
+    const translation = readPhiTextTranslation(widget.flags);
     // A record's text is already translated; only the Widget's own still has to be.
     const hasResolvedText = Boolean(widget.resolvedContent?.textFields.text);
     /*
@@ -77,7 +76,7 @@ export const PHI_SIMPLE_TEXT_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsSimpl
       <PhiSimpleTextWidget
         blockId={widget.id}
         key={`widget-${widget.id}`}
-        translate={!noTranslate && !hasResolvedText}
+        translate={hasResolvedText ? false : translation}
         textSource={config.textSource}
         link={link}
         labels={{
@@ -88,7 +87,7 @@ export const PHI_SIMPLE_TEXT_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsSimpl
               resolvedContent: widget.resolvedContent ?? null,
             },
             {
-              preferSource: noTranslate,
+              preferSource: translation === false,
               preferConfigText: config.renderMode === "preview" || config.renderMode === "editor",
             },
             "Text",

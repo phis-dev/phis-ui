@@ -8,19 +8,20 @@ import { PhiRuntimeModuleRenderClientHost } from "../../../../../components/runt
 import { translateSemanticHtml } from "../../../../../components/widgets/helpers/semantic-html-translation";
 import { resolvePhiHtmlReferences } from "../../../../../components/widgets/helpers/html-internal-references.server";
 import { sanitizePhiHtmlWidgetMarkup } from "../../../../../components/widgets/helpers/html-content";
+import type { PhiTextTranslation } from "../../../../../helpers/text-translation";
 import { resolvePhiWidgetSourceUrl } from "../../../../../components/widgets/helpers/widget-source-url";
 
 export type PhiHtmlWidgetLabels = PhiNoLabels;
 
 export type PhiHtmlWidgetConfig = PhiHtmlWidgetClientConfig &
   PhiRenderableBlockBase & {
-    translate?: boolean;
+    /** What the node's flags say (`readPhiTextTranslation`), set at render; absent, translated. */
+    translate?: PhiTextTranslation;
     sourceMode?: "inline" | "url";
     sourceUrl?: string;
     sourceLocale?: string;
     revalidateSeconds?: number;
     resolvedContent?: PhiHtmlWidgetRenderableConfig["resolvedContent"];
-    preferSource?: boolean;
   };
 
 export type PhiHtmlWidgetProps = PhiServerBlockBaseProps<
@@ -70,7 +71,7 @@ export async function resolvePhiHtmlWidgetTranslatedHtml(
     : sourceMode === "url"
       ? ""
       : resolvePhiHtmlWidgetMarkup(config, {
-          preferSource: config?.preferSource === true,
+          preferSource: config?.translate === false,
           preferConfigHtml: config?.renderMode === "preview" || config?.renderMode === "editor",
           allowInternalReferences: true,
         });
@@ -86,13 +87,14 @@ export async function resolvePhiHtmlWidgetTranslatedHtml(
     return "";
   }
 
-  return (sourceMode !== "url" && config?.resolvedContent != null) || config?.preferSource === true
+  return (sourceMode !== "url" && config?.resolvedContent != null) || config?.translate === false
     ? sourceHtml
     : translateSemanticHtml(
         sourceHtml,
         sourceMode === "url" ? config?.sourceLocale?.trim() : undefined,
         runtime.locale.current,
         runtime,
+        config?.translate === "stored",
       );
 }
 

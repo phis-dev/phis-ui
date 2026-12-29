@@ -3,7 +3,7 @@ import "server-only";
 import renderHtml from "dom-serializer";
 import { parseDocument } from "htmlparser2";
 
-import { trBulk, trBulkForLocale } from "../../../server-helpers/translate";
+import { trBulk, trBulkForLocale, trStoredBulkForLocale } from "../../../server-helpers/translate";
 import type { PhiBlockRuntime } from "../../../types";
 import { sanitizePhiHtmlWidgetMarkup } from "./html-content";
 
@@ -75,7 +75,8 @@ function hasVisibleText(html: string) {
 
 /**
  * `sanitizedHtml` has been through `sanitizePhiHtmlWidgetMarkup` already; what comes back from the
- * translation store is sanitised here.
+ * translation store is sanitised here. With `storedOnly` no provider is asked, and the fragment stays whole
+ * in its source language as soon as the store lacks one of its texts.
  */
 export async function translateSemanticHtml(
   sanitizedHtml: string,
@@ -84,6 +85,7 @@ export async function translateSemanticHtml(
   locale?: string,
   /** The render's runtime, when the caller holds one: the Site's store is then named, not looked up in the request. */
   runtime?: Pick<PhiBlockRuntime, "site">,
+  storedOnly = false,
 ) {
   if (!sanitizedHtml) {
     return "";
@@ -99,9 +101,14 @@ export async function translateSemanticHtml(
     return sanitizedHtml;
   }
   const msgs = units.map((unit) => unit.html);
-  const translated = locale
-    ? await trBulkForLocale(locale, msgs, 0, "html", sourceLocale, runtime)
-    : await trBulk(msgs, 0, "html", sourceLocale);
+  const translated = storedOnly
+    ? await trStoredBulkForLocale(locale, msgs, 0, "html", sourceLocale, runtime)
+    : locale
+      ? await trBulkForLocale(locale, msgs, 0, "html", sourceLocale, runtime)
+      : await trBulk(msgs, 0, "html", sourceLocale);
+  if (storedOnly && translated.includes(null)) {
+    return sanitizedHtml;
+  }
   units.forEach((unit, index) => {
     const fragment = parseDocument(translated[index] ?? unit.html) as unknown as HtmlNode;
     unit.node.children = fragment.children ?? [];

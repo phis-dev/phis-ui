@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 
 import { definePhiRequestMemoWith } from "../../../server-helpers/request-memo";
 import { trBulk, trBulkForLocale, trStoredBulkForLocale } from "../../../server-helpers/translate";
+import type { PhiTextTranslation } from "../../../helpers/text-translation";
 import type { PhiBlockRuntime, PhiRenderableBlockRenderMode } from "../../../types";
 import type { PhiCmsResolvedContent } from "../../../types/cms";
 import type { PhiMarkdownTocHeading } from "../../../types/markdown";
@@ -74,15 +75,12 @@ export type PhiMarkdownSourceConfig = {
   sourceUrl?: string;
   sourceLocale?: string;
   revalidateSeconds?: number;
-  translate?: boolean;
+  /** As the Widget's flags say (`helpers/text-translation.ts`); absent, translated. */
+  translate?: PhiTextTranslation;
+  /** The label above the text: a text of the document like any other, in `MarkdownRenderData.eyebrow`. */
+  eyebrow?: string;
   /** Tells the translation which text this is; every paragraph, heading and picture text of the document goes under it. */
   translationContext?: string;
-  /**
-   * Draw only translations the Site's store holds, asking no provider: the whole document in its source
-   * language as soon as one of its texts has none. For terms and other legal texts, which are read in a
-   * reviewed translation or as written, and never half and half.
-   */
-  storedTranslationsOnly?: boolean;
   tocKey?: string;
   resolvedContent?: PhiCmsResolvedContent | null;
   renderMode?: PhiRenderableBlockRenderMode;
@@ -131,6 +129,7 @@ const MARKDOWN_DEFAULT_REVALIDATE_SECONDS = 14400;
 export type MarkdownRenderData = {
   blocks: PhiMarkdownBlock[];
   headings: PhiMarkdownTocHeading[];
+  eyebrow?: string;
 };
 
 type MarkdownMapContext = {
@@ -412,9 +411,6 @@ function collectMarkdownTranslationUnits(node: MarkdownNode, units: MarkdownTran
   }
 }
 
-/** `stored`: only what the Site's store holds, and the document as written where it lacks one of its texts. */
-type MarkdownTranslationMode = "none" | "provider" | "stored";
-
 /*
  * The render's own locale where there is one. A static render has no request to ask: `trBulk` reads the
  * locale from the request headers, finds none, and answers in the Site's default -- which left every
@@ -434,39 +430,48 @@ function translateUnits(
     : trBulk(msgs, ctx, format, sourceLocale);
 }
 
+type MarkdownTextAnswers = { units: readonly string[]; imageTexts: readonly string[]; eyebrow: readonly string[] };
+
 /**
  * The answers for a document's texts, in order, or `null` where the document is to be read as written:
- * nothing is translated, or `stored` is asked for and the store lacks one of its texts.
+ * nothing is translated, or only stored translations are asked for and the store lacks one of its texts.
+ * The eyebrow is a label with a request of its own: it takes none of the text's `context`.
  */
 async function translateMarkdownTexts(
   units: readonly string[],
   imageTexts: readonly string[],
-  mode: MarkdownTranslationMode,
+  eyebrow: readonly string[],
+  translation: PhiTextTranslation,
   locale: string | undefined,
   sourceLocale: string | undefined,
   runtime: Pick<PhiBlockRuntime, "site"> | undefined,
   context: string | undefined,
-): Promise<{ units: readonly string[]; imageTexts: readonly string[] } | null> {
-  if (mode === "none") return null;
-  if (mode === "stored") {
-    const read = async (msgs: readonly string[], format: "html" | "text") => msgs.length > 0
-      ? trStoredBulkForLocale(locale, [...msgs], context || 0, format, sourceLocale, runtime)
+): Promise<MarkdownTextAnswers | null> {
+  if (translation === false) return null;
+  if (translation === "stored") {
+    const read = async (msgs: readonly string[], format: "html" | "text", ctx = context, from = sourceLocale) => msgs.length > 0
+      ? trStoredBulkForLocale(locale, [...msgs], ctx || 0, format, from, runtime)
       : [];
-    const [storedUnits, storedImageTexts] = await Promise.all([read(units, "html"), read(imageTexts, "text")]);
+    const [storedUnits, storedImageTexts, storedEyebrow] = await Promise.all([
+      read(units, "html"), read(imageTexts, "text"), read(eyebrow, "text", "", ""),
+    ]);
     const complete = (answers: Array<string | null>): answers is string[] => answers.every((answer) => answer !== null);
-    return complete(storedUnits) && complete(storedImageTexts)
-      ? { units: storedUnits, imageTexts: storedImageTexts }
+    return complete(storedUnits) && complete(storedImageTexts) && complete(storedEyebrow)
+      ? { units: storedUnits, imageTexts: storedImageTexts, eyebrow: storedEyebrow }
       : null;
   }
-  return {
-    units: units.length > 0 ? await translateUnits(locale, [...units], "html", sourceLocale, runtime, context) : [],
-    imageTexts: imageTexts.length > 0 ? await translateUnits(locale, [...imageTexts], "text", sourceLocale, runtime, context) : [],
-  };
+  const [answeredUnits, answeredImageTexts, answeredEyebrow] = await Promise.all([
+    units.length > 0 ? translateUnits(locale, [...units], "html", sourceLocale, runtime, context) : [],
+    imageTexts.length > 0 ? translateUnits(locale, [...imageTexts], "text", sourceLocale, runtime, context) : [],
+    eyebrow.length > 0 ? translateUnits(locale, [...eyebrow], "text", undefined, runtime) : [],
+  ]);
+  return { units: answeredUnits, imageTexts: answeredImageTexts, eyebrow: answeredEyebrow };
 }
 
 async function buildMarkdownInlineMap(
   tree: MarkdownNode,
-  mode: MarkdownTranslationMode,
+  translation: PhiTextTranslation,
+  eyebrow: string | undefined,
   sourceLocale?: string,
   locale?: string,
   runtime?: Pick<PhiBlockRuntime, "site">,
@@ -487,7 +492,8 @@ async function buildMarkdownInlineMap(
   const answers = await translateMarkdownTexts(
     sent.map((entry) => entry.unit.html),
     imageTexts.map((entry) => entry.text),
-    mode,
+    eyebrow ? [eyebrow] : [],
+    translation,
     locale,
     sourceLocale,
     runtime,
@@ -501,15 +507,16 @@ async function buildMarkdownInlineMap(
     });
   }
 
-  return new Map(units.map((entry) => {
+  const inlineMap = new Map(units.map((entry) => {
     const answer = translated.get(entry);
     return [
       entry.node,
       (answer !== undefined ? readMarkdownTranslationUnit(answer, entry.unit.slots) : null)
         ?? readMarkdownTranslationUnit(entry.unit.html, entry.unit.slots)
         ?? mapInlineNodes(entry.node.children),
-    ];
+    ] as const;
   }));
+  return { inlineMap, eyebrow: answers?.eyebrow[0] || eyebrow };
 }
 
 function getInlineText(inlines: PhiMarkdownInline[]): string {
@@ -719,7 +726,8 @@ export async function resolveMarkdownRenderData(
   const document = await readMarkdownDocument(
     {
       markdown,
-      translationMode: config?.translate === false ? "none" : config?.storedTranslationsOnly ? "stored" : "provider",
+      translation: config?.translate ?? true,
+      eyebrow: config?.eyebrow?.trim() || undefined,
       headingIdPrefix,
       /*
        * The declared language counts for inline text too, not only for a fetched document.
@@ -751,18 +759,19 @@ export async function resolveMarkdownRenderData(
     runtime,
   );
   if (document.found.length === 0 || !options.tableEmbeds) {
-    return { blocks: document.blocks, headings: document.headings };
+    return { blocks: document.blocks, headings: document.headings, eyebrow: document.eyebrow };
   }
   // The answers are written into the blocks, and the kept document is other readers' too.
   const own = structuredClone(document);
   const answers = await options.tableEmbeds(own.found.map(([block, reference]) => ({ caption: block.caption, reference })));
   own.found.forEach(([block], index) => Object.assign(block, answers[index]));
-  return { blocks: own.blocks, headings: own.headings };
+  return { blocks: own.blocks, headings: own.headings, eyebrow: own.eyebrow };
 }
 
 type MarkdownDocumentRequest = {
   markdown: string;
-  translationMode: MarkdownTranslationMode;
+  translation: PhiTextTranslation;
+  eyebrow?: string;
   headingIdPrefix: string | null;
   sourceLocale?: string;
   sourceMode: "inline" | "url";
@@ -785,7 +794,8 @@ const readMarkdownDocument = definePhiRequestMemoWith(buildMarkdownDocument);
 async function buildMarkdownDocument(
   {
     markdown,
-    translationMode,
+    translation,
+    eyebrow: sourceEyebrow,
     headingIdPrefix,
     sourceLocale,
     sourceMode,
@@ -817,7 +827,7 @@ async function buildMarkdownDocument(
     headingIdPrefix,
     headingOffset,
   };
-  const inlineMap = await buildMarkdownInlineMap(tree, translationMode, sourceLocale, runtime?.locale.current, runtime, translationContext);
+  const { inlineMap, eyebrow } = await buildMarkdownInlineMap(tree, translation, sourceEyebrow, sourceLocale, runtime?.locale.current, runtime, translationContext);
   const found: [PhiMarkdownTableEmbed, PhiTableEmbedReference][] = [];
   const blocks = promoteMarkdownFigures(
     protectMarkdownMail(mapBlockNodes(tree.children, context, inlineMap)),
@@ -827,7 +837,7 @@ async function buildMarkdownDocument(
     found,
   );
 
-  return { blocks, headings: context.headings, found };
+  return { blocks, headings: context.headings, eyebrow, found };
 }
 
 /*

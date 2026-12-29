@@ -14,6 +14,7 @@ import {
 } from "../../../../../components/widgets/shared/markdown-image-vocabulary";
 import { PHI_SPACING_SCALE_KEYS, type PhiSpacingScaleKey } from "../../../../../components/widgets/config/spacing-options";
 import { PhiConfigError } from "../../../../../components/widgets/config/strict-config-reader";
+import type { PhiTextTranslation } from "../../../../../helpers/text-translation";
 import type { PhiCmsWidgetPlugin } from "../../../../../types";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import type { PhiCmsResolvedContent } from "../../../../../types/cms";
@@ -46,11 +47,6 @@ export type PhiCmsMarkdownWidgetConfig = PhiCmsWidgetConfigBase & {
    * Absent is no context, and every existing translation keeps answering.
    */
   translationContext?: string;
-  /**
-   * Only translations the Site's store holds: no provider is asked, and the whole text stands in its source
-   * language where one of its paragraphs has none (TRANSLATIONS.md, "A text only in a reviewed translation").
-   */
-  storedTranslationsOnly?: boolean;
   sourceMode?: "inline" | "url";
   markdown?: string;
   /** A Markdown or text field of the page record to show instead of the Widget's own text. */
@@ -59,8 +55,8 @@ export type PhiCmsMarkdownWidgetConfig = PhiCmsWidgetConfigBase & {
   sourceUrl?: string;
   sourceLocale?: string;
   revalidateSeconds?: number;
-  /** Set at render from the node's `NoTranslate` flag, or by a caller that knows; never authored. */
-  translate?: boolean;
+  /** Set at render from the node's flags (`readPhiTextTranslation`), or by a caller that knows; never authored. */
+  translate?: PhiTextTranslation;
   textAlign?: PhiMarkdownTextAlign;
   /** Pictures stand at this edge and the text flows past them; absent, a picture is a line of its own. */
   imageFloat?: PhiMarkdownImageFloat;
@@ -152,10 +148,10 @@ function readPhiMarkdownTranslationContext(value: unknown): string | undefined {
   return context;
 }
 
-/** Read strictly: a wrong type is an error; absent stays absent, and the field's own default holds. */
-function readPhiMarkdownSwitch(key: "codeCopy" | "storedTranslationsOnly", value: unknown): boolean | undefined {
+/** Read strictly: a wrong type is an error; absent is on. */
+function readPhiMarkdownCodeCopy(value: unknown): boolean | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "boolean") throw new PhiConfigError(key, "true or false", value);
+  if (typeof value !== "boolean") throw new PhiConfigError("codeCopy", "true or false", value);
   return value;
 }
 
@@ -166,7 +162,6 @@ export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>)
     ...readRenderableBlockConfig(config),
     eyebrow: readString(config.eyebrow),
     translationContext: readPhiMarkdownTranslationContext(config.translationContext),
-    storedTranslationsOnly: readPhiMarkdownSwitch("storedTranslationsOnly", config.storedTranslationsOnly),
     sourceMode: readMarkdownSourceMode(config.sourceMode) ?? (sourceUrl ? "url" : "inline"),
     widgetId: typeof config.widgetId === "number" || typeof config.widgetId === "string" ? config.widgetId : undefined,
     markdown: readString(config.markdown),
@@ -187,7 +182,7 @@ export function parsePhiCmsMarkdownWidgetConfig(config: Record<string, unknown>)
     headingBlockSpacingAfter: readMarkdownSpacingKey(config.headingBlockSpacingAfter),
     tocKey: readString(config.tocKey),
     list: readPhiBulletListStyle(config.list),
-    codeCopy: readPhiMarkdownSwitch("codeCopy", config.codeCopy),
+    codeCopy: readPhiMarkdownCodeCopy(config.codeCopy),
   };
 }
 
@@ -264,13 +259,6 @@ export const PHI_MARKDOWN_WIDGET_DEFINITION = {
       type: "number",
       label: "Revalidate Seconds",
       visibleWhen: { field: "sourceMode", equals: "url" },
-    },
-    {
-      key: "storedTranslationsOnly",
-      type: "boolean",
-      label: "Only existing translations",
-      description:
-        "For legal texts. Nothing is translated automatically, and the whole text stays in its original language until every paragraph has a translation.",
     },
     {
       key: "textAlign",

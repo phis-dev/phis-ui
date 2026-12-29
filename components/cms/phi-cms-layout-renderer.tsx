@@ -12,8 +12,7 @@ import type {
 } from "../../types/cms";
 import { comparePhiCmsInstanceIds, type PhiCmsInstanceId } from "../../types/cms-instance-id";
 import type { PhiBlockRuntime, PhiSignalScope } from "../../types";
-import { hasPhiFlag } from "../../helpers/flags";
-import { PhiCmsFlags } from "../../constants/phi-cms";
+import { readPhiTextTranslation } from "../../helpers/text-translation";
 import type { PhiRenderableBlock, PhiRenderableBlockBase, PhiRenderableBlockRuntime } from "../../types/renderable-block";
 import type { PhiSurfacePolicy } from "../../types/surface";
 import type {
@@ -87,8 +86,8 @@ import type { PhiCmsOverlayZones, PhiCmsOverlayZonesRequest } from "../../types/
 
 /**
  * What a Layout that `translatesOwnText` is handed to translate the text in its config with -- the
- * Collapsible's panel titles. The node's `NoTranslate` flag is the switch, as for a Widget, and the
- * renderer reads it so no Layout has to. Imported lazily like the passes below: translating is
+ * Collapsible's panel titles. The node's flags are the switch, as for a Widget (`readPhiTextTranslation`),
+ * and the renderer reads them so no Layout has to. Imported lazily like the passes below: translating is
  * `server-only` and this module is not. A text the catalogue has no answer for stays as written.
  */
 export function createPhiLayoutOwnTextTranslator(
@@ -96,16 +95,13 @@ export function createPhiLayoutOwnTextTranslator(
   node: Pick<PhiCmsLayoutRenderNode, "flags">,
   runtime: Pick<PhiBlockRuntime, "locale">,
 ): (texts: readonly string[]) => Promise<string[]> {
-  if (!plugin.translatesOwnText || hasPhiFlag(node.flags, PhiCmsFlags.NoTranslate)) {
-    return async (texts) => [...texts];
-  }
+  const translation = plugin.translatesOwnText ? readPhiTextTranslation(node.flags) : false;
   return async (texts) => {
-    if (!texts.some((text) => text.trim())) {
+    if (translation === false || !texts.some((text) => text.trim())) {
       return [...texts];
     }
-    const { trBulkForLocale } = await import("../../server-helpers/translate");
-    const translated = await trBulkForLocale(runtime.locale.current, [...texts]);
-    return texts.map((text, index) => (text.trim() ? translated[index]?.trim() || text : text));
+    const { trWidgetTexts } = await import("../../server-helpers/translate");
+    return trWidgetTexts(runtime.locale.current, texts, undefined, translation);
   };
 }
 

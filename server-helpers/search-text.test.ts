@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./translate", () => ({
-  trBulkForLocale: vi.fn(async (_locale: string, msgs: string[], ..._rest: unknown[]) => msgs.map((msg) => (msg ? `de:${msg}` : ""))),
-  trGlobalBulkForLocale: vi.fn(async (_locale: string, msgs: string[]) => msgs.map((msg) => (msg ? `global:${msg}` : ""))),
+  trWidgetTexts: vi.fn(async (_locale: string, msgs: string[], textSource?: string, translation?: boolean | "stored") => msgs.map((msg) =>
+    (msg && translation ? `${textSource === "preset" ? "global" : translation === "stored" ? "stored" : "de"}:${msg}` : msg))),
 }));
 
 import type { PhiMarkdownBlock } from "../components/widgets/shared/markdown-body-client";
@@ -57,5 +57,6 @@ describe("the search text of a Widget", () => {
     await expect(translatePhiSearchTexts(runtime, ["Hello"], { translate: true, textSource: "preset" })).resolves
       .toEqual(["global:Hello"]);
     await expect(translatePhiSearchTexts(runtime, ["Hello"], { translate: false })).resolves.toEqual(["Hello"]);
+    await expect(translatePhiSearchTexts(runtime, ["Hello"], { translate: "stored" })).resolves.toEqual(["stored:Hello"]);
   });
 });

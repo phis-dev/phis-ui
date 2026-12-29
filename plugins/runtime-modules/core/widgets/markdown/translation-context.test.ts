@@ -26,15 +26,3 @@ describe("a Markdown Widget's translationContext", () => {
     expect(parsePhiCmsMarkdownWidgetConfig({ translationContext: "x".repeat(96) }).translationContext).toHaveLength(96);
   });
 });
-
-describe("a Markdown Widget's storedTranslationsOnly", () => {
-  it("is kept as stated and absent by default", () => {
-    expect(parsePhiCmsMarkdownWidgetConfig({ storedTranslationsOnly: true }).storedTranslationsOnly).toBe(true);
-    expect(parsePhiCmsMarkdownWidgetConfig({ storedTranslationsOnly: false }).storedTranslationsOnly).toBe(false);
-    expect(parsePhiCmsMarkdownWidgetConfig({}).storedTranslationsOnly).toBeUndefined();
-  });
-
-  it("refuses anything but true or false: a legal text must not be translated over a typo", () => {
-    expect(() => parsePhiCmsMarkdownWidgetConfig({ storedTranslationsOnly: "true" })).toThrow(/storedTranslationsOnly/);
-  });
-});

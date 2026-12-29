@@ -1,6 +1,6 @@
-import { trWidgetText } from "../../../../../server-helpers/translate";
-import type { PhiTextSource } from "../../../../../helpers/text-source";
-import type { PhiBlockRuntime, PhiServerBlockBaseProps } from "../../../../../types";
+import { trWidgetTexts } from "../../../../../server-helpers/translate";
+import type { PhiTextTranslation } from "../../../../../helpers/text-translation";
+import type { PhiServerBlockBaseProps } from "../../../../../types";
 import { maskPhiTextPlaceholders, resolvePhiTextPlaceholders } from "../../../../../helpers/text-placeholders";
 import type { PhiCmsDescriptionWidgetConfig } from "./config";
 import type { PhiBulletListEntry } from "../../../../../components/widgets/shared/bullet-list-vocabulary";
@@ -22,59 +22,43 @@ export type PhiDescriptionWidgetProps = PhiServerBlockBaseProps<
 >;
 
 /**
- * Masked, translated, filled -- the order `helpers/text-placeholders.ts` sets out.
- *
- * Seven fields here take a sentence a Preset wrote, and a Preset writes `{site.name}` rather than any
- * one Site's name. Translating first and never filling left the braces standing; masking first keeps
- * `{year}` out of the translator's hands, which would otherwise hand back `{Jahr}`.
- */
-async function translateLabel(
-  locale: string | undefined,
-  value: string | undefined,
-  runtime: PhiBlockRuntime | undefined,
-  translate: boolean,
-  /** Whose words these are, which decides the store (`helpers/text-source.ts`). */
-  textSource: PhiTextSource | undefined,
-  /** The text's own values, which stand in it as `%1` onwards and are never translated. */
-  values: readonly string[] = [],
-) {
-  if (!value) {
-    return undefined;
-  }
-
-  const masked = maskPhiTextPlaceholders(value, values.length);
-  const translated = translate ? await trWidgetText(locale, masked.text, textSource) : masked.text;
-  return resolvePhiTextPlaceholders(translated, masked.names, runtime, values);
-}
-
-/**
  * Translates and fills the sentences, then hands the drawing to the Client (`client.tsx`), which is the one
  * rendering of this Widget -- the Builder's canvas draws the same component, so a look is changed once.
+ *
+ * Masked, translated, filled -- the order `helpers/text-placeholders.ts` sets out. Every field here takes a
+ * sentence a Preset wrote, and a Preset writes `{site.name}` rather than any one Site's name. Translating
+ * first and never filling left the braces standing; masking first keeps `{year}` out of the translator's
+ * hands, which would otherwise hand back `{Jahr}`. The sentences go together, in one request: a Widget read
+ * only in stored translations stands whole in one language or the other.
  */
 export async function PhiDescriptionWidget({
   labels,
   config,
   runtime,
   translate,
-}: PhiDescriptionWidgetProps & { translate: boolean }) {
-  const locale = runtime?.locale.current;
-  // Six translations of one Widget, asked together rather than one after another.
-  const [eyebrow, title, description, asideTitle, footer, asideEntries] = await Promise.all([
-    translateLabel(locale, labels.eyebrow ?? config?.eyebrow, runtime, translate, config?.textSource),
-    translateLabel(locale, labels.title ?? config?.title, runtime, translate, config?.textSource),
-    translateLabel(locale, labels.description ?? config?.description, runtime, translate, config?.textSource),
-    translateLabel(locale, labels.asideTitle ?? config?.asideTitle, runtime, translate, config?.textSource),
-    translateLabel(locale, labels.footer ?? config?.footer, runtime, translate, config?.textSource),
-    Promise.all(
-      (labels.asideItems ?? config?.asideItems ?? []).map(async (entry) => ({
-        ...entry,
-        // The values are filled in already; the Client must not substitute `%1` a second time.
-        values: undefined,
-        text: await translateLabel(locale, entry.text, runtime, translate, config?.textSource, entry.values),
-      })),
-    ),
-  ]);
-  const asideItems = asideEntries.flatMap((entry): PhiBulletListEntry[] => (entry.text ? [{ ...entry, text: entry.text }] : []));
+}: PhiDescriptionWidgetProps & { translate: PhiTextTranslation }) {
+  const entries = labels.asideItems ?? config?.asideItems ?? [];
+  const sources: Array<{ text: string | undefined; values?: readonly string[] }> = [
+    { text: labels.eyebrow ?? config?.eyebrow },
+    { text: labels.title ?? config?.title },
+    { text: labels.description ?? config?.description },
+    { text: labels.asideTitle ?? config?.asideTitle },
+    { text: labels.footer ?? config?.footer },
+    // An entry's own values stand in it as `%1` onwards and are never translated.
+    ...entries.map((entry) => ({ text: entry.text, values: entry.values })),
+  ];
+  const masked = sources.map(({ text, values }) => maskPhiTextPlaceholders(text ?? "", values?.length ?? 0));
+  const translated = await trWidgetTexts(
+    runtime?.locale.current, masked.map((entry) => entry.text), config?.textSource, translate, runtime,
+  );
+  const [eyebrow, title, description, asideTitle, footer, ...entryTexts] = sources.map(({ text, values }, index) => text
+    ? resolvePhiTextPlaceholders(translated[index] ?? masked[index]!.text, masked[index]!.names, runtime, values ?? [])
+    : undefined);
+  // The values are filled in already; the Client must not substitute `%1` a second time.
+  const asideItems = entries.flatMap((entry, index): PhiBulletListEntry[] => {
+    const text = entryTexts[index];
+    return text ? [{ ...entry, values: undefined, text }] : [];
+  });
 
   return (
     <PhiRuntimeModuleRenderClientHost

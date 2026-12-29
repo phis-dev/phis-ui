@@ -1,5 +1,5 @@
 import { isPhiRecord } from "../../../../helpers/is-record";
-import { PhiCmsFlags } from "../../../../constants/phi-cms";
+import { withPhiTextTranslation } from "../../../../helpers/text-translation";
 import type { PhiCmsContentWidgetNode, PhiCmsLayoutRenderNode } from "../../../../types/cms";
 import type { PhiCmsPaddingWidgetConfig } from "../../../../types/cms-config";
 import type { PhiRenderableBlockBase } from "../../../../types";
@@ -227,9 +227,7 @@ export function runPhiDeveloperBuilderInspectorAction(
     patchSelectedNode(state, action.kind === "setSelectedWidgetTranslate" ? "widget" : "layout", "translate", {
       patchNode: (node) => ({
         ...node,
-        flags: action.translate
-          ? (node.flags ?? 0) & ~PhiCmsFlags.NoTranslate
-          : (node.flags ?? 0) | PhiCmsFlags.NoTranslate,
+        flags: withPhiTextTranslation(node.flags, action.translate),
       }),
       actionKey: "changeNodeTranslation",
     });

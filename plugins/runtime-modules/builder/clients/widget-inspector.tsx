@@ -50,14 +50,13 @@ import {
   PhiInspectorOwnAddressContext,
   readPhiInspectorConfigPathValue,
   renderPhiInspectorConfigField,
-  renderPhiInspectorSwitchRow,
+  renderPhiInspectorTranslationRow,
   resolvePhiInspectorFieldLock,
   type PhiInspectorWidgetReferenceOption,
 } from "./inspector-config-field";
 import { PhiTypographyControl } from "../../../../components/controls/phi-typography-control";
-import { PhiCmsFlags } from "../../../../constants/phi-cms";
-import { hasPhiFlag } from "../../../../helpers/flags";
-import { PHI_INSPECTOR_WIDGET_DEFAULT_LABELS, type PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
+import { readPhiTextTranslation, type PhiTextTranslation } from "../../../../helpers/text-translation";
+import type { PhiInspectorWidgetLabels } from "../../../../components/widgets/label-types/inspector";
 import { isPhiInspectorTranslateSwitchShown, resolvePhiInspectorTranslateSwitchIndex } from "./inspector-translate-switch";
 
 const PHI_GAP_SM = "var(--phi-padding-sm)";
@@ -76,8 +75,8 @@ type PhiDeveloperBuilderWidgetInspectorWidgetClientProps = {
   onGeometryChange?: (next: PhiCmsGeometryWidgetConfig) => void;
   /** The whole next Surface, or `null` once nothing is left in it. */
   onSurfaceChange?: (next: PhiSurface | null) => void;
-  /** Sets the node's `NoTranslate` flag; offered for a Widget that translates its own text. */
-  onTranslateChange?: (translate: boolean) => void;
+  /** Sets how the node's own text is translated (its flags); offered for a Widget that translates it itself. */
+  onTranslateChange?: (translate: PhiTextTranslation) => void;
   geometryLabels?: PhiGeometryWidgetLabels;
   surfaceLabels?: PhiInspectorSurfaceLabels;
   backgroundLabels?: PhiBackgroundWidgetLabels;
@@ -250,10 +249,9 @@ export function PhiDeveloperBuilderWidgetInspectorWidgetClient({
                       {/* Where the translate switch stands: `resolvePhiInspectorTranslateSwitchIndex`. */}
                       {settingsFields.slice(0, translateSwitchIndex).map(renderSettingsField)}
                       {isPhiInspectorTranslateSwitchShown(selectedStructureWidgetMeta, currentDraft?.config as Record<string, unknown> | null | undefined)
-                        ? renderPhiInspectorSwitchRow({
-                          key: "translate-text",
-                          label: (fieldLabels ?? PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields).translateText,
-                          checked: !hasPhiFlag(currentDraft?.flags ?? 0, PhiCmsFlags.NoTranslate),
+                        ? renderPhiInspectorTranslationRow({
+                          value: readPhiTextTranslation(currentDraft?.flags),
+                          labels: fieldLabels,
                           disabled: isPreviewMode,
                           ...(onTranslateChange ? { onChange: onTranslateChange } : {}),
                         })

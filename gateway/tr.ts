@@ -55,6 +55,7 @@ type TranslationResponse = {
 
 type StoredTranslationBatchResponse = {
   translations?: Array<string | null>;
+  provisional?: boolean;
 };
 
 type TranslationBatchResponse = {
@@ -317,19 +318,24 @@ async function translatePresentMessages(
 const STORED_CACHE_CONTEXT = "[stored]";
 
 /**
- * What the Site's store holds for each message, in order; `null` where it holds none. Core asks no provider
- * for it, so the caller decides what stands in for a text nobody has translated yet.
+ * What the store -- the Site's or the global one, by the options -- holds for each message, in order; `null`
+ * where it holds none. Core asks no provider for it, so the caller decides what stands in for a text nobody
+ * has translated yet.
  *
  * "Not held" is kept like a translation, as the empty text no translation ever is: it holds until the store
- * changes, and that moves the Site's change marker, which empties this cache.
+ * changes, and that moves its change marker, which empties this cache. A `provisional` one is not kept.
  */
 export async function trStoredBulk(
-  options: PhiSiteTranslatorOptions,
+  options: PhiGlobalTranslatorOptions | PhiSiteTranslatorOptions,
   msgs: string[],
   ctx?: string,
   format: PhiTranslationFormat = "text",
 ): Promise<Array<string | null>> {
-  assertSiteTranslatorOptions(options);
+  if ("siteKey" in options) {
+    assertSiteTranslatorOptions(options);
+  } else {
+    assertGlobalTranslatorOptions(options);
+  }
   const messages = msgs.map((msg) => msg.trim());
   if (isSourceLocale(options)) {
     return messages;
@@ -357,7 +363,7 @@ export async function trStoredBulk(
       ...(format !== "text" ? { format } : {}),
       stored: true,
     });
-    const { translations } = (await response.json()) as StoredTranslationBatchResponse;
+    const { translations, provisional } = (await response.json()) as StoredTranslationBatchResponse;
     if (
       !Array.isArray(translations) ||
       translations.length !== pending.length ||
@@ -368,7 +374,7 @@ export async function trStoredBulk(
     pending.forEach((msg, index) => {
       const value = translations[index] ?? "";
       known.set(msg, value);
-      writePhiTranslationCache(keyOf(msg), value, generation);
+      if (value || provisional !== true) writePhiTranslationCache(keyOf(msg), value, generation);
     });
   }
   return messages.map((msg) => (msg ? known.get(msg) || null : msg));

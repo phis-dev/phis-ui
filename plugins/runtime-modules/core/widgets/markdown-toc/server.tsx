@@ -1,5 +1,4 @@
-import { PhiCmsFlags } from "../../../../../constants/phi-cms";
-import { hasPhiFlag } from "../../../../../helpers/flags";
+import { readPhiTextTranslation } from "../../../../../helpers/text-translation";
 import type { PhiNoLabels, PhiServerBlockBaseProps } from "../../../../../types";
 import type { PhiCmsContentWidgetNode, PhiResolvedCmsRenderableTree } from "../../../../../types/cms";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
@@ -71,7 +70,7 @@ export async function PhiMarkdownTocWidget({
     widgetId: targetWidget.id,
     resolvedContent: targetWidget.resolvedContent ?? null,
   });
-  markdownConfig.translate = !hasPhiFlag(targetWidget.flags, PhiCmsFlags.NoTranslate);
+  markdownConfig.translate = readPhiTextTranslation(targetWidget.flags);
   const renderData = await resolveMarkdownRenderData(markdownConfig, runtime);
   const headings = "error" in renderData ? [] : filterHeadings(renderData.headings, config);
 

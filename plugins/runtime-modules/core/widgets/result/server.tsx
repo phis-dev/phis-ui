@@ -1,4 +1,4 @@
-import { trWidgetText } from "../../../../../server-helpers/translate";
+import { trWidgetTexts } from "../../../../../server-helpers/translate";
 import { PHI_TEXT_SOURCE_PRESET } from "../../../../../helpers/text-source";
 import type { PhiBlockRuntime } from "../../../../../types";
 import { PHI_RESULT_HOME_LINK_SOURCE_LABEL, type PhiCmsResultWidgetConfig } from "./config";
@@ -18,7 +18,7 @@ export type PhiResultWidgetProps = {
 async function resolveResultHomeLinkLabel(config: PhiCmsResultWidgetConfig | undefined, runtime: PhiBlockRuntime) {
   const authored = config?.homeLinkLabel?.trim();
   if (authored) return authored;
-  const translated = await trWidgetText(runtime.locale.current, PHI_RESULT_HOME_LINK_SOURCE_LABEL, PHI_TEXT_SOURCE_PRESET);
+  const [translated] = await trWidgetTexts(runtime.locale.current, [PHI_RESULT_HOME_LINK_SOURCE_LABEL], PHI_TEXT_SOURCE_PRESET);
   return translated.trim() || PHI_RESULT_HOME_LINK_SOURCE_LABEL;
 }
 

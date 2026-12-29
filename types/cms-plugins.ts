@@ -627,8 +627,8 @@ export type PhiCmsLayoutPluginRenderArgs<TConfig> = {
   /**
    * The text in the node's own config in the reader's language, for a Layout that `translatesOwnText`:
    * the renderer answers it, because translating is a server matter and a Layout plugin is loaded in the
-   * browser too. Under the node's `NoTranslate` flag, or where nobody translates, the texts come back
-   * as they were.
+   * browser too. What the node's flags say holds (`helpers/text-translation.ts`): as written, or only in
+   * stored translations, all of them or none -- so ask for the node's texts in one call.
    */
   translateOwnText?: (texts: readonly string[]) => Promise<string[]>;
 };
@@ -655,9 +655,11 @@ export type PhiCmsWidgetPlugin<TConfig> = {
    * (`server-helpers/cms-widget-texts.ts`) leaves it out: a content Widget, whose text is parsed before it
    * is translated and which an author may want left as written.
    *
-   * Turning that off is the node's `NoTranslate` flag, not a config field. A Widget that says so here
-   * gets the Inspector's switch for it; no other Widget does, for a Control's words are always
-   * translated.
+   * How it does is the node's flags, not a config field: `NoTranslate` leaves the text as written,
+   * `StoredTranslationsOnly` takes only translations that exist, all of the text or none of it
+   * (`readPhiTextTranslation`, `helpers/text-translation.ts`). A Widget that says so here gets the
+   * Inspector's choice for it and must follow all three answers; no other Widget does, for a Control's
+   * words are always translated.
    */
   translatesOwnText?: true;
   /**
@@ -949,8 +951,7 @@ export type PhiCmsLayoutPlugin<TConfig> = {
   slotPositions?: "compact" | "fixed";
   /**
    * The Layout translates the text written into its own config -- a Collapsible's panel titles -- the
-   * way a Widget that says so does. Turning that off is the node's `NoTranslate` flag, not a config
-   * field, and a Layout that says so here gets the Inspector's switch for it.
+   * way a Widget that says so does, and gets the Inspector's choice for it.
    */
   translatesOwnText?: true;
   parseConfig: (raw: Record<string, unknown>) => TConfig;

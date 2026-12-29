@@ -79,6 +79,7 @@ import { PhiFlexControl } from "../../../../components/controls/phi-flex-control
 import { PhiTypographyControl } from "../../../../components/controls/phi-typography-control";
 import { PhiDescriptionHint } from "../../../../components/controls/phi-description-tooltip-icon";
 import { isPhiRecord } from "../../../../helpers/is-record";
+import type { PhiTextTranslation } from "../../../../helpers/text-translation";
 import { PhiAlertControl } from "../../../../components/controls/phi-alert-control";
 import { resolvePhiInspectorConditionGroupWrite } from "./inspector-condition-group";
 import type { PhiSignalAddress } from "../../../../types/signals";
@@ -107,8 +108,7 @@ export function renderPhiInspectorSettingsRow(label: ReactNode, control: ReactNo
 /**
  * A switch in the Inspector's two columns: its label on the left, the switch in the control column.
  *
- * Shared by the boolean field and by the switches that are not config fields -- a node flag such as
- * "Translate text". A switch drawn with its own inline label instead lands in the label column and
+ * A switch drawn with its own inline label instead lands in the label column and
  * stands out of line with every switch above it.
  *
  * The row's label is one control height tall and the switch is shorter, so left to the row's top
@@ -158,7 +158,7 @@ function PhiInspectorSliderField({
   );
 }
 
-export function renderPhiInspectorSwitchRow({
+function renderPhiInspectorSwitchRow({
   key,
   label,
   checked,
@@ -177,6 +177,41 @@ export function renderPhiInspectorSwitchRow({
       <PhiSwitchControl checked={checked} disabled={disabled || !onChange} {...(onChange ? { onChange } : {})} />
     </PhiFlexControl>,
     key,
+  );
+}
+
+/**
+ * How a node that translates its own text does it, in the Inspector's two columns: automatically, only in
+ * translations that exist, or not at all. One row for a Widget and a Layout alike, because the answer is
+ * the node's flags and not a field of either.
+ */
+export function renderPhiInspectorTranslationRow({
+  value,
+  labels = PHI_INSPECTOR_WIDGET_DEFAULT_LABELS.fields,
+  disabled,
+  onChange,
+}: {
+  value: PhiTextTranslation;
+  labels?: PhiInspectorFieldLabels;
+  disabled?: boolean;
+  onChange?: (translation: PhiTextTranslation) => void;
+}) {
+  return renderPhiInspectorSettingsRow(
+    <>
+      {labels.translateText} <PhiDescriptionHint description={labels.translateTextHint} />
+    </>,
+    <PhiSelectControl<"automatic" | "stored" | "never">
+      options={[
+        { value: "automatic", label: labels.translateAutomatic },
+        { value: "stored", label: labels.translateStored },
+        { value: "never", label: labels.translateNever },
+      ]}
+      value={value === "stored" ? "stored" : value ? "automatic" : "never"}
+      disabled={disabled || !onChange}
+      style={{ width: "100%" }}
+      onChange={(next) => onChange?.(next === "stored" ? "stored" : next !== "never")}
+    />,
+    "translate-text",
   );
 }
 

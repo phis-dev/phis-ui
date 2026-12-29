@@ -1,5 +1,4 @@
-import { PhiCmsFlags } from "../../../../../constants/phi-cms";
-import { hasPhiFlag } from "../../../../../helpers/flags";
+import { readPhiTextTranslation } from "../../../../../helpers/text-translation";
 import { translatePhiSearchWidgetTexts } from "../../../../../server-helpers/search-text";
 import type { PhiCmsServerWidgetPlugin } from "../../../../../types";
 import { PhiDescriptionWidget } from "./server";
@@ -24,7 +23,7 @@ export const PHI_DESCRIPTION_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsDescr
       ...(config.asideItems ?? []).map((item) => item.text),
       config.footer,
     ],
-    { translate: !hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate), textSource: config.textSource },
+    { translate: readPhiTextTranslation(widget.flags), textSource: config.textSource },
   ),
   render: ({ widget, config, runtime }) => (
     <PhiDescriptionWidget
@@ -38,7 +37,7 @@ export const PHI_DESCRIPTION_WIDGET_PLUGIN: PhiCmsServerWidgetPlugin<PhiCmsDescr
         footer: config.footer,
       }}
       config={config}
-      translate={!hasPhiFlag(widget.flags, PhiCmsFlags.NoTranslate)}
+      translate={readPhiTextTranslation(widget.flags)}
       runtime={runtime}
     />
   ),

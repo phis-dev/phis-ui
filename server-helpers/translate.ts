@@ -21,6 +21,7 @@ import { getPhiRequestRuntime } from "./request-runtime";
 import { resolvePhiRequestLocale } from "./request-locale";
 import { readPhiServerApiCredentials } from "../helpers/phis-server-credentials";
 import { PHI_TEXT_SOURCE_PRESET, type PhiTextSource } from "../helpers/text-source";
+import type { PhiTextTranslation } from "../helpers/text-translation";
 import type { PhiBlockRuntime } from "../types";
 
 export { PHI_TR_CTX_WEB_UI_LABEL };
@@ -89,21 +90,40 @@ export async function trGlobal(
 }
 
 /**
- * A text Widget's own words in the render's locale, from the store their source names.
+ * The words of a node that translates its own text, in the render's locale, from the store their source
+ * names: `textSource: "preset"` is a Preset's and the platform's, so the global store answers it; anything
+ * else an author wrote and the Site's store does (`helpers/text-source.ts`). One answer per text, in order;
+ * a text without an answer stays as written.
  *
- * `textSource: "preset"` is a Preset's sentence and the platform's, so the global store answers it;
- * anything else an author wrote and the Site's store does (`helpers/text-source.ts`). The locale is the
- * render's where there is one: a static render has no request to read it from.
+ * `translation` is what the node's flags say (`readPhiTextTranslation`). Under `"stored"` the texts are one
+ * document: as soon as the store lacks one of them, all of them stand as written. So hand a node's texts
+ * over together, never one by one.
+ *
+ * The locale is the render's where there is one: a static render has no request to read it from.
  */
-export async function trWidgetText(
-  locale: string | undefined,
-  msg: string,
+export async function trWidgetTexts(
+  localeInput: string | undefined,
+  msgs: readonly string[],
   textSource: PhiTextSource | undefined,
-) {
-  if (textSource === PHI_TEXT_SOURCE_PRESET) {
-    return locale ? trGlobalForLocale(locale, msg) : trGlobal(msg);
+  translation: PhiTextTranslation = true,
+  runtime?: PhiTranslationRuntime,
+): Promise<string[]> {
+  const texts = [...msgs];
+  if (translation === false || !texts.some((text) => text.trim())) {
+    return texts;
   }
-  return locale ? trForLocale(locale, msg) : tr(msg);
+  const locale = localeInput ?? await resolvePhiRequestLocale();
+  const preset = textSource === PHI_TEXT_SOURCE_PRESET;
+  if (translation === "stored") {
+    const held = preset
+      ? await trStoredGlobalBulkForLocale(locale, texts)
+      : await trStoredBulkForLocale(locale, texts, 0, "text", undefined, runtime);
+    return held.every((text): text is string => text !== null) ? held : texts;
+  }
+  const translated = preset
+    ? await trGlobalBulkForLocale(locale, texts)
+    : await trBulkForLocale(locale, texts, 0, "text", undefined, runtime);
+  return texts.map((text, index) => translated[index]?.trim() || text);
 }
 
 /**
@@ -229,6 +249,16 @@ export async function trStoredBulkForLocale(
     ctx ? String(ctx) : undefined,
     format,
   );
+}
+
+/** `trStoredBulkForLocale` for the platform's own texts, written in its canonical language: the global store's. */
+export async function trStoredGlobalBulkForLocale(localeInput: string, msgs: string[]): Promise<Array<string | null>> {
+  const normalizedMessages = normalizeMessages(msgs);
+  const locale = resolvePhiTranslationLocale(localeInput);
+  if (!normalizedMessages.some(Boolean) || isPhiLocaleReadableAsSource(locale, PHI_CANONICAL_SOURCE_LOCALE)) {
+    return normalizedMessages;
+  }
+  return requestStoredTranslationBulk(buildGlobalTranslatorOptions(locale), normalizedMessages);
 }
 
 export async function trGlobalBulk(

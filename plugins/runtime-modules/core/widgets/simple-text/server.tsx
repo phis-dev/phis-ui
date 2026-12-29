@@ -1,5 +1,6 @@
-import { trWidgetText } from "../../../../../server-helpers/translate";
+import { trWidgetTexts } from "../../../../../server-helpers/translate";
 import type { PhiTextSource } from "../../../../../helpers/text-source";
+import type { PhiTextTranslation } from "../../../../../helpers/text-translation";
 import { maskPhiTextPlaceholders, resolvePhiTextPlaceholders } from "../../../../../helpers/text-placeholders";
 import type { PhiCmsInstanceId, PhiRenderableBlockBase, PhiServerBlockBaseProps } from "../../../../../types";
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
@@ -22,14 +23,15 @@ export type PhiSimpleTextWidgetProps = PhiServerBlockBaseProps<
   /** Whose words the text is, which decides the store that translates it (`helpers/text-source.ts`). */
   textSource?: PhiTextSource;
   /**
-   * Whether the text still has to be translated, which is true only where it is the Widget's own.
+   * How the text still has to be translated (`helpers/text-translation.ts`), which it has only where it is
+   * the Widget's own.
    *
    * Text that came from a Content record arrives translated already -- the record carries the source
    * and the value, and the resolver has picked one. Text written into the config has no record behind
    * it, which is the case for every sentence a Preset brings, and it went out in the language it was
    * written in while the Description and Card Widgets beside it were translating theirs.
    */
-  translate?: boolean;
+  translate?: PhiTextTranslation;
   /** Where the text leads, resolved by the caller from the target or the record; absent, it leads nowhere. */
   link?: PhiSimpleTextWidgetLink | null;
 };
@@ -52,10 +54,8 @@ export async function PhiSimpleTextWidget({
    * value belongs to where it ended up. See `helpers/text-placeholders.ts`.
    */
   const masked = maskPhiTextPlaceholders(labels.text);
-  const translated = translate && masked.text
-    ? await trWidgetText(locale, masked.text, textSource)
-    : masked.text;
-  const text = resolvePhiTextPlaceholders(translated, masked.names, runtime);
+  const [translated] = await trWidgetTexts(locale, [masked.text], textSource, translate ?? false, runtime);
+  const text = resolvePhiTextPlaceholders(translated ?? masked.text, masked.names, runtime);
 
   return (
     <PhiRuntimeModuleRenderClientHost

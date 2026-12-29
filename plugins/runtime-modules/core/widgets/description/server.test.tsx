@@ -10,6 +10,9 @@ vi.mock("../../../../../components/runtime/runtime-module-render-client-manifest
   },
 }));
 
+const trWidgetTexts = vi.hoisted(() => vi.fn(async (_locale: unknown, texts: readonly string[], ..._rest: unknown[]) => [...texts]));
+vi.mock("../../../../../server-helpers/translate", () => ({ trWidgetTexts }));
+
 import { PhiCmsWidgetType } from "../../../../../constants/cms-widget-types";
 import { PhiDescriptionWidget } from "./server";
 
@@ -41,5 +44,15 @@ describe("the Description, as the server hands it on", () => {
     });
     const items = (hostCalls[0]?.componentProps.labels as { asideItems: Array<{ values?: unknown }> }).asideItems;
     expect(items[0]?.values).toBeUndefined();
+  });
+
+  it("sends its sentences together, values left out, so they are translated whole or not at all", async () => {
+    await PhiDescriptionWidget({
+      labels: { eyebrow: "Register", footer: "Bye", asideItems: [{ text: "Hello %1", values: ["Ada"] }] },
+      config: undefined,
+      runtime: undefined,
+      translate: "stored",
+    } as never);
+    expect(trWidgetTexts).toHaveBeenLastCalledWith(undefined, ["Register", "", "", "", "Bye", "Hello %1"], undefined, "stored", undefined);
   });
 });

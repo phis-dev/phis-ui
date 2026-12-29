@@ -1698,7 +1698,8 @@ drop it without a word.
 - A Widget's config text is translated by the renderer, by field name
   ([TRANSLATIONS.md, "Widget config text"](./TRANSLATIONS.md#widget-config-text)). Only content Widgets
   (Markdown, HTML, Simple Text, Description) can be kept untranslated, through the node flag
-  `PhiCmsFlags.NoTranslate` (`flags`), not through config; so can a Layout that translates its own text
+  `PhiCmsFlags.NoTranslate` (`flags`), or shown only in translations that exist, through
+  `PhiCmsFlags.StoredTranslationsOnly` -- not through config; so can a Layout that translates its own text
   (`translatesOwnText`), such as the Collapsible's panel titles.
 
 **What stays untyped** (the [Core Widgets](#core-widgets) table marks each one `unchecked`):
