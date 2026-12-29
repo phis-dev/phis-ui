@@ -39,7 +39,6 @@ type PhiDayjsLocaleKey =
   | "nb"
   | "nl"
   | "pl"
-  | "pt"
   | "pt-br"
   | "pt-pt"
   | "ro"
@@ -89,7 +88,6 @@ const PHI_DAYJS_LOCALE_LOADERS: Record<PhiDayjsLocaleKey, () => Promise<DayjsLoc
   nb: () => import("dayjs/locale/nb"),
   nl: () => import("dayjs/locale/nl"),
   pl: () => import("dayjs/locale/pl"),
-  pt: () => import("dayjs/locale/pt"),
   "pt-br": () => import("dayjs/locale/pt-br"),
   "pt-pt": () => import("dayjs/locale/pt"),
   ro: () => import("dayjs/locale/ro"),
@@ -155,8 +153,9 @@ registerDayjsLocale({ key: "lv", localeName: "lv" });
 registerDayjsLocale({ key: "nb", localeName: "nb" }, ["no", "no-no", "nb-no"]);
 registerDayjsLocale({ key: "nl", localeName: "nl" });
 registerDayjsLocale({ key: "pl", localeName: "pl" });
-registerDayjsLocale({ key: "pt", localeName: "pt" }, ["pt-pt"]);
-registerDayjsLocale({ key: "pt-br", localeName: "pt-br" });
+// dayjs calls the European one `pt`; here `pt` is Brazilian, as in Unicode, so that name is registered over it.
+registerDayjsLocale({ key: "pt-pt", localeName: "pt" });
+registerDayjsLocale({ key: "pt-br", localeName: "pt-br" }, ["pt"]);
 registerDayjsLocale({ key: "ro", localeName: "ro" });
 registerDayjsLocale({ key: "ru", localeName: "ru" });
 registerDayjsLocale({ key: "sk", localeName: "sk" });

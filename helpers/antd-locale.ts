@@ -79,8 +79,9 @@ registerAntdLocaleKey("lv_LV", ["lv"]);
 registerAntdLocaleKey("nb_NO", ["nb", "no", "nb-no", "no-no"]);
 registerAntdLocaleKey("nl_NL", ["nl"]);
 registerAntdLocaleKey("pl_PL", ["pl"]);
-registerAntdLocaleKey("pt_BR", ["pt-br"]);
-registerAntdLocaleKey("pt_PT", ["pt", "pt-pt"]);
+// `pt` without a region is Brazilian Portuguese, as in Unicode; the European one is named `pt-PT`.
+registerAntdLocaleKey("pt_BR", ["pt", "pt-br"]);
+registerAntdLocaleKey("pt_PT", ["pt-pt"]);
 registerAntdLocaleKey("ro_RO", ["ro"]);
 registerAntdLocaleKey("ru_RU", ["ru"]);
 registerAntdLocaleKey("sk_SK", ["sk"]);
