@@ -133,6 +133,13 @@ export function resolvePhiSignalDeliverability(
     : "pending";
 }
 
+/** When each registration was made, for the diagnostic that says a receiver is registered and answers nothing. */
+const phiSignalInstanceRegisteredAt = new WeakMap<PhiSignalRegistryEntry, number>();
+
+export function readPhiSignalInstanceRegisteredAt(entry: PhiSignalRegistryEntry) {
+  return phiSignalInstanceRegisteredAt.get(entry) ?? 0;
+}
+
 export function registerPhiSignalInstance(
   partition: PhiSignalRuntimePartition,
   entry: PhiSignalRegistryEntry,
@@ -143,6 +150,7 @@ export function registerPhiSignalInstance(
     active: entry.active ?? true,
   };
   partition.instances.set(entry.address, normalizedEntry);
+  phiSignalInstanceRegisteredAt.set(normalizedEntry, Date.now());
   for (const subscriber of partition.instanceSubscribers) {
     subscriber();
   }

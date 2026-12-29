@@ -6,32 +6,12 @@ built. Remove an entry when it is done. An entry that asks for a Widget or a For
 exist yet names it on a line of its own -- `` Wants: Widget `<typeKey>` ``, `` Wants: form field `<key>` `` --
 and `scripts/validate-todos-wants.ts` refuses the entry once the catalog has one by that key.
 
-## At the next release
-
-- **Link previews need the next contracts and Core release (2026-11-24).** `@phis/ui` names the share
-  variant (`PhiImageAssetVariantKey.Share`, `PhiImageAssetVariantSpec.flags`) from `@phis/contracts/media`,
-  and only a Core that renders variant 11 serves the picture; an older Core answers 404 for it, and a
-  preview shows the title and description without a picture. Release contracts, then Core, then `@phis/ui`.
-
-- **`sanitize-html` 2.18.2 reaches Sites with this release.** A fresh Site's `npm audit` listed moderate
-  advisories fixed in 2.18.0 (GHSA-x3q4-9hxx-gx8m, GHSA-374f-7chj-9948, GHSA-cv27-6wvh-8x7j) against the
-  2.17.7 pin; this package and `@phis/server` pin 2.18.2 since package update round 1 (2026-11-25).
-- **`phis.testedWith` reaches Sites with this release.** The peer range of `next` is `^16.5.0` now, and
-  `package.json#phis.testedWith` ships in the manifest; 0.8.1 has neither, so until a release carries the
-  field `phis-site init` stops: it takes a new Site's versions from the registry only. This package
-  is released before the next Server (contracts, then `@phis/ui`, then Core).
-
 Steps an installation takes with a release stand under [Operations](#operations).
 
 ## Known faults
 
 Each was found before the 0.18 release (2026-12-24) and is not fixed in it.
 
-- **A false `[phi-signals]` diagnostic in development** (seen on a Form in a dialog, browser test).
-  `reportPhiReceiverThatNobodyAnswers` (`components/runtime/runtime-signal-bus.tsx`) starts its five seconds when a
-  signal is held, not when the receiver instance was registered. A Form whose Client loads lazily is reported
-  ("is registered but no listener answers for it") although the signal arrives once the Client subscribes. Fix:
-  count from the registration of the instance.
 - **Unused preloads on table pages of a production build** (browser test; the same with `@phis/ui` 0.17.1 and
   `next` 16.5.3). Next's `PreloadChunks` preloads, for every server-rendered `next/dynamic`, the files of
   `react-loadable-manifest.json`; Turbopack builds several chunkings of the same Client (the dynamic import of

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { emitPhiSignal, inferPhiSignalValueType, subscribePhiSignals } from "./runtime-signal-bus";
 import { registerPhiSignalInstance } from "./runtime-signal-registry";
@@ -345,5 +345,46 @@ describe("held form-field signals", () => {
       { fieldKey: "b", value: "other" },
     ]);
     unmount();
+  });
+});
+
+describe("a registered receiver that answers nothing", () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubEnv("NODE_ENV", "development");
+    warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  // Each receiver is reported once per page, so every case has an address of its own.
+  const hold = async (partition: PhiSignalRuntimePartition, address: string) => {
+    emit(partition, { receiver: address as PhiSignalAddress });
+    await vi.advanceTimersByTimeAsync(4_000);
+    return registerPhiSignalInstance(partition, { address: address as PhiSignalAddress, scope: "page" });
+  };
+
+  it("is not reported while its Client is still loading, counted from its registration", async () => {
+    const partition = createPartition();
+    await hold(partition, "cms:lazy-form");
+    await vi.advanceTimersByTimeAsync(3_000);
+    const unsubscribe = subscribePhiSignals(partition, () => undefined, { receiver: "cms:lazy-form" as PhiSignalAddress }, "cms:lazy-form" as PhiSignalAddress);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(warn).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it("is reported once five seconds after its registration", async () => {
+    const partition = createPartition();
+    await hold(partition, "cms:deaf-form");
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain("cms:deaf-form is registered but no listener answers");
   });
 });

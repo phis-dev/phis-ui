@@ -19,6 +19,7 @@ import { PHI_SIGNAL_VALUE_SCHEMAS, readPhiSignalValueSchema } from "../../types/
 import { isPhiRecord } from "../../helpers/is-record";
 import {
   matchesPhiSignalRuntimeContext,
+  readPhiSignalInstanceRegisteredAt,
   resolvePhiSignalDeliverability,
   resolvePhiSignalReceiverScope,
   resolvePhiSignalDeliveryPartition,
@@ -187,6 +188,9 @@ const reportedUnansweredPhiReceivers = new Set<PhiSignalAddress>();
  * cost an afternoon on the media inspector -- and it looked exactly like nothing at all: no drop, no
  * warning, an empty form and a Save that did nothing. Held is not delivered; where the wait cannot
  * end, it says so.
+ *
+ * The wait counts from the registration, not from the hold: a signal is often held before its receiver
+ * mounts, and a Client that loads lazily subscribes a chunk after it has registered.
  */
 function reportPhiReceiverThatNobodyAnswers(
   partition: PhiSignalRuntimePartition,
@@ -195,13 +199,20 @@ function reportPhiReceiverThatNobodyAnswers(
   if (process.env.NODE_ENV !== "development" || reportedUnansweredPhiReceivers.has(receiver)) {
     return;
   }
-  setTimeout(() => {
+  const check = () => {
+    const instance = partition.instances.get(receiver);
     if (
       reportedUnansweredPhiReceivers.has(receiver) ||
-      !partition.instances.has(receiver) ||
+      !instance ||
       (partition.receiverListenerCounts.get(receiver) ?? 0) > 0 ||
       !partition.pendingSignals.get(receiver)?.size
     ) {
+      return;
+    }
+    const remaining =
+      readPhiSignalInstanceRegisteredAt(instance) + PHI_SIGNAL_UNANSWERED_RECEIVER_DELAY_MS - Date.now();
+    if (remaining > 0) {
+      setTimeout(check, remaining);
       return;
     }
     reportedUnansweredPhiReceivers.add(receiver);
@@ -210,7 +221,8 @@ function reportPhiReceiverThatNobodyAnswers(
       `${partition.pendingSignals.get(receiver)?.size ?? 0} signal(s) are held and will not arrive. ` +
       "A listener says which addresses it answers for when it subscribes.",
     );
-  }, PHI_SIGNAL_UNANSWERED_RECEIVER_DELAY_MS);
+  };
+  setTimeout(check, PHI_SIGNAL_UNANSWERED_RECEIVER_DELAY_MS);
 }
 
 function flushPendingPhiSignals(partition: PhiSignalRuntimePartition) {
