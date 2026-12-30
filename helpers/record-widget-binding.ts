@@ -1,5 +1,6 @@
 import type { PhiRecordWidgetConfig } from "../types/record-widget";
 import type { PhiTableProviderResourceDescriptor } from "../types/table-widget";
+import { checkPhiActionTextValues } from "./table-widget-binding";
 
 /*
  * Checked where a config is made, as the Table's binding is (`helpers/table-widget-binding.ts`): a
@@ -16,7 +17,7 @@ import type { PhiTableProviderResourceDescriptor } from "../types/table-widget";
  */
 export function validatePhiRecordWidgetBinding(
   config: Partial<Pick<PhiRecordWidgetConfig, "actions">>,
-  resource: Pick<PhiTableProviderResourceDescriptor, "resourceKey" | "actions">,
+  resource: Pick<PhiTableProviderResourceDescriptor, "resourceKey" | "actions" | "fields">,
 ): string[] {
   const errors: string[] = [];
   const declared = new Map(resource.actions?.map((action) => [action.key, action]) ?? []);
@@ -27,6 +28,7 @@ export function validatePhiRecordWidgetBinding(
       continue;
     }
     seen.add(action.key);
+    errors.push(...checkPhiActionTextValues(action.textValues, resource.fields, `Record action "${action.key}"`));
     const capability = declared.get(action.key);
     if (!capability) {
       errors.push(`Record action "${action.key}" is not declared by resource "${resource.resourceKey}".`);

@@ -34,6 +34,7 @@ function setup(input: {
   answer?: (request: PhiTableProviderMutationRequest) => Promise<unknown>;
   actions?: readonly PhiRecordWidgetAction[];
   rowIdentity?: PhiTableRowIdentity | null;
+  record?: Record<string, unknown>;
 } = {}) {
   const mutate = vi.fn(input.answer ?? (async () => ({ status: "accepted", invalidation: "view" })));
   const provider = {
@@ -49,6 +50,9 @@ function setup(input: {
     resource,
     source,
     rowIdentity: input.rowIdentity === undefined ? "@acme/books:pro" : input.rowIdentity,
+    record: input.record ?? {},
+    locale: "en",
+    timeZone: "UTC",
     onAccepted,
   }));
   return { ...hook, mutate, onAccepted };
@@ -134,5 +138,20 @@ describe("an action of the record Widget", () => {
     const dialog = result.current.confirmDialog as { props: { open?: boolean; title?: unknown } };
     expect(dialog.props.open).toBe(true);
     expect(dialog.props.title).toBe("Release the terms of @acme/books:pro?");
+  });
+
+  it("names the values of the record shown in its question", async () => {
+    const { result } = setup({
+      record: { price: { currency: "CHF", minor: "1990" }, product: { title: "Books $1 %1" } },
+      actions: [{
+        key: "release", mode: "normal",
+        textValues: [{ fieldKey: "product.title" }, { fieldKey: "price", renderer: "money" }, { fieldKey: "endsAt", emptyText: "Unlimited" }],
+        confirm: { title: "Release %2 of %1?", description: "%3, until %4." },
+      }],
+    });
+    act(() => result.current.activate("release"));
+    const dialog = result.current.confirmDialog as { props: { title?: unknown; children?: { props: { children?: unknown } } } };
+    expect(dialog.props.title).toBe("Release Books $1 %1 of @acme/books:pro?");
+    expect(dialog.props.children?.props.children).toMatch(/^CHF\s19\.90, until Unlimited\.$/u);
   });
 });

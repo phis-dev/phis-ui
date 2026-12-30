@@ -1320,10 +1320,14 @@ translation formatter after the current UI-language template has been resolved. 
 untranslated string concatenation are forbidden.
 
 **The row in an action's words.** `%1` in the texts of `confirm` and `reveal` is the row's identity (for a
-bulk action, how many rows it takes). What else they name, the action declares in `textValues`: a list of
-`{ valuePath, renderer?, emptyText? }`, the first `%2`, the next `%3`. `renderer` is `text`, `date` or
-`datetime`, written in the reader's locale and the Site's time zone; `emptyText` stands where the row holds
-nothing. They are read when the action is pressed: an answer that arrives after another row was pressed is
+bulk action, how many rows it takes). What else they name, a row action declares in `textValues`: a list of
+at most eight `{ fieldKey, renderer?, emptyText? }`, the first `%2`, the last possible `%9`. `fieldKey` names a
+field the resource declares, checked like a column's second line, renderer included
+([Checked where it is made](#checked-where-it-is-made)). `renderer` is `text`, `date`, `datetime` or `money`
+(`{ currency, minor }`, written as the `money` column writes it), in the reader's locale and the Site's time
+zone; `emptyText` stands where the row holds nothing. A toolbar or bulk action has no row and is refused
+`textValues`. A record action declares the same list for its `confirm`
+([The record Widget](#the-record-widget)). They are read when the action is pressed: an answer that arrives after another row was pressed is
 shown under the name of the row it was asked for. An action that shows a value once, or that nobody can take
 back, names its row -- two rows of one product look alike.
 
@@ -1435,6 +1439,7 @@ without what drawing a button takes (`PhiRecordWidgetAction`):
 | `key` | A Provider action of the resource, of scope `row`. |
 | `mode` | `normal` (default) or `danger`; a capability of intent `destructive` requires `danger`. |
 | `confirm` | Optional `{ title, description?, okText?, cancelText? }`, `%1` the record's identity: a question asked before it runs. |
+| `textValues` | Optional, what `confirm` names as `%2` to `%9`: the Table's list ("The row in an action's words"), read from the record shown at the press. |
 
 The Widget draws no button. A press arrives on its `actionActivate` input, `action/activate:string`,
 whose value is the action's key -- a string command channel whose receiver lists the words it answers
@@ -1448,7 +1453,7 @@ Widget holds, no query, because a record is not a view of rows.
 
 `validatePhiRecordWidgetBinding` (`helpers/record-widget-binding.ts`) holds `actions` to the resource as
 `validatePhiTableWidgetBinding` holds the Table's: each declared, of scope `row`, named once, a
-destructive one in danger presentation. Like the Table's, it runs where the config is made
+destructive one in danger presentation, each `textValues` entry a declared field. Like the Table's, it runs where the config is made
 ([Checked where it is made](#checked-where-it-is-made)), not in the browser. A confirmation the resource
 requires (`confirmation: "required"`) is not asked again: the record on screen, named in the dialog's
 title, and the press beside it are that confirmation, and a `confirm` would make it a second question.

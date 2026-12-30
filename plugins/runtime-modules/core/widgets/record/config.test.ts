@@ -8,8 +8,9 @@ import { PHI_RECORD_WIDGET_DEFINITION } from "./config";
 const parse = (config: Record<string, unknown>) => PHI_RECORD_WIDGET_DEFINITION.parseConfig(config);
 
 /** A resource with an act of every scope, and one that cannot be undone. */
-const resource: Pick<PhiTableProviderResourceDescriptor, "resourceKey" | "actions"> = {
+const resource: Pick<PhiTableProviderResourceDescriptor, "resourceKey" | "actions" | "fields"> = {
   resourceKey: "products",
+  fields: [{ key: "title", title: "Title", type: "string" }],
   actions: [
     { key: "release", title: "Release", scope: "row", intent: "write", confirmation: "required" },
     { key: "lock", title: "Lock", scope: "row", intent: "destructive", confirmation: "required" },
@@ -47,6 +48,17 @@ describe("the record Widget's config", () => {
     expect(() => parse({ actions: [{ key: "release", mode: "primary" }] })).toThrow(/actions\[0\]\.mode/u);
     expect(() => parse({ actions: [{ key: "lock", confirm: { description: "Sure?" } }] })).toThrow(/confirm\.title/u);
     expect(() => parse({ actions: "release" })).toThrow(/actions/u);
+  });
+
+  it("reads the values its question names, and holds each to a field of the resource", () => {
+    const action = (textValues: unknown) => ({ actions: [{ key: "release", textValues }] });
+    expect(parse(action([{ fieldKey: "title", emptyText: "Untitled" }])).actions[0]?.textValues)
+      .toEqual([{ fieldKey: "title", renderer: undefined, emptyText: "Untitled" }]);
+    expect(validatePhiRecordWidgetBinding(parse(action([{ fieldKey: "title" }])), resource)).toEqual([]);
+    expect(validatePhiRecordWidgetBinding(parse(action([{ fieldKey: "titel" }])), resource))
+      .toEqual(['Record action "release" text value references undeclared field "titel".']);
+    expect(() => parse(action(Array.from({ length: 9 }, () => ({ fieldKey: "title" }))))).toThrow(/at most 8 values/u);
+    expect(() => parse(action([{ valuePath: "title" }]))).toThrow(/textValues\[0\]\.fieldKey/u);
   });
 
   it("reads the title's sentence and field, and refuses one without exactly one %1", () => {

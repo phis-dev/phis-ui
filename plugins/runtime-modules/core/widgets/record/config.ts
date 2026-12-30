@@ -13,9 +13,11 @@ import { PHI_SIGNAL_VALUE_SCHEMAS } from "../../../../../types/signals";
 import { PHI_TABLE_TAG_VARIANTS } from "../../../../../types/table-widget";
 import { isPhiRecord } from "../../../../../helpers/is-record";
 import {
+  PHI_ACTION_TEXT_VALUES_CONFIG_FIELD,
   PHI_TAG_VARIANT_OPTIONS,
   PHI_VALUE_RENDERER_OPTIONS,
   PHI_VALUE_RENDERERS,
+  readPhiActionTextValues,
   readPhiEntriesWithOneLabelsProvider,
   readPhiValueLabelsProvider,
   readPhiValueMaps,
@@ -51,9 +53,11 @@ function readRecordAction(reader: PhiConfigReader): PhiRecordWidgetAction {
     okText: confirmReader.string("okText"),
     cancelText: confirmReader.string("cancelText"),
   }));
+  const textValues = readPhiActionTextValues(reader);
   return {
     key: requireText(reader, "key"),
     mode: reader.oneOf("mode", ["normal", "danger"] as const) ?? "normal",
+    ...(textValues ? { textValues } : {}),
     ...(confirm ? { confirm } : {}),
   };
 }
@@ -229,6 +233,7 @@ export const PHI_RECORD_WIDGET_DEFINITION = {
             { value: "danger", label: "Danger" },
           ],
         },
+        PHI_ACTION_TEXT_VALUES_CONFIG_FIELD,
         { key: "confirm.title", type: "string", label: "Confirm Title" },
         { key: "confirm.description", type: "string", label: "Confirm Description" },
         { key: "confirm.okText", type: "string", label: "Confirm OK Text" },

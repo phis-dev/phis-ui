@@ -361,10 +361,10 @@ export type PhiTableActionExecution = "provider" | "signal" | "link";
 
 /** One value of the row an action was pressed on, for the action's own words (`textValues`). */
 export type PhiTableActionTextValue = {
-  /** Where the row holds it. */
-  valuePath: string;
+  /** The field of the Provider resource, dotted for a nested one, as a column's `fieldKey`. */
+  fieldKey: string;
   /** Written as the Table's column of that renderer writes it; `text` where none is stated. */
-  renderer?: "text" | "date" | "datetime";
+  renderer?: "text" | "date" | "datetime" | "money";
   /** What stands where the row holds none, in the reader's language ("Unlimited"). */
   emptyText?: string;
 };
@@ -394,8 +394,8 @@ export type PhiTableActionDefinition = {
   disabledWhen?: PhiRuntimeConditionExpression;
   /**
    * What the words of `confirm` and `reveal` may name besides `%1`, the row's identity: the first value
-   * here is `%2`, the next `%3`. For a row action only; read when it is pressed, so the Dialog that shows
-   * an answer names the row it was asked for, whatever was pressed since.
+   * here is `%2`, the next `%3`, at most eight. For a row action only; read when it is pressed, so the Dialog
+   * that shows an answer names the row it was asked for, whatever was pressed since.
    */
   textValues?: readonly PhiTableActionTextValue[];
   /**

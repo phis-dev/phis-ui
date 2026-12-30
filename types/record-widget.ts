@@ -1,6 +1,7 @@
 import type { PhiControlOptionsProviderConfig } from "../components/controls/phi-control-options";
 import type { PhiSignalRouteSet } from "./signals";
 import type {
+  PhiTableActionTextValue,
   PhiTableTagColor,
   PhiTableTagVariant,
   PhiTableValueRenderer,
@@ -59,6 +60,11 @@ export type PhiRecordWidgetAction = {
   key: string;
   /** `danger` for an action whose intent is `destructive`, which is also how its question is drawn. */
   mode?: "normal" | "danger";
+  /**
+   * What the words of `confirm` may name besides `%1`, the record's identity: the first value here is `%2`,
+   * the next `%3`, at most eight. Read from the record shown when the action is pressed.
+   */
+  textValues?: readonly PhiTableActionTextValue[];
   /** A question before it runs, `%1` the record's identity -- for a press that is not answer enough. */
   confirm?: {
     title: string;

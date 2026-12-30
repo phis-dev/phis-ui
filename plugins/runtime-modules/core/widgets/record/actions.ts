@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { usePhiConfirmDialog } from "../../../../../components/controls/phi-confirm-dialog";
+import { fillPhiTableActionText, readPhiTableActionTexts } from "../../../../../components/widgets/client/shared/phi-action-texts";
 import {
   requestPhiTableProviderMutation,
   type PhiTableProviderRegistration,
 } from "../../../../../components/widgets/client/shared/phi-table-provider";
-import { formatPhiRecordWidgetLabel } from "../../../../../components/widgets/label-types/record";
 import type { PhiProviderResourceSource } from "../../../../../types/runtime-data-provider";
 import type { PhiRecordWidgetAction } from "../../../../../types/record-widget";
 import {
@@ -25,6 +25,11 @@ export type PhiRecordWidgetActionsInput = {
   source: PhiProviderResourceSource | null;
   /** The record shown, by identity; null while none is, and nothing runs then. */
   rowIdentity: PhiTableRowIdentity | null;
+  /** The record shown, which an action's `textValues` are read from. */
+  record: Readonly<Record<string, unknown>> | null;
+  /** The reader's locale and the Site's time zone, which those values are written in. */
+  locale: string;
+  timeZone: string;
   /** What the Provider accepted, for the Widget to say and announce. */
   onAccepted: (
     result: PhiTableProviderMutationResult,
@@ -51,6 +56,9 @@ export function usePhiRecordWidgetActions({
   resource,
   source,
   rowIdentity,
+  record,
+  locale,
+  timeZone,
   onAccepted,
 }: PhiRecordWidgetActionsInput) {
   const { confirm, confirmDialog } = usePhiConfirmDialog();
@@ -94,15 +102,16 @@ export function usePhiRecordWidgetActions({
       void run(action, rowIdentity, correlationId);
       return;
     }
+    const texts = readPhiTableActionTexts({ action, row: record ?? undefined, identity: rowIdentity, locale, timeZone });
     confirm({
-      title: formatPhiRecordWidgetLabel(action.confirm.title, rowIdentity),
-      content: action.confirm.description ? formatPhiRecordWidgetLabel(action.confirm.description, rowIdentity) : undefined,
+      title: fillPhiTableActionText(action.confirm.title, texts),
+      content: action.confirm.description ? fillPhiTableActionText(action.confirm.description, texts) : undefined,
       confirmLabel: action.confirm.okText,
       cancelLabel: action.confirm.cancelText,
       danger: action.mode === "danger",
       onConfirm: () => run(action, rowIdentity, correlationId),
     });
-  }, [actions, confirm, rowIdentity, run]);
+  }, [actions, confirm, locale, record, rowIdentity, run, timeZone]);
 
   /** A new record, or none: what was said of the last one is not said of it. */
   const forget = useCallback(() => {

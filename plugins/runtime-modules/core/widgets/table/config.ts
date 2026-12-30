@@ -20,6 +20,8 @@ import {
   type PhiTableSummaryValueSource,
 } from "../../../../../types/table-widget";
 import {
+  PHI_ACTION_TEXT_VALUES_CONFIG_FIELD,
+  readPhiActionTextValues,
   PHI_TAG_VARIANT_OPTIONS,
   PHI_VALUE_RENDERER_OPTIONS,
   PHI_VALUE_RENDERERS,
@@ -200,26 +202,7 @@ const PHI_TABLE_ACTION_CONFIG_FIELDS: PhiCmsConfigField[] = [
   { key: "newTab", type: "boolean", label: "Open In New Tab", visibleWhen: { field: "execution", equals: "link" } },
   buildPhiTableConditionGroupField("visibleWhen", "Visible Conditions", "all", "Always visible"),
   buildPhiTableConditionGroupField("disabledWhen", "Disabled Conditions", "any", "No disabled conditions"),
-  {
-    key: "textValues",
-    type: "collection",
-    label: "Values for the Texts",
-    description: "Values of the row that the texts below may name: %1 is the row's identity, the first value here %2, the next %3.",
-    itemKeyField: "valuePath",
-    itemLabelField: "valuePath",
-    addLabel: "Add value",
-    emptyLabel: "No values",
-    defaultItem: { valuePath: "field" },
-    itemFields: [
-      { key: "valuePath", type: "string", label: "Value Path", required: true },
-      { key: "renderer", type: "choice", label: "Renderer", options: [
-        { value: "text", label: "Text" },
-        { value: "date", label: "Date" },
-        { value: "datetime", label: "Date and time" },
-      ] },
-      { key: "emptyText", type: "string", label: "Empty Text" },
-    ],
-  },
+  PHI_ACTION_TEXT_VALUES_CONFIG_FIELD,
   { key: "reveal.title", type: "string", label: "Shown Once Title", visibleWhen: { field: "execution", equals: "provider" } },
   { key: "reveal.description", type: "string", label: "Shown Once Description", visibleWhen: { field: "execution", equals: "provider" } },
   { key: "confirm.title", type: "string", label: "Confirm Title" },
@@ -235,6 +218,9 @@ const PHI_TABLE_ACTION_CONFIG_FIELDS: PhiCmsConfigField[] = [
   { key: "confirm.okText", type: "string", label: "Confirm OK Text" },
   { key: "confirm.cancelText", type: "string", label: "Confirm Cancel Text" },
 ];
+
+/** A toolbar or bulk action has no row to take `textValues` from. */
+const PHI_TABLE_ROWLESS_ACTION_CONFIG_FIELDS = PHI_TABLE_ACTION_CONFIG_FIELDS.filter((field) => field !== PHI_ACTION_TEXT_VALUES_CONFIG_FIELD);
 
 const PHI_TABLE_COLUMN_EDITOR_CONTROLS = [
   "switch", "checkbox", "select", "radio", "segmented", "multi-select", "checkbox-group", "icon-picker", "textarea",
@@ -571,6 +557,12 @@ function readFilter(reader: PhiConfigReader): PhiTableFilterDefinition {
   };
 }
 
+/** A toolbar or bulk action: its texts name only `%1`, so `textValues` there is refused, not ignored. */
+function readRowlessAction(reader: PhiConfigReader): PhiTableActionDefinition {
+  if (reader.has("textValues")) reader.fail("textValues", "nothing: only a row action has a row to take values from");
+  return readAction(reader);
+}
+
 function readAction(reader: PhiConfigReader): PhiTableActionDefinition {
   return {
     key: requireString(reader, "key"),
@@ -585,11 +577,7 @@ function readAction(reader: PhiConfigReader): PhiTableActionDefinition {
     newTab: reader.boolean("newTab"),
     visibleWhen: readCondition(reader, "visibleWhen"),
     disabledWhen: readCondition(reader, "disabledWhen"),
-    textValues: reader.list("textValues", (valueReader) => ({
-      valuePath: requireString(valueReader, "valuePath"),
-      renderer: valueReader.oneOf("renderer", ["text", "date", "datetime"] as const),
-      emptyText: valueReader.string("emptyText"),
-    })),
+    textValues: readPhiActionTextValues(reader),
     reveal: reader.object("reveal", (revealReader) => ({
       title: requireString(revealReader, "title"),
       description: revealReader.string("description"),
@@ -821,9 +809,9 @@ export function parsePhiTableWidgetConfig(config: Record<string, unknown>): PhiT
       structure: treeStructure,
       actions: {
         rowLayout: actions.oneOf("rowLayout", ["compact", "spaced"] as const) ?? "compact",
-        toolbar: actions.list("toolbar", readAction) ?? [],
+        toolbar: actions.list("toolbar", readRowlessAction) ?? [],
         row: actions.list("row", readAction) ?? [],
-        bulk: actions.list("bulk", readAction) ?? [],
+        bulk: actions.list("bulk", readRowlessAction) ?? [],
       },
     },
     initialQuery: {
@@ -1136,7 +1124,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
       addLabel: "Add toolbar action",
       emptyLabel: "No toolbar actions",
       defaultItem: { key: "action", label: "Action", execution: "provider", display: "label", mode: "normal" },
-      itemFields: PHI_TABLE_ACTION_CONFIG_FIELDS,
+      itemFields: PHI_TABLE_ROWLESS_ACTION_CONFIG_FIELDS,
     },
     {
       key: "features.actions.row",
@@ -1160,7 +1148,7 @@ export const PHI_TABLE_WIDGET_DEFINITION = {
       addLabel: "Add bulk action",
       emptyLabel: "No bulk actions",
       defaultItem: { key: "action", label: "Action", execution: "provider", display: "label", mode: "normal" },
-      itemFields: PHI_TABLE_ACTION_CONFIG_FIELDS,
+      itemFields: PHI_TABLE_ROWLESS_ACTION_CONFIG_FIELDS,
     },
     { key: "presentation.title", type: "string", heading: "Text", label: "Title" },
     { key: "presentation.description", type: "string", label: "Description" },

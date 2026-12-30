@@ -5,8 +5,10 @@
 import { parsePhiControlOptionsProviderConfig } from "../../../../components/controls/phi-control-options";
 import type { PhiConfigReader } from "../../../../components/widgets/config/strict-config-reader";
 import { isPhiRecord } from "../../../../helpers/is-record";
+import type { PhiCmsConfigField } from "../../../../types/cms-plugins";
 import {
   PHI_TABLE_TAG_COLORS,
+  type PhiTableActionTextValue,
   type PhiTableTagColor,
   type PhiTableValueRenderer,
 } from "../../../../types/table-widget";
@@ -40,6 +42,44 @@ export const PHI_TAG_VARIANT_OPTIONS = [
   { value: "filled", label: "Filled" },
   { value: "solid", label: "Solid color" },
 ];
+
+/** `%2` to `%9`: what one sentence can name besides `%1`. */
+const PHI_ACTION_TEXT_VALUES_MAX = 8;
+
+/** An action's `textValues` as the Inspector offers them, for a Table row action and a Record action. */
+export const PHI_ACTION_TEXT_VALUES_CONFIG_FIELD = {
+  key: "textValues",
+  type: "collection",
+  label: "Values for the Texts",
+  description: "Values of the row that the texts below may name: %1 is the row's identity, the first value here %2, the next %3.",
+  itemKeyField: "fieldKey",
+  itemLabelField: "fieldKey",
+  addLabel: "Add value",
+  emptyLabel: "No values",
+  maxItems: PHI_ACTION_TEXT_VALUES_MAX,
+  defaultItem: { fieldKey: "field" },
+  itemFields: [
+    { key: "fieldKey", type: "string", label: "Provider Field", required: true },
+    { key: "renderer", type: "choice", label: "Renderer", options: [
+      { value: "text", label: "Text" },
+      { value: "date", label: "Date" },
+      { value: "datetime", label: "Date and time" },
+      { value: "money", label: "Money" },
+    ] },
+    { key: "emptyText", type: "string", label: "Empty Text" },
+  ],
+} satisfies PhiCmsConfigField;
+
+export function readPhiActionTextValues(reader: PhiConfigReader): PhiTableActionTextValue[] | undefined {
+  const textValues = reader.list("textValues", (valueReader) => ({
+    fieldKey: valueReader.string("fieldKey") ?? valueReader.fail("fieldKey", "a text"),
+    renderer: valueReader.oneOf("renderer", ["text", "date", "datetime", "money"] as const),
+    emptyText: valueReader.string("emptyText"),
+  }));
+  return textValues && textValues.length > PHI_ACTION_TEXT_VALUES_MAX
+    ? reader.fail("textValues", `at most ${PHI_ACTION_TEXT_VALUES_MAX} values (%2 to %9)`)
+    : textValues;
+}
 
 function readTagColor(value: unknown): PhiTableTagColor | undefined {
   if (typeof value === "string" && (PHI_TABLE_TAG_COLORS as readonly string[]).includes(value)) {

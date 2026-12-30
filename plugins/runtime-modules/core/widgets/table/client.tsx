@@ -48,7 +48,7 @@ import { PhiTableBindingControl } from "../../../../../components/tables/client/
 import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
-import { fillPhiTableActionText, readPhiTableActionTexts, type PhiTableActionTexts } from "./action-texts";
+import { fillPhiTableActionText, readPhiTableActionTexts, type PhiTableActionTexts } from "../../../../../components/widgets/client/shared/phi-action-texts";
 import {
   isTableQueryNarrowedByReader,
   isTableQueryNarrowedSinceOpened,

@@ -176,6 +176,9 @@ export function PhiRecordWidgetClient({
     resource,
     source: config.source,
     rowIdentity: record ? selectedRowIdentity : null,
+    record,
+    locale,
+    timeZone,
     onAccepted: onActionAccepted,
   });
   const forgetActionOutcome = recordActions.forget;

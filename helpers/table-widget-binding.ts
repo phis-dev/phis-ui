@@ -1,4 +1,5 @@
 import type {
+  PhiTableActionTextValue,
   PhiTableProviderResourceDescriptor,
   PhiTableSummaryItemDefinition,
   PhiTableValueRenderer,
@@ -30,6 +31,24 @@ function isRendererCompatible(
     ((renderer === "money" || renderer === "interval") && type === "json") ||
     ((renderer === "email" || renderer === "link" || renderer === "code" || renderer === "badge") &&
       (type === "string" || type === "enum"));
+}
+
+/** An action's `textValues` against the resource's fields, held as a column's second line is. */
+export function checkPhiActionTextValues(
+  textValues: readonly PhiTableActionTextValue[] | undefined,
+  fields: PhiTableProviderResourceDescriptor["fields"],
+  owner: string,
+) {
+  const errors: string[] = [];
+  for (const { fieldKey, renderer } of textValues ?? []) {
+    const field = fields.find((candidate) => candidate.key === fieldKey);
+    if (!field) {
+      errors.push(`${owner} text value references undeclared field "${fieldKey}".`);
+    } else if (!isRendererCompatible(renderer, field.type)) {
+      errors.push(`${owner} text value renderer is incompatible with field "${fieldKey}".`);
+    }
+  }
+  return errors;
 }
 
 export function validatePhiTableWidgetBinding(
@@ -312,6 +331,7 @@ export function validatePhiTableWidgetBinding(
       if ((action.display === "icon" || action.display === "icon-label") && !action.icon?.trim()) {
         errors.push(`Table action "${action.key}" needs an icon for display "${action.display}".`);
       }
+      errors.push(...checkPhiActionTextValues(action.textValues, resource.fields, `Table action "${action.key}"`));
       if (action.execution !== "provider") continue;
       const capability = providerActions.get(action.key);
       if (!capability) {
