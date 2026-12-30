@@ -1716,6 +1716,16 @@ Give such a `config` a type of your own with `satisfies`.
 `validate-core-widget-placements` checks each placement type against the Widget's Inspector fields in
 both directions. The contract cannot drift from what the Inspector writes.
 
+### A hover text is not a pointer target
+
+The hover texts of the Controls -- a button's `tooltip`, a description's `(i)`, a name, a text cut short --
+let the pointer through (`PHI_HOVER_TEXT_STYLES`, `components/controls/phi-hover-text.tsx`). In a Table the
+hover text of a row's icon button covers the same button of the row before; while it took the pointer, a
+press on that button landed on the text and ran the action of the row below. A Module that draws Ant
+Design's Tooltip itself gives it the same style, or uses the Controls. Nothing a reader has to press or
+select belongs in a hover text. The keyboard and a screen reader do not depend on it: an icon button carries
+its words as its accessible name.
+
 ### Dialogs
 
 **A Form in a dialog, and every other dialog, is built with `nodes.dialog` from `createPhiCmsPresetNodes`.**

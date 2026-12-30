@@ -2,9 +2,10 @@
 
 import { cloneElement, lazy, Suspense, useState, type ReactElement, type ReactNode, type Ref } from "react";
 
+import { PHI_HOVER_TEXT_STYLES } from "./phi-hover-text";
+
 /* The same Tooltip `PhiHoverText` loads, and loaded the same way: only where one is drawn. */
 const PhiLazyTooltip = lazy(() => import("antd/es/tooltip"));
-
 
 /** Whether an element shows less than its text: cut off at its end by an ellipsis, or by its height. */
 function isPhiElementTruncated(element: HTMLElement | null): boolean {
@@ -35,6 +36,7 @@ export function PhiTruncatedHoverText({
     <Suspense fallback={children}>
       <PhiLazyTooltip
         title={title}
+        styles={PHI_HOVER_TEXT_STYLES}
         open={open}
         onOpenChange={(next) => setOpen(next && isPhiElementTruncated(element))}
       >
