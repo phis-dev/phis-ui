@@ -732,6 +732,7 @@ assert.deepEqual(parsedProviderAction.features.actions?.toolbar, [{
   newTab: undefined,
   visibleWhen: undefined,
   disabledWhen: undefined,
+  textValues: undefined,
   reveal: undefined,
   confirm: undefined,
 }]);
