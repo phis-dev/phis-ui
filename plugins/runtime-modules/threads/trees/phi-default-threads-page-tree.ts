@@ -412,7 +412,8 @@ export async function buildPhiDefaultThreadsPageTree({
               },
             ],
             emptyState: { title: labels.inboxEmpty, description: labels.inboxEmptyHint },
-            row: { strongWhen: { source: "row", valuePath: "state", operator: "equals", value: "unread" } },
+            // `unread`, not the badge's `state`: an archived conversation may be unread too.
+            row: { strongWhen: { source: "row", valuePath: "unread", operator: "equals", value: true } },
             // How many there are and how many wait to be read, across every page of the listing.
             footer: {
               template: labels.inboxFooter,

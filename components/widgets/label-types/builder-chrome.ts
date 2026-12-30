@@ -36,6 +36,9 @@ export type PhiBuilderChromeWidgetLabels = {
       pathRequired: string;
       index: string;
       indexDescription: string;
+      pathDescription: string;
+      livePath: string;
+      livePathDescription: string;
     };
   };
   canvas: {
@@ -126,6 +129,9 @@ export const PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS: PhiBuilderChromeWidgetLab
        */
       index: "Allow indexing",
       indexDescription: "Only Public pages can be indexed, and only while the Area allows it.",
+      pathDescription: "Module-owned Page paths are read-only.",
+      livePath: "Live path",
+      livePathDescription: "The Page answers here until you publish; then it moves to the path above.",
     },
   },
   canvas: {

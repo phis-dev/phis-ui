@@ -113,14 +113,12 @@ async function mutate(request: PhiTableProviderMutationRequest): Promise<PhiTabl
     if (request.signal.aborted) throw error;
     // Core's refusal in a sentence for the person: 409 while something uses it, 403, 404.
     const code = typeof (error as { code?: unknown }).code === "string" ? String((error as { code: string }).code) : "delete-failed";
-    return {
-      status: "rejected",
-      invalidation: "view",
-      errorCode: code,
-      message: code === "conflict"
-        ? await describeBoundRefusal(request.rowIdentity, request.params, request.signal)
-        : error instanceof Error ? error.message : "The credential could not be deleted.",
-    };
+    const message = code === "conflict"
+      ? await describeBoundRefusal(request.rowIdentity, request.params, request.signal)
+      : error instanceof Error ? error.message : "The credential could not be deleted.";
+    // Bound or gone: the row no longer says what is so, and only an accepted result reads the list again.
+    if (code === "conflict" || code === "not_found") return { status: "accepted", invalidation: "view", message };
+    return { status: "rejected", invalidation: "none", errorCode: code, message };
   }
   return { status: "accepted", invalidation: "view" };
 }

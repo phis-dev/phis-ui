@@ -56,7 +56,10 @@ const DERIVED_TEXT_FIELD_PROVIDER_KEYS: ReadonlySet<string> = new Set([
   PHI_FORM_FIELD_PROVIDER_KEYS.hidden,
 ]);
 
-export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor, "fields">, within = ""): string[] {
+export function checkPhiFormDescriptorFields(
+  descriptor: Pick<PhiFormDescriptor, "fields" | "submit">,
+  within = "",
+): string[] {
   const findings: string[] = [];
   const keys = new Set(descriptor.fields.map((field) => field.key));
   const buttonKeys = new Set(descriptor.fields.filter(isPhiFormButtonField).map((field) => field.key));
@@ -133,6 +136,11 @@ export function checkPhiFormDescriptorFields(descriptor: Pick<PhiFormDescriptor,
       readPhiFormFieldSizing(field);
     } catch (error) {
       findings.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  for (const condition of collectPhiRuntimeValueConditions(descriptor.submit?.disabledWhen)) {
+    if (condition.source === "form" && buttonKeys.has(condition.valuePath.split(".")[0] ?? "")) {
+      findings.push(`Submit: disabledWhen reads "${condition.valuePath}", a button, which holds no value.`);
     }
   }
   return findings;

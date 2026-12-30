@@ -1,7 +1,8 @@
 import "server-only";
 
+import type { PhiCountLabel } from "../../../../helpers/translation-format";
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_LOCALIZATION_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 const PHI_EDITOR_TRANSLATIONS_WIDGET_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_LOCALIZATION_RUNTIME_MODULE_IDENTITY, {
@@ -42,7 +43,7 @@ const PHI_EDITOR_TRANSLATIONS_WIDGET_LABEL_SET = definePhiRuntimeModuleLabelSet(
     delete_selected_failed: definePhiMessageLabel("%1 of %2 translations could not be deleted."),
     empty_title: definePhiMessageLabel("No translations found."),
     empty_text: definePhiMessageLabel("No source messages match the current filters."),
-    footer_count: "%1 source messages",
+    footer_count: definePhiCountLabel({ one: "%1 source message", other: "%1 source messages" }),
     load_error: definePhiMessageLabel("Failed to load translations."),
     save_error: definePhiMessageLabel("Failed to save translation."),
     required_translation: definePhiMessageLabel("A translation is required."),
@@ -166,7 +167,7 @@ export type PhiEditorTranslationsWidgetLabels = {
     text: string;
   };
   /** The Table's footer; %1 the source messages the query finds. */
-  footer: string;
+  footer: PhiCountLabel;
   feedback: {
     saveSuccess: string;
     deleteSuccess: string;

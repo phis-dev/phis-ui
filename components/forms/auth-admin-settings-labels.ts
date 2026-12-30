@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../gateway/label-set";
 
 const PHI_AUTH_ADMIN_SETTINGS_LABEL_SET = definePhiLabelSet({
   key: "preset:admin-auth-settings-page",
@@ -87,7 +87,7 @@ const PHI_AUTH_ADMIN_SETTINGS_LABEL_SET = definePhiLabelSet({
     provider_success_title: definePhiMessageLabel("Authentication settings saved."),
     installations_table_label: "Provider installations",
     installations_empty: definePhiMessageLabel("No provider installations yet."),
-    installations_footer: "%1 installations, %2 offered on login",
+    installations_footer: definePhiCountLabel({ one: "%1 installation, %2 offered on login", other: "%1 installations, %2 offered on login" }),
     installation_column_key: "Key",
     installation_column_key_hint: definePhiMessageLabel("The installation key: a slug that stays the same, unique on this site."),
     installation_column_enabled: "Active",

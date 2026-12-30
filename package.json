@@ -692,7 +692,7 @@
     "@lexical/rich-text": "0.54.0",
     "@lexical/selection": "0.54.0",
     "@lexical/utils": "0.54.0",
-    "@phis/contracts": "^0.18.1",
+    "@phis/contracts": "^0.18.2",
     "dayjs": "^1.11.23",
     "dom-serializer": "^3.2.0",
     "htmlparser2": "^12.0.0",

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
 const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
   key: "widget:admin-users-table",
@@ -12,7 +12,7 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     search_placeholder: "Search users",
     reset_label: "Reset",
     add_label: "Add user",
-    footer_count: "%1 users of %2 total",
+    footer_count: definePhiCountLabel({ one: "%1 user of %2 total", other: "%1 users of %2 total" }),
     account_type_all: "All",
     account_type_staff: "Staff",
     account_type_customer: "Customer",
@@ -68,7 +68,7 @@ const PHI_ADMIN_USERS_TABLE_WIDGET_LABEL_SET = definePhiLabelSet({
     history_title_with_name: "Login history for %1",
     history_loading: "Loading login history...",
     history_empty: definePhiMessageLabel("No logins found."),
-    history_footer: "%1 logins",
+    history_footer: definePhiCountLabel({ one: "%1 login", other: "%1 logins" }),
     history_error_title: "Login history failed",
     delete_confirm_title: definePhiMessageLabel("Delete user?"),
     delete_confirm_self: definePhiMessageLabel("You cannot delete your own account here."),

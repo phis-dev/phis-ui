@@ -1,8 +1,9 @@
 import "server-only";
 
+import type { PhiCountLabel } from "../../../helpers/translation-format";
 import type { PhiSequenceControlLabels } from "../label-types/sequence";
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
 /**
  * What the entries Table, its dialogs and its Forms say, for every content kind (`CONTENT_ENTRIES.md`).
@@ -55,7 +56,7 @@ const PHI_CONTENT_ENTRY_EDITOR_LABEL_SET = definePhiLabelSet({
     ),
     form_save: "Save",
     form_cancel: "Cancel",
-    footer_count: "%1 entries",
+    footer_count: definePhiCountLabel({ one: "%1 entry", other: "%1 entries" }),
     publication_title: "Publication",
     form_slug_placeholder: "entry-address",
     form_slug_error: definePhiMessageLabel("An address is required: lower case, digits and hyphens."),
@@ -87,7 +88,7 @@ const PHI_CONTENT_ENTRY_EDITOR_LABEL_SET = definePhiLabelSet({
     categories_column_entries: "Entries",
     categories_empty_title: "No categories yet",
     categories_empty_text: definePhiMessageLabel("Entries are filed under none until the Site has a category."),
-    categories_footer: "%1 categories",
+    categories_footer: definePhiCountLabel({ one: "%1 category", other: "%1 categories" }),
     categories_action_new: "New category",
     categories_action_edit: "Edit",
     categories_action_delete: "Delete",
@@ -104,7 +105,7 @@ const PHI_CONTENT_ENTRY_EDITOR_LABEL_SET = definePhiLabelSet({
 
 export type PhiContentEntryEditorLabels = {
   searchPlaceholder: string;
-  footer: string;
+  footer: PhiCountLabel;
   statusLabel: string;
   statuses: { all: string; draft: string; published: string };
   rowStatus: { draft: string; published: string; submitted: string };
@@ -139,7 +140,7 @@ export type PhiContentEntryEditorLabels = {
     title: string;
     columns: { label: string; slug: string; order: string; entries: string };
     empty: { title: string; text: string };
-    footer: string;
+    footer: PhiCountLabel;
     actions: { new: string; edit: string; delete: string };
     overlays: { create: string; edit: string };
     delete: { title: string; description: string };

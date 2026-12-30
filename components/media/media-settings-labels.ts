@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../gateway/label-set";
 
 const PHI_MEDIA_SETTINGS_PAGE_LABEL_SET = definePhiLabelSet({
   key: "preset:admin-media-settings-page",
@@ -74,7 +74,7 @@ const PHI_MEDIA_SETTINGS_PAGE_LABEL_SET = definePhiLabelSet({
     spaces_used: "Used",
     spaces_search: "Search",
     spaces_empty: definePhiMessageLabel("No Space of this kind exists yet."),
-    spaces_footer: "%1 Spaces",
+    spaces_footer: definePhiCountLabel({ one: "%1 Space", other: "%1 Spaces" }),
   },
 });
 

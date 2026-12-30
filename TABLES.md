@@ -390,6 +390,13 @@ Table footer and column summary are separate native Table presentation contracts
   A sentence that changes with the state ("3 of 5 left" against "Used up") is
   two templates rather than one with a condition inside, because the template fills placeholders and
   nothing else.
+  A line that counts a noun ("%1 files") states its `template` -- the line's or a variant's -- as a count
+  label (TRANSLATIONS.md, "Count labels"; `definePhiCountLabel` in a Label Set). The value bound to `%1` is
+  the count: the reader's Intl locale chooses the plural category and writes the number, and `other` is
+  read where that value is no number. `%2` onwards are filled as in a sentence, and every template states
+  the placeholders of the values; only `%1` chooses the form. The reader wants `other` and takes no key that
+  is not a plural category. An author's count label is translated per category, as a Label Set's is. The
+  Inspector's one text field cannot edit it: it shows `other` and is disabled.
 - `presentation.summary` renders column-bound Ant Design Summary rows. Every cell addresses stable
   `columnKey` endpoints; persisted numeric column indexes are forbidden. The Control resolves indexes and
   spans after selection, drag, action, hidden-column, and visitor column-order projections. Summary rows

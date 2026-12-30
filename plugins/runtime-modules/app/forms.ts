@@ -272,6 +272,7 @@ const themeDescriptor: PhiFormDescriptor = {
 const loadNameLabels = createPhiFormLabelSetLoader(
   () => import("../../../components/widgets/label-sets/profile").then((module) => module.getPhiProfileNameWidgetLabels),
   (labels) => ({
+    customerNumber: labels.fields.customerNumber,
     firstName: labels.fields.firstName,
     lastName: labels.fields.lastName,
     displayName: labels.fields.displayName,

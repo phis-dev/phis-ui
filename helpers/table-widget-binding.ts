@@ -188,16 +188,18 @@ export function validatePhiTableWidgetBinding(
     validateSummaryItem({ key: binding.key, value: binding.value }, `Table footer value "${binding.key}"`);
   }
   if (footer) {
-    const placeholderIndexes = new Set(
-      [...footer.template.matchAll(/%([1-9]\d*)/g)].map((match) => Number(match[1])),
-    );
     // A sentence of its own is a footer too (the reader and PhiTableFooterVariant allow `values: []`):
-    // only its placeholders and its values must match.
-    if (!footer.template.trim() ||
-      footer.values.some((_value, index) => !placeholderIndexes.has(index + 1)) ||
-      [...placeholderIndexes].some((index) => index > footer.values.length)) {
-      errors.push("Table footer template placeholders must match its ordered values.");
-    }
+    // only its placeholders and its values must match, in every template of a count label.
+    const templates = typeof footer.template === "string" ? [footer.template] : Object.values(footer.template);
+    const mismatched = templates.some((template: string) => {
+      const placeholderIndexes = new Set(
+        [...template.matchAll(/%([1-9]\d*)/g)].map((match) => Number(match[1])),
+      );
+      return !template.trim() ||
+        footer.values.some((_value, index) => !placeholderIndexes.has(index + 1)) ||
+        [...placeholderIndexes].some((index) => index > footer.values.length);
+    });
+    if (mismatched) errors.push("Table footer template placeholders must match its ordered values.");
   }
   const summaryRowKeys = new Set<string>();
   for (const row of config.presentation.summary?.rows ?? []) {

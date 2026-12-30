@@ -17,6 +17,13 @@ describe("a conversation's row in the inbox", () => {
     expect(readPhiThreadInboxRow(row({})).state).toBe("open");
   });
 
+  it("says it is unread whatever its badge says, which is what sets the row in bold", () => {
+    const unread = { readerFlags: PhisThreadReaderFlag.Unread };
+    const archived = readPhiThreadInboxRow(row({ ...unread, status: PhisThreadStatus.Archived }));
+    expect(archived).toMatchObject({ state: "archived", unread: true });
+    expect(readPhiThreadInboxRow(row({})).unread).toBe(false);
+  });
+
   it("lets archived and unread win the one badge over the lock", () => {
     expect(readPhiThreadInboxRow(row({ flags: PhisThreadFlag.Locked, status: PhisThreadStatus.Archived })).state)
       .toBe("archived");

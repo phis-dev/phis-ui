@@ -25,38 +25,13 @@ Each was found before the 0.18 release (2026-12-24) and is not fixed in it.
   `/x?step=2` changes the root Layout and Client state is lost. `@phis/shop` avoids it by keeping its checkout on a
   query address throughout. A general answer is open (for example, a change of the query on a static page that
   does not change the tree).
-- **The Logs filter "Source" does not show the chosen "Shared" in its box** (reported in a browser; the option is
-  ticked in the list; a server render shows it, so not reproduced without a browser). The filter is `service`,
-  value `ui`, in `plugins/runtime-modules/observability/trees/phi-default-admin-logs-page-tree.ts`; cause unknown.
-- **The inbox does not set an unread archived conversation in bold.** The row's `strongWhen` asks
-  `state equals "unread"` (`plugins/runtime-modules/threads/trees/phi-default-threads-page-tree.ts`), and an
-  archived row's state is `archived`. The row also carries the boolean `unread`
-  (`plugins/runtime-modules/core/messaging/data-providers.ts`); the condition should read that.
-- **The credentials Table does not read again after a refused delete.**
-  `components/secrets/credentials-page/table-client.tsx` answers `rejected` with `invalidation: "view"`, and the
-  Table binding reads nothing after a rejected result, so a row that is gone or now bound stays as it was. Answer
-  as the Admin's other gone-row Tables do: `accepted`, `view`, and the sentence as a message.
-- **A Form field's `readOnly` is read by no control.** The contract and FORMS.md know `field.readOnly`;
-  `PhiFormControl` (`components/controls/phi-form-control.tsx`) passes only the Form-level `readOnly`. Honour it in
-  the field renderer; `config.disabled` is what works today.
 - **A 401 from `passkeys/register/options`** appeared once in the console during a forced first set-up
   (browser test); not attributed to an act and not reproduced.
-- **A visitor who signs out and moves to the registration page has seen it without its content until a reload**
-  (reported before the 0.18 release; not reproduced, sign-out is a full page load by the code). Needs the steps:
-  from which page, how signed out, which page next.
 
 ## Forms, Tables and links
 
 Found before the 0.18 release (2026-12-24).
 
-- **A counted label in a Table footer has no singular.** `PhiTableFooterConfig.template` (`types/table-widget.ts`,
-  its variants too) is a plain string, so the footer reads "1 tokens", "1 files", "1 groups", "1 members" (the
-  label sets of user management, well-known files, CDN and groups). The footer needs to take a `PhiCountLabel`,
-  formatted by `formatPhiCountLabel` (`helpers/translation-format.ts`), for the value it counts.
-- **A Form's submit cannot be disabled by a condition.** `PhiFormSubmitDescriptor` (`@phis/contracts/forms`) has a
-  label, an alignment and tracks, no `disabledWhen`. So the Shop's checkout at price 0, after a refused quote,
-  repeats its message and quotes again each time "Continue to payment" is pressed. Needs the contract field
-  (operator approval) and `PhiFormControl` to read it.
 - **A settings Form does not read again after saving.** The date of the second-factor rule in the Admin
   (`plugins/runtime-modules/auth/admin-settings-forms.ts`, `graceUntil`) keeps showing what was typed after Save
   until a reload, where Core stored something else. Give the factor policy a record resource the Form reads, or
@@ -80,22 +55,12 @@ Found before the 0.18 release (2026-12-24).
 
 Found before the 0.18 release (2026-12-24).
 
-- **The spacing field shows a value outside the scale as empty.** `PhiPaddingControl`
-  (`components/controls/phi-padding-control.tsx`, `normalizePaddingScaleKey`) maps a stored value through
-  `resolvePhiSpacingScaleKey`, which answers `null` for anything that is not a step (16, for example). Show the
-  value, or refuse it where the config is checked.
-- **The selected Page and its draft are reported lost after a switch to another workspace** (Design and back).
-  The workspace store holds the Page key and the address's `phiBuilderPage` parameter takes precedence
-  (`plugins/runtime-modules/builder/controller/workspace-controller.tsx`), so the cause is not established:
-  reproduce in a browser, then keep the selection and the unsaved draft.
 - **The preview shows "Pages" as the page title** instead of the Page's title (browser observation, cause not
   looked into; the `page-title` Widget in the Builder preview).
 - **The Widget toolbar that keyboard focus holds open lies over the Widget above** where two Widgets stack without
   a gap, and a click there hits "Delete" of the lower one, which asks nothing (undo works).
   (`plugins/runtime-modules/builder/clients/layout-scaffold-overlays.tsx`.) Place the toolbar inside or below
   where a Widget lies above, or confirm a delete from the toolbar; the latter is a decision for the owner.
-- **The delete button of a Widget is named "Delete layout"** (default `ariaLabel` of
-  `PhiLayoutDeleteButtonWidget`, `builder/clients/layout-scaffold-buttons.tsx`).
 - **Two 404 in the console for the published navigation of an Area that never published one**
   (`plugins/runtime-modules/builder/navigation-persistence.ts`, the published read of
   `/api/site/cms/navigation`). Do not ask, or have the read answer "nothing" without an error status.
@@ -128,8 +93,6 @@ Found before the 0.18 release (2026-12-24); `plugins/runtime-modules/editor/page
 
 Found before the 0.18 release (2026-12-24) in browser tests.
 
-- **Header titles lie under the search icon and the avatar at 390 px** (App "Dashboard", Security; older than
-  0.18). The Shop's title band overlaps there as well.
 - **A Table's skeleton head is offset before hydration** (about 1 s; the server markup has no measured widths).
   Accepted for now.
 - **The shared money field (`components/forms/money-field.ts`) swallows a minus sign and rounds 5.001 to 5.00

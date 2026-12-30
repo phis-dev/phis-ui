@@ -74,6 +74,22 @@ describe("a page's Widget words, translated in one pass", () => {
     });
   });
 
+  it("translates an author's count label one plural category at a time, as a Label Set does", async () => {
+    const fields: PhiCmsConfigField[] = [
+      { key: "presentation.footer.template", type: "string", label: "Footer", text: "message" },
+    ];
+    const result = await translatePhiCmsTreeWidgetTexts(tree([
+      widget("a", "table", { presentation: { footer: { template: { one: "%1 file", other: "%1 files" } } } }),
+    ]), { runtimeWidgetPluginsByType: new Map([["table", { fields }]]), previewWidgetPluginsByType: new Map() } as never, runtime);
+
+    expect((result as { contentWidgets: { config: unknown }[] }).contentWidgets[0]!.config).toEqual({
+      presentation: { footer: { template: {
+        one: "site[Web UI message, plural category one]:%1 file",
+        other: "site[Web UI message, plural category other]:%1 files",
+      } } },
+    });
+  });
+
   it("sends a Preset's words to the platform's store and the Site's to the Site's", async () => {
     const result = await translatePhiCmsTreeWidgetTexts(tree([
       widget("a", "select", { label: "Area", textSource: "preset" }),

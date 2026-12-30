@@ -115,6 +115,13 @@ with the same parser.
 - `submit` describes the Form's button: what it says and where on the Form's grid it stands. Whether it
   is drawn is not the descriptor's to say -- the same Form stands on a Page with its button under the
   fields and in a dialog whose footer carries the button. The Form Widget's `submit` decides that.
+- `submit.disabledWhen` holds the Form back: a condition like a field's `disabledWhen` (sources `form` and
+  `controller`, read the same way, so one that cannot be answered yet holds too). While it holds, the
+  Widget's button and every `submit` button among the fields are disabled, and the Form is not submitted by
+  any other way either: Enter, a `submit` signal, a dialog's footer button. Those are refused without a
+  message, and no `submitSuccess` or `submitError` answers them. A button outside the Form (the `external`
+  placement) is not disabled by it; where it should be, it states its own condition. Say the reason where
+  the person reads it, for example in a field's description or a `display` field.
 - `success` is what the Form shows when a submit is accepted; `reset: true` returns the fields to their
   initial values, `complete: true` leaves only the success -- fields and the Widget's submit go, because
   the Form has done its one job (a confirmation link is spent by its first submit). Without `success`
@@ -206,6 +213,8 @@ errors: {
 (provider-specific settings).
 
 - Required state is the `required` validation rule; there is no `required` boolean on a field.
+- `readOnly: true` does for one field what the Form's `readOnly` does for all of them: the field is shown
+  and submitted as it stands, and whoever fills in the Form cannot change it.
 - Static `options` and an `optionsProvider` follow the options contract of the Controls. A field whose
   options depend on another value declares `optionsProvider.dependencies`. An option's `parentValue`
   names the option it stands under (see [components/widgets/README.md](components/widgets/README.md));

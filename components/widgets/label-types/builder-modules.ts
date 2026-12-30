@@ -1,3 +1,4 @@
+import type { PhiCountLabel } from "../../../helpers/translation-format";
 import type { PhiRuntimeModuleCategory } from "../../../constants/runtime-module-categories";
 import { PHI_CMS_AREAS, type PhiCmsAreaKey } from "../../../constants/cms-areas";
 
@@ -13,7 +14,7 @@ export type PhiBuilderModulesPageLabels = {
     details: string;
   };
   footer: {
-    modules: string;
+    modules: PhiCountLabel;
   };
   categories: Record<PhiRuntimeModuleCategory, string>;
   /** Each Area's name, by key; the defaults are the registry's labels. */
@@ -56,7 +57,7 @@ export type PhiBuilderModulesPageLabels = {
     confirm: string;
     cancel: string;
     /** The Table's footer; %1 the places listed. */
-    footer: string;
+    footer: PhiCountLabel;
   };
   /** The one question enabling a Module can ask: a Public address it wants is taken. */
   publicRoutes: {
@@ -73,7 +74,7 @@ export type PhiBuilderModulesPageLabels = {
     assign: string;
     cancel: string;
     /** The Table's footer; %1 the addresses listed. */
-    footer: string;
+    footer: PhiCountLabel;
   };
 };
 
@@ -89,7 +90,7 @@ export const PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS: PhiBuilderModulesPageLabel
     details: "Details",
   },
   footer: {
-    modules: "modules",
+    modules: { one: "%1 module", other: "%1 modules" },
   },
   categories: {
     foundation: "Foundation",
@@ -142,7 +143,7 @@ export const PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS: PhiBuilderModulesPageLabel
       "Run phis auth restore-preset --site <site key> on the server to bring it back.",
     confirm: "Switch off anyway",
     cancel: "Keep it on",
-    footer: "%1 places draw it",
+    footer: { one: "%1 place draws it", other: "%1 places draw it" },
   },
   publicRoutes: {
     title: "Public addresses are taken",
@@ -157,6 +158,6 @@ export const PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS: PhiBuilderModulesPageLabel
     address: "Address",
     assign: "Enable with these addresses",
     cancel: "Cancel",
-    footer: "%1 addresses taken",
+    footer: { one: "%1 address taken", other: "%1 addresses taken" },
   },
 };

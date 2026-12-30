@@ -1,6 +1,6 @@
 import { formatPhisMoney } from "@phis/contracts/payments";
 
-import { readPhiTableControlValue } from "../../../controls/phi-table-control";
+import { readPhiDotPath } from "../../../../helpers/dot-path";
 import { formatPhiDate, formatPhiDateTime } from "../../../../helpers/format-date-time";
 import { readPhiMoneyValue } from "../../../../helpers/money-amount";
 import type { PhiTableActionDefinition, PhiTableActionTextValue, PhiTableRowIdentity } from "../../../../types/table-widget";
@@ -35,7 +35,7 @@ export function readPhiTableActionTexts({ action, row, identity, locale, timeZon
   return [
     identity == null ? null : String(identity),
     ...(action.textValues ?? []).map(({ fieldKey, renderer, emptyText }) =>
-      (row ? formatTextValue(readPhiTableControlValue(row, fieldKey), renderer, locale, timeZone) : null) ?? emptyText ?? "\u2014"),
+      (row ? formatTextValue(readPhiDotPath(row, fieldKey), renderer, locale, timeZone) : null) ?? emptyText ?? "\u2014"),
   ];
 }
 

@@ -2,8 +2,8 @@ import "server-only";
 
 import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
 const PHI_OBSERVABILITY_LOGS_WIDGET_LABEL_SET = definePhiLabelSet({
   key: "widget:observability-logs",
@@ -58,8 +58,8 @@ const PHI_OBSERVABILITY_LOGS_WIDGET_LABEL_SET = definePhiLabelSet({
     user_status_forbidden: "You may not look at this account.",
     empty_title: definePhiMessageLabel("No logs found."),
     empty_text: definePhiMessageLabel("Adjust the filters or extend the time window."),
-    count_footer: definePhiMessageLabel("%1 entries found."),
-    truncated_footer: definePhiMessageLabel("%1 entries found. Only the newest %2 of this time window were read; choose a shorter window to see the older ones."),
+    count_footer: definePhiCountLabel({ one: "%1 entry found.", other: "%1 entries found." }, PHI_TR_CTX_WEB_UI_MESSAGE),
+    truncated_footer: definePhiCountLabel({ one: "%1 entry found. Only the newest %2 of this time window were read; choose a shorter window to see the older ones.", other: "%1 entries found. Only the newest %2 of this time window were read; choose a shorter window to see the older ones." }, PHI_TR_CTX_WEB_UI_MESSAGE),
   },
 });
 
@@ -121,7 +121,7 @@ export async function getPhiObservabilityLogsWidgetLabels(options: PhiGlobalTran
       // Role tags by their stored value; a tag not in the list stays as Core sent it.
       roles_by_value: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
         option.value,
-        (labels as Record<string, string>)[`role_${option.value}`] ?? option.label,
+        (labels[`role_${option.value}` as keyof typeof labels] as string | undefined) ?? option.label,
       ])) as Record<string, string>,
       statusOptions: {
         active: labels.user_status_active,

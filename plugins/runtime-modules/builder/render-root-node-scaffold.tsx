@@ -1360,6 +1360,7 @@ function resolvePhiRootNodeRenderedBody(
                 />
               ) : null}
               <PhiLayoutDeleteButtonOverlay
+                ariaLabel={`Delete ${widgetTitle}`}
                 onOpenInspector={
                   onOpenInspectorWidgetNode
                     ? () => onOpenInspectorWidgetNode({ ...widget })

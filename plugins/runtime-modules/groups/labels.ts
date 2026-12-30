@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_GRANT_ROLE_DESCRIPTION_LABELS } from "../grant-role-labels";
 import { PHI_GROUPS_RUNTIME_MODULE_IDENTITY } from "./ids";
 
@@ -71,8 +71,8 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     column_cross_group_threads: "With other groups",
     column_cross_group_threads_hint: definePhiMessageLabel("Let this group address, and be addressed by, other groups. It turns group threads on with it."),
     create_action_label: "Create group",
-    groups_footer: "%1 groups",
-    members_footer: "%1 members",
+    groups_footer: definePhiCountLabel({ one: "%1 group", other: "%1 groups" }),
+    members_footer: definePhiCountLabel({ one: "%1 member", other: "%1 members" }),
     cancel_label: "Cancel",
     refresh_label: "Refresh",
     column_state: "State",
@@ -167,7 +167,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     invitations_title: "Invitations",
     invitations_description: definePhiMessageLabel("Invitations into the selected group and what became of them. Finished ones are removed after 30 days."),
     invitations_empty: definePhiMessageLabel("No invitations."),
-    invitations_footer: "%1 invitations",
+    invitations_footer: definePhiCountLabel({ one: "%1 invitation", other: "%1 invitations" }),
     invitations_column_state: "State",
     invitations_column_created: "Sent",
     invitations_column_expires: "Expires",
@@ -188,7 +188,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
       "People who accepted an invitation into a Team but are not staff yet. Approving makes the account staff and adds it to the Team.",
     ),
     requests_empty: definePhiMessageLabel("No requests."),
-    requests_footer: "%1 requests",
+    requests_footer: definePhiCountLabel({ one: "%1 request", other: "%1 requests" }),
     requests_column_group: "Team",
     requests_column_person: "Person",
     requests_column_requested: "Requested",
@@ -213,7 +213,7 @@ const PHI_GROUPS_FORM_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_GROUPS_RUNT
     member_groups_title: "Member groups",
     member_groups_description: definePhiMessageLabel("Groups whose members belong to the selected group, at the level named here."),
     member_groups_empty: definePhiMessageLabel("No member groups."),
-    member_groups_footer: "%1 member groups",
+    member_groups_footer: definePhiCountLabel({ one: "%1 member group", other: "%1 member groups" }),
     nesting_title: "Add a member group",
     nesting_group_label: "Member group",
     nesting_group_hint: definePhiMessageLabel("Its members belong to the selected group at the level below, for as long as they are in it."),

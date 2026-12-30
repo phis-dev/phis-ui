@@ -35,6 +35,7 @@ const PHI_PROFILE_NAME_WIDGET_LABEL_SET = definePhiLabelSet({
   labels: {
     title: "Name",
     description: definePhiMessageLabel("Update your first name, last name, and company."),
+    customer_number_label: "Customer number",
     first_name_label: "First name",
     last_name_label: "Last name",
     display_name_label: "Display name",
@@ -94,6 +95,7 @@ export async function getPhiProfileNameWidgetLabels(options: PhiGlobalTranslator
     title: labels.title,
     description: labels.description,
     fields: {
+      customerNumber: labels.customer_number_label,
       firstName: labels.first_name_label,
       lastName: labels.last_name_label,
       displayName: labels.display_name_label,

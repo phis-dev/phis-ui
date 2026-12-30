@@ -18,6 +18,7 @@ import {
 import { isPhiControllerSignalAddress } from "../../types/signals";
 import { readPhiRuntimeConditionStateSignalValue } from "../../types/runtime-condition";
 import { collectPhiRuntimeValueConditions } from "../../types/runtime-condition";
+import { PhiFormSubmitDisabledContext } from "./form-submit-disabled";
 import { readPhiFormRecordOpenKey, usePhiFormRecordSource } from "./form-record-source";
 import { usePhiIntlLocale, usePhiIntlTimeZone } from "../root/phi-intl-locale";
 import { PhiFormControl, type PhiFormControlFormInstance, type PhiFormControlProps } from "../controls/phi-form-control";
@@ -188,13 +189,12 @@ export function PhiFormDescriptorRuntimeClient({
     Record<string, Record<string, unknown>>
   >({});
   const conditionControllerAddresses = useMemo(() => new Set(
-    descriptor.fields
-      .flatMap((entry) => [entry.visibleWhen, entry.disabledWhen])
+    [...descriptor.fields.flatMap((entry) => [entry.visibleWhen, entry.disabledWhen]), descriptor.submit?.disabledWhen]
       .flatMap(collectPhiRuntimeValueConditions)
       .flatMap((condition) => condition.source === "controller" && condition.controllerAddress
         ? [condition.controllerAddress]
         : []),
-  ), [descriptor.fields]);
+  ), [descriptor.fields, descriptor.submit]);
   const fieldKeys = useMemo(() => descriptor.fields.map((field) => field.key), [descriptor.fields]);
   const runtimeBinding = usePhiRuntimeFormBinding({
     formRef,
@@ -680,116 +680,118 @@ export function PhiFormDescriptorRuntimeClient({
       ) : null}
       {completed || rowUnread ? null : (
         <>
-      <PhiFormControl
-        key={recordKey}
-        descriptor={descriptor}
-        labels={labels}
-        formConfig={widgetConfig?.formConfig}
-        initialValues={startValues}
-        submitOnEnter={widgetConfig?.submitOnEnter ?? (inDialogBody ? true : null)}
-        size={widgetConfig?.controlSize}
-        onFormReady={(activeForm) => {
-          formRef.current = activeForm;
-          if (pendingValuesRef.current) {
-            activeForm.setFieldsValue(pendingValuesRef.current);
-            pendingValuesRef.current = null;
-          }
-        }}
-        conditionControllerStates={conditionControllerStates}
-        textOverrides={textOverrides}
-        unavailableFieldKeys={unavailableFieldKeys}
-        mediaLimits={mediaLimits}
-        addonId={addonId}
-        onValuesChange={(changed, all) => {
-          // A value moved, so whatever validation refused before is no longer what is being asked.
-          rejectedRef.current = false;
-          runtimeBinding.onValuesChange(changed, all);
-          /*
-           * Announced only where somebody wired it: `emitCapability` walks the routes this Form was
-           * given, so a Form nobody listens to that way pays a lookup and nothing else.
-           */
-          emitCapability("valuesChange", { values: all });
-          if (draftStorageKey) {
+      <PhiFormSubmitDisabledContext.Provider value={submitSlot?.setSubmitDisabled ?? null}>
+        <PhiFormControl
+          key={recordKey}
+          descriptor={descriptor}
+          labels={labels}
+          formConfig={widgetConfig?.formConfig}
+          initialValues={startValues}
+          submitOnEnter={widgetConfig?.submitOnEnter ?? (inDialogBody ? true : null)}
+          size={widgetConfig?.controlSize}
+          onFormReady={(activeForm) => {
+            formRef.current = activeForm;
+            if (pendingValuesRef.current) {
+              activeForm.setFieldsValue(pendingValuesRef.current);
+              pendingValuesRef.current = null;
+            }
+          }}
+          conditionControllerStates={conditionControllerStates}
+          textOverrides={textOverrides}
+          unavailableFieldKeys={unavailableFieldKeys}
+          mediaLimits={mediaLimits}
+          addonId={addonId}
+          onValuesChange={(changed, all) => {
+            // A value moved, so whatever validation refused before is no longer what is being asked.
+            rejectedRef.current = false;
+            runtimeBinding.onValuesChange(changed, all);
+            /*
+             * Announced only where somebody wired it: `emitCapability` walks the routes this Form was
+             * given, so a Form nobody listens to that way pays a lookup and nothing else.
+             */
+            emitCapability("valuesChange", { values: all });
+            if (draftStorageKey) {
+              try {
+                window.sessionStorage.setItem(draftStorageKey, JSON.stringify(readDraftValues(all)));
+              } catch {
+                // Storage refused; what was typed simply is not kept.
+              }
+            }
+          }}
+          onSubmittingChange={(submitting) => {
+            submitSlot?.setSubmitting(submitting);
+            emitCapability("submitting", submitting, submitCorrelationRef.current);
+            if (!submitting) submitCorrelationRef.current = null;
+          }}
+          onValidationFailed={(value) => {
+            rejectedRef.current = true;
+            emitCapability("validationFailed", value, submitCorrelationRef.current);
+            submitCorrelationRef.current = null;
+          }}
+          onStateChange={(state) => emitCapability("stateChange", state, submitCorrelationRef.current)}
+          // A signal button's word, on the same `command` output the Widget's `actions` send theirs.
+          onCommand={(command) => emitCapability("command", command)}
+          onSubmit={async (values) => {
+            runtimeBinding.publishSnapshot();
+            const submitted = formRef.current?.getFieldsValue?.(true) ?? values;
+            setError(null);
+            setSucceeded(false);
+            const correlationId = submitCorrelationRef.current;
+            if (widgetConfig?.execution.mode === "signal") {
+              emitCapability("submitValues", { values }, correlationId);
+              emitCapability("submitSuccess", { ok: true, payload: null }, correlationId);
+              reportSuccess(correlationId);
+              return;
+            }
+            if (!formId) {
+              const message = "Form submit handler is not configured.";
+              setError({ text: message, ofSubmit: true });
+              report("error", message, correlationId);
+              emitCapability("submitError", { message }, correlationId);
+              return;
+            }
             try {
-              window.sessionStorage.setItem(draftStorageKey, JSON.stringify(readDraftValues(all)));
-            } catch {
-              // Storage refused; what was typed simply is not kept.
+              const guard = descriptor.guard ? await readSubmittableGuard() : null;
+              const result = await formClient.submit({
+                formId,
+                values: guard ? { ...values, ...guard } : values,
+                phase: widgetConfig?.execution.phase ?? "submit",
+                correlationId: correlationId ?? undefined,
+              });
+              if (!result.ok) {
+                /*
+                 * The code first: it is the only part of a refusal that can be said in the visitor's
+                 * language, because the descriptor maps it to a label. The server's own words
+                 * (`readPhiRefusalText`) stand in only where the code is absent or nothing maps it. A mapped
+                 * text may name values of the same answer (`product`), filled after it is translated.
+                 */
+                const code = typeof result.payload?.code === "string" ? result.payload.code : null;
+                if (code === PHI_FORM_GUARD_EXPIRED_CODE && descriptor.guard) renewGuard();
+                const declared = code ? descriptor.errors?.[code] : undefined;
+                const message = declared
+                  ? resolvePhiFormErrorText(declared, result.payload, labels)
+                  : readPhiRefusalText(result.payload) ?? "Form submission failed.";
+                throw new Error(message);
+              }
+              emitCapability(
+                "submitSuccess",
+                { ok: result.ok, status: result.status, payload: result.payload ?? null },
+                correlationId,
+              );
+              reportSuccess(correlationId, result.payload);
+              const rowIdentity = recordIdentityRef.current;
+              if (source && (rowIdentity != null || !widgetConfig?.openActionKey)) {
+                void loadRecord(rowIdentity, correlationId, { submitted });
+              }
+            } catch (submitError) {
+              const message = submitError instanceof Error ? submitError.message : "Form submission failed.";
+              setError({ text: message, ofSubmit: true });
+              report("error", message, correlationId);
+              emitCapability("submitError", { message }, correlationId);
             }
-          }
-        }}
-        onSubmittingChange={(submitting) => {
-          submitSlot?.setSubmitting(submitting);
-          emitCapability("submitting", submitting, submitCorrelationRef.current);
-          if (!submitting) submitCorrelationRef.current = null;
-        }}
-        onValidationFailed={(value) => {
-          rejectedRef.current = true;
-          emitCapability("validationFailed", value, submitCorrelationRef.current);
-          submitCorrelationRef.current = null;
-        }}
-        onStateChange={(state) => emitCapability("stateChange", state, submitCorrelationRef.current)}
-        // A signal button's word, on the same `command` output the Widget's `actions` send theirs.
-        onCommand={(command) => emitCapability("command", command)}
-        onSubmit={async (values) => {
-          runtimeBinding.publishSnapshot();
-          const submitted = formRef.current?.getFieldsValue?.(true) ?? values;
-          setError(null);
-          setSucceeded(false);
-          const correlationId = submitCorrelationRef.current;
-          if (widgetConfig?.execution.mode === "signal") {
-            emitCapability("submitValues", { values }, correlationId);
-            emitCapability("submitSuccess", { ok: true, payload: null }, correlationId);
-            reportSuccess(correlationId);
-            return;
-          }
-          if (!formId) {
-            const message = "Form submit handler is not configured.";
-            setError({ text: message, ofSubmit: true });
-            report("error", message, correlationId);
-            emitCapability("submitError", { message }, correlationId);
-            return;
-          }
-          try {
-            const guard = descriptor.guard ? await readSubmittableGuard() : null;
-            const result = await formClient.submit({
-              formId,
-              values: guard ? { ...values, ...guard } : values,
-              phase: widgetConfig?.execution.phase ?? "submit",
-              correlationId: correlationId ?? undefined,
-            });
-            if (!result.ok) {
-              /*
-               * The code first: it is the only part of a refusal that can be said in the visitor's
-               * language, because the descriptor maps it to a label. The server's own words
-               * (`readPhiRefusalText`) stand in only where the code is absent or nothing maps it. A mapped
-               * text may name values of the same answer (`product`), filled after it is translated.
-               */
-              const code = typeof result.payload?.code === "string" ? result.payload.code : null;
-              if (code === PHI_FORM_GUARD_EXPIRED_CODE && descriptor.guard) renewGuard();
-              const declared = code ? descriptor.errors?.[code] : undefined;
-              const message = declared
-                ? resolvePhiFormErrorText(declared, result.payload, labels)
-                : readPhiRefusalText(result.payload) ?? "Form submission failed.";
-              throw new Error(message);
-            }
-            emitCapability(
-              "submitSuccess",
-              { ok: result.ok, status: result.status, payload: result.payload ?? null },
-              correlationId,
-            );
-            reportSuccess(correlationId, result.payload);
-            const rowIdentity = recordIdentityRef.current;
-            if (source && (rowIdentity != null || !widgetConfig?.openActionKey)) {
-              void loadRecord(rowIdentity, correlationId, { submitted });
-            }
-          } catch (submitError) {
-            const message = submitError instanceof Error ? submitError.message : "Form submission failed.";
-            setError({ text: message, ofSubmit: true });
-            report("error", message, correlationId);
-            emitCapability("submitError", { message }, correlationId);
-          }
-        }}
-      />
+          }}
+        />
+      </PhiFormSubmitDisabledContext.Provider>
       <PhiFormWidgetSubmitOutlet />
         </>
       )}

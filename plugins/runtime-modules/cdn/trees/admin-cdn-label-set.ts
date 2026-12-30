@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_CDN_ADMIN_PAGE_PRESET_KEY, PHI_CDN_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /** The words of the Admin page `CDN`, in English, the Module's source language. */
@@ -49,7 +49,7 @@ const PHI_ADMIN_CDN_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_CDN_RUNT
     empty_title: definePhiMessageLabel("No files published yet."),
     empty_text: definePhiMessageLabel("Upload a file, or publish one with phis cdn publish."),
     no_cdn: definePhiMessageLabel("This Site has no CDN yet. The operator attaches one on the server with phis cdn attach; then its files are listed here."),
-    footer: definePhiMessageLabel("%1 files of %2 total"),
+    footer: definePhiCountLabel({ one: "%1 file of %2 total", other: "%1 files of %2 total" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     action_upload: "Upload",
     action_check: "Check",
     action_view: "Details",
@@ -91,8 +91,8 @@ const PHI_ADMIN_CDN_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_CDN_RUNT
     finding_size_mismatch: "Size differs",
     action_adopt: "Adopt",
     check_empty: definePhiMessageLabel("Nothing to report."),
-    check_footer: definePhiMessageLabel("%1 objects in the bucket, %2 copied files in the catalogue."),
-    check_footer_consistent: definePhiMessageLabel("Bucket and catalogue agree: %1 objects, %2 copied files."),
+    check_footer: definePhiCountLabel({ one: "%1 object in the bucket, %2 copied files in the catalogue.", other: "%1 objects in the bucket, %2 copied files in the catalogue." }, PHI_TR_CTX_WEB_UI_MESSAGE),
+    check_footer_consistent: definePhiCountLabel({ one: "Bucket and catalogue agree: %1 object, %2 copied files.", other: "Bucket and catalogue agree: %1 objects, %2 copied files." }, PHI_TR_CTX_WEB_UI_MESSAGE),
   },
 });
 

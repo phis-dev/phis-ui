@@ -2,7 +2,7 @@ import "server-only";
 
 import { PHI_BASE_ROLE_OPTIONS } from "@phis/contracts/access";
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import type { PhiGrantWords } from "../../ladder-grants";
 import { PHI_GRANT_ROLE_DESCRIPTION_LABELS } from "../../grant-role-labels";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_IDENTITY } from "../ids";
@@ -75,7 +75,7 @@ const PHI_USER_MANAGEMENT_GRANTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_
     holders_title: "Who holds this role",
     holders_description: definePhiMessageLabel("Choose a role you manage. Select a person to change their own grant below."),
     holders_empty: definePhiMessageLabel("Nobody holds a level in this role yet."),
-    holders_footer: "%1 people",
+    holders_footer: definePhiCountLabel({ one: "%1 person", other: "%1 people" }),
     // A level that does not count as granted (Core's `inactive`, by its `inactiveReason`).
     holders_inactive: "Inactive",
     holders_reduced: "Reduced",
@@ -135,11 +135,11 @@ export async function getPhiUserManagementGrantLabels(options: PhiGlobalTranslat
     team: labels.team,
     roles: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
       option.value,
-      (labels as Record<string, string>)[`role_${option.value}`] ?? option.label,
+      (labels[`role_${option.value}` as keyof typeof labels] as string | undefined) ?? option.label,
     ])),
     roleDescriptions: Object.fromEntries(PHI_BASE_ROLE_OPTIONS.map((option) => [
       option.value,
-      (labels as Record<string, string>)[`role_description_${option.value}`] ?? "",
+      (labels[`role_description_${option.value}` as keyof typeof labels] as string | undefined) ?? "",
     ])),
     errors: {
       failed: labels.error_failed,

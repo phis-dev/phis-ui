@@ -1744,17 +1744,22 @@ function renderPhiInspectorConfigFieldBody({
   }
 
   if (field.type === "string" || field.type === "url") {
+    // A count label (a Table footer's) is one template per plural category, which one text field cannot
+    // edit: it shows `other` and stays as it is.
+    const countLabelOther = isPhiRecord(value) && typeof value.other === "string" ? value.other : null;
     return renderPhiInspectorConfigFieldControl(
       field,
       <PhiTextControl
         value={
-          typeof value === "string" || typeof value === "number"
+          countLabelOther !== null
+            ? countLabelOther
+            : typeof value === "string" || typeof value === "number"
             ? String(value)
             : typeof defaultValue === "string" || typeof defaultValue === "number"
               ? String(defaultValue)
               : ""
         }
-        disabled={disabled || !onChange}
+        disabled={disabled || !onChange || countLabelOther !== null}
         inputType={field.type === "url" ? "url" : "text"}
         {...("placeholder" in field && field.placeholder ? { placeholder: field.placeholder } : {})}
         style={{ width: "100%" }}

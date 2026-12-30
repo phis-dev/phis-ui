@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 
 const PHI_ADMIN_LOCALES_WIDGET_LABEL_SET = definePhiLabelSet({
   key: "widget:admin-locales",
@@ -15,7 +15,7 @@ const PHI_ADMIN_LOCALES_WIDGET_LABEL_SET = definePhiLabelSet({
     saved_label: definePhiMessageLabel("Saved."),
     translations_title: "Site translations",
     translations_description: definePhiMessageLabel("Edit or delete translated variants for the selected site language."),
-    footer_count: "%1 translations of %2 total",
+    footer_count: definePhiCountLabel({ one: "%1 translation of %2 total", other: "%1 translations of %2 total" }),
     language_label: "Language",
     search_placeholder: "Search source, context, or translation",
     reset_label: "Reset",

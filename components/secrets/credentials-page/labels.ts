@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import {
   PHI_SECRET_INSTANCE_DEFAULT_LABELS,
   type PhiSecretInstanceLabels,
@@ -41,7 +41,7 @@ function defineLabelSet(identity: PhiModuleIdentity, presetKey: string) {
     filter_status: "Status",
     filter_status_all: "All",
     search_placeholder: "Search credentials",
-    footer: definePhiMessageLabel("%1 credentials"),
+    footer: definePhiCountLabel({ one: "%1 credential", other: "%1 credentials" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     empty_title: definePhiMessageLabel("No credentials yet."),
     empty_text: definePhiMessageLabel("Create one for an Add-on that declares a kind of credential."),
     action_create: "New credential",

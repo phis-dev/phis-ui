@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_ADMIN_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /** The words of the `Add-ons` panel of the Admin's General settings and of its request dialog. */
@@ -12,7 +12,7 @@ const PHI_ADMIN_ADDON_REQUESTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_AD
     panel_title: "Add-ons",
     panel_description: definePhiMessageLabel("Ask the operator for an Add-on this Site does not have. A Site holds at most 10 open requests and makes at most 20 within a day."),
     empty: definePhiMessageLabel("No requests."),
-    footer: "%1 requests",
+    footer: definePhiCountLabel({ one: "%1 request", other: "%1 requests" }),
     column_addon: "Add-on",
     column_name: "Name",
     column_note: "Note",

@@ -1,3 +1,8 @@
+import {
+  PHI_PLURAL_CATEGORIES,
+  type PhiCountLabel,
+  type PhiPluralCategory,
+} from "../../../../../helpers/translation-format";
 import { resolvePhiCmsWidgetPluginKey } from "../../../../../constants/cms-widget-types";
 import { PHI_TABLE_LOADING_ROWS_MAX } from "../../../../../constants/table-loading";
 import { readPhiProviderResourceSource } from "../../../../../types/runtime-data-provider";
@@ -338,11 +343,21 @@ function readTableFooterValues(reader: PhiConfigReader) {
   }) ?? []);
 }
 
+/** A footer's count label: `other` stated, every key a plural category, every template a text. */
+function readTableFooterCountLabel(reader: PhiConfigReader): PhiCountLabel {
+  const templates: Partial<Record<PhiPluralCategory, string>> = {};
+  for (const key of Object.keys(reader.record)) {
+    if (!(PHI_PLURAL_CATEGORIES as readonly string[]).includes(key)) reader.fail(key, "a plural category");
+    templates[key as PhiPluralCategory] = requireString(reader, key);
+  }
+  return { ...templates, other: requireString(reader, "other") };
+}
+
 function readTableFooterVariant(reader: PhiConfigReader): PhiTableFooterVariant {
   // An empty template is a statement here, not a missing one: the footer has nothing to say.
   const template = typeof reader.record.template === "string"
     ? reader.record.template
-    : reader.fail("template", "a text");
+    : reader.object("template", readTableFooterCountLabel) ?? reader.fail("template", "a text or a count label");
   const when = reader.object("when", (whenReader) => ({
     value: whenReader.object("value", readTableSummaryValueSource) ?? whenReader.fail("value", "a value source"),
     operator: whenReader.oneOf("operator", ["truthy", "falsy"] as const)
@@ -360,7 +375,9 @@ function readTableFooter(reader: PhiConfigReader): PhiTableFooterConfig {
   const values = readTableFooterValues(reader);
   const variants = reader.list("variants", readTableFooterVariant) ?? [];
   return {
-    template: requireString(reader, "template"),
+    template: typeof reader.record.template === "object" && reader.record.template !== null
+      ? reader.object("template", readTableFooterCountLabel)!
+      : requireString(reader, "template"),
     values,
     align: reader.oneOf("align", ["start", "center", "end"] as const) ?? "start",
     ...(variants.length > 0 ? { variants } : {}),

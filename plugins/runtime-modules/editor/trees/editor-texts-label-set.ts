@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_EDITOR_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /** What the Texts page in the Editor says: its Table, its filters, its row acts and its dialog. */
@@ -16,7 +16,7 @@ const PHI_EDITOR_TEXTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_EDITO
     column_state: "State",
     column_by: "Written by",
     column_at: "When",
-    footer: "%1 texts",
+    footer: definePhiCountLabel({ one: "%1 text", other: "%1 texts" }),
     state_draft: "Draft",
     state_submitted: "Submitted",
     state_published: "Published",

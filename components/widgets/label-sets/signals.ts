@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import {
   PHI_SIGNALS_WIDGET_DEFAULT_LABELS,
   type PhiSignalsWidgetLabels,
@@ -35,6 +35,12 @@ const PHI_SIGNALS_WIDGET_LABEL_SET = definePhiLabelSet({
     routes_sender_output: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.senderOutput,
     routes_receiver_endpoint: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.receiverEndpoint,
     routes_receiver_input: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.receiverInput,
+    routes_sender_endpoint_required: definePhiMessageLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.senderEndpointRequired),
+    routes_sender_output_required: definePhiMessageLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.senderOutputRequired),
+    routes_receiver_endpoint_required: definePhiMessageLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.receiverEndpointRequired),
+    routes_receiver_input_required: definePhiMessageLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.receiverInputRequired),
+    routes_form_field: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.formField,
+    routes_form_field_description: definePhiMessageLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.formFieldDescription),
     routes_derived_scope: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.derivedScope,
     routes_route_preview: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.routePreview,
     routes_no_compatible_route: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.noCompatibleRoute,
@@ -46,7 +52,7 @@ const PHI_SIGNALS_WIDGET_LABEL_SET = definePhiLabelSet({
     routes_update: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.update,
     routes_edit: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.edit,
     routes_delete: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.delete,
-    routes_footer: PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.footer,
+    routes_footer: definePhiCountLabel(PHI_SIGNALS_WIDGET_DEFAULT_LABELS.routes.footer),
   },
 });
 
@@ -82,6 +88,12 @@ export async function getPhiSignalsWidgetLabels(
       senderOutput: labels.routes_sender_output,
       receiverEndpoint: labels.routes_receiver_endpoint,
       receiverInput: labels.routes_receiver_input,
+      senderEndpointRequired: labels.routes_sender_endpoint_required,
+      senderOutputRequired: labels.routes_sender_output_required,
+      receiverEndpointRequired: labels.routes_receiver_endpoint_required,
+      receiverInputRequired: labels.routes_receiver_input_required,
+      formField: labels.routes_form_field,
+      formFieldDescription: labels.routes_form_field_description,
       derivedScope: labels.routes_derived_scope,
       routePreview: labels.routes_route_preview,
       noCompatibleRoute: labels.routes_no_compatible_route,

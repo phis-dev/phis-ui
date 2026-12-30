@@ -36,6 +36,10 @@ const PHI_BUILDER_CHROME_WIDGET_LABEL_SET = definePhiLabelSet({
     pages_form_index: definePhiMessageLabel(PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.pages.form.index),
     pages_form_index_description:
       definePhiMessageLabel(PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.pages.form.indexDescription),
+    pages_form_path_description: definePhiMessageLabel(PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.pages.form.pathDescription),
+    pages_form_live_path: PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.pages.form.livePath,
+    pages_form_live_path_description:
+      definePhiMessageLabel(PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.pages.form.livePathDescription),
     canvas_picker_pick_layout: PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.canvas.picker.pickLayout,
     canvas_picker_pick_widget: PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.canvas.picker.pickWidget,
     canvas_picker_layouts: PHI_BUILDER_CHROME_WIDGET_DEFAULT_LABELS.canvas.picker.layouts,
@@ -117,6 +121,9 @@ export async function getPhiBuilderChromeWidgetLabels(
         pathRequired: labels.pages_form_path_required,
         index: labels.pages_form_index,
         indexDescription: labels.pages_form_index_description,
+        pathDescription: labels.pages_form_path_description,
+        livePath: labels.pages_form_live_path,
+        livePathDescription: labels.pages_form_live_path_description,
       },
     },
     canvas: {

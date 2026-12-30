@@ -86,8 +86,8 @@ const descriptor: PhiFormDescriptor = {
 /*
  * The four field labels come from the Signals label set, which already carried this vocabulary from the
  * Modal that predated the overlay contract -- `senderEndpoint`, `senderOutput`, `receiverEndpoint`,
- * `receiverInput` outlived the surface that used them. The required messages have no entry there and
- * fall back to their literals until one exists.
+ * `receiverInput` outlived the surface that used them. The required messages and the Form field's two
+ * texts stand there beside them.
  */
 const loadPhiBuilderSignalWiringFormLabels: PhiFormLabelSetLoader = async ({ runtime }) => {
   const { getPhiSignalsWidgetLabels } = await import("../../../components/widgets/label-sets/signals");
@@ -97,6 +97,12 @@ const loadPhiBuilderSignalWiringFormLabels: PhiFormLabelSetLoader = async ({ run
     "fields.senderCapabilityId.label": labels.routes.senderOutput,
     "fields.receiverAddress.label": labels.routes.receiverEndpoint,
     "fields.receiverCapabilityId.label": labels.routes.receiverInput,
+    "fields.senderAddress.required": labels.routes.senderEndpointRequired,
+    "fields.senderCapabilityId.required": labels.routes.senderOutputRequired,
+    "fields.receiverAddress.required": labels.routes.receiverEndpointRequired,
+    "fields.receiverCapabilityId.required": labels.routes.receiverInputRequired,
+    "fields.fieldKey.label": labels.routes.formField,
+    "fields.fieldKey.description": labels.routes.formFieldDescription,
   };
 };
 

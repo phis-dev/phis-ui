@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /**
@@ -28,7 +28,7 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     ),
     caller_label: "Add-on caller details",
     caller_empty: definePhiMessageLabel("No active Add-on asks for caller details."),
-    caller_footer: "%1 Add-ons",
+    caller_footer: definePhiCountLabel({ one: "%1 Add-on", other: "%1 Add-ons" }),
     field_ip: "IP address",
     field_user_agent: "User agent",
     field_platform: "Platform",
@@ -99,9 +99,9 @@ const PHI_ADMIN_USERS_ACCESS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USER
     cancel: "Cancel",
     addons_empty: definePhiMessageLabel("No installed Add-on reads people."),
     log_empty: definePhiMessageLabel("Nothing was read, or the filters leave nothing."),
-    addons_footer: "%1 Add-ons",
+    addons_footer: definePhiCountLabel({ one: "%1 Add-on", other: "%1 Add-ons" }),
     // The log pages without a count: what a page holds, and which page it is.
-    log_footer: "%1 entries on page %2",
+    log_footer: definePhiCountLabel({ one: "%1 entry on page %2", other: "%1 entries on page %2" }),
     filter_subject: "Person",
     filter_subject_placeholder: "Person",
     filter_addon: "Add-on",

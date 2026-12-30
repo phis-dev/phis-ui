@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_ADMIN_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /** The words of the Settings page `Well-known files` and of its upload dialog. */
@@ -13,7 +13,7 @@ const PHI_ADMIN_WELL_KNOWN_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ADMIN_
     panel_title: "Well-known files",
     panel_description: definePhiMessageLabel("Files this Site answers under /.well-known/ on each of its addresses: app associations, password autofill, domain verifications, security.txt. They prove control of the domain. At most 20 files of 128 KiB each."),
     empty: definePhiMessageLabel("No files."),
-    footer: "%1 files",
+    footer: definePhiCountLabel({ one: "%1 file", other: "%1 files" }),
     column_name: "File",
     column_type: "Type",
     column_bytes: "Bytes",

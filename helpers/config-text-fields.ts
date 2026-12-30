@@ -1,6 +1,7 @@
 import type { PhiCmsConfigField, PhiCmsWidgetConfigText } from "../types/cms-plugins";
 import { readPhiDotPath, splitPhiDotPath } from "./dot-path";
 import { isPhiRecord } from "./is-record";
+import { PHI_PLURAL_CATEGORIES, type PhiPluralCategory } from "./translation-format";
 
 /**
  * Which of a Widget's config fields are words a reader reads, and so are translated.
@@ -63,6 +64,8 @@ export type PhiConfigTextLocation = {
   path: readonly (string | number)[];
   register: PhiConfigTextRegister;
   text: string;
+  /** Set where the text is one template of a count label, translated per plural category. */
+  category?: PhiPluralCategory;
   /** What stands in the text as `%1` onwards, filled after the translation. */
   values?: readonly string[];
 };
@@ -98,6 +101,14 @@ export function collectPhiConfigTexts(
     const register = readPhiConfigFieldTextRegister(field);
     if (register && typeof value === "string" && value.trim()) {
       found.push({ path, register, text: value });
+    } else if (register && isPhiRecord(value) && typeof value.other === "string") {
+      // A count label under a text field: each stated category is a message of its own.
+      for (const category of PHI_PLURAL_CATEGORIES) {
+        const text = value[category];
+        if (typeof text === "string" && text.trim()) {
+          found.push({ path: [...path, category], register, text, category });
+        }
+      }
     }
   }
   return found;

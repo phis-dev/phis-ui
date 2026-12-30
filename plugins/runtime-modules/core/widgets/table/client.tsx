@@ -67,7 +67,7 @@ import {
   renderPhiValueWithLead,
   type PhiRenderedValueLabels,
 } from "../../../../../components/widgets/client/shared/phi-rendered-value";
-import { formatPhiTranslation } from "../../../../../helpers/translation-format";
+import { formatPhiCountLabel, formatPhiTranslation } from "../../../../../helpers/translation-format";
 import {
   readPhiTableFilters,
   readPhiTableQuery,
@@ -1012,20 +1012,21 @@ export function PhiTableWidgetClient({
       return when.operator === "truthy" ? held : !held;
     });
     const template = variant?.template ?? presentation.footer.template;
+    const values = (variant ? variant.values ?? [] : presentation.footer.values).map((binding) => {
+      const value = resolveSummaryValue({ key: binding.key, value: binding.value });
+      return typeof value === "number" ? value : value == null ? "—" : String(value);
+    });
+    // A count label counts `%1`; what is no number reads `other`. The further tokens are filled after.
+    const count = values[0];
+    const sentence = typeof template === "string"
+      ? template
+      : typeof count === "number" ? formatPhiCountLabel(template, count, readerLocale) : template.other;
     // An empty line keeps the Table's closing bar.
-    if (!template.trim()) return { align: presentation.footer.align, content: "" };
-    const values = variant ? variant.values ?? [] : presentation.footer.values;
     return {
       align: presentation.footer.align,
-      content: formatPhiTranslation(
-        template,
-        values.map((binding) => {
-          const value = resolveSummaryValue({ key: binding.key, value: binding.value });
-          return typeof value === "number" ? value : value == null ? "—" : String(value);
-        }),
-      ),
+      content: sentence.trim() ? formatPhiTranslation(sentence, values) : "",
     };
-  }, [presentation.footer, presentation.footerOmitted, presentation.header, resolveSummaryValue]);
+  }, [presentation.footer, presentation.footerOmitted, presentation.header, readerLocale, resolveSummaryValue]);
   const tableSummary = useMemo(() => presentation.summary ? {
     ...presentation.summary,
     rows: presentation.summary.rows.map((row) => ({

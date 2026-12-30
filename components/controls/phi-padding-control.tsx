@@ -107,7 +107,8 @@ function renderPaddingInput<TValue extends PhiGapChoice>(
       <Select<TValue>
         aria-label={label}
         disabled={disabled}
-        value={(normalizePaddingScaleKey(value) as TValue | null) ?? unset}
+        // A value outside the scale is shown as stored, and stays until another is chosen.
+        value={(normalizePaddingScaleKey(value) ?? value ?? unset) as TValue}
         onChange={onChange}
         options={[...options]}
         style={{ width: "100%", minWidth: 0 }}

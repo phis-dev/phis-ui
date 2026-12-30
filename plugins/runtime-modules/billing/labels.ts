@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_BILLING_PAGE_PRESET_KEYS, PHI_BILLING_RUNTIME_MODULE_IDENTITY } from "./ids";
 
 /*
@@ -90,7 +90,7 @@ const PHI_BILLING_DOCUMENTS_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BILLI
     action_write_off: "Write off",
     filter_kind: "Kind",
     filter_year: "Year",
-    footer: definePhiMessageLabel("%1 documents on this page"),
+    footer: definePhiCountLabel({ one: "%1 document on this page", other: "%1 documents on this page" }, PHI_TR_CTX_WEB_UI_MESSAGE),
   },
 });
 
@@ -225,7 +225,7 @@ const PHI_BILLING_SERIES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_BIL
     ),
     not_staff: definePhiMessageLabel("Number series are accounting settings, for a Manager of Accounting and the site administrator."),
     table_label: "Number series",
-    footer: definePhiMessageLabel("%1 series"),
+    footer: definePhiCountLabel({ one: "%1 series", other: "%1 series" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     column_key: "Key",
     column_label: "Label",
     column_template: "Template",
@@ -365,7 +365,7 @@ const PHI_BILLING_SETTINGS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_B
     fees_label: "Dunning fees by currency",
     column_currency: "Currency",
     fees_search: "Search currency",
-    fees_footer: definePhiMessageLabel("%1 currencies"),
+    fees_footer: definePhiCountLabel({ one: "%1 currency", other: "%1 currencies" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     suggestions_title: "Suggestions by country",
     suggestions_description: definePhiMessageLabel(
       "What the law of a country suggests. Nothing is applied by itself: Apply sets that country's fees, its interest where it states a rate, and whether fees carry VAT. Check them against your terms.",

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_INTRA_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /**
@@ -47,7 +47,7 @@ const PHI_INTRA_PRODUCTS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INT
     filter_supplier_placeholder: "@scope/name",
     filter_state: "State",
     filter_waiting: "Terms waiting",
-    footer: "%1 products",
+    footer: definePhiCountLabel({ one: "%1 product", other: "%1 products" }),
     empty_title: definePhiMessageLabel("No product matches."),
     empty_text: definePhiMessageLabel("The Site's Add-ons register their products here; none does yet, or the filters leave none."),
     action_release: "Release terms",

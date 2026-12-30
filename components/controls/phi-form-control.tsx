@@ -4,6 +4,7 @@ import {
   Fragment,
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -78,6 +79,7 @@ import {
   type PhiFormResponsiveMode,
 } from "../forms/form-descriptor-contract";
 import { resolvePhiFormDerivedProposals } from "../forms/form-derive";
+import { PhiFormSubmitDisabledContext } from "../forms/form-submit-disabled";
 import type { PhiFormFieldTextOverride } from "../forms/runtime-form-state";
 import type { PhiControlOption } from "./phi-control-options";
 import { PhiFormFieldLabelText } from "../forms/form-field-row";
@@ -355,8 +357,14 @@ function resolveHoneypotStyle(
  * of the form, and every options dependency that points into it. Top-level keys, because that is what
  * a form store is keyed by and what a watch can be narrowed to.
  */
-function collectPhiFormWatchedKeys(fields: PhiFormDescriptor["fields"]): readonly string[] {
+function collectPhiFormWatchedKeys(
+  fields: PhiFormDescriptor["fields"],
+  submit: PhiFormDescriptor["submit"],
+): readonly string[] {
   const keys = new Set<string>();
+  for (const condition of collectPhiRuntimeValueConditions(submit?.disabledWhen)) {
+    if (condition.source === "form") keys.add(condition.valuePath.split(".")[0] ?? "");
+  }
   for (const field of fields) {
     for (const expression of [field.visibleWhen, field.disabledWhen]) {
       if (!expression) continue;
@@ -852,6 +860,11 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
   async function submit(values: Record<string, unknown>) {
     const pressed = pressedButtonRef.current;
     pressedButtonRef.current = null;
+    // Every way of submitting ends here: the button, Enter, a signal and a submit button among the fields.
+    if (isSubmitDisabled(form.getFieldsValue(true))) {
+      submittedByEnterRef.current = false;
+      return;
+    }
     const holds = [...submitHoldsRef.current];
     if (holds.length > 0) {
       form.setFields(holds.flatMap(([name, { reason, onRefused }]) => onRefused ? [] : [{ name, errors: [reason] }]));
@@ -918,7 +931,7 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
    * Watching every value made each keystroke in any field a render of all of them; watching the handful
    * of keys that conditions and options dependencies name makes it a render only when one of those moves.
    */
-  const watchedFormKeys = useMemo(() => collectPhiFormWatchedKeys(descriptor.fields), [descriptor.fields]);
+  const watchedFormKeys = useMemo(() => collectPhiFormWatchedKeys(descriptor.fields, descriptor.submit), [descriptor.fields, descriptor.submit]);
   const selectWatchedFormValues = useCallback(
     (values: Record<string, unknown>) => pickPhiFormWatchedValues(values, watchedFormKeys),
     [watchedFormKeys],
@@ -933,7 +946,10 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
    * Written-out options are known here and answered during the render, the server's included; a
    * Provider's are known only to the field that resolved them, which reports them once it has.
    */
-  const optionFlagFieldKeys = useMemo(() => collectFormOptionFlagFieldKeys(descriptor.fields), [descriptor.fields]);
+  const optionFlagFieldKeys = useMemo(
+    () => collectFormOptionFlagFieldKeys(descriptor.fields, descriptor.submit),
+    [descriptor.fields, descriptor.submit],
+  );
   const [reportedOptionFlags, setReportedOptionFlags] = useState<Readonly<Record<string, number>>>({});
   const optionFlagReporters = useMemo(() => new Map([...optionFlagFieldKeys].map((key) => [
     key,
@@ -956,6 +972,24 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
     }
     return flags;
   }, [descriptor.fields, formValues, optionFlagFieldKeys, reportedOptionFlags]);
+  /*
+   * `submit.disabledWhen`, read as a field's `disabledWhen` is: whatever is not "not-matched" holds the
+   * submit back. Asked again at the moment of a submit, over the values the Form holds then.
+   */
+  const isSubmitDisabled = (values: Record<string, unknown>) => descriptor.submit?.disabledWhen !== undefined &&
+    evaluatePhiRuntimeConditionExpression(descriptor.submit.disabledWhen, {
+      form: values,
+      formOptionFlags,
+      controllers: conditionControllerStates,
+    }) !== "not-matched";
+  const submitDisabled = isSubmitDisabled(formValues);
+  const reportSubmitDisabled = useContext(PhiFormSubmitDisabledContext);
+  const hasSubmitCondition = descriptor.submit?.disabledWhen !== undefined;
+  useEffect(() => {
+    if (!hasSubmitCondition || !reportSubmitDisabled) return;
+    reportSubmitDisabled(submitDisabled);
+    return () => reportSubmitDisabled(false);
+  }, [hasSubmitCondition, reportSubmitDisabled, submitDisabled]);
   /*
    * What a derived field proposes (FORMS.md, "Derived fields"): worked out after every change somebody
    * makes (`resolvePhiFormDerivedProposals`), from the last proposal each field took. An option's label is
@@ -1264,6 +1298,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
             })
           : "not-matched";
 
+        const fieldReadOnly = readOnly || field.readOnly === true;
+
         /*
          * A button holds no value, so it is no Form Item: its label, where it has one, in the label column
          * as any field's, and the button in the control cell, named by its own words (FORMS.md, "Buttons
@@ -1303,7 +1339,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                     labels={labels}
                     formConfig={formConfig}
                     size={size}
-                    disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
+                    disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched" ||
+                      (field.button.kind === "submit" && submitDisabled)}
                     onPress={() => pressButton(field)}
                   />
                 </PhiFormFieldAriaProvider>
@@ -1416,8 +1453,8 @@ export const PhiFormControl = forwardRef<PhiFormControlHandle, PhiFormControlPro
                       ? resolvePhiFormText(placeholderText, labels, formConfig)
                       : undefined
                   }
-                  disabled={disabled || submitting || readOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
-                  readOnly={readOnly}
+                  disabled={disabled || submitting || fieldReadOnly || field.config?.disabled === true || fieldDisabled !== "not-matched"}
+                  readOnly={fieldReadOnly}
                   formContext={fieldFormContext}
                   size={size}
                   getPopupContainer={getPopupContainer}

@@ -70,6 +70,8 @@ export type PhiFormWidgetSubmit = {
 type PhiFormWidgetSubmitSlot = {
   register: (registration: PhiFormWidgetSubmitRegistration | null) => void;
   setSubmitting: (submitting: boolean) => void;
+  /** The descriptor's `submit.disabledWhen` holds. */
+  setSubmitDisabled: (disabled: boolean) => void;
 };
 
 /* Two contexts, because they change at different rates: the slot is stable for the life of the frame,
@@ -237,8 +239,9 @@ export function PhiFormWidgetFrame(
   const size = statedSize ?? layout?.size ?? "medium";
   const [registration, setRegistration] = useState<PhiFormWidgetSubmitRegistration | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitDisabled, setSubmitDisabled] = useState(false);
   const slot = useMemo<PhiFormWidgetSubmitSlot>(
-    () => ({ register: setRegistration, setSubmitting }),
+    () => ({ register: setRegistration, setSubmitting, setSubmitDisabled }),
     [],
   );
   const resolvedLayout = useMemo(() => resolvePhiFormLayout(layout), [layout]);
@@ -349,6 +352,7 @@ export function PhiFormWidgetFrame(
           size={size}
           label={submit.label}
           loading={submitting}
+          disabled={submitDisabled}
           onClick={registration.submit}
         />
       </div>

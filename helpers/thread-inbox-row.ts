@@ -3,7 +3,8 @@ import { PhisThreadFlag, PhisThreadReaderFlag, PhisThreadStatus } from "../const
 /**
  * What a cell shows and what a condition reads, neither of which is a flag.
  *
- * `state` is the name a badge draws and `archived` and `locked` the answers a row action asks for; the
+ * `state` is the name a badge draws, `unread` what the row's bold type asks for, archived or not, and
+ * `archived` and `locked` the answers a row action asks for; the
  * enum values are strings because that is what an enum column and a condition compare against. The
  * status itself stays on the row, because the filter above is written against what the route takes.
  *
@@ -23,6 +24,7 @@ export function readPhiThreadInboxRow(row: Record<string, unknown>) {
     status: String(row.status),
     archived,
     locked,
+    unread,
     state: archived ? "archived" : unread ? "unread" : locked ? "locked" : "open",
   };
 }

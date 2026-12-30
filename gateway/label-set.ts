@@ -75,7 +75,7 @@ type LabelSetUnit = { key: string; category: PhiPluralCategory | null; text: str
  * configured" is `one` and `other` both -- where a translator's language does not; under the bare register
  * they would be one message with one answer. It also tells the translator which form to write.
  */
-function readCountCategoryContext(ctx: string, category: PhiPluralCategory) {
+export function readPhiCountCategoryContext(ctx: string, category: PhiPluralCategory) {
   return `${ctx}, plural category ${category}`;
 }
 
@@ -89,7 +89,7 @@ function readLabelSetUnits(key: string, entry: PhiLabelSetEntry, setContext: str
       const text = entry.count[category];
       return text === undefined
         ? []
-        : [{ key, category, text, ctx: readCountCategoryContext(ctx, category) }];
+        : [{ key, category, text, ctx: readPhiCountCategoryContext(ctx, category) }];
     });
   }
   return [{ key, category: null, text: entry.text, ctx: entry.ctx }];

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_USER_MANAGEMENT_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /*
@@ -17,7 +17,7 @@ const PHI_ADMIN_USERS_ACCOUNT_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USE
     tokens_title: "Access tokens",
     tokens_description: definePhiMessageLabel("Tokens with which members let a program act on this Site with their own rights. Revoking one stops it at once."),
     tokens_empty: definePhiMessageLabel("No access tokens."),
-    tokens_footer: "%1 tokens",
+    tokens_footer: definePhiCountLabel({ one: "%1 token", other: "%1 tokens" }),
     column_person: "Person",
     column_email: "Email",
     column_label: "Label",
@@ -44,7 +44,7 @@ const PHI_ADMIN_USERS_ACCOUNT_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_USE
     identities_title: "Sign-in providers",
     identities_description: definePhiMessageLabel("The sign-in providers linked to this person's account."),
     identities_empty: definePhiMessageLabel("No linked sign-in providers."),
-    identities_footer: "%1 sign-in providers",
+    identities_footer: definePhiCountLabel({ one: "%1 sign-in provider", other: "%1 sign-in providers" }),
     column_provider: "Provider",
     column_linked: "Linked",
     unlink_label: "Unlink",

@@ -1,3 +1,4 @@
+import type { PhiCountLabel } from "../helpers/translation-format";
 import type { PhiProviderResourceSource } from "./runtime-data-provider";
 import { readPhiDotPath } from "../helpers/dot-path";
 import type { PhiControlPresentationConfig, PhiFeedbackLevel } from "./control";
@@ -544,12 +545,13 @@ export type PhiTableFooterValueBinding = {
  */
 export type PhiTableFooterVariant = {
   when: { value: PhiTableSummaryValueSource; operator: "truthy" | "falsy" };
-  template: string;
+  template: string | PhiCountLabel;
   values?: readonly PhiTableFooterValueBinding[];
 };
 
 export type PhiTableFooterConfig = {
-  template: string;
+  /** A count label (TRANSLATIONS.md, "Count labels") counts the value bound to `%1`. */
+  template: string | PhiCountLabel;
   values: readonly PhiTableFooterValueBinding[];
   align?: "start" | "center" | "end";
   variants?: readonly PhiTableFooterVariant[];

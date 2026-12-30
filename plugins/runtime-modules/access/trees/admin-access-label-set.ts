@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiMessageLabel, definePhiRuntimeModuleLabelSet, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_ACCESS_ADMIN_PAGE_PRESET_KEY, PHI_ACCESS_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /** The words of the Admin page `Visitor log`, in English, the Module's source language. */
@@ -50,7 +50,7 @@ const PHI_ADMIN_ACCESS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCES
     column_dropped: "Dropped",
     column_dropped_description: definePhiMessageLabel("Records the Site dropped because its buffer was full."),
     sources_empty: definePhiMessageLabel("No source has posted records yet."),
-    sources_footer: "%1 sources",
+    sources_footer: definePhiCountLabel({ one: "%1 source", other: "%1 sources" }),
     column_addon: "Add-on",
     column_asks: "Asks for",
     column_asks_description: definePhiMessageLabel("What its manifest asks beyond the classes."),
@@ -64,7 +64,7 @@ const PHI_ADMIN_ACCESS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_ACCES
     field_visitor_key: "Daily visitor key",
     field_user_agent: "User agent",
     grants_empty: definePhiMessageLabel("No installed Add-on reads access records."),
-    grants_footer: "%1 Add-ons",
+    grants_footer: definePhiCountLabel({ one: "%1 Add-on", other: "%1 Add-ons" }),
     action_grant: "Grant",
     action_revoke: "Withdraw",
     grant_title: "Grant visitor records",

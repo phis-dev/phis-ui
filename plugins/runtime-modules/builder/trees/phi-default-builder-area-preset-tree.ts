@@ -1709,7 +1709,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                     ],
                     controlSize: "small",
                     footer: {
-                      template: `%1 ${modulesLabels?.footer.modules ?? "modules"}`,
+                      template: modulesLabels?.footer.modules ?? { one: "%1 module", other: "%1 modules" },
                       values: [{ key: "modules", value: { source: "core", fieldKey: "totalRows" } }],
                       align: "start",
                     },
@@ -1809,7 +1809,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                       { key: "blocks", fieldKey: "blocks", title: modulesLabels?.usage.blocks ?? "Blocks", align: "right" as const, sizing: { mode: "content" } },
                     ],
                     footer: {
-                      template: modulesLabels?.usage.footer ?? "%1 places draw it",
+                      template: modulesLabels?.usage.footer ?? { one: "%1 place draws it", other: "%1 places draw it" },
                       values: [{ key: "places", value: { source: "core" as const, fieldKey: "totalRows" as const } }],
                       align: "start" as const,
                     },
@@ -1885,7 +1885,7 @@ async function buildPhiDefaultBuilderPagePresetTemplateTree({
                       },
                     ],
                     footer: {
-                      template: modulesLabels?.publicRoutes.footer ?? "%1 addresses taken",
+                      template: modulesLabels?.publicRoutes.footer ?? { one: "%1 address taken", other: "%1 addresses taken" },
                       values: [{ key: "addresses", value: { source: "core" as const, fieldKey: "totalRows" as const } }],
                       align: "start" as const,
                     },

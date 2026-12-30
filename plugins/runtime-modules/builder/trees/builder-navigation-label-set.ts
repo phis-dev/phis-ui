@@ -1,6 +1,6 @@
 import "server-only";
 
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_BUILDER_RUNTIME_MODULE_IDENTITY } from "../ids";
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
 
@@ -8,7 +8,7 @@ const PHI_BUILDER_NAVIGATION_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI
   key: "preset:builder-navigation-page",
   ctx: PHI_TR_CTX_WEB_UI_LABEL,
   labels: {
-    footer_template: "%1 entries, %2 hidden",
+    footer_template: definePhiCountLabel({ one: "%1 entry, %2 hidden", other: "%1 entries, %2 hidden" }),
     source_search_placeholder: "Filter pages",
     column_icon: "Icon",
     column_label: "Label",

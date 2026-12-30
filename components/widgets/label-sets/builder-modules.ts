@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
+import { definePhiCountLabel, definePhiLabelSet, getPhiLabelSet } from "../../../gateway/label-set";
 import {
   PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS,
   type PhiBuilderModulesPageLabels,
@@ -23,7 +23,7 @@ const PHI_BUILDER_MODULES_PAGE_LABEL_SET = definePhiLabelSet({
     column_category: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.columns.category,
     column_eligible_areas: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.columns.eligibleAreas,
     action_details: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.actions.details,
-    footer_modules: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.footer.modules,
+    footer_modules: definePhiCountLabel(PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.footer.modules),
     category_foundation: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.foundation,
     category_workspace: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.workspace,
     category_content: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.categories.content,
@@ -61,7 +61,7 @@ const PHI_BUILDER_MODULES_PAGE_LABEL_SET = definePhiLabelSet({
     usage_sign_in: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.usage.signIn,
     usage_confirm: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.usage.confirm,
     usage_cancel: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.usage.cancel,
-    usage_footer: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.usage.footer,
+    usage_footer: definePhiCountLabel(PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.usage.footer),
     public_routes_title: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.title,
     public_routes_intro: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.intro,
     public_routes_page: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.page,
@@ -73,7 +73,7 @@ const PHI_BUILDER_MODULES_PAGE_LABEL_SET = definePhiLabelSet({
     public_routes_address: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.address,
     public_routes_assign: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.assign,
     public_routes_cancel: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.cancel,
-    public_routes_footer: PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.footer,
+    public_routes_footer: definePhiCountLabel(PHI_BUILDER_MODULES_PAGE_DEFAULT_LABELS.publicRoutes.footer),
   },
 });
 

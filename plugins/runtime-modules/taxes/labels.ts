@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_TAXES_PAGE_PRESET_KEYS, PHI_TAXES_RUNTIME_MODULE_IDENTITY } from "./ids";
 
 /*
@@ -63,7 +63,7 @@ const PHI_TAXES_RATES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_
   labels: {
     rates_title: "Rates",
     rates_description: definePhiMessageLabel("The rows that apply on the day chosen, today unless another is named, or every row."),
-    rates_footer: definePhiMessageLabel("%1 rows"),
+    rates_footer: definePhiCountLabel({ one: "%1 row", other: "%1 rows" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     rates_empty_title: definePhiMessageLabel("No rows."),
     rates_empty_text: definePhiMessageLabel("No row applies on this day, or the site has no rates profile yet."),
     filter_on: "On",
@@ -84,7 +84,7 @@ const PHI_TAXES_RATES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES_
     registration_ended: definePhiMessageLabel("Registration ended."),
     registrations_title: "Registrations",
     registrations_description: definePhiMessageLabel("Where the site is registered. A taxable row needs one for its jurisdiction on all its days."),
-    registrations_footer: definePhiMessageLabel("%1 registrations"),
+    registrations_footer: definePhiCountLabel({ one: "%1 registration", other: "%1 registrations" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     registrations_empty_title: definePhiMessageLabel("No registrations."),
     registrations_empty_text: definePhiMessageLabel("Add one before a taxable row of its jurisdiction."),
     column_kind: "Kind",
@@ -107,7 +107,7 @@ const PHI_TAXES_CHANGES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
     page_title: "Changes",
     page_description: definePhiMessageLabel("Every change of a rates profile's table: proposed by a person or a rate source, confirmed or rejected by a person."),
     table_label: "Change log",
-    footer: definePhiMessageLabel("%1 changes on this page"),
+    footer: definePhiCountLabel({ one: "%1 change on this page", other: "%1 changes on this page" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     empty_title: definePhiMessageLabel("No changes."),
     empty_text: definePhiMessageLabel("No change of this profile matches."),
     filter_state: "State",
@@ -152,7 +152,7 @@ const PHI_TAXES_SOURCES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
   labels: {
     sources_title: "Rate sources",
     sources_description: definePhiMessageLabel("Drag a source to its place. Per country and category the first source that has a rate proposes it; a later one only fills what the earlier ones lack. Adding and removing a source is the operator's."),
-    sources_footer: definePhiMessageLabel("%1 sources · %2"),
+    sources_footer: definePhiCountLabel({ one: "%1 source · %2", other: "%1 sources · %2" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     every_days: definePhiMessageLabel("checked every %1 days, last checked %2"),
     never_asked: definePhiMessageLabel("not asked yet"),
     sources_empty_title: definePhiMessageLabel("No rate sources yet."),
@@ -173,7 +173,7 @@ const PHI_TAXES_SOURCES_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
     sync_rate_limited: definePhiMessageLabel("The rate sources were asked less than 10 minutes ago. Try again later."),
     presets_title: "Presets",
     presets_description: definePhiMessageLabel("A preset's rows are written into a rates profile all at once, or none of them."),
-    presets_footer: definePhiMessageLabel("%1 presets"),
+    presets_footer: definePhiCountLabel({ one: "%1 preset", other: "%1 presets" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     presets_empty_title: definePhiMessageLabel("No presets."),
     presets_empty_text: definePhiMessageLabel("No rate source offers a preset."),
     column_preset: "Preset",
@@ -195,7 +195,7 @@ const PHI_TAXES_JOURNAL_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXE
     page_title: "Journal",
     page_description: definePhiMessageLabel("Every recorded sale, reversal and reinstatement of the site's tax, newest first."),
     table_label: "Tax journal",
-    footer: definePhiMessageLabel("%1 transactions on this page"),
+    footer: definePhiCountLabel({ one: "%1 transaction on this page", other: "%1 transactions on this page" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     empty_title: definePhiMessageLabel("No transactions."),
     empty_text: definePhiMessageLabel("Nothing was recorded in this mode and period."),
     filter_mode: "Mode",
@@ -236,7 +236,7 @@ const PHI_TAXES_REPORT_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_TAXES
     page_title: "Report",
     page_description: definePhiMessageLabel("Per profile, jurisdiction, rate and currency the sales, reversals and net of a period, in the currency of the sale."),
     table_label: "Tax report",
-    footer: definePhiMessageLabel("%1 rows"),
+    footer: definePhiCountLabel({ one: "%1 row", other: "%1 rows" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     empty_title: definePhiMessageLabel("Nothing recorded."),
     empty_text: definePhiMessageLabel("No live sale or reversal was recorded in this period."),
     filter_period_hint: definePhiMessageLabel("This month unless another period is chosen."),
@@ -257,7 +257,7 @@ const PHI_TAXES_RECORDINGS_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_T
     page_title: "Failed recordings",
     page_description: definePhiMessageLabel("The tax Core records for payments whose tax was stated: the captures and refunds whose recording failed, and the others."),
     table_label: "Tax recordings",
-    footer: definePhiMessageLabel("%1 recordings on this page"),
+    footer: definePhiCountLabel({ one: "%1 recording on this page", other: "%1 recordings on this page" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     empty_title: definePhiMessageLabel("Nothing here."),
     empty_text: definePhiMessageLabel("No recording is in this state."),
     filter_state: "State",

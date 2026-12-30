@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../../gateway/label-set";
 import { PHI_INTRA_RUNTIME_MODULE_IDENTITY } from "../ids";
 
 /**
@@ -73,7 +73,7 @@ const PHI_CUSTOMER_FILE_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_INTR
     entitlements_label: "customer entitlements",
     entitlements_empty: definePhiMessageLabel("No entitlements to show."),
     entitlements_empty_hint: definePhiMessageLabel("Choose a member above: what they hold, from every source, is listed here."),
-    entitlements_footer: definePhiMessageLabel("%1 entitlements on this page"),
+    entitlements_footer: definePhiCountLabel({ one: "%1 entitlement on this page", other: "%1 entitlements on this page" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     column_product: "Product",
     column_source: "Source",
     column_reference: "Reference",

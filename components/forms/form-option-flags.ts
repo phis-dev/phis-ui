@@ -1,5 +1,5 @@
 import { collectPhiRuntimeValueConditions } from "../../types/runtime-condition";
-import type { PhiFormFieldDescriptor } from "../../types/form-descriptor";
+import type { PhiFormDescriptor, PhiFormFieldDescriptor } from "../../types/form-descriptor";
 
 /**
  * The fields whose chosen option an `optionFlag` condition of the Form reads, by key.
@@ -7,13 +7,15 @@ import type { PhiFormFieldDescriptor } from "../../types/form-descriptor";
  * Only these report their option's flags upward: every other field's options stay its own business, so
  * a Form without such a condition renders exactly as before.
  */
-export function collectFormOptionFlagFieldKeys(fields: readonly PhiFormFieldDescriptor[]): ReadonlySet<string> {
+export function collectFormOptionFlagFieldKeys(
+  fields: readonly PhiFormFieldDescriptor[],
+  submit?: PhiFormDescriptor["submit"],
+): ReadonlySet<string> {
   const keys = new Set<string>();
-  for (const field of fields) {
-    for (const expression of [field.visibleWhen, field.disabledWhen]) {
-      for (const condition of collectPhiRuntimeValueConditions(expression)) {
-        if (condition.operator === "optionFlag") keys.add(condition.valuePath);
-      }
+  const expressions = [...fields.flatMap((field) => [field.visibleWhen, field.disabledWhen]), submit?.disabledWhen];
+  for (const expression of expressions) {
+    for (const condition of collectPhiRuntimeValueConditions(expression)) {
+      if (condition.operator === "optionFlag") keys.add(condition.valuePath);
     }
   }
   return keys;

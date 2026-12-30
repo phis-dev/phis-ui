@@ -1,7 +1,7 @@
 import "server-only";
 
-import { PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
-import { definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
+import { PHI_TR_CTX_WEB_UI_MESSAGE, PHI_TR_CTX_WEB_UI_LABEL, type PhiGlobalTranslatorOptions } from "../../../gateway/tr";
+import { definePhiCountLabel, definePhiRuntimeModuleLabelSet, definePhiMessageLabel, getPhiLabelSet } from "../../../gateway/label-set";
 import { PHI_THREADS_RUNTIME_MODULE_IDENTITY } from "./ids";
 
 /**
@@ -19,7 +19,7 @@ const PHI_THREAD_PAGE_LABEL_SET = definePhiRuntimeModuleLabelSet(PHI_THREADS_RUN
     inbox_title: "Conversations",
     inbox_empty: definePhiMessageLabel("Nothing yet. Start one."),
     inbox_empty_hint: definePhiMessageLabel("Conversations you are part of appear here."),
-    inbox_footer: definePhiMessageLabel("%1 conversations · %2 unread"),
+    inbox_footer: definePhiCountLabel({ one: "%1 conversation · %2 unread", other: "%1 conversations · %2 unread" }, PHI_TR_CTX_WEB_UI_MESSAGE),
     new_conversation_label: "New conversation",
     open_conversation_label: "Open conversation",
     cancel_label: "Cancel",

@@ -1,3 +1,5 @@
+import type { PhiCountLabel } from "../../../helpers/translation-format";
+
 export type PhiSignalsWidgetLabels = {
   title: string;
   description: string;
@@ -26,6 +28,12 @@ export type PhiSignalsWidgetLabels = {
     senderOutput: string;
     receiverEndpoint: string;
     receiverInput: string;
+    senderEndpointRequired: string;
+    senderOutputRequired: string;
+    receiverEndpointRequired: string;
+    receiverInputRequired: string;
+    formField: string;
+    formFieldDescription: string;
     derivedScope: string;
     routePreview: string;
     noCompatibleRoute: string;
@@ -38,7 +46,7 @@ export type PhiSignalsWidgetLabels = {
     edit: string;
     delete: string;
     /** The routes Table's footer; %1 the routes listed. */
-    footer: string;
+    footer: PhiCountLabel;
   };
 };
 
@@ -70,6 +78,12 @@ export const PHI_SIGNALS_WIDGET_DEFAULT_LABELS: PhiSignalsWidgetLabels = {
     senderOutput: "Sender output",
     receiverEndpoint: "Receiver endpoint",
     receiverInput: "Receiver input",
+    senderEndpointRequired: "Pick the endpoint that emits.",
+    senderOutputRequired: "Pick the output to route.",
+    receiverEndpointRequired: "Pick the endpoint that receives.",
+    receiverInputRequired: "Pick the input to route into.",
+    formField: "Form field",
+    formFieldDescription: "Only for an input that writes a Form field.",
     derivedScope: "Derived scope",
     routePreview: "Route preview",
     noCompatibleRoute: "No compatible route",
@@ -81,6 +95,6 @@ export const PHI_SIGNALS_WIDGET_DEFAULT_LABELS: PhiSignalsWidgetLabels = {
     update: "Update route",
     edit: "Edit",
     delete: "Delete",
-    footer: "%1 routes",
+    footer: { one: "%1 route", other: "%1 routes" },
   },
 };

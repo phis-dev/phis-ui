@@ -89,12 +89,12 @@ describe("a credential row", () => {
   });
 });
 
-describe("a refused delete of a credential bound meanwhile", () => {
-  it("names what uses it, in the Page's words", async () => {
+describe("a refused delete", () => {
+  async function refusedDelete(status: number, code: string) {
     const answer = (body: unknown, status: number) => new Response(JSON.stringify(body), { status });
     vi.stubGlobal("document", { cookie: "phis_csrf=token" });
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => init?.method === "DELETE"
-      ? answer({ code: "conflict" }, 409)
+      ? answer({ code }, status)
       : answer({ instances: [{ ...instance, boundLabel: "Mail" }] }, 200)));
     const descriptor = PHI_ADMIN_RUNTIME_DATA_PROVIDER_DESCRIPTORS
       .find((entry) => "resources" in entry && entry.resources.some((resource) => resource.resourceKey === "instances"))!;
@@ -114,8 +114,22 @@ describe("a refused delete of a credential bound meanwhile", () => {
       params: { deleteBoundText: "Belegt von %1." },
       signal: new AbortController().signal,
     });
-    expect(result).toMatchObject({ status: "rejected", errorCode: "conflict", message: "Belegt von Mail." });
     vi.unstubAllGlobals();
+    return result;
+  }
+
+  it("names what uses a credential bound meanwhile, in the Page's words, and reads the list again", async () => {
+    expect(await refusedDelete(409, "conflict"))
+      .toEqual({ status: "accepted", invalidation: "view", message: "Belegt von Mail." });
+  });
+
+  it("reads the list again for a credential that is gone", async () => {
+    expect(await refusedDelete(404, "not_found"))
+      .toMatchObject({ status: "accepted", invalidation: "view", message: expect.any(String) });
+  });
+
+  it("stays a refusal where the row is as it was", async () => {
+    expect(await refusedDelete(403, "forbidden")).toMatchObject({ status: "rejected", errorCode: "forbidden" });
   });
 });
 

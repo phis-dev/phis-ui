@@ -2,6 +2,7 @@ import "server-only";
 
 import { PHI_TR_CTX_WEB_UI_LABEL, PHI_TR_CTX_WEB_UI_MESSAGE } from "../gateway/tr";
 import { PhiCmsFlags } from "../constants/phi-cms";
+import { readPhiCountCategoryContext } from "../gateway/label-set";
 import {
   collectPhiConfigTexts,
   collectPhiDeclaredConfigTexts,
@@ -12,6 +13,7 @@ import {
 import { hasPhiFlag } from "../helpers/flags";
 import { maskPhiTextPlaceholders, resolvePhiTextPlaceholders } from "../helpers/text-placeholders";
 import { PHI_TEXT_SOURCE_PRESET, readPhiTextSource } from "../helpers/text-source";
+import type { PhiPluralCategory } from "../helpers/translation-format";
 import type { PhiBlockRuntime } from "../types";
 import type { PhiResolvedCmsRenderableTree } from "../types/cms";
 import type { PhiCmsRuntimeRenderRegistry, PhiCmsWidgetPluginDefinition } from "../types/cms-plugins";
@@ -42,7 +44,8 @@ const CTX_BY_REGISTER: Readonly<Record<PhiConfigTextRegister, string>> = {
   message: PHI_TR_CTX_WEB_UI_MESSAGE,
 };
 
-type PhiTextBatchKey = `${"global" | "site"}:${PhiConfigTextRegister}`;
+/** Store, register and, for a count label's template, the plural category (empty for any other text). */
+type PhiTextBatchKey = `${"global" | "site"}:${PhiConfigTextRegister}:${PhiPluralCategory | ""}`;
 
 export type PhiWidgetTextDefinition = Partial<Pick<
   PhiCmsWidgetPluginDefinition<unknown>,
@@ -96,7 +99,7 @@ export async function translatePhiWidgetConfigTexts(
   const positions = pending.map((entry) =>
     entry.locations.map(({ location, masked }) => {
       if (!entry.translate) return null;
-      const key: PhiTextBatchKey = `${entry.batch}:${location.register}`;
+      const key: PhiTextBatchKey = `${entry.batch}:${location.register}:${location.category ?? ""}`;
       let texts = batches.get(key);
       if (!texts) {
         texts = [];
@@ -109,8 +112,11 @@ export async function translatePhiWidgetConfigTexts(
   const locale = runtime.locale.current;
   const answers = new Map<PhiTextBatchKey, string[]>(await Promise.all(
     [...batches].map(async ([key, texts]) => {
-      const [store, register] = key.split(":") as ["global" | "site", PhiConfigTextRegister];
-      const ctx = CTX_BY_REGISTER[register];
+      const [store, register, category] = key.split(":") as
+        ["global" | "site", PhiConfigTextRegister, PhiPluralCategory | ""];
+      const ctx = category
+        ? readPhiCountCategoryContext(CTX_BY_REGISTER[register], category)
+        : CTX_BY_REGISTER[register];
       const translated = store === "global"
         ? await trGlobalBulkForLocale(locale, texts, ctx)
         : await trBulkForLocale(locale, texts, ctx, "text", undefined, runtime);
