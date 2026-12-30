@@ -200,6 +200,26 @@ const PHI_TABLE_ACTION_CONFIG_FIELDS: PhiCmsConfigField[] = [
   { key: "newTab", type: "boolean", label: "Open In New Tab", visibleWhen: { field: "execution", equals: "link" } },
   buildPhiTableConditionGroupField("visibleWhen", "Visible Conditions", "all", "Always visible"),
   buildPhiTableConditionGroupField("disabledWhen", "Disabled Conditions", "any", "No disabled conditions"),
+  {
+    key: "textValues",
+    type: "collection",
+    label: "Values for the Texts",
+    description: "Values of the row that the texts below may name: %1 is the row's identity, the first value here %2, the next %3.",
+    itemKeyField: "valuePath",
+    itemLabelField: "valuePath",
+    addLabel: "Add value",
+    emptyLabel: "No values",
+    defaultItem: { valuePath: "field" },
+    itemFields: [
+      { key: "valuePath", type: "string", label: "Value Path", required: true },
+      { key: "renderer", type: "choice", label: "Renderer", options: [
+        { value: "text", label: "Text" },
+        { value: "date", label: "Date" },
+        { value: "datetime", label: "Date and time" },
+      ] },
+      { key: "emptyText", type: "string", label: "Empty Text" },
+    ],
+  },
   { key: "reveal.title", type: "string", label: "Shown Once Title", visibleWhen: { field: "execution", equals: "provider" } },
   { key: "reveal.description", type: "string", label: "Shown Once Description", visibleWhen: { field: "execution", equals: "provider" } },
   { key: "confirm.title", type: "string", label: "Confirm Title" },
@@ -565,6 +585,11 @@ function readAction(reader: PhiConfigReader): PhiTableActionDefinition {
     newTab: reader.boolean("newTab"),
     visibleWhen: readCondition(reader, "visibleWhen"),
     disabledWhen: readCondition(reader, "disabledWhen"),
+    textValues: reader.list("textValues", (valueReader) => ({
+      valuePath: requireString(valueReader, "valuePath"),
+      renderer: valueReader.oneOf("renderer", ["text", "date", "datetime"] as const),
+      emptyText: valueReader.string("emptyText"),
+    })),
     reveal: reader.object("reveal", (revealReader) => ({
       title: requireString(revealReader, "title"),
       description: revealReader.string("description"),

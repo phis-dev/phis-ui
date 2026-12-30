@@ -48,6 +48,7 @@ import { PhiTableBindingControl } from "../../../../../components/tables/client/
 import { applyPhiValueLabels, usePhiValueLabels } from "../../../../../components/widgets/client/shared/phi-value-labels";
 import { usePhiSearchDraft } from "../../../../../components/widgets/client/shared/phi-search-draft";
 import { usePhiTableFilterOptions } from "../../../../../components/tables/client/phi-table-filter-options";
+import { fillPhiTableActionText, readPhiTableActionTexts, type PhiTableActionTexts } from "./action-texts";
 import {
   isTableQueryNarrowedByReader,
   isTableQueryNarrowedSinceOpened,
@@ -113,7 +114,7 @@ import { PhiRevealOnceDialogControl } from "../../../../../components/controls/p
 import { PhiTypographyControl } from "../../../../../components/controls/phi-typography-control";
 import { PhiCompactGroupControl } from "../../../../../components/controls/phi-compact-group-control";
 import { PhiDatePickerControl } from "../../../../../components/controls/phi-date-picker-control";
-import { usePhiIntlRenderedAt, usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
+import { usePhiIntlLocale, usePhiIntlRenderedAt, usePhiIntlTimeZone } from "../../../../../components/root/phi-intl-locale";
 import { resolvePhiTableLastDays } from "./default-last-days";
 import { PHI_GREGORY_CALENDAR_ADAPTER_KEY } from "../../../../../types/calendar-keys";
 import type { PhiTemporalValue } from "../../../../../types/calendar";
@@ -156,13 +157,6 @@ export type PhiTableWidgetClientProps = {
     selectedRowIdentities?: readonly PhiTableRowIdentity[];
   }) => boolean | void;
 };
-
-function formatTableActionTemplate(
-  value: string | undefined,
-  templateValue: PhiTableRowIdentity | null | undefined,
-) {
-  return value && templateValue != null ? formatPhiTableWidgetLabel(value, templateValue) : value;
-}
 
 /** The identity a cell action sends: a non-empty text or a finite number, nothing else. */
 function readTableCellActionIdentity(value: unknown): PhiTableRowIdentity | null {
@@ -454,6 +448,7 @@ export function PhiTableWidgetClient({
   const resolvedControlSize = presentation.controlSize ??
     (features.tools?.mode !== "external" ? "small" : undefined);
   const siteTimeZone = usePhiIntlTimeZone();
+  const readerLocale = usePhiIntlLocale();
   const renderedAt = usePhiIntlRenderedAt();
   const initialQuery = config.initialQuery ?? {};
   const defaultSorts = initialQuery.sorts ?? features.sorting?.defaultSorts ?? [];
@@ -753,6 +748,8 @@ export function PhiTableWidgetClient({
     }
     if (action.execution === "link") return;
     if (!resource) return;
+    // Read at the press: the answer may come after another row was pressed, and the Dialog names its own.
+    const texts = readPhiTableActionTexts({ action, row, identity: rowIdentity ?? identities.length, locale: readerLocale, timeZone: siteTimeZone });
     void executeAction({
       kind: "action",
       actionKey: action.key,
@@ -762,10 +759,14 @@ export function PhiTableWidgetClient({
       query: resolvedQuery,
     }).then((result) => {
       if (action.reveal && result.status === "accepted" && typeof result.revealValue === "string" && result.revealValue) {
-        setRevealed({ title: action.reveal.title, description: action.reveal.description, value: result.revealValue });
+        setRevealed({
+          title: fillPhiTableActionText(action.reveal.title, texts),
+          description: fillPhiTableActionText(action.reveal.description, texts),
+          value: result.revealValue,
+        });
       }
     }).catch(() => undefined);
-  }, [emitCapability, executeAction, onAction, resolvedQuery, resource]);
+  }, [emitCapability, executeAction, onAction, readerLocale, resolvedQuery, resource, siteTimeZone]);
 
   usePhiSignalListener(useCallback((signal) => {
     const route = findPhiSignalListenRoute(listenRoutes, signal, signalIdentity.receiver);
@@ -817,10 +818,12 @@ export function PhiTableWidgetClient({
         request.rowIdentity ?? null,
       );
       if (action.confirm) {
-        const templateValue = request.rowIdentity ?? request.selectedRowIdentities.length;
+        const texts = readPhiTableActionTexts({
+          action, row, identity: request.rowIdentity ?? request.selectedRowIdentities.length, locale: readerLocale, timeZone: siteTimeZone,
+        });
         confirm({
-          title: formatTableActionTemplate(action.confirm.title, templateValue),
-          content: formatTableActionTemplate(action.confirm.description, templateValue),
+          title: fillPhiTableActionText(action.confirm.title, texts),
+          content: fillPhiTableActionText(action.confirm.description, texts),
           confirmLabel: action.confirm.okText,
           cancelLabel: action.confirm.cancelText,
           danger: action.mode === "danger",
@@ -839,7 +842,7 @@ export function PhiTableWidgetClient({
         setConditionControllerStates((current) => ({ ...current, [signal.sender!]: next.state }));
       }
     }
-  }, [activateAction, bulkActions, conditionControllerAddresses, confirm, listenRoutes, resource, revalidate, rowActions, rows, setQuery, signalIdentity.receiver, toolbarActions, updateBindingParams, updateColumnOrder, updateExpandedRows, updateSelection]), useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]), signalIdentity.receiver);
+  }, [activateAction, bulkActions, conditionControllerAddresses, confirm, listenRoutes, readerLocale, resource, revalidate, rowActions, rows, setQuery, signalIdentity.receiver, siteTimeZone, toolbarActions, updateBindingParams, updateColumnOrder, updateExpandedRows, updateSelection]), useMemo(() => resolvePhiSignalListenFilter(listenRoutes), [listenRoutes]), signalIdentity.receiver);
 
   useEffect(() => {
     if (conditionControllerAddresses.size > 0) {
@@ -970,7 +973,9 @@ export function PhiTableWidgetClient({
                   action={resolvePhiTableRowActionLink(action, action.hrefPath ? readPhiTableControlValue(row, action.hrefPath) : undefined)}
                   disabled={Boolean(disabled)}
                   disabledReason={disabled && "reason" in disabled ? disabled.reason : undefined}
-                  templateValue={resource ? readRowIdentity(row, resource.rowIdentityPath) : null}
+                  texts={readPhiTableActionTexts({
+                    action, row, identity: resource ? readRowIdentity(row, resource.rowIdentityPath) : null, locale: readerLocale, timeZone: siteTimeZone,
+                  })}
                   size={resolvedControlSize}
                   onActivate={() => activateAction(action, row)}
                 />
@@ -983,7 +988,7 @@ export function PhiTableWidgetClient({
       });
     }
     return result;
-  }, [activateAction, commitField, conditionSources, features.actions?.rowLayout, features.editing?.disabledWhen, features.editing?.mode, features.rowReordering?.enabled, isFieldMutationPending, labels, loading, presentation.columns, valueLabels, resolvedControlSize, resource, rowActions]);
+  }, [activateAction, commitField, conditionSources, features.actions?.rowLayout, features.editing?.disabledWhen, features.editing?.mode, features.rowReordering?.enabled, isFieldMutationPending, labels, loading, presentation.columns, valueLabels, readerLocale, resolvedControlSize, resource, rowActions, siteTimeZone]);
 
   const resolveSummaryValue = useCallback((item: PhiTableSummaryItemDefinition): PhiTableSummaryValue | undefined => {
     if (item.value.source === "provider") return summary[item.value.fieldKey];
@@ -1211,7 +1216,7 @@ export function PhiTableWidgetClient({
         return <TableAction key={action.key} action={action} size={resolvedControlSize}
           disabled={selectedRowIdentities.length === 0 || Boolean(disabled)}
           disabledReason={disabled && "reason" in disabled ? disabled.reason : undefined}
-          templateValue={selectedRowIdentities.length}
+          texts={[String(selectedRowIdentities.length)]}
           onActivate={() => activateAction(action, undefined, selectedRowIdentities)} />;
       })}
       {hasQueryTools && features.tools?.reset !== false ? (
@@ -1443,11 +1448,11 @@ export function PhiTableWidgetClient({
   );
 }
 
-function TableAction({ action, disabled = false, disabledReason, templateValue, size, onActivate }: {
+function TableAction({ action, disabled = false, disabledReason, texts = [], size, onActivate }: {
   action: ResolvedTableAction;
   disabled?: boolean;
   disabledReason?: string;
-  templateValue?: PhiTableRowIdentity | null;
+  texts?: PhiTableActionTexts;
   size?: import("../../../../../types/control").PhiControlSize;
   onActivate: () => void;
 }) {
@@ -1496,19 +1501,19 @@ function TableAction({ action, disabled = false, disabledReason, templateValue, 
    * or below, it is flipped to where there is room and shifted along the edge into the window.
    */
   return action.confirm && !disabled ? (
-    <PhiConfirmControl title={formatTableActionTemplate(action.confirm.title, templateValue)}
+    <PhiConfirmControl title={fillPhiTableActionText(action.confirm.title, texts)}
       description={action.confirm.alert ? (
         <PhiFlexControl vertical gap="small">
           {action.confirm.description ? (
-            <span>{formatTableActionTemplate(action.confirm.description, templateValue)}</span>
+            <span>{fillPhiTableActionText(action.confirm.description, texts)}</span>
           ) : null}
           <PhiAlertControl
             level={action.confirm.alert.level}
-            title={formatTableActionTemplate(action.confirm.alert.title, templateValue)}
-            description={formatTableActionTemplate(action.confirm.alert.description, templateValue)}
+            title={fillPhiTableActionText(action.confirm.alert.title, texts)}
+            description={fillPhiTableActionText(action.confirm.alert.description, texts)}
           />
         </PhiFlexControl>
-      ) : formatTableActionTemplate(action.confirm.description, templateValue)}
+      ) : fillPhiTableActionText(action.confirm.description, texts)}
       confirmLabel={action.confirm.okText} cancelLabel={action.confirm.cancelText}
       danger={danger} placement="bottomRight" onConfirm={onActivate}>
       {content}

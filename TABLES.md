@@ -1319,6 +1319,14 @@ values come from declared serializable Binding/action context and are inserted w
 translation formatter after the current UI-language template has been resolved. Complete rows and
 untranslated string concatenation are forbidden.
 
+**The row in an action's words.** `%1` in the texts of `confirm` and `reveal` is the row's identity (for a
+bulk action, how many rows it takes). What else they name, the action declares in `textValues`: a list of
+`{ valuePath, renderer?, emptyText? }`, the first `%2`, the next `%3`. `renderer` is `text`, `date` or
+`datetime`, written in the reader's locale and the Site's time zone; `emptyText` stands where the row holds
+nothing. They are read when the action is pressed: an answer that arrives after another row was pressed is
+shown under the name of the row it was asked for. An action that shows a value once, or that nobody can take
+back, names its row -- two rows of one product look alike.
+
 **A value shown once.** Some acts answer with something nobody can read again: a licence key's activation
 code is stored as its hash and answered once. The Provider returns it as `revealValue` on the accepted
 mutation (`PhiTableProviderMutationResult`), and the action that may receive one states `reveal: { title,
